@@ -55,12 +55,12 @@ struct NeonStrikeScreen : ScreenSystem<UIContext<InputAction>> {
       loaded = true;
       for (size_t i = 0; i < names.size(); ++i) {
         if (i == 4 || i == 6 || i == 8 || i == 10 || i == 11 || i == 12 || i == 13 || i == 15 || i == 16) continue;
-        textures[i] = raylib::LoadTexture(
+        textures[i] = afterhours::load_texture(
             afterhours::files::get_resource_path(
                 "images", std::string("neon_strike/") + names[i] + ".png")
                 .string()
                 .c_str());
-        raylib::SetTextureFilter(textures[i], raylib::TEXTURE_FILTER_BILINEAR);
+        afterhours::set_texture_filter(textures[i], raylib::TEXTURE_FILTER_BILINEAR);
       }
     }
     if (afterhours::input::is_key_pressed(raylib::KEY_R))
@@ -105,7 +105,7 @@ struct NeonStrikeScreen : ScreenSystem<UIContext<InputAction>> {
           box(x, y, w, h)
               .with_ignore_pointer_events().with_custom_background(fill)
               .with_on_draw_fg([edge, sy](RectangleType r) {
-                raylib::DrawRectangleLinesEx(r, sy, edge);
+                afterhours::draw_rectangle_lines_ex(r, sy, edge);
               }));
     };
     auto picture = [&](int id, size_t index, float x, float y, float w,
@@ -162,7 +162,7 @@ struct NeonStrikeScreen : ScreenSystem<UIContext<InputAction>> {
       if (button(context, mk(entity, 110 + i), box(12, y, 56, 56)
           .with_custom_background({19, 26, 21, 230}).with_debug_name("neon_ability_" + std::to_string(i))
           .with_on_draw_fg([selected, edge, gold, sy](RectangleType r) {
-            raylib::DrawRectangleLinesEx(r, sy, selected ? gold : edge);
+            afterhours::draw_rectangle_lines_ex(r, sy, selected ? gold : edge);
             if (selected) afterhours::draw_rectangle({r.x, r.y + r.height - 3 * sy, r.width, 3 * sy}, gold);
           }))) {
         selected_ability = i;
@@ -172,11 +172,11 @@ struct NeonStrikeScreen : ScreenSystem<UIContext<InputAction>> {
       else div(context, mk(entity, 133), box(20, y + 8, 40, 40).with_ignore_pointer_events()
           .with_on_draw_fg([ink](RectangleType r) {
             const float s = r.width / 40;
-            raylib::DrawLineEx({r.x + 27 * s, r.y + 7 * s}, {r.x + 10 * s, r.y + 27 * s}, 5 * s, ink);
-            raylib::DrawLineEx({r.x + 20 * s, r.y + 8 * s}, {r.x + 31 * s, r.y + 17 * s}, 3 * s, ink);
-            raylib::DrawLineEx({r.x + 9 * s, r.y + 23 * s}, {r.x + 16 * s, r.y + 29 * s}, 3 * s, ink);
-            raylib::DrawLineEx({r.x + 8 * s, r.y + 32 * s}, {r.x + 30 * s, r.y + 32 * s}, 2 * s, ink);
-            raylib::DrawLineEx({r.x + 3 * s, r.y + 29 * s}, {r.x + 8 * s, r.y + 23 * s}, 2 * s, ink);
+            afterhours::draw_line_ex({r.x + 27 * s, r.y + 7 * s}, {r.x + 10 * s, r.y + 27 * s}, 5 * s, ink);
+            afterhours::draw_line_ex({r.x + 20 * s, r.y + 8 * s}, {r.x + 31 * s, r.y + 17 * s}, 3 * s, ink);
+            afterhours::draw_line_ex({r.x + 9 * s, r.y + 23 * s}, {r.x + 16 * s, r.y + 29 * s}, 3 * s, ink);
+            afterhours::draw_line_ex({r.x + 8 * s, r.y + 32 * s}, {r.x + 30 * s, r.y + 32 * s}, 2 * s, ink);
+            afterhours::draw_line_ex({r.x + 3 * s, r.y + 29 * s}, {r.x + 8 * s, r.y + 23 * s}, 2 * s, ink);
           }));
       std::string name = abilities[i];
       std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return std::toupper(c); });
@@ -210,15 +210,16 @@ struct NeonStrikeScreen : ScreenSystem<UIContext<InputAction>> {
           rect(149, 138, 33, 34, {62, 79, 71, 255});
           rect(106, 0, 95, 48, {158, 122, 67, 75});
           const raylib::Vector2 player{r.x + 103 * x, r.y + 119 * y};
-          raylib::DrawTriangle(player, {r.x + 120 * x, r.y + 88 * y},
+          afterhours::draw_triangle(player, {r.x + 120 * x, r.y + 88 * y},
                                {r.x + 96 * x, r.y + 86 * y}, {210, 181, 108, 48});
-          raylib::DrawTriangle({player.x, player.y - 8 * y}, {player.x - 6 * x, player.y + 6 * y},
+          afterhours::draw_triangle({player.x, player.y - 8 * y}, {player.x - 6 * x, player.y + 6 * y},
                                {player.x + 6 * x, player.y + 6 * y}, {19, 35, 31, 255});
-          raylib::DrawTriangle({player.x, player.y - 5 * y}, {player.x - 3 * x, player.y + 4 * y},
+          afterhours::draw_triangle({player.x, player.y - 5 * y}, {player.x - 3 * x, player.y + 4 * y},
                                {player.x + 3 * x, player.y + 4 * y}, {242, 245, 225, 255});
           for (const auto &p : std::array<raylib::Vector2, 4>{{{46, 48}, {170, 49}, {163, 66}, {45, 148}}})
-            raylib::DrawRing({r.x + p.x * x, r.y + p.y * y}, 3.1f * x, 4.6f * x, 0, 360, 24, {99, 210, 218, 255});
-          raylib::DrawCircleV({r.x + 145 * x, r.y + 28 * y}, 11 * x, gold);
+            afterhours::draw_ring(r.x + p.x * x, r.y + p.y * y, 3.1f * x,
+                                  4.6f * x, 24, {99, 210, 218, 255});
+          afterhours::draw_circle_v({r.x + 145 * x, r.y + 28 * y}, 11 * x, gold);
         }).with_debug_name("neon_map"));
     text(182, "B", 160, 564, 30, 28, 20, {22, 35, 29, 255});
     text(183, "SECTOR 7B / GRID 042", 18, 684, 188, 20, 14, ink);
@@ -240,7 +241,7 @@ struct NeonStrikeScreen : ScreenSystem<UIContext<InputAction>> {
       if (button(context, mk(entity, 210 + i), box(x, 592, 80, 64)
           .with_custom_background({20, 25, 20, 230}).with_debug_name(i == 0 ? "neon_grenade" : "neon_melee")
           .with_on_draw_fg([selected, edge, gold, sy](RectangleType r) {
-            raylib::DrawRectangleLinesEx(r, sy, selected ? gold : edge);
+            afterhours::draw_rectangle_lines_ex(r, sy, selected ? gold : edge);
             if (selected) afterhours::draw_rectangle({r.x + 1, r.y + r.height - 4 * sy, r.width - 2, 3 * sy}, gold);
           }))) {
         selected_equipment = i;
@@ -250,7 +251,7 @@ struct NeonStrikeScreen : ScreenSystem<UIContext<InputAction>> {
           .with_on_draw_fg([i, ink](RectangleType r) {
             const float s = r.width / 40.f;
             const auto line = [&](float x1, float y1, float x2, float y2, float width = 2.f) {
-              raylib::DrawLineEx({r.x + x1 * s, r.y + y1 * s}, {r.x + x2 * s, r.y + y2 * s}, width * s, ink);
+              afterhours::draw_line_ex({r.x + x1 * s, r.y + y1 * s}, {r.x + x2 * s, r.y + y2 * s}, width * s, ink);
             };
             if (i == 1) {
               line(13, 29, 32, 5); line(32, 5, 32, 18); line(32, 18, 21, 33);

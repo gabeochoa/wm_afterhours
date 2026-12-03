@@ -133,7 +133,7 @@ struct AnimationLoopingDemo : ScreenSystem<UIContext<InputAction>> {
             for (int sample = 0; sample < 8; ++sample) {
               const float angle = static_cast<float>(sample) * 6.28318530718f / 8.f;
               if (i == 3) {
-                raylib::DrawCircleLinesV({r.x + r.width / 2 + std::cos(angle) * 40 * s,
+                afterhours::draw_circle_lines_v({r.x + r.width / 2 + std::cos(angle) * 40 * s,
                                          r.y + r.height / 2 + std::sin(angle) * 40 * s}, 10 * s, ghost);
                 continue;
               }
@@ -180,11 +180,11 @@ struct AnimationLoopingDemo : ScreenSystem<UIContext<InputAction>> {
     div(context, mk(root.ent()), box(left + 798, 304, 28, 220)
         .with_ignore_pointer_events().with_on_draw_fg([s, border](RectangleType r) {
           const float x = r.x + 8 * s;
-          raylib::DrawLineEx({x, r.y}, {x, r.y + 100 * s}, 2 * s, border);
-          raylib::DrawLineEx({x - 6 * s, r.y}, {x + 6 * s, r.y}, 2 * s, border);
-          raylib::DrawLineEx({x - 6 * s, r.y + 100 * s}, {x + 6 * s, r.y + 100 * s}, 2 * s, border);
-          raylib::DrawLineEx({x - 5 * s, r.y + 89 * s}, {x, r.y + 96 * s}, 2 * s, border);
-          raylib::DrawLineEx({x + 5 * s, r.y + 89 * s}, {x, r.y + 96 * s}, 2 * s, border);
+          afterhours::draw_line_ex({x, r.y}, {x, r.y + 100 * s}, 2 * s, border);
+          afterhours::draw_line_ex({x - 6 * s, r.y}, {x + 6 * s, r.y}, 2 * s, border);
+          afterhours::draw_line_ex({x - 6 * s, r.y + 100 * s}, {x + 6 * s, r.y + 100 * s}, 2 * s, border);
+          afterhours::draw_line_ex({x - 5 * s, r.y + 89 * s}, {x, r.y + 96 * s}, 2 * s, border);
+          afterhours::draw_line_ex({x + 5 * s, r.y + 89 * s}, {x, r.y + 96 * s}, 2 * s, border);
         }));
     label("0", 818, 296, 36, 24, 16, muted);
     label("100", 818, 396, 36, 24, 16, muted);
@@ -210,9 +210,9 @@ struct AnimationLoopingDemo : ScreenSystem<UIContext<InputAction>> {
         .with_on_draw_fg([s](RectangleType r) {
           const raylib::Vector2 center{r.x + r.width / 2, r.y + r.height / 2};
           const raylib::Color guide{206, 163, 128, 255};
-          raylib::DrawCircleLinesV(center, 40 * s, guide);
-          raylib::DrawLineEx({center.x - 5 * s, center.y}, {center.x + 5 * s, center.y}, s, guide);
-          raylib::DrawLineEx({center.x, center.y - 5 * s}, {center.x, center.y + 5 * s}, s, guide);
+          afterhours::draw_circle_lines_v(center, 40 * s, guide);
+          afterhours::draw_line_ex({center.x - 5 * s, center.y}, {center.x + 5 * s, center.y}, s, guide);
+          afterhours::draw_line_ex({center.x, center.y - 5 * s}, {center.x, center.y + 5 * s}, s, guide);
         }));
     // Spinning indicator
     div(context, mk(root.ent()), box(indicator_x, indicator_y, indicator_size, indicator_size)

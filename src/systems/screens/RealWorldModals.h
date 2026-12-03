@@ -121,8 +121,8 @@ struct RealWorldModals : ScreenSystem<UIContext<InputAction>> {
             if (i == 3) sample = {r.x + 70 * unit, r.y, 30 * unit, r.height};
             if (i == 4) sample = {r.x, r.y + 28 * unit, r.width, 20 * unit};
             if (i == 5) sample = {r.x, r.y + 37 * unit, r.width, 11 * unit};
-            raylib::DrawRectangleRec(sample, {75, 142, 181, 255});
-            raylib::DrawRectangleLinesEx(sample, unit, {210, 233, 246, 255});
+            afterhours::draw_rectangle_rec(sample, {75, 142, 181, 255});
+            afterhours::draw_rectangle_lines_ex(sample, unit, {210, 233, 246, 255});
           }).with_debug_name("rw_preview_" + std::to_string(i)));
       text(50 + static_cast<int>(i), "Placement preview", x + 132, y + 118, 220, 27, 17);
     }

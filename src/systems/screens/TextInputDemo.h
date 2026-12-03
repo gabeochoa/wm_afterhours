@@ -104,8 +104,8 @@ struct TextInputDemo : ScreenSystem<UIContext<InputAction>> {
     text(11, "Search demo profiles", 668, 180, 540, 28, 20, white);
     div(context, mk(root.ent()), box(668, 213, 36, 44).with_custom_background(field_bg)
         .with_on_draw_fg([s, muted](RectangleType r) {
-          raylib::DrawCircleLines(static_cast<int>(r.x + 15 * s), static_cast<int>(r.y + 19 * s), 7 * s, muted);
-          raylib::DrawLineEx({r.x + 20 * s, r.y + 24 * s}, {r.x + 27 * s, r.y + 31 * s}, 2 * s, muted);
+          afterhours::draw_circle_lines(static_cast<int>(r.x + 15 * s), static_cast<int>(r.y + 19 * s), 7 * s, muted);
+          afterhours::draw_line_ex({r.x + 20 * s, r.y + 24 * s}, {r.x + 27 * s, r.y + 31 * s}, 2 * s, muted);
         }));
     if (text_input(context, mk(root.ent()), search_query,
         input_config(704, 213, 504, "Type a name to filter", "Search_input"))) status_message = "Search: " + search_query;

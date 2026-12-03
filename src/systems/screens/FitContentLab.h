@@ -103,10 +103,10 @@ struct FitContentLab : ScreenSystem<UIContext<InputAction>> {
             .with_background(Theme::Usage::None).with_ignore_pointer_events()
             .with_on_draw_fg([=](RectangleType r) {
               const raylib::Color color{135, 183, 239, 255};
-              raylib::DrawLineEx({r.x, r.y + r.height / 2},
+              afterhours::draw_line_ex({r.x, r.y + r.height / 2},
                                  {r.x + r.width, r.y + r.height / 2}, s, color);
-              raylib::DrawLineEx({r.x, r.y}, {r.x, r.y + r.height}, s, color);
-              raylib::DrawLineEx({r.x + r.width, r.y},
+              afterhours::draw_line_ex({r.x, r.y}, {r.x, r.y + r.height}, s, color);
+              afterhours::draw_line_ex({r.x + r.width, r.y},
                                  {r.x + r.width, r.y + r.height}, s, color);
             }).with_debug_name(std::string(spec.name) + "_width_guide"));
       }
@@ -167,9 +167,9 @@ struct FitContentLab : ScreenSystem<UIContext<InputAction>> {
             .with_background(Theme::Usage::None).with_ignore_pointer_events()
             .with_on_draw_fg([=](RectangleType r) {
               const raylib::Color color{135, 183, 239, 255};
-              raylib::DrawLineEx({r.x + r.width, r.y}, {r.x + r.width, r.y + r.height}, s, color);
-              raylib::DrawLineEx({r.x, r.y}, {r.x + r.width, r.y}, s, color);
-              raylib::DrawLineEx({r.x, r.y + r.height}, {r.x + r.width, r.y + r.height}, s, color);
+              afterhours::draw_line_ex({r.x + r.width, r.y}, {r.x + r.width, r.y + r.height}, s, color);
+              afterhours::draw_line_ex({r.x, r.y}, {r.x + r.width, r.y}, s, color);
+              afterhours::draw_line_ex({r.x, r.y + r.height}, {r.x + r.width, r.y + r.height}, s, color);
             }).with_debug_name("fc_narrow_height_guide"));
       }
     }

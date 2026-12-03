@@ -46,11 +46,11 @@ struct SelfAlignShowcase : ScreenSystem<UIContext<InputAction>> {
           .with_on_draw_fg([s, muted](RectangleType r) {
             const float cy = r.y + r.height * 0.5f;
             const float x0 = r.x + 4 * s, x1 = r.x + r.width - 4 * s, ah = 5 * s;
-            raylib::DrawLineEx({x0, cy}, {x1, cy}, 1.5f * s, muted);
-            raylib::DrawLineEx({x0, cy}, {x0 + ah, cy - ah}, 1.5f * s, muted);
-            raylib::DrawLineEx({x0, cy}, {x0 + ah, cy + ah}, 1.5f * s, muted);
-            raylib::DrawLineEx({x1, cy}, {x1 - ah, cy - ah}, 1.5f * s, muted);
-            raylib::DrawLineEx({x1, cy}, {x1 - ah, cy + ah}, 1.5f * s, muted);
+            afterhours::draw_line_ex({x0, cy}, {x1, cy}, 1.5f * s, muted);
+            afterhours::draw_line_ex({x0, cy}, {x0 + ah, cy - ah}, 1.5f * s, muted);
+            afterhours::draw_line_ex({x0, cy}, {x0 + ah, cy + ah}, 1.5f * s, muted);
+            afterhours::draw_line_ex({x1, cy}, {x1 - ah, cy - ah}, 1.5f * s, muted);
+            afterhours::draw_line_ex({x1, cy}, {x1 - ah, cy + ah}, 1.5f * s, muted);
           }));
     }
     auto demo = vstack(context, mk(root.ent()), box(48,184,600,224)
@@ -73,9 +73,9 @@ struct SelfAlignShowcase : ScreenSystem<UIContext<InputAction>> {
       div(context,mk(root.ent(), 13),box(22,184,18,224).with_ignore_pointer_events()
           .with_on_draw_fg([s, muted](RectangleType r) {
             const float cx = r.x + r.width * 0.5f, y0 = r.y, y1 = r.y + r.height, ah = 5 * s;
-            raylib::DrawLineEx({cx, y0}, {cx, y1}, 1.5f * s, muted);
-            raylib::DrawLineEx({cx, y1}, {cx - ah, y1 - ah}, 1.5f * s, muted);
-            raylib::DrawLineEx({cx, y1}, {cx + ah, y1 - ah}, 1.5f * s, muted);
+            afterhours::draw_line_ex({cx, y0}, {cx, y1}, 1.5f * s, muted);
+            afterhours::draw_line_ex({cx, y1}, {cx - ah, y1 - ah}, 1.5f * s, muted);
+            afterhours::draw_line_ex({cx, y1}, {cx + ah, y1 - ah}, 1.5f * s, muted);
           }));
     }
     label(14,"Main axis: top to bottom",48,420,600,28,19,true);

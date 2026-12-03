@@ -194,7 +194,7 @@ struct AnimationBasicDemo : ScreenSystem<UIContext<InputAction>> {
         .with_custom_background({66, 79, 101, 255}).with_ignore_pointer_events()
         .with_on_draw_fg([time, clock_duration](RectangleType r) {
           afterhours::draw_rectangle({r.x, r.y, r.width * time / clock_duration, r.height}, {129, 167, 232, 255});
-          raylib::DrawCircleV({r.x + r.width * time / clock_duration, r.y + r.height / 2}, r.height * .8f, {235, 240, 250, 255});
+          afterhours::draw_circle_v({r.x + r.width * time / clock_duration, r.y + r.height / 2}, r.height * .8f, {235, 240, 250, 255});
         }));
     // ========== Restart Button ==========
     if (button(context, mk(root.ent()), box(left, 612, 240, 40)

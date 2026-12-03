@@ -66,7 +66,7 @@ struct DividerShowcase : ScreenSystem<UIContext<InputAction>> {
       return [=](RectangleType r) {
         for (int i = -1; i <= 1; ++i) {
           const float offset = static_cast<float>(i) * 8 * s;
-          raylib::DrawCircleV(
+          afterhours::draw_circle_v(
               {r.x + r.width / 2 + (vertical ? 0 : offset),
                r.y + r.height / 2 + (vertical ? offset : 0)},
               2 * s, {220, 233, 250, 255});
@@ -196,9 +196,9 @@ struct DividerShowcase : ScreenSystem<UIContext<InputAction>> {
         .with_background(Theme::Usage::None).with_ignore_pointer_events()
         .with_on_draw_fg([=](RectangleType r) {
           const raylib::Color ink{139, 180, 224, 255};
-          raylib::DrawLineEx({r.x, r.y}, {r.x, r.y + r.height}, s, ink);
-          raylib::DrawLineEx({r.x, r.y}, {r.x + r.width, r.y}, s, ink);
-          raylib::DrawLineEx({r.x, r.y + r.height},
+          afterhours::draw_line_ex({r.x, r.y}, {r.x, r.y + r.height}, s, ink);
+          afterhours::draw_line_ex({r.x, r.y}, {r.x + r.width, r.y}, s, ink);
+          afterhours::draw_line_ex({r.x, r.y + r.height},
                              {r.x + r.width, r.y + r.height}, s, ink);
         }).with_debug_name("dv_height_bracket"));
 

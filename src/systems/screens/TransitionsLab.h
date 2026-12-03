@@ -132,8 +132,8 @@ struct TransitionsLab : ScreenSystem<UIContext<InputAction>> {
   void ensure_picture() {
     if (bend_tex_loaded) return;
     bend_tex_loaded = true;
-    bend_tex = raylib::LoadTexture(afterhours::files::get_resource_path("images", "marlo_kart/celebration.png").string().c_str());
-    raylib::SetTextureFilter(bend_tex, raylib::TEXTURE_FILTER_BILINEAR);
+    bend_tex = afterhours::load_texture(afterhours::files::get_resource_path("images", "marlo_kart/celebration.png").string().c_str());
+    afterhours::set_texture_filter(bend_tex, raylib::TEXTURE_FILTER_BILINEAR);
   }
 
   void puff(Vector2Type centre, float s) {

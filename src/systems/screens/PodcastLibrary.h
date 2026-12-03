@@ -92,10 +92,10 @@ struct PodcastLibrary : ScreenSystem<UIContext<InputAction>> {
         .with_custom_background(theme.primary).with_corner_radius(8 * s)
         .with_on_draw_fg([s](RectangleType r) {
           const afterhours::Color dark{36, 61, 64, 255};
-          raylib::DrawCircleV({r.x + 214 * s, r.y + 70 * s}, 43 * s, dark);
+          afterhours::draw_circle_v({r.x + 214 * s, r.y + 70 * s}, 43 * s, dark);
           for (int line = 0; line < 7; ++line) {
             const float y = r.y + (143 + line * 10) * s;
-            raylib::DrawLineEx({r.x + 24 * s, y}, {r.x + 265 * s, y}, 2 * s, dark);
+            afterhours::draw_line_ex({r.x + 24 * s, y}, {r.x + 265 * s, y}, 2 * s, dark);
           }
         }).with_debug_name("podcast_cover"));
     text(7, "Small", 86, 172, 154, 53, 43, theme.background, "", true);

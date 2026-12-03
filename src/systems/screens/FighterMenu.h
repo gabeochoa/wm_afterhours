@@ -91,26 +91,26 @@ struct FighterMenuScreen : ScreenSystem<UIContext<InputAction>> {
     if (texture_loaded)
       return;
     texture_loaded = true;
-    lobby_texture = raylib::LoadTexture(
+    lobby_texture = afterhours::load_texture(
         afterhours::files::get_resource_path("images", "fighter_menu/lobby.png")
             .string()
             .c_str());
     const std::array<const char *, 7> names{
         "save", "gamepad", "monitor", "music", "globe", "buttons", "gear"};
     for (size_t i = 0; i < names.size(); ++i) {
-      icons[i] = raylib::LoadTexture(
+      icons[i] = afterhours::load_texture(
           afterhours::files::get_resource_path(
               "images", std::string("fighter_menu/") + names[i] + ".png")
               .string()
               .c_str());
-      raylib::SetTextureFilter(icons[i], raylib::TEXTURE_FILTER_BILINEAR);
+      afterhours::set_texture_filter(icons[i], raylib::TEXTURE_FILTER_BILINEAR);
     }
   }
 
   static void paint(raylib::Texture2D texture, RectangleType r) {
     if (texture.id == 0)
       return;
-    raylib::DrawTexturePro(texture,
+    afterhours::draw_texture_pro(texture,
                            {0, 0, static_cast<float>(texture.width),
                             static_cast<float>(texture.height)},
                            r, {0, 0}, 0, raylib::WHITE);
@@ -156,11 +156,11 @@ struct FighterMenuScreen : ScreenSystem<UIContext<InputAction>> {
     for (int i = 0; i < 4; ++i) {
       const float x = r.x + static_cast<float>(i % 2) * r.width * .61f;
       const float y = r.y + static_cast<float>(i / 2) * r.height * .61f;
-      raylib::DrawRectangleRounded({x, y, size, size}, .2f, 4,
+      afterhours::draw_rectangle_rounded({x, y, size, size}, .2f, 4,
                                    i == 0 ? raylib::Color{165, 255, 42, 255}
                                           : raylib::Color{232, 251, 255, 255});
     }
-    raylib::DrawLineEx({r.x + r.width * .22f, r.y + r.height * .5f},
+    afterhours::draw_line_ex({r.x + r.width * .22f, r.y + r.height * .5f},
                        {r.x + r.width * .78f, r.y + r.height * .5f},
                        r.width * .05f, {17, 52, 43, 255});
   }

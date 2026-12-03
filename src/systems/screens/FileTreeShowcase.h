@@ -132,20 +132,21 @@ struct FileTreeShowcase : ScreenSystem<UIContext<InputAction>> {
         const float py = r.y + r.height / 2;
         if (id == 10) {
           const float px = r.x + 12 * s;
-          raylib::DrawLineEx({px, py}, {px + 7 * s, py - 7 * s}, 1.5f * s, theme.font);
-          raylib::DrawLineEx({px + 7 * s, py - 7 * s}, {px + 14 * s, py}, 1.5f * s, theme.font);
-          raylib::DrawRectangleLinesEx({px + 3 * s, py, 8 * s, 8 * s}, s, theme.font);
+          afterhours::draw_line_ex({px, py}, {px + 7 * s, py - 7 * s}, 1.5f * s, theme.font);
+          afterhours::draw_line_ex({px + 7 * s, py - 7 * s}, {px + 14 * s, py}, 1.5f * s, theme.font);
+          afterhours::draw_rectangle_lines_ex({px + 3 * s, py, 8 * s, 8 * s}, s, theme.font);
           return;
         }
         if (id == 12) {
           const float px = r.x + 12 * s;
-          raylib::DrawRing({px + 7 * s, py}, 5 * s, 6.5f * s, 40, 320, 24, theme.font);
-          raylib::DrawLineEx({px + 12 * s, py - 5 * s}, {px + 13 * s, py + 1 * s}, 2 * s, theme.font);
+          afterhours::draw_ring_segment(px + 7 * s, py, 5 * s, 6.5f * s, 40, 320,
+                                        24, theme.font);
+          afterhours::draw_line_ex({px + 12 * s, py - 5 * s}, {px + 13 * s, py + 1 * s}, 2 * s, theme.font);
           return;
         }
         const float px = r.x + r.width - 14 * s;
-        raylib::DrawLineEx({px, py - 5 * s}, {px + 5 * s, py}, 1.5f * s, theme.font);
-        raylib::DrawLineEx({px + 5 * s, py}, {px, py + 5 * s}, 1.5f * s, theme.font);
+        afterhours::draw_line_ex({px, py - 5 * s}, {px + 5 * s, py}, 1.5f * s, theme.font);
+        afterhours::draw_line_ex({px + 5 * s, py}, {px, py + 5 * s}, 1.5f * s, theme.font);
       };
       return result;
     };
@@ -237,21 +238,21 @@ struct FileTreeShowcase : ScreenSystem<UIContext<InputAction>> {
               .with_on_draw_fg([s, directory = entry->is_directory, expanded, depth, theme](RectangleType r) {
                 const float middle = r.y + r.height / 2;
                 for (int level = 1; level <= depth; ++level)
-                  raylib::DrawLineEx({r.x - 20 * s * static_cast<float>(level) + 8 * s, r.y},
+                  afterhours::draw_line_ex({r.x - 20 * s * static_cast<float>(level) + 8 * s, r.y},
                                     {r.x - 20 * s * static_cast<float>(level) + 8 * s, r.y + r.height}, 1, {56, 73, 94, 255});
                 if (directory) {
                   if (expanded) {
-                    raylib::DrawLineEx({r.x + 2 * s, middle - 2 * s}, {r.x + 7 * s, middle + 3 * s}, 1.5f * s, theme.font_muted);
-                    raylib::DrawLineEx({r.x + 7 * s, middle + 3 * s}, {r.x + 12 * s, middle - 2 * s}, 1.5f * s, theme.font_muted);
+                    afterhours::draw_line_ex({r.x + 2 * s, middle - 2 * s}, {r.x + 7 * s, middle + 3 * s}, 1.5f * s, theme.font_muted);
+                    afterhours::draw_line_ex({r.x + 7 * s, middle + 3 * s}, {r.x + 12 * s, middle - 2 * s}, 1.5f * s, theme.font_muted);
                   } else {
-                    raylib::DrawLineEx({r.x + 4 * s, middle - 5 * s}, {r.x + 9 * s, middle}, 1.5f * s, theme.font_muted);
-                    raylib::DrawLineEx({r.x + 9 * s, middle}, {r.x + 4 * s, middle + 5 * s}, 1.5f * s, theme.font_muted);
+                    afterhours::draw_line_ex({r.x + 4 * s, middle - 5 * s}, {r.x + 9 * s, middle}, 1.5f * s, theme.font_muted);
+                    afterhours::draw_line_ex({r.x + 9 * s, middle}, {r.x + 4 * s, middle + 5 * s}, 1.5f * s, theme.font_muted);
                   }
-                  raylib::DrawRectangleRec({r.x + 22 * s, middle - 5 * s, 17 * s, 12 * s}, {196, 161, 98, 255});
-                  raylib::DrawRectangleRec({r.x + 22 * s, middle - 8 * s, 8 * s, 4 * s}, {196, 161, 98, 255});
+                  afterhours::draw_rectangle_rec({r.x + 22 * s, middle - 5 * s, 17 * s, 12 * s}, {196, 161, 98, 255});
+                  afterhours::draw_rectangle_rec({r.x + 22 * s, middle - 8 * s, 8 * s, 4 * s}, {196, 161, 98, 255});
                   return;
                 }
-                raylib::DrawRectangleRoundedLinesEx({r.x + 25 * s, middle - 8 * s, 12 * s, 16 * s}, .25f, 8, 1 * s, theme.font_muted);
+                afterhours::draw_rectangle_rounded_lines_ex({r.x + 25 * s, middle - 8 * s, 12 * s, 16 * s}, .25f, 8, 1 * s, theme.font_muted);
               }));
           if (entry->is_directory) continue;
           div(context, mk(row, 301), box(388 - 20 * static_cast<float>(depth), 0, 102, 23)

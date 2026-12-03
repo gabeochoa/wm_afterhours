@@ -100,13 +100,13 @@ struct DialogInfoShowcase : ScreenSystem<UIContext<InputAction>> {
               };
               const raylib::Color cable{172, 190, 212, 255};
               const raylib::Color disconnected{244, 181, 120, 255};
-              raylib::DrawLineEx(point(0, 15), point(9, 15), 3 * scale, cable);
-              raylib::DrawLineEx(point(21, 15), point(30, 15), 3 * scale, cable);
-              raylib::DrawLineEx(point(9, 9), point(9, 21), 3 * scale, cable);
-              raylib::DrawLineEx(point(21, 9), point(21, 21), 3 * scale, cable);
-              raylib::DrawLineEx(point(9, 11), point(13, 11), 2 * scale, cable);
-              raylib::DrawLineEx(point(17, 19), point(21, 19), 2 * scale, cable);
-              raylib::DrawLineEx(point(21, 3), point(9, 27), 3 * scale,
+              afterhours::draw_line_ex(point(0, 15), point(9, 15), 3 * scale, cable);
+              afterhours::draw_line_ex(point(21, 15), point(30, 15), 3 * scale, cable);
+              afterhours::draw_line_ex(point(9, 9), point(9, 21), 3 * scale, cable);
+              afterhours::draw_line_ex(point(21, 9), point(21, 21), 3 * scale, cable);
+              afterhours::draw_line_ex(point(9, 11), point(13, 11), 2 * scale, cable);
+              afterhours::draw_line_ex(point(17, 19), point(21, 19), 2 * scale, cable);
+              afterhours::draw_line_ex(point(21, 3), point(9, 27), 3 * scale,
                                  disconnected);
             })
             .with_debug_name("di_disconnected_icon"));

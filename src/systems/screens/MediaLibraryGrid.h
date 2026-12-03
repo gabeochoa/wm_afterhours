@@ -98,9 +98,9 @@ struct MediaLibraryGrid : ScreenSystem<UIContext<InputAction>> {
     if (loaded) return;
     for (size_t i = 0; i < art.size(); ++i) {
       const std::string name = i == 6 ? "background" : "poster_" + std::to_string(i);
-      art[i] = raylib::LoadTexture(afterhours::files::get_resource_path("images",
+      art[i] = afterhours::load_texture(afterhours::files::get_resource_path("images",
           "media_library/" + name + ".png").string().c_str());
-      raylib::SetTextureFilter(art[i], raylib::TEXTURE_FILTER_BILINEAR);
+      afterhours::set_texture_filter(art[i], raylib::TEXTURE_FILTER_BILINEAR);
     }
     loaded = true;
   }
@@ -164,20 +164,20 @@ struct MediaLibraryGrid : ScreenSystem<UIContext<InputAction>> {
       result.ent().addComponentIfMissing<HasOnDraw>().fg = [name, s = scale, color = filled ? afterhours::Color{35, 37, 37, 255} : ink](RectangleType r) {
         const float x = r.x + 12 * s, y = r.y + r.height / 2;
         if (name == "ml_play") {
-          raylib::DrawTriangle({x, y - 7 * s}, {x, y + 7 * s}, {x + 11 * s, y}, color);
+          afterhours::draw_triangle({x, y - 7 * s}, {x, y + 7 * s}, {x + 11 * s, y}, color);
           return;
         }
         if (name == "ml_profile") {
-          raylib::DrawCircleV({x + 5 * s, y - 5 * s}, 4 * s, color);
-          raylib::DrawRectangleRounded({x - s, y + s, 12 * s, 7 * s}, 0.7f, 6, color);
+          afterhours::draw_circle_v({x + 5 * s, y - 5 * s}, 4 * s, color);
+          afterhours::draw_rectangle_rounded({x - s, y + s, 12 * s, 7 * s}, 0.7f, 6, color);
           return;
         }
         for (int row = 0; row < 2; ++row) {
           if (name == "ml_list") {
-            raylib::DrawRectangleRec({x, y - 5 * s + 7 * row * s, 12 * s, 3 * s}, color);
+            afterhours::draw_rectangle_rec({x, y - 5 * s + 7 * row * s, 12 * s, 3 * s}, color);
             continue;
           }
-          for (int col = 0; col < 2; ++col) raylib::DrawRectangleRec({x + 7 * col * s, y - 5 * s + 7 * row * s, 4 * s, 4 * s}, color);
+          for (int col = 0; col < 2; ++col) afterhours::draw_rectangle_rec({x + 7 * col * s, y - 5 * s + 7 * row * s, 4 * s, 4 * s}, color);
         }
       };
     }
@@ -187,7 +187,7 @@ struct MediaLibraryGrid : ScreenSystem<UIContext<InputAction>> {
              float x, float y, float w, float h) {
     div(c, mk(p), box(x, y, w, h).with_ignore_pointer_events()
         .with_on_draw_bg([texture = art[i]](RectangleType r) {
-          raylib::DrawTexturePro(texture, {0, 0, static_cast<float>(texture.width),
+          afterhours::draw_texture_pro(texture, {0, 0, static_cast<float>(texture.width),
               static_cast<float>(texture.height)}, r, {0, 0}, 0, raylib::WHITE);
         }));
   }
@@ -237,11 +237,11 @@ struct MediaLibraryGrid : ScreenSystem<UIContext<InputAction>> {
           .with_render_layer(10).with_ignore_pointer_events());
     div(c, mk(p, 9), box(205, 22, 20, 22).with_ignore_pointer_events()
         .with_on_draw_fg([s = scale, color = muted](RectangleType r) {
-          raylib::DrawCircleLinesV({r.x + 7 * s, r.y + 7 * s}, 6 * s, color);
-          raylib::DrawLineEx({r.x + 11 * s, r.y + 11 * s}, {r.x + 17 * s, r.y + 17 * s}, 2 * s, color);
+          afterhours::draw_circle_lines_v({r.x + 7 * s, r.y + 7 * s}, 6 * s, color);
+          afterhours::draw_line_ex({r.x + 11 * s, r.y + 11 * s}, {r.x + 17 * s, r.y + 17 * s}, 2 * s, color);
         }));
     div(c, mk(p), box(28, 458, 7, 7).with_ignore_pointer_events()
-        .with_on_draw_fg([](RectangleType r) { raylib::DrawCircleV({r.x + r.width / 2, r.y + r.height / 2}, r.width / 2, {132, 201, 156, 255}); }));
+        .with_on_draw_fg([](RectangleType r) { afterhours::draw_circle_v({r.x + r.width / 2, r.y + r.height / 2}, r.width / 2, {132, 201, 156, 255}); }));
     if (query != previous_query) { previous_query = query; page = 0; }
     if (action(c, p, 5, "Home", 884, 16, 66, 36, "ml_home")) { section = Section::Library; view = View::Recommended; media_filter = 0; page = 0; }
     if (action(c, p, 6, "Server", 958, 16, 72, 36, "ml_server")) overlay = Overlay::Server;
@@ -345,7 +345,7 @@ struct MediaLibraryGrid : ScreenSystem<UIContext<InputAction>> {
             for (int point = 0; point < 10; ++point) {
               const float a = -1.57079633f + point * .62831853f, b = a + .62831853f;
               const float ra = (point % 2 ? 4 : 10) * s, rb = (point % 2 ? 10 : 4) * s;
-              raylib::DrawTriangle(center, {center.x + std::cos(b) * rb, center.y + std::sin(b) * rb},
+              afterhours::draw_triangle(center, {center.x + std::cos(b) * rb, center.y + std::sin(b) * rb},
                   {center.x + std::cos(a) * ra, center.y + std::sin(a) * ra}, color);
             }
           }

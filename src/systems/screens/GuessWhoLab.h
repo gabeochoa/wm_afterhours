@@ -169,14 +169,14 @@ struct GuessWhoLab : ScreenSystem<UIContext<InputAction>> {
       raylib::ImageColorContrast(&portrait_image, 10.f);
       portrait_texture = raylib::LoadTextureFromImage(portrait_image);
       raylib::UnloadImage(portrait_image);
-      logo_texture = raylib::LoadTexture(
+      logo_texture = afterhours::load_texture(
           afterhours::files::get_resource_path("images",
                                                 "guess_who_lab/logo.png")
               .string()
               .c_str());
-      raylib::SetTextureFilter(portrait_texture,
+      afterhours::set_texture_filter(portrait_texture,
                                raylib::TEXTURE_FILTER_BILINEAR);
-      raylib::SetTextureFilter(logo_texture, raylib::TEXTURE_FILTER_BILINEAR);
+      afterhours::set_texture_filter(logo_texture, raylib::TEXTURE_FILTER_BILINEAR);
     }
 
     div(context, mk(entity, 1), ComponentConfig{}
@@ -344,7 +344,7 @@ struct GuessWhoLab : ScreenSystem<UIContext<InputAction>> {
               .with_on_draw_fg([texture = portrait_texture, source_x, source_y,
                                 eliminated](RectangleType r) {
                 RectangleType destination = r;
-                raylib::DrawTexturePro(
+                afterhours::draw_texture_pro(
                     texture, {source_x, source_y, 256.f, 168.f}, destination,
                     {0.f, 0.f}, 0.f,
                     eliminated ? raylib::Color{255, 255, 255, 45}

@@ -68,13 +68,13 @@ struct FlightOptionsScreen : ScreenSystem<UIContext<InputAction>> {
 
   void load() {
     if (loaded) return;
-    airspace = raylib::LoadTexture(afterhours::files::get_resource_path(
+    airspace = afterhours::load_texture(afterhours::files::get_resource_path(
         "images", "flight_options/airspace.png").string().c_str());
-    raylib::SetTextureFilter(airspace, raylib::TEXTURE_FILTER_BILINEAR);
+    afterhours::set_texture_filter(airspace, raylib::TEXTURE_FILTER_BILINEAR);
     loaded = true;
   }
   static void paint(raylib::Texture2D texture, RectangleType r) {
-    raylib::DrawTexturePro(texture, {0, 0, static_cast<float>(texture.width),
+    afterhours::draw_texture_pro(texture, {0, 0, static_cast<float>(texture.width),
         static_cast<float>(texture.height)}, r, {0, 0}, 0, raylib::WHITE);
   }
   void save() {

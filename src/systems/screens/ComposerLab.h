@@ -96,7 +96,7 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
     div(context, mk(root.ent()), box(left + 18, 184, 688, 108)
         .with_size({pixels(688 * s), pixels(5 * line_height + 12)})
         .with_ignore_pointer_events().with_on_draw_fg([border, s](RectangleType rect) {
-          raylib::DrawRectangleLinesEx(rect, s, border);
+          afterhours::draw_rectangle_lines_ex(rect, s, border);
         }));
     auto sent = text_area(context, mk(root.ent()), composer,
                           field_config(186, 28, "cl_composer").with_auto_grow().with_max_lines(5).with_submit_on_enter());
@@ -133,7 +133,7 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
         .with_ignore_pointer_events().with_on_draw_fg([show = row_guides, line_height, plain_view](RectangleType r) {
           if (!show) return;
           for (float y = plain_view[3] + line_height; y < plain_view[3] + plain_view[1]; y += line_height)
-            raylib::DrawLineEx({r.x + plain_view[2], r.y + y}, {r.x + plain_view[2] + plain_view[0], r.y + y},
+            afterhours::draw_line_ex({r.x + plain_view[2], r.y + y}, {r.x + plain_view[2] + plain_view[0], r.y + y},
                                1, {88, 113, 144, 150});
         }));
 

@@ -98,16 +98,16 @@ struct FormsGallery : ScreenSystem<UIContext<InputAction>> {
                 const float width = std::max(0.f, r.width - 6.f);
                 const float center_y = r.y + r.height / 2;
                 const float center_x = r.x + width * drawn_value;
-                raylib::DrawRectangleRounded({r.x, center_y - 3 * s, width, 6 * s},
+                afterhours::draw_rectangle_rounded({r.x, center_y - 3 * s, width, 6 * s},
                                               1, 8, {53, 75, 96, 255});
                 if (drawn_value > 0) {
-                  raylib::DrawRectangleRounded({r.x, center_y - 3 * s,
+                  afterhours::draw_rectangle_rounded({r.x, center_y - 3 * s,
                                                 width * drawn_value, 6 * s},
                                                 1, 8, {88, 186, 183, 255});
                 }
-                raylib::DrawCircleV({center_x, center_y}, 11 * s, {13, 31, 44, 255});
-                raylib::DrawCircleV({center_x, center_y}, 9 * s, {239, 250, 247, 255});
-                raylib::DrawCircleV({center_x, center_y}, 3 * s, {53, 111, 115, 255});
+                afterhours::draw_circle_v({center_x, center_y}, 11 * s, {13, 31, 44, 255});
+                afterhours::draw_circle_v({center_x, center_y}, 9 * s, {239, 250, 247, 255});
+                afterhours::draw_circle_v({center_x, center_y}, 3 * s, {53, 111, 115, 255});
               }));
       for (const auto child_id : result.cmp().children) {
         auto child = UICollectionHolder::getEntityForID(child_id);
@@ -129,11 +129,11 @@ struct FormsGallery : ScreenSystem<UIContext<InputAction>> {
           .with_on_draw_fg([=](RectangleType r) {
             const raylib::Vector2 center{r.x + r.width / 2, r.y + r.height / 2};
             const float radius = (i == 0 ? 3 : 5) * s;
-            raylib::DrawCircleV(center, radius, {199, 223, 223, 255});
+            afterhours::draw_circle_v(center, radius, {199, 223, 223, 255});
             if (i == 0) return;
             for (int ray = 0; ray < 8; ++ray) {
               const float angle = static_cast<float>(ray) * 3.14159265f / 4;
-              raylib::DrawLineEx({center.x + std::cos(angle) * 7 * s,
+              afterhours::draw_line_ex({center.x + std::cos(angle) * 7 * s,
                                   center.y + std::sin(angle) * 7 * s},
                                  {center.x + std::cos(angle) * 10 * s,
                                   center.y + std::sin(angle) * 10 * s}, s,
@@ -190,14 +190,14 @@ struct FormsGallery : ScreenSystem<UIContext<InputAction>> {
                                            : raylib::Color{186, 210, 224, 255};
                 const float x = r.x + 10 * s;
                 const float y = r.y + 10 * s;
-                raylib::DrawRectangleRec({x, y, 24 * s, 24 * s}, edge);
-                raylib::DrawRectangleRec({x + 2 * s, y + 2 * s, 20 * s, 20 * s},
+                afterhours::draw_rectangle_rec({x, y, 24 * s, 24 * s}, edge);
+                afterhours::draw_rectangle_rec({x + 2 * s, y + 2 * s, 20 * s, 20 * s},
                                          checked ? raylib::Color{63, 135, 137, 255}
                                                  : raylib::Color{24, 35, 49, 255});
                 if (!checked) return;
-                raylib::DrawLineEx({x + 5 * s, y + 12 * s},
+                afterhours::draw_line_ex({x + 5 * s, y + 12 * s},
                                    {x + 10 * s, y + 17 * s}, 3 * s, edge);
-                raylib::DrawLineEx({x + 10 * s, y + 17 * s},
+                afterhours::draw_line_ex({x + 10 * s, y + 17 * s},
                                    {x + 20 * s, y + 6 * s}, 3 * s, edge);
               }));
       const auto &children = result.cmp().children;
@@ -267,8 +267,7 @@ struct FormsGallery : ScreenSystem<UIContext<InputAction>> {
           };
           const float inset = fullscreen ? 0.f : 8 * s;
           const raylib::Rectangle view{r.x + inset, r.y + inset, r.width - inset * 2, r.height - inset * 2};
-          raylib::DrawRectangleGradientV(static_cast<int>(view.x), static_cast<int>(view.y),
-              static_cast<int>(view.width), static_cast<int>(view.height), color(15, 28, 48), color(34, 55, 68));
+          afterhours::draw_rectangle_gradient_v(view, color(15, 28, 48), color(34, 55, 68));
           const int stars = 8 + static_cast<int>(quality_index) * 12;
           const float quantum = (5.f - static_cast<float>(resolution_index)) * s * 0.35f;
           const float time = vsync ? std::floor(preview_time * 60) / 60 : preview_time;
@@ -279,42 +278,42 @@ struct FormsGallery : ScreenSystem<UIContext<InputAction>> {
           for (int i = 0; i < stars; ++i) {
             const float px = view.x + std::fmod(static_cast<float>(i * 67 + 17) * s, view.width);
             const float py = view.y + std::fmod(static_cast<float>(i * 19 + 9) * s, view.height * 0.7f);
-            raylib::DrawRectangleRec({std::floor(px / quantum) * quantum, std::floor(py / quantum) * quantum, quantum, quantum}, color(169, 208, 220));
+            afterhours::draw_rectangle_rec({std::floor(px / quantum) * quantum, std::floor(py / quantum) * quantum, quantum, quantum}, color(169, 208, 220));
           }
           const int barriers = 1 + static_cast<int>(difficulty_slider * 5);
           for (int i = 0; i < barriers; ++i) {
             const float px = view.x + (static_cast<float>(i) + 1) * view.width / static_cast<float>(barriers + 1);
             const raylib::Rectangle block{px, view.y + view.height * 0.70f, 14 * s, view.height * 0.30f};
             if (ambient_occlusion)
-              raylib::DrawCircleGradient(static_cast<int>(px + 7 * s), static_cast<int>(view.y + view.height - 8 * s), 22 * s, {0, 0, 0, 150}, {0, 0, 0, 0});
-            raylib::DrawRectangleRec(block, color(82, 116, 132));
+              afterhours::draw_circle_gradient(static_cast<int>(px + 7 * s), static_cast<int>(view.y + view.height - 8 * s), 22 * s, {0, 0, 0, 150}, {0, 0, 0, 0});
+            afterhours::draw_rectangle_rec(block, color(82, 116, 132));
           }
           if (motion_blur) {
             for (int i = 8; i > 0; --i) {
               const float previous = view.x + view.width * (0.5f + 0.34f * std::sin((time - static_cast<float>(i) * 0.018f) * speed));
-              raylib::DrawCircleV({previous, y}, radius, color(103, 224, 210, 12 + (8 - i) * 3));
+              afterhours::draw_circle_v({previous, y}, radius, color(103, 224, 210, 12 + (8 - i) * 3));
             }
           }
           if (bloom_effect) {
             raylib::BeginBlendMode(raylib::BLEND_ADDITIVE);
-            raylib::DrawCircleGradient(static_cast<int>(x), static_cast<int>(y), 38 * s, color(79, 232, 211, 145), {0, 0, 0, 0});
+            afterhours::draw_circle_gradient(static_cast<int>(x), static_cast<int>(y), 38 * s, color(79, 232, 211, 145), {0, 0, 0, 0});
             raylib::EndBlendMode();
           }
           if (anti_aliasing) {
             for (int edge = 3; edge > 0; --edge)
-              raylib::DrawCircleV({x, y}, radius + static_cast<float>(edge) * 0.35f * s, color(182, 255, 231, 38));
+              afterhours::draw_circle_v({x, y}, radius + static_cast<float>(edge) * 0.35f * s, color(182, 255, 231, 38));
           }
-          raylib::DrawCircleV({x, y}, radius, color(182, 255, 231));
+          afterhours::draw_circle_v({x, y}, radius, color(182, 255, 231));
           if (show_hud) {
-            raylib::DrawRectangleRec({view.x + 8 * s, view.y + 8 * s, 76 * s, 5 * s}, color(55, 83, 101));
-            raylib::DrawRectangleRec({view.x + 8 * s, view.y + 8 * s, (1 - difficulty_slider * 0.7f) * 76 * s, 5 * s}, color(124, 219, 182));
+            afterhours::draw_rectangle_rec({view.x + 8 * s, view.y + 8 * s, 76 * s, 5 * s}, color(55, 83, 101));
+            afterhours::draw_rectangle_rec({view.x + 8 * s, view.y + 8 * s, (1 - difficulty_slider * 0.7f) * 76 * s, 5 * s}, color(124, 219, 182));
           }
           for (int channel = 0; channel < 2; ++channel) {
             const bool active = channel == 0 ? enable_music : enable_sfx;
             const float pulse = channel == 0 ? 0.55f + 0.3f * std::sin(time * 6) : std::pow(std::max(0.f, std::sin(time * speed)), 8.f);
             const float level = active ? pulse * volume_slider : 0.f;
-            raylib::DrawRectangleRec({view.x + view.width - 54 * s, view.y + (8 + channel * 9) * s, 44 * s, 4 * s}, color(55, 83, 101));
-            raylib::DrawRectangleRec({view.x + view.width - 54 * s, view.y + (8 + channel * 9) * s, 44 * s * level, 4 * s}, color(129, 204, 219));
+            afterhours::draw_rectangle_rec({view.x + view.width - 54 * s, view.y + (8 + channel * 9) * s, 44 * s, 4 * s}, color(55, 83, 101));
+            afterhours::draw_rectangle_rec({view.x + view.width - 54 * s, view.y + (8 + channel * 9) * s, 44 * s * level, 4 * s}, color(129, 204, 219));
           }
         }));
     if (show_fps)

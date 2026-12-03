@@ -92,7 +92,7 @@ struct PotionCraftingScreen : ScreenSystem<UIContext<InputAction>> {
         const auto name = i < recipes.size()
                               ? recipes[i].art
                               : ingredients[i - recipes.size()].art;
-        art[i] = raylib::LoadTexture(
+        art[i] = afterhours::load_texture(
             afterhours::files::get_resource_path(
                 "images", std::string("potion_crafting/") + name + ".png")
                 .string()
@@ -158,9 +158,9 @@ struct PotionCraftingScreen : ScreenSystem<UIContext<InputAction>> {
         if (index == 4) {
           for (int i = 0; i < 5; ++i) {
             const float angle = static_cast<float>(i) * 1.256637f;
-            raylib::DrawCircleV(point(.48f + .12f * std::cos(angle), .28f + .12f * std::sin(angle)), r.width * .085f, {250, 241, 217, 255});
+            afterhours::draw_circle_v(point(.48f + .12f * std::cos(angle), .28f + .12f * std::sin(angle)), r.width * .085f, {250, 241, 217, 255});
           }
-          raylib::DrawCircleV(point(.48f, .28f), r.width * .065f, {178, 131, 42, 255});
+          afterhours::draw_circle_v(point(.48f, .28f), r.width * .065f, {178, 131, 42, 255});
           return;
         }
         if (index == 5) {
@@ -169,8 +169,8 @@ struct PotionCraftingScreen : ScreenSystem<UIContext<InputAction>> {
           return;
         }
         if (index == 7) {
-          raylib::DrawTriangle(point(.70f, .57f), point(.62f, .76f), point(.78f, .76f), {189, 111, 14, 255});
-          raylib::DrawCircleV(point(.70f, .76f), r.width * .08f, {189, 111, 14, 255});
+          afterhours::draw_triangle(point(.70f, .57f), point(.62f, .76f), point(.78f, .76f), {189, 111, 14, 255});
+          afterhours::draw_circle_v(point(.70f, .76f), r.width * .08f, {189, 111, 14, 255});
           return;
         }
         for (int i = 0; i < 5; ++i) {
@@ -250,9 +250,9 @@ struct PotionCraftingScreen : ScreenSystem<UIContext<InputAction>> {
           .with_on_draw_fg([](RectangleType r) {
             const raylib::Vector2 center{r.x + r.width / 2, r.y + r.height / 2};
             const raylib::Color faint{116, 101, 66, 65};
-            raylib::DrawCircleLinesV(center, r.height * .48f, faint);
-            raylib::DrawPolyLines(center, 3, r.height * .46f, -90, faint);
-            raylib::DrawPolyLines(center, 3, r.height * .46f, 90, faint);
+            afterhours::draw_circle_lines_v(center, r.height * .48f, faint);
+            afterhours::draw_poly_lines(center, 3, r.height * .46f, -90, faint);
+            afterhours::draw_poly_lines(center, 3, r.height * .46f, 90, faint);
           }));
       picture(203, selected_recipe, 523, 261, 146, 148);
       line(204, 461, 411, 270, 3, rule);

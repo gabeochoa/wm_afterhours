@@ -34,7 +34,7 @@ struct HoverLab : ScreenSystem<UIContext<InputAction>> {
                    center.y + std::sin(angle) * radius};
     }
     for (size_t i = 0; i < points.size(); ++i) {
-      raylib::DrawTriangle(center, points[(i + 1) % points.size()], points[i], color);
+      afterhours::draw_triangle(center, points[(i + 1) % points.size()], points[i], color);
     }
   }
 
@@ -174,10 +174,10 @@ struct HoverLab : ScreenSystem<UIContext<InputAction>> {
           .with_on_draw_fg([=](RectangleType r) {
             const float unit = r.height / 36;
             const RectangleType child{r.x + r.width - 34 * unit, r.y + 4 * unit, 28 * unit, 28 * unit};
-            raylib::DrawRectangleRec(child, n == 2 ? star_fill_idle : star_fill_hot);
+            afterhours::draw_rectangle_rec(child, n == 2 ? star_fill_idle : star_fill_hot);
             draw_star(child, star_gold);
             const raylib::Vector2 tip{child.x + 14 * unit, child.y + 14 * unit};
-            raylib::DrawTriangle(tip, {tip.x + 3 * unit, tip.y + 17 * unit},
+            afterhours::draw_triangle(tip, {tip.x + 3 * unit, tip.y + 17 * unit},
                                  {tip.x + 12 * unit, tip.y + 12 * unit}, white);
           }).with_debug_name(fmt::format("hv_expected_{}", n)));
       text(id + 2, n == 0 ? "No" : "Yes", 952, y + 30, 76, 30, 21, white, "");

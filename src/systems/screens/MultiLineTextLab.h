@@ -127,9 +127,9 @@ struct MultiLineTextLab : ScreenSystem<UIContext<InputAction>> {
           .with_absolute_position(bounds.x + bounds.width + 12 * s, bounds.y)
           .with_background(Theme::Usage::None).with_ignore_pointer_events()
           .with_on_draw_fg([s, muted](RectangleType r) {
-            raylib::DrawLineEx({r.x + r.width, r.y}, {r.x + r.width, r.y + r.height}, s, muted);
-            raylib::DrawLineEx({r.x, r.y}, {r.x + r.width, r.y}, s, muted);
-            raylib::DrawLineEx({r.x, r.y + r.height}, {r.x + r.width, r.y + r.height}, s, muted);
+            afterhours::draw_line_ex({r.x + r.width, r.y}, {r.x + r.width, r.y + r.height}, s, muted);
+            afterhours::draw_line_ex({r.x, r.y}, {r.x + r.width, r.y}, s, muted);
+            afterhours::draw_line_ex({r.x, r.y + r.height}, {r.x + r.width, r.y + r.height}, s, muted);
           }));
       label(37, "7 / Monospaced companion / DGOne", 704, 470, 528, 22);
       div(context, mk(entity), at(704, 506, 420, 96)
@@ -140,9 +140,9 @@ struct MultiLineTextLab : ScreenSystem<UIContext<InputAction>> {
       label(38, "Red: removed / Green: added / Grey: context", 704, 616, 528, 18);
       div(context, mk(entity), at(656, 603, 12, 18).with_ignore_pointer_events()
           .with_on_draw_fg([s, muted](RectangleType r) {
-            raylib::DrawLineEx({r.x, r.y}, {r.x, r.y + r.height}, s, muted);
-            raylib::DrawLineEx({r.x, r.y}, {r.x + r.width, r.y}, s, muted);
-            raylib::DrawLineEx({r.x, r.y + r.height}, {r.x + r.width, r.y + r.height}, s, muted);
+            afterhours::draw_line_ex({r.x, r.y}, {r.x, r.y + r.height}, s, muted);
+            afterhours::draw_line_ex({r.x, r.y}, {r.x + r.width, r.y}, s, muted);
+            afterhours::draw_line_ex({r.x, r.y + r.height}, {r.x + r.width, r.y + r.height}, s, muted);
           }));
       label(39, "Dimensions scale together with the viewport. Sample text uses Atkinson.", 48, 682, 1184, 18);
       return;
@@ -162,7 +162,7 @@ struct MultiLineTextLab : ScreenSystem<UIContext<InputAction>> {
         .with_on_draw_fg([s](RectangleType r) {
           for (int i = 0; i < 3; ++i) {
             const float n = (7 + static_cast<float>(i) * 6) * s;
-            raylib::DrawLineEx({r.x + r.width - n, r.y + r.height - 4 * s},
+            afterhours::draw_line_ex({r.x + r.width - n, r.y + r.height - 4 * s},
                               {r.x + r.width - 4 * s, r.y + r.height - n}, 1.5f * s, {25, 45, 65, 255});
           }
         }));

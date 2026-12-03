@@ -71,11 +71,11 @@ struct GummyShop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
     if (!fx) fx.emplace(afterhours::effects::Effect::load("gummy_ui"));
     if (!assets_loaded) {
       assets_loaded = true;
-      bear_orange = raylib::LoadTexture(afterhours::files::get_resource_path(
+      bear_orange = afterhours::load_texture(afterhours::files::get_resource_path(
           "images", "gummy_shop/bear_orange.png").c_str());
-      bear_red = raylib::LoadTexture(afterhours::files::get_resource_path(
+      bear_red = afterhours::load_texture(afterhours::files::get_resource_path(
           "images", "gummy_shop/bear_red.png").c_str());
-      bear_green = raylib::LoadTexture(afterhours::files::get_resource_path(
+      bear_green = afterhours::load_texture(afterhours::files::get_resource_path(
           "images", "gummy_shop/bear_green.png").c_str());
     }
 
@@ -269,7 +269,7 @@ struct GummyShop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
                 RectangleType dst{r.x + (cx - size / 2.f) * s,
                                   r.y + (cy - size / 2.f) * s, size * s,
                                   size * s};
-                raylib::DrawTexturePro(
+                afterhours::draw_texture_pro(
                     tex,
                     raylib::Rectangle{0, 0, static_cast<float>(tex.width),
                                       static_cast<float>(tex.height)},

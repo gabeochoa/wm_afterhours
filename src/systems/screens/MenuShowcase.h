@@ -202,8 +202,8 @@ struct MenuShowcase : ScreenSystem<UIContext<InputAction>> {
             .with_on_draw_fg([=](RectangleType r) {
               const float tip = above ? r.y : r.y + r.height;
               const float edge = above ? r.y + r.height : r.y;
-              raylib::DrawLineEx({r.x, edge}, {r.x + r.width / 2, tip}, 2 * s, {219, 237, 245, 255});
-              raylib::DrawLineEx({r.x + r.width / 2, tip}, {r.x + r.width, edge}, 2 * s, {219, 237, 245, 255});
+              afterhours::draw_line_ex({r.x, edge}, {r.x + r.width / 2, tip}, 2 * s, {219, 237, 245, 255});
+              afterhours::draw_line_ex({r.x + r.width / 2, tip}, {r.x + r.width, edge}, 2 * s, {219, 237, 245, 255});
             }));
       }
       if (!open_states[i] || popup.height <= 0) continue;
@@ -223,9 +223,9 @@ struct MenuShowcase : ScreenSystem<UIContext<InputAction>> {
           .with_background(Theme::Usage::None).with_ignore_pointer_events()
           .with_on_draw_fg([=](RectangleType r) {
             const float x = r.x + r.width / 2;
-            raylib::DrawLineEx({x, r.y}, {x, r.y + r.height}, 2 * s, {111, 180, 185, 255});
-            raylib::DrawLineEx({x, r.y}, {r.x, r.y + 9 * s}, 2 * s, {111, 180, 185, 255});
-            raylib::DrawLineEx({x, r.y}, {r.x + r.width, r.y + 9 * s}, 2 * s, {111, 180, 185, 255});
+            afterhours::draw_line_ex({x, r.y}, {x, r.y + r.height}, 2 * s, {111, 180, 185, 255});
+            afterhours::draw_line_ex({x, r.y}, {r.x, r.y + 9 * s}, 2 * s, {111, 180, 185, 255});
+            afterhours::draw_line_ex({x, r.y}, {r.x + r.width, r.y + 9 * s}, 2 * s, {111, 180, 185, 255});
           }).with_debug_name("menu_upward_guide"));
     }
     text(16, state, 48, 137, 1184, 31, 22, white, "menu_showcase_status");
@@ -244,11 +244,11 @@ struct MenuShowcase : ScreenSystem<UIContext<InputAction>> {
             const float ay = r.y + (i == 0 ? 14 : 112) * unit;
             const float px = r.x + (i == 2 ? 116 : 24) * unit;
             const float py = r.y + (i == 0 ? 38 : 34) * unit;
-            raylib::DrawRectangleRec({ax, ay, 82 * unit, 18 * unit}, {61, 130, 144, 255});
-            raylib::DrawRectangleRec({px, py, 140 * unit, 76 * unit}, {35, 59, 78, 255});
-            raylib::DrawRectangleLinesEx({px, py, 140 * unit, 76 * unit}, unit, {164, 196, 214, 255});
+            afterhours::draw_rectangle_rec({ax, ay, 82 * unit, 18 * unit}, {61, 130, 144, 255});
+            afterhours::draw_rectangle_rec({px, py, 140 * unit, 76 * unit}, {35, 59, 78, 255});
+            afterhours::draw_rectangle_lines_ex({px, py, 140 * unit, 76 * unit}, unit, {164, 196, 214, 255});
             for (int line = 0; line < 3; ++line)
-              raylib::DrawLineEx({px + 12 * unit, py + (18 + static_cast<float>(line) * 20) * unit},
+              afterhours::draw_line_ex({px + 12 * unit, py + (18 + static_cast<float>(line) * 20) * unit},
                                  {px + 98 * unit, py + (18 + static_cast<float>(line) * 20) * unit},
                                  3 * unit, {162, 187, 207, 255});
           }).with_debug_name("menu_reference_" + std::to_string(i)));

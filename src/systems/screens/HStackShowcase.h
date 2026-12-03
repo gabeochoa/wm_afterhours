@@ -116,7 +116,7 @@ struct HStackShowcase : ScreenSystem<UIContext<InputAction>> {
               const auto ink = guide;
               if (j < 3) {
                 const float xline = j == 0 ? r.x + 12 * s : j == 1 ? r.x + r.width - 12 * s : r.x + r.width / 2;
-                raylib::DrawLineEx({xline, r.y + 8 * s}, {xline, r.y + r.height - 8 * s}, s, ink);
+                afterhours::draw_line_ex({xline, r.y + 8 * s}, {xline, r.y + r.height - 8 * s}, s, ink);
                 return;
               }
               const auto parent = UICollectionHolder::getEntityForID(eid);
@@ -124,9 +124,9 @@ struct HStackShowcase : ScreenSystem<UIContext<InputAction>> {
               const auto &children = parent.asE().get<UIComponent>().children;
               const auto bracket = [&](float start, float end) {
                 const float yline = r.y + r.height - 16 * s;
-                raylib::DrawLineEx({start, yline}, {end, yline}, s, ink);
-                raylib::DrawLineEx({start, yline - 4 * s}, {start, yline + 4 * s}, s, ink);
-                raylib::DrawLineEx({end, yline - 4 * s}, {end, yline + 4 * s}, s, ink);
+                afterhours::draw_line_ex({start, yline}, {end, yline}, s, ink);
+                afterhours::draw_line_ex({start, yline - 4 * s}, {start, yline + 4 * s}, s, ink);
+                afterhours::draw_line_ex({end, yline - 4 * s}, {end, yline + 4 * s}, s, ink);
               };
               float previous_end = r.x + 12 * s;
               for (size_t i = 0; i < children.size(); ++i) {
@@ -159,7 +159,7 @@ struct HStackShowcase : ScreenSystem<UIContext<InputAction>> {
           .with_debug_name("ai_row_" + std::to_string(a))
           .with_on_draw_fg([a, s, guide](RectangleType r) {
             const float yline = a == 0 ? r.y + 12 * s : a == 2 ? r.y + r.height - 12 * s : r.y + r.height / 2;
-            raylib::DrawLineEx({r.x, yline}, {r.x + r.width, yline}, s, guide);
+            afterhours::draw_line_ex({r.x, yline}, {r.x + r.width, yline}, s, guide);
           }));
       for (int k = 0; k < 3; ++k)
         div(context, mk(frame.ent(), k), ComponentConfig{}.with_size({pixels(28 * s), percent(heights[k])})

@@ -30,7 +30,7 @@ struct KirbyOptionsScreen : ScreenSystem<UIContext<InputAction>> {
   struct ArtworkCache : afterhours::BaseComponent {
     raylib::Texture2D texture{};
     ~ArtworkCache() override {
-      if (texture.id != 0 && raylib::IsWindowReady()) raylib::UnloadTexture(texture);
+      if (texture.id != 0 && raylib::IsWindowReady()) afterhours::unload_texture(texture);
     }
   };
   raylib::Texture2D atlas{};
@@ -73,10 +73,10 @@ struct KirbyOptionsScreen : ScreenSystem<UIContext<InputAction>> {
   void load(afterhours::Entity &entity) {
     auto &cache = entity.addComponentIfMissing<ArtworkCache>();
     if (cache.texture.id == 0) {
-      cache.texture = raylib::LoadTexture(afterhours::files::get_resource_path(
+      cache.texture = afterhours::load_texture(afterhours::files::get_resource_path(
           "images", "kirby_options/atlas.png").string().c_str());
       if (cache.texture.id != 0)
-        raylib::SetTextureFilter(cache.texture, raylib::TEXTURE_FILTER_BILINEAR);
+        afterhours::set_texture_filter(cache.texture, raylib::TEXTURE_FILTER_BILINEAR);
     }
     atlas = cache.texture;
   }
@@ -95,7 +95,7 @@ struct KirbyOptionsScreen : ScreenSystem<UIContext<InputAction>> {
   }
   static void paint(raylib::Texture2D texture, raylib::Rectangle frame, RectangleType r) {
     if (texture.id == 0) return;
-    raylib::DrawTexturePro(texture, frame, r, {0, 0}, 0, raylib::WHITE);
+    afterhours::draw_texture_pro(texture, frame, r, {0, 0}, 0, raylib::WHITE);
   }
   ComponentConfig box(float scale, float x, float y, float w, float h) const {
     return ComponentConfig{}.with_size({pixels(w * scale), pixels(h * scale)})
@@ -157,7 +157,7 @@ struct KirbyOptionsScreen : ScreenSystem<UIContext<InputAction>> {
             // MarloKart's paint() pattern: pivot on the centre by shifting
             // the dest rect by the origin before DrawTexturePro.
             const raylib::Vector2 center{r.width / 2.f, r.height / 2.f};
-            raylib::DrawTexturePro(texture, frame,
+            afterhours::draw_texture_pro(texture, frame,
                                    {r.x + center.x, r.y + center.y, r.width, r.height},
                                    center, -6.0f, raylib::WHITE);
           }));
@@ -259,7 +259,7 @@ struct KirbyOptionsScreen : ScreenSystem<UIContext<InputAction>> {
           for (size_t i = 0; i < rows.size(); ++i) {
             auto [px, py] = rot(30.f, rows[i]);
             const float hs = 13.f * scale;
-            raylib::DrawRectangleLinesEx({px - hs, py - hs, hs * 2, hs * 2}, 2.f * scale, ink);
+            afterhours::draw_rectangle_lines_ex({px - hs, py - hs, hs * 2, hs * 2}, 2.f * scale, ink);
             if (i == 0) {
               auto [a, b] = rot(25.f, rows[i] + 2.f);
               auto [c, d] = rot(30.f, rows[i] + 8.f);
@@ -345,7 +345,7 @@ struct KirbyOptionsScreen : ScreenSystem<UIContext<InputAction>> {
                     return;
                   }
                   if (icon == 1) {  // Display: monitor + stand.
-                    raylib::DrawRectangleLinesEx(
+                    afterhours::draw_rectangle_lines_ex(
                         {r.x + 10 * s, r.y + 13 * s, 36 * s, 26 * s}, 4.f * s, g);
                     line(28, 39, 28, 47); line(20, 47, 36, 47);
                     return;

@@ -66,41 +66,41 @@ struct ExampleNineSliceBordersScreen : ScreenSystem<UIContext<InputAction>> {
                     .string();
 
     // Default panels
-    panel_000 = raylib::LoadTexture(
+    panel_000 = afterhours::load_texture(
         (base_path + "/Default/Panel/panel-000.png").c_str());
-    panel_005 = raylib::LoadTexture(
+    panel_005 = afterhours::load_texture(
         (base_path + "/Default/Panel/panel-005.png").c_str());
-    panel_010 = raylib::LoadTexture(
+    panel_010 = afterhours::load_texture(
         (base_path + "/Default/Panel/panel-010.png").c_str());
-    panel_015 = raylib::LoadTexture(
+    panel_015 = afterhours::load_texture(
         (base_path + "/Default/Panel/panel-015.png").c_str());
-    panel_020 = raylib::LoadTexture(
+    panel_020 = afterhours::load_texture(
         (base_path + "/Default/Panel/panel-020.png").c_str());
-    panel_025 = raylib::LoadTexture(
+    panel_025 = afterhours::load_texture(
         (base_path + "/Default/Panel/panel-025.png").c_str());
 
     // Border-only (transparent center)
-    border_000 = raylib::LoadTexture(
+    border_000 = afterhours::load_texture(
         (base_path + "/Default/Border/panel-border-000.png").c_str());
-    border_005 = raylib::LoadTexture(
+    border_005 = afterhours::load_texture(
         (base_path + "/Default/Border/panel-border-005.png").c_str());
-    border_010 = raylib::LoadTexture(
+    border_010 = afterhours::load_texture(
         (base_path + "/Default/Border/panel-border-010.png").c_str());
 
     // Transparent border
-    trans_border_000 = raylib::LoadTexture(
+    trans_border_000 = afterhours::load_texture(
         (base_path +
          "/Default/Transparent border/panel-transparent-border-000.png")
             .c_str());
-    trans_border_010 = raylib::LoadTexture(
+    trans_border_010 = afterhours::load_texture(
         (base_path +
          "/Default/Transparent border/panel-transparent-border-010.png")
             .c_str());
 
     // Double-width panels (thicker borders)
-    double_panel_000 = raylib::LoadTexture(
+    double_panel_000 = afterhours::load_texture(
         (base_path + "/Double/Panel/panel-000.png").c_str());
-    double_panel_010 = raylib::LoadTexture(
+    double_panel_010 = afterhours::load_texture(
         (base_path + "/Double/Panel/panel-010.png").c_str());
   }
 

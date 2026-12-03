@@ -234,11 +234,11 @@ struct SportsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
 
     if (!scene_loaded) {
       scene_loaded = true;
-      scene = raylib::LoadTexture(afterhours::files::get_resource_path(
+      scene = afterhours::load_texture(afterhours::files::get_resource_path(
                                       "images", "sports_settings/scene.png")
                                       .string()
                                       .c_str());
-      raylib::SetTextureFilter(scene, raylib::TEXTURE_FILTER_BILINEAR);
+      afterhours::set_texture_filter(scene, raylib::TEXTURE_FILTER_BILINEAR);
     }
     auto root =
         div(context, mk(entity),
@@ -246,7 +246,7 @@ struct SportsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                 .with_absolute_position((screen_w - 1280 * scale) / 2, (screen_h - 720 * scale) / 2)
                 .with_on_draw_bg([this](RectangleType r) {
                   if (scene.id)
-                    raylib::DrawTexturePro(
+                    afterhours::draw_texture_pro(
                         scene, {0, 0, (float)scene.width, (float)scene.height},
                         r, {0, 0}, 0, raylib::WHITE);
                   afterhours::draw_rectangle_gradient_h(

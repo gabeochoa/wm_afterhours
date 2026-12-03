@@ -116,11 +116,11 @@ struct DialogDangerShowcase : ScreenSystem<UIContext<InputAction>> {
           const raylib::Vector2 a{r.x + r.width / 2, r.y};
           const raylib::Vector2 b{r.x + r.width, r.y + r.height};
           const raylib::Vector2 c{r.x, r.y + r.height};
-          raylib::DrawLineEx(a, b, 2 * s, warning);
-          raylib::DrawLineEx(b, c, 2 * s, warning);
-          raylib::DrawLineEx(c, a, 2 * s, warning);
-          raylib::DrawLineEx({a.x, r.y + 10 * s}, {a.x, r.y + 17 * s}, 2 * s, warning);
-          raylib::DrawCircleV({a.x, r.y + 23 * s}, 1.5f * s, warning);
+          afterhours::draw_line_ex(a, b, 2 * s, warning);
+          afterhours::draw_line_ex(b, c, 2 * s, warning);
+          afterhours::draw_line_ex(c, a, 2 * s, warning);
+          afterhours::draw_line_ex({a.x, r.y + 10 * s}, {a.x, r.y + 17 * s}, 2 * s, warning);
+          afterhours::draw_circle_v({a.x, r.y + 23 * s}, 1.5f * s, warning);
         }));
   }
 };

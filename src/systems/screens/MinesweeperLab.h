@@ -400,12 +400,12 @@ struct MinesweeperLab : ScreenSystem<UIContext<InputAction>> {
                     return;
                   }
                   if (id == 4) {
-                    raylib::DrawRectangleLinesEx({r.x + 5 * scale, r.y + 5 * scale, 12 * scale, 12 * scale}, scale, glyph_ink);
+                    afterhours::draw_rectangle_lines_ex({r.x + 5 * scale, r.y + 5 * scale, 12 * scale, 12 * scale}, scale, glyph_ink);
                     afterhours::draw_rectangle({r.x + 5 * scale, r.y + 5 * scale, 12 * scale, 3 * scale}, glyph_ink);
                     return;
                   }
-                  raylib::DrawLineEx({r.x + 6 * scale, r.y + 6 * scale}, {r.x + 16 * scale, r.y + 16 * scale}, 2 * scale, glyph_ink);
-                  raylib::DrawLineEx({r.x + 16 * scale, r.y + 6 * scale}, {r.x + 6 * scale, r.y + 16 * scale}, 2 * scale, glyph_ink);
+                  afterhours::draw_line_ex({r.x + 6 * scale, r.y + 6 * scale}, {r.x + 16 * scale, r.y + 16 * scale}, 2 * scale, glyph_ink);
+                  afterhours::draw_line_ex({r.x + 16 * scale, r.y + 6 * scale}, {r.x + 6 * scale, r.y + 16 * scale}, 2 * scale, glyph_ink);
                 })
                 .with_debug_name(name));
       };

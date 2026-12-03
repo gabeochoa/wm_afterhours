@@ -142,12 +142,12 @@ struct RubberBanditsMenuScreen : ScreenSystem<UIContext<InputAction>> {
     UIStylingDefaults::get().set_default_font("FredokaMockBold", pixels(24 * scale));
     if (!loaded) {
       loaded = true;
-      cast_texture = raylib::LoadTexture(afterhours::files::get_resource_path(
+      cast_texture = afterhours::load_texture(afterhours::files::get_resource_path(
           "images", "rubber_bandits/cast.png").string().c_str());
-      logo_texture = raylib::LoadTexture(afterhours::files::get_resource_path(
+      logo_texture = afterhours::load_texture(afterhours::files::get_resource_path(
           "images", "rubber_bandits/logo.png").string().c_str());
-      raylib::SetTextureFilter(cast_texture, raylib::TEXTURE_FILTER_BILINEAR);
-      raylib::SetTextureFilter(logo_texture, raylib::TEXTURE_FILTER_BILINEAR);
+      afterhours::set_texture_filter(cast_texture, raylib::TEXTURE_FILTER_BILINEAR);
+      afterhours::set_texture_filter(logo_texture, raylib::TEXTURE_FILTER_BILINEAR);
     }
     if (context.pressed(InputAction::MenuBack)) {
       menu_open = !menu_open;

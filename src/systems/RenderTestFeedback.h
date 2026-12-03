@@ -33,19 +33,19 @@ struct RenderTestFeedback
               ? afterhours::Color{255, 50, 50, 200}  // Red when clicking
               : afterhours::Color{50, 200, 50, 200}; // Green when moving
 
-      raylib::DrawCircle(
+      afterhours::draw_circle(
           static_cast<int>(pos.x), static_cast<int>(pos.y), cursor_size,
           {cursor_color.r, cursor_color.g, cursor_color.b, cursor_color.a});
 
       // Draw outline
-      raylib::DrawCircleLines(static_cast<int>(pos.x), static_cast<int>(pos.y),
+      afterhours::draw_circle_lines(static_cast<int>(pos.x), static_cast<int>(pos.y),
                               cursor_size, raylib::RAYWHITE);
 
       // Draw crosshair
-      raylib::DrawLine(static_cast<int>(pos.x) - 5, static_cast<int>(pos.y),
+      afterhours::draw_line(static_cast<int>(pos.x) - 5, static_cast<int>(pos.y),
                        static_cast<int>(pos.x) + 5, static_cast<int>(pos.y),
                        raylib::RAYWHITE);
-      raylib::DrawLine(static_cast<int>(pos.x), static_cast<int>(pos.y) - 5,
+      afterhours::draw_line(static_cast<int>(pos.x), static_cast<int>(pos.y) - 5,
                        static_cast<int>(pos.x), static_cast<int>(pos.y) + 5,
                        raylib::RAYWHITE);
     }
@@ -69,17 +69,23 @@ struct RenderTestFeedback
       if (toast.color == "error")
         bg_color = {150, 50, 50, static_cast<unsigned char>(200 * alpha)};
 
-      int text_width = raylib::MeasureText(toast.message.c_str(), 20);
+      int text_width = static_cast<int>(afterhours::measure_text(
+                           afterhours::get_default_font(),
+                           toast.message.c_str(), 20, 1.f)
+                           .x);
       int padding = 10;
       int rect_width = text_width + padding * 2;
       int rect_height = 30;
       int rect_x = (screen_width - rect_width) / 2;
 
-      raylib::DrawRectangle(rect_x, static_cast<int>(toast_y) - rect_height,
-                            rect_width, rect_height,
-                            {bg_color.r, bg_color.g, bg_color.b, bg_color.a});
+      afterhours::draw_rectangle(
+          RectangleType{static_cast<float>(rect_x),
+                        static_cast<int>(toast_y) - rect_height,
+                        static_cast<float>(rect_width),
+                        static_cast<float>(rect_height)},
+          {bg_color.r, bg_color.g, bg_color.b, bg_color.a});
 
-      raylib::DrawText(
+      afterhours::draw_text(
           toast.message.c_str(), rect_x + padding,
           static_cast<int>(toast_y) - rect_height + 5, 20,
           {255, 255, 255, static_cast<unsigned char>(255 * alpha)});

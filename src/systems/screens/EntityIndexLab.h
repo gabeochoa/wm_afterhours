@@ -220,8 +220,8 @@ struct EntityIndexLab : ScreenSystem<UIContext<InputAction>> {
           .with_corner_radius(4 * s).with_ignore_pointer_events()
           .with_on_draw_fg([=](RectangleType r) {
             if (connected) return;
-            raylib::DrawRing({r.x + r.width / 2, r.y + r.height / 2},
-                            3 * s, 5 * s, 0, 360, 24, muted);
+            afterhours::draw_ring(r.x + r.width / 2, r.y + r.height / 2, 3 * s,
+                            5 * s, 24, muted);
           }).with_debug_name(connected ? "ei_connected_dot" : "ei_idle_dot"));
       if (!connected) {
         div(context, mk(entity, 150 + row), box(974, y + 5, 70, 30)

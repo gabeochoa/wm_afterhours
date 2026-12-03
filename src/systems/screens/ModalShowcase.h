@@ -155,10 +155,10 @@ struct ModalShowcase : ScreenSystem<UIContext<InputAction>> {
         .with_ignore_pointer_events().with_debug_name("modals_stack_preview")
         .with_on_draw_fg([=](RectangleType r) {
           const float unit = r.width / 104;
-          raylib::DrawRectangleRec({r.x, r.y, 84 * unit, 44 * unit}, {58, 92, 119, 255});
-          raylib::DrawRectangleLinesEx({r.x, r.y, 84 * unit, 44 * unit}, unit, {160, 187, 211, 255});
-          raylib::DrawRectangleRec({r.x + 20 * unit, r.y + 14 * unit, 84 * unit, 44 * unit}, {83, 119, 148, 255});
-          raylib::DrawRectangleLinesEx({r.x + 20 * unit, r.y + 14 * unit, 84 * unit, 44 * unit}, unit, {220, 234, 244, 255});
+          afterhours::draw_rectangle_rec({r.x, r.y, 84 * unit, 44 * unit}, {58, 92, 119, 255});
+          afterhours::draw_rectangle_lines_ex({r.x, r.y, 84 * unit, 44 * unit}, unit, {160, 187, 211, 255});
+          afterhours::draw_rectangle_rec({r.x + 20 * unit, r.y + 14 * unit, 84 * unit, 44 * unit}, {83, 119, 148, 255});
+          afterhours::draw_rectangle_lines_ex({r.x + 20 * unit, r.y + 14 * unit, 84 * unit, 44 * unit}, unit, {220, 234, 244, 255});
         }));
     text(35, "Two layers: the front dialog blocks input\nto settings; closing it reveals settings again.",
          772, 426, 428, 72, 18);

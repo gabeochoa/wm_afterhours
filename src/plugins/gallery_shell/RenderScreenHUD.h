@@ -57,16 +57,16 @@ struct RenderScreenHUD : afterhours::System<> {
 
     // Draw background rectangle for better readability
     raylib::Vector2 text_size =
-        raylib::MeasureTextEx(uiFont, hud_text.c_str(), font_size, 1.0f);
+        afterhours::measure_text(uiFont, hud_text.c_str(), font_size, 1.0f);
     raylib::Vector2 nav_size =
-        raylib::MeasureTextEx(uiFont, nav_text.c_str(), font_size, 1.0f);
+        afterhours::measure_text(uiFont, nav_text.c_str(), font_size, 1.0f);
 
     float top_line_width = text_size.x + 20.0f + nav_size.x;
 
     // Measure description if present
     float desc_width = 0.0f;
     if (has_description) {
-      raylib::Vector2 desc_size = raylib::MeasureTextEx(
+      raylib::Vector2 desc_size = afterhours::measure_text(
           uiFont, ScreenHUDState::current_screen_description.c_str(),
           desc_font_size, 1.0f);
       desc_width = desc_size.x;
@@ -76,22 +76,22 @@ struct RenderScreenHUD : afterhours::System<> {
     raylib::Rectangle bg_rect = {padding - 5.0f, y_pos - 3.0f, bg_width,
                                  total_height + 6.0f};
 
-    raylib::DrawRectangleRec(bg_rect, raylib::Color{0, 0, 0, 180});
+    afterhours::draw_rectangle_rec(bg_rect, raylib::Color{0, 0, 0, 180});
 
     // Draw the screen name
-    raylib::DrawTextEx(uiFont, hud_text.c_str(),
+    afterhours::draw_text_ex(uiFont, hud_text.c_str(),
                        raylib::Vector2{padding, y_pos}, font_size, 1.0f,
                        raylib::Color{200, 200, 200, 255});
 
     // Draw navigation hint
-    raylib::DrawTextEx(uiFont, nav_text.c_str(),
+    afterhours::draw_text_ex(uiFont, nav_text.c_str(),
                        raylib::Vector2{padding + text_size.x + 20.0f, y_pos},
                        font_size, 1.0f, raylib::Color{120, 120, 120, 255});
 
     // Draw description on second line (muted color)
     if (has_description) {
       float desc_y = y_pos + line_height;
-      raylib::DrawTextEx(uiFont,
+      afterhours::draw_text_ex(uiFont,
                          ScreenHUDState::current_screen_description.c_str(),
                          raylib::Vector2{padding, desc_y}, desc_font_size, 1.0f,
                          raylib::Color{160, 160, 160, 255});
@@ -102,13 +102,13 @@ struct RenderScreenHUD : afterhours::System<> {
                              "/" +
                              std::to_string(ScreenHUDState::total_screens);
     raylib::Vector2 index_size =
-        raylib::MeasureTextEx(uiFont, index_text.c_str(), font_size, 1.0f);
+        afterhours::measure_text(uiFont, index_text.c_str(), font_size, 1.0f);
     float index_x = screen_width - index_size.x - padding;
 
     raylib::Rectangle index_bg = {index_x - 5.0f, y_pos - 3.0f,
                                   index_size.x + 10.0f, font_size + 6.0f};
-    raylib::DrawRectangleRec(index_bg, raylib::Color{0, 0, 0, 180});
-    raylib::DrawTextEx(uiFont, index_text.c_str(),
+    afterhours::draw_rectangle_rec(index_bg, raylib::Color{0, 0, 0, 180});
+    afterhours::draw_text_ex(uiFont, index_text.c_str(),
                        raylib::Vector2{index_x, y_pos}, font_size, 1.0f,
                        raylib::Color{200, 200, 200, 255});
   }

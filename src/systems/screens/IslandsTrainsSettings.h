@@ -45,10 +45,9 @@ struct IslandsTrainsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
   }
 
   static void draw_background(RectangleType r) {
-    raylib::DrawRectangleGradientV(static_cast<int>(r.x), static_cast<int>(r.y),
-        static_cast<int>(r.width), static_cast<int>(r.height),
+    afterhours::draw_rectangle_gradient_v(r,
         {109, 124, 111, 255}, {129, 145, 119, 255});
-    raylib::DrawCircleGradient(static_cast<int>(r.x + r.width / 2),
+    afterhours::draw_circle_gradient(static_cast<int>(r.x + r.width / 2),
         static_cast<int>(r.y + r.height * .48f), r.width * .57f,
         {190, 191, 146, 195}, {190, 191, 146, 0});
   }
@@ -111,9 +110,9 @@ struct IslandsTrainsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
           const float cy = r.y + r.height / 2;
           const float direction = next ? 1.f : -1.f;
           const raylib::Color color{74, 89, 60, 255};
-          raylib::DrawLineEx({cx - direction * 4 * scale, cy - 7 * scale},
+          afterhours::draw_line_ex({cx - direction * 4 * scale, cy - 7 * scale},
                              {cx + direction * 4 * scale, cy}, 3 * scale, color);
-          raylib::DrawLineEx({cx + direction * 4 * scale, cy},
+          afterhours::draw_line_ex({cx + direction * 4 * scale, cy},
                              {cx - direction * 4 * scale, cy + 7 * scale}, 3 * scale, color);
         }).with_debug_name(name));
   }

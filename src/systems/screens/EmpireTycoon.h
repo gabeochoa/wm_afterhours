@@ -65,7 +65,7 @@ struct EmpireTycoonScreen : ScreenSystem<UIContext<InputAction>> {
     if (texture_loaded)
       return;
     texture_loaded = true;
-    park_texture = raylib::LoadTexture(
+    park_texture = afterhours::load_texture(
         afterhours::files::get_resource_path("images", "empire_tycoon/park.png")
             .string()
             .c_str());
@@ -73,19 +73,19 @@ struct EmpireTycoonScreen : ScreenSystem<UIContext<InputAction>> {
         "coin_star", "rides",    "food",        "upgrades", "finance",
         "shop",      "settings", "leaderboard", "arrow"};
     for (size_t i = 0; i < names.size(); ++i) {
-      icons[i] = raylib::LoadTexture(
+      icons[i] = afterhours::load_texture(
           afterhours::files::get_resource_path(
               "images", std::string("empire_tycoon/") + names[i] + ".png")
               .string()
               .c_str());
-      raylib::SetTextureFilter(icons[i], raylib::TEXTURE_FILTER_BILINEAR);
+      afterhours::set_texture_filter(icons[i], raylib::TEXTURE_FILTER_BILINEAR);
     }
   }
 
   static void paint(raylib::Texture2D texture, RectangleType r) {
     if (texture.id == 0)
       return;
-    raylib::DrawTexturePro(texture,
+    afterhours::draw_texture_pro(texture,
                            {0, 0, static_cast<float>(texture.width),
                             static_cast<float>(texture.height)},
                            r, {0, 0}, 0, raylib::WHITE);
@@ -157,7 +157,7 @@ struct EmpireTycoonScreen : ScreenSystem<UIContext<InputAction>> {
     if (resource) {
       for (int tooth = 0; tooth < 8; ++tooth) {
         const float angle = static_cast<float>(tooth) * 45.f;
-        raylib::DrawRectanglePro({cx, fy, face * .43f, face * 1.45f},
+        afterhours::draw_rectangle_pro({cx, fy, face * .43f, face * 1.45f},
                                  {face * .215f, face * 1.1f}, angle, symbol);
       }
       afterhours::draw_circle(static_cast<int>(cx), static_cast<int>(fy), face * .72f, symbol);

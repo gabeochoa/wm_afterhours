@@ -90,14 +90,14 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
               "images", std::string(i == Forest || i == Close || i == Wifi
                                         ? "mobile_settings/" : "angry_settings/") + names[i] + ".png")
               .string();
-      art[i] = raylib::LoadTexture(path.c_str());
-      raylib::SetTextureFilter(art[i], raylib::TEXTURE_FILTER_BILINEAR);
+      art[i] = afterhours::load_texture(path.c_str());
+      afterhours::set_texture_filter(art[i], raylib::TEXTURE_FILTER_BILINEAR);
     }
     art_loaded = true;
   }
 
   static void paint(raylib::Texture2D texture, RectangleType destination) {
-    raylib::DrawTexturePro(texture,
+    afterhours::draw_texture_pro(texture,
                            {0.f, 0.f, static_cast<float>(texture.width),
                             static_cast<float>(texture.height)},
                            destination, {0.f, 0.f}, 0.f, raylib::WHITE);
@@ -310,7 +310,7 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
             afterhours::draw_rectangle_rounded(r, 1.f, 20,
                 enabled ? afterhours::Color{68, 137, 22, 255} : afterhours::Color{123, 101, 74, 255},
                 RoundedCorners().all_round());
-            raylib::DrawCircleV({r.x + (enabled ? 34.f : 12.f) * scale, r.y + r.height / 2},
+            afterhours::draw_circle_v({r.x + (enabled ? 34.f : 12.f) * scale, r.y + r.height / 2},
                                9.f * scale, {255, 248, 225, 255});
           }))) toggle();
     }

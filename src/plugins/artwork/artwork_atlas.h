@@ -37,14 +37,14 @@ public:
 
   ~Atlas() {
     if (texture_.id != 0 && (raylib::IsWindowReady() || afterhours::graphics::is_headless()))
-      raylib::UnloadTexture(texture_);
+      afterhours::unload_texture(texture_);
   }
 
   void load(const char *name) {
     if (texture_.id != 0) return;
-    texture_ = raylib::LoadTexture(afterhours::files::get_resource_path("atlases", name).string().c_str());
+    texture_ = afterhours::load_texture(afterhours::files::get_resource_path("atlases", name).string().c_str());
     if (texture_.id == 0) return;
-    raylib::SetTextureFilter(texture_, raylib::TEXTURE_FILTER_BILINEAR);
+    afterhours::set_texture_filter(texture_, raylib::TEXTURE_FILTER_BILINEAR);
   }
 
   Sprite sprite(raylib::Rectangle source) const { return {texture_, source}; }

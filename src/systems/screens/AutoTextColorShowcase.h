@@ -82,7 +82,7 @@ struct AutoTextColorShowcase : ScreenSystem<UIContext<InputAction>> {
         config.with_custom_text_color(foreground);
       div(context, mk(root.ent(), id++), box(x, y, width, 34).with_ignore_pointer_events()
           .with_on_draw_fg([s, border, picked = selected_debug == debug](RectangleType r) {
-            raylib::DrawRectangleLinesEx(r, s, picked ? afterhours::Color{241, 202, 99, 255} : border);
+            afterhours::draw_rectangle_lines_ex(r, s, picked ? afterhours::Color{241, 202, 99, 255} : border);
           }));
       if (button(context, mk(root.ent(), id++), config)) {
         selected_name = name;

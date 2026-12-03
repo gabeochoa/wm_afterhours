@@ -47,9 +47,9 @@ struct AIMChatDemo : ScreenSystem<UIContext<InputAction>> {
     if (loaded) return;
     const std::array<const char *, 4> names{"runner", "smiley", "computer", "folder"};
     for (size_t i = 0; i < art.size(); ++i) {
-      art[i] = raylib::LoadTexture(afterhours::files::get_resource_path("images",
+      art[i] = afterhours::load_texture(afterhours::files::get_resource_path("images",
           std::string("aim_chat/") + names[i] + ".png").string().c_str());
-      raylib::SetTextureFilter(art[i], i >= 2 ? raylib::TEXTURE_FILTER_POINT : raylib::TEXTURE_FILTER_BILINEAR);
+      afterhours::set_texture_filter(art[i], i >= 2 ? raylib::TEXTURE_FILTER_POINT : raylib::TEXTURE_FILTER_BILINEAR);
     }
     loaded = true;
   }
@@ -80,23 +80,23 @@ struct AIMChatDemo : ScreenSystem<UIContext<InputAction>> {
   static void draw_glyph(RectangleType r, Glyph glyph, float s, afterhours::Color color) {
     const float x = r.x + r.width / 2, y = r.y + r.height / 2;
     const auto line = [&](float ax, float ay, float bx, float by) {
-      raylib::DrawLineEx({x + ax * s, y + ay * s}, {x + bx * s, y + by * s}, s, color);
+      afterhours::draw_line_ex({x + ax * s, y + ay * s}, {x + bx * s, y + by * s}, s, color);
     };
     switch (glyph) {
     case Glyph::Minimize: line(-4, 4, 4, 4); line(-4, 3, 4, 3); return;
     case Glyph::Maximize:
-      raylib::DrawRectangleLinesEx({x - 4 * s, y - 4 * s, 9 * s, 9 * s}, s, color);
+      afterhours::draw_rectangle_lines_ex({x - 4 * s, y - 4 * s, 9 * s, 9 * s}, s, color);
       line(-4, -2, 5, -2); return;
     case Glyph::Close: line(-4, -4, 4, 4); line(-4, 4, 4, -4); return;
     case Glyph::Down:
-      raylib::DrawTriangle({x - 4 * s, y - 2 * s}, {x, y + 3 * s}, {x + 4 * s, y - 2 * s}, color); return;
+      afterhours::draw_triangle({x - 4 * s, y - 2 * s}, {x, y + 3 * s}, {x + 4 * s, y - 2 * s}, color); return;
     case Glyph::Right:
-      raylib::DrawTriangle({x - 2 * s, y - 4 * s}, {x - 2 * s, y + 4 * s}, {x + 3 * s, y}, color); return;
+      afterhours::draw_triangle({x - 2 * s, y - 4 * s}, {x - 2 * s, y + 4 * s}, {x + 3 * s, y}, color); return;
     case Glyph::Color:
       afterhours::draw_rectangle({r.x + 4 * s, r.y + r.height - 4 * s, r.width - 8 * s, 2 * s}, color); return;
     case Glyph::Link:
-      raylib::DrawRectangleLinesEx({x - 7 * s, y - 2 * s, 9 * s, 6 * s}, s, color);
-      raylib::DrawRectangleLinesEx({x - 1 * s, y - 5 * s, 9 * s, 6 * s}, s, color);
+      afterhours::draw_rectangle_lines_ex({x - 7 * s, y - 2 * s, 9 * s, 6 * s}, s, color);
+      afterhours::draw_rectangle_lines_ex({x - 1 * s, y - 5 * s, 9 * s, 6 * s}, s, color);
       line(-2, 1, 3, -2); return;
     case Glyph::None: return;
     }
@@ -120,7 +120,7 @@ struct AIMChatDemo : ScreenSystem<UIContext<InputAction>> {
              float x, float y, float w, float h) {
     div(c, mk(p, id), box(x, y, w, h).with_ignore_pointer_events()
         .with_on_draw_bg([texture = art[i]](RectangleType r) {
-          raylib::DrawTexturePro(texture, {0, 0, static_cast<float>(texture.width),
+          afterhours::draw_texture_pro(texture, {0, 0, static_cast<float>(texture.width),
               static_cast<float>(texture.height)}, r, {0, 0}, 0, raylib::WHITE);
         }));
   }
@@ -128,8 +128,7 @@ struct AIMChatDemo : ScreenSystem<UIContext<InputAction>> {
              float w, bool conversation) {
     div(c, mk(p), box(5, 5, w - 10, 25)
         .with_on_draw_bg([active = conversation || !chat_open](RectangleType r) {
-          raylib::DrawRectangleGradientH(static_cast<int>(r.x), static_cast<int>(r.y),
-              static_cast<int>(r.width), static_cast<int>(r.height), active ? raylib::Color{0, 0, 128, 255} : raylib::Color{100, 105, 112, 255},
+          afterhours::draw_rectangle_gradient_h(r, active ? raylib::Color{0, 0, 128, 255} : raylib::Color{100, 105, 112, 255},
               active ? raylib::Color{16, 132, 207, 255} : raylib::Color{160, 166, 174, 255});
         }).with_ignore_pointer_events());
     label(c, p, 901, text, 10, 7, w - 90, 21, 13, white, "", true);
@@ -367,7 +366,7 @@ struct AIMChatDemo : ScreenSystem<UIContext<InputAction>> {
     if (selected != 3 && action(c, p, 50, "Warn", 14, h - 79, 70, 39, "warn_btn")) dialog = Dialog::Warn;
     if (selected != 3 && action(c, p, 51, buddy.blocked ? "Unblock" : "Block", 92, h - 79, 70, 39, "block_btn")) dialog = Dialog::Block;
     div(c, mk(p), box(w - 91, h - 81, 74, 43).with_ignore_pointer_events()
-        .with_on_draw_fg([s = scale, color = ink](RectangleType r) { raylib::DrawRectangleLinesEx(r, s, color); }));
+        .with_on_draw_fg([s = scale, color = ink](RectangleType r) { afterhours::draw_rectangle_lines_ex(r, s, color); }));
     if (action(c, p, 52, "Send", w - 89, h - 79, 70, 39, "aim_send", false,
                buddy.blocked || dialog != Dialog::None)) send_message(composer.ent());
     div(c, mk(p), box(17, h - 23, 7, 7).with_custom_background({0, 140, 0, 255}).with_ignore_pointer_events());

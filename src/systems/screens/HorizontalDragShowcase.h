@@ -114,7 +114,7 @@ struct HorizontalDragShowcase : ScreenSystem<UIContext<InputAction>> {
             .with_on_draw_fg([s, muted](RectangleType r) {
               for (int dy = -1; dy <= 1; ++dy)
                 for (int dx = 0; dx < 2; ++dx)
-                  raylib::DrawCircleV({r.x + (10 + 4 * static_cast<float>(dx)) * s,
+                  afterhours::draw_circle_v({r.x + (10 + 4 * static_cast<float>(dx)) * s,
                                       r.y + r.height / 2 + 4 * static_cast<float>(dy) * s}, s, muted);
             }));
         tag.ent().get<HasLabel>().text_x_offset = 5 * s; // halved: centered labels now shift by the full offset (#471)

@@ -478,9 +478,9 @@ struct LayoutBugRepros : ScreenSystem<UIContext<InputAction>> {
             if (!item) continue;
             const auto r = item.asE().get<UIComponent>().rect();
             const float y = r.y + r.height + 3;
-            raylib::DrawLineEx({r.x, y}, {r.x + r.width, y}, 1.f, guide);
-            raylib::DrawLineEx({r.x, y - 2}, {r.x, y + 2}, 1.f, guide);
-            raylib::DrawLineEx({r.x + r.width, y - 2}, {r.x + r.width, y + 2}, 1.f, guide);
+            afterhours::draw_line_ex({r.x, y}, {r.x + r.width, y}, 1.f, guide);
+            afterhours::draw_line_ex({r.x, y - 2}, {r.x, y + 2}, 1.f, guide);
+            afterhours::draw_line_ex({r.x + r.width, y - 2}, {r.x + r.width, y + 2}, 1.f, guide);
           }
           const auto toggles = UICollectionHolder::getEntityForID(toggle_id);
           if (!toggles) return;
@@ -489,7 +489,7 @@ struct LayoutBugRepros : ScreenSystem<UIContext<InputAction>> {
             if (!row) continue;
             const auto r = row.asE().get<UIComponent>().rect();
             const float y = r.y + r.height / 2;
-            raylib::DrawLineEx({r.x - 14, y}, {r.x - 3, y}, 1.f, guide);
+            afterhours::draw_line_ex({r.x - 14, y}, {r.x - 3, y}, 1.f, guide);
           }
         }));
     text(8106, "Fixed = historical regression; Expected = intentional behavior.", 738, 674, 490, 22, 15);

@@ -459,7 +459,7 @@ struct OffsiteBackupApp : ScreenSystem<UIContext<InputAction>> {
           .with_ignore_pointer_events().with_debug_name(box_name)
           .with_on_draw_fg([value, scale](RectangleType r) {
             afterhours::draw_rectangle(r, value ? afterhours::Color{185, 66, 54, 255} : afterhours::Color{255, 255, 255, 255});
-            raylib::DrawRectangleLinesEx(r, 1.5f * scale, {124, 137, 149, 255});
+            afterhours::draw_rectangle_lines_ex(r, 1.5f * scale, {124, 137, 149, 255});
             if (!value) return;
             afterhours::draw_line_ex({r.x + 4 * scale, r.y + 10 * scale}, {r.x + 8 * scale, r.y + 14 * scale}, 2 * scale, {255, 255, 255, 255});
             afterhours::draw_line_ex({r.x + 8 * scale, r.y + 14 * scale}, {r.x + 16 * scale, r.y + 5 * scale}, 2 * scale, {255, 255, 255, 255});
@@ -485,7 +485,7 @@ struct OffsiteBackupApp : ScreenSystem<UIContext<InputAction>> {
     div(context, mk(root.ent()), box(scale, 111, 659, 16, 18)
         .with_on_draw_fg([scale](RectangleType r) {
           afterhours::draw_rectangle({r.x + 2 * scale, r.y + 7 * scale, 12 * scale, 11 * scale}, {66, 112, 86, 255});
-          raylib::DrawRectangleLinesEx({r.x + 4 * scale, r.y, 8 * scale, 11 * scale}, 2 * scale, {66, 112, 86, 255});
+          afterhours::draw_rectangle_lines_ex({r.x + 4 * scale, r.y, 8 * scale, 11 * scale}, 2 * scale, {66, 112, 86, 255});
         }));
     text(243, "Encrypted backup · end-to-end encrypted", 138, 656, 540, 27, 16, mid, TextAlignment::Left, "bk_footer_text");
     if (button(context, mk(root.ent()), box(scale, 1144, 653, 34, 31)

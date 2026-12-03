@@ -150,29 +150,29 @@ struct LanguageDemoScreen : ScreenSystem<UIContext<InputAction>> {
             const auto ink = afterhours::Color{235, 242, 250, 255};
             const float x = r.x, y = r.y;
             if (index == 0) {
-              raylib::DrawTriangle({x + 4 * s, y + 2 * s}, {x + 4 * s, y + 18 * s},
+              afterhours::draw_triangle({x + 4 * s, y + 2 * s}, {x + 4 * s, y + 18 * s},
                                    {x + 17 * s, y + 10 * s}, ink);
               return;
             }
             if (index == 1) {
               for (int row = 0; row < 3; ++row) {
                 const float cy = y + (4 + row * 6) * s;
-                raylib::DrawLineEx({x + 2 * s, cy}, {x + 18 * s, cy}, 2 * s, ink);
-                raylib::DrawCircleV({x + (row == 1 ? 13 : 7) * s, cy}, 3 * s, ink);
+                afterhours::draw_line_ex({x + 2 * s, cy}, {x + 18 * s, cy}, 2 * s, ink);
+                afterhours::draw_circle_v({x + (row == 1 ? 13 : 7) * s, cy}, 3 * s, ink);
               }
               return;
             }
             if (index == 2) {
-              raylib::DrawRing({x + 10 * s, y + 10 * s}, 8 * s, 9.5f * s, 0, 360, 24, ink);
-              raylib::DrawCircleV({x + 10 * s, y + 6 * s}, 1.3f * s, ink);
-              raylib::DrawLineEx({x + 10 * s, y + 9 * s}, {x + 10 * s, y + 15 * s}, 2 * s, ink);
+              afterhours::draw_ring(x + 10 * s, y + 10 * s, 8 * s, 9.5f * s, 24, ink);
+              afterhours::draw_circle_v({x + 10 * s, y + 6 * s}, 1.3f * s, ink);
+              afterhours::draw_line_ex({x + 10 * s, y + 9 * s}, {x + 10 * s, y + 15 * s}, 2 * s, ink);
               return;
             }
             if (index == 3)
-              raylib::DrawRectangleLinesEx({x + s, y + 2 * s, 10 * s, 16 * s}, 1.5f * s, ink);
-            raylib::DrawLineEx({x + 5 * s, y + 10 * s}, {x + 18 * s, y + 10 * s}, 2 * s, ink);
-            raylib::DrawLineEx({x + 13 * s, y + 5 * s}, {x + 18 * s, y + 10 * s}, 2 * s, ink);
-            raylib::DrawLineEx({x + 13 * s, y + 15 * s}, {x + 18 * s, y + 10 * s}, 2 * s, ink);
+              afterhours::draw_rectangle_lines_ex({x + s, y + 2 * s, 10 * s, 16 * s}, 1.5f * s, ink);
+            afterhours::draw_line_ex({x + 5 * s, y + 10 * s}, {x + 18 * s, y + 10 * s}, 2 * s, ink);
+            afterhours::draw_line_ex({x + 13 * s, y + 5 * s}, {x + 18 * s, y + 10 * s}, 2 * s, ink);
+            afterhours::draw_line_ex({x + 13 * s, y + 15 * s}, {x + 18 * s, y + 10 * s}, 2 * s, ink);
           }));
       if (control) last_action = index;
     };

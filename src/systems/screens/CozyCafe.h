@@ -419,22 +419,22 @@ struct CozyCafeScreen : ScreenSystem<UIContext<InputAction>> {
             box(x + 13, 585, 42, 42, {0, 0, 0, 0})
                 .with_ignore_pointer_events()
                 .with_on_draw_fg([=](RectangleType r) {
-                  raylib::DrawRectangleRounded(
+                  afterhours::draw_rectangle_rounded(
                       {r.x, r.y, r.width, r.height}, .14f, 8,
                       {118, 83, 56, 255});
-                  raylib::DrawRectangleRounded(
+                  afterhours::draw_rectangle_rounded(
                       {r.x + 3 * scale, r.y + 3 * scale,
                        r.width - 6 * scale, r.height - 6 * scale},
                       .1f, 8, {255, 249, 227, 255});
-                  raylib::DrawLineEx({r.x + r.width / 2, r.y + 4 * scale},
+                  afterhours::draw_line_ex({r.x + r.width / 2, r.y + 4 * scale},
                                      {r.x + r.width / 2, r.y + r.height - 4 * scale},
                                      2 * scale, {118, 83, 56, 255});
                   for (int line = 0; line < 3; ++line) {
                     const float y = r.y + (12.f + static_cast<float>(line) * 8.f) * scale;
-                    raylib::DrawLineEx({r.x + 7 * scale, y},
+                    afterhours::draw_line_ex({r.x + 7 * scale, y},
                                        {r.x + 16 * scale, y}, 2 * scale,
                                        {154, 172, 124, 255});
-                    raylib::DrawLineEx({r.x + 26 * scale, y},
+                    afterhours::draw_line_ex({r.x + 26 * scale, y},
                                        {r.x + 35 * scale, y}, 2 * scale,
                                        {154, 172, 124, 255});
                   }

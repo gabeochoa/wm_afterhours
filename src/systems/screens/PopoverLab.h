@@ -123,10 +123,10 @@ struct PopoverLab : ScreenSystem<UIContext<InputAction>> {
                 .with_debug_name(debug));
         div(context, mk(checkbox_row.ent(), 1), box(10, 11, 18, 18)
             .with_ignore_pointer_events().with_on_draw_fg([s, value, white](RectangleType mark) {
-              raylib::DrawRectangleLinesEx(mark, 1.5f * s, white);
+              afterhours::draw_rectangle_lines_ex(mark, 1.5f * s, white);
               if (!value) return;
-              raylib::DrawLineEx({mark.x + 3 * s, mark.y + 9 * s}, {mark.x + 7 * s, mark.y + 13 * s}, 2 * s, white);
-              raylib::DrawLineEx({mark.x + 7 * s, mark.y + 13 * s}, {mark.x + 15 * s, mark.y + 4 * s}, 2 * s, white);
+              afterhours::draw_line_ex({mark.x + 3 * s, mark.y + 9 * s}, {mark.x + 7 * s, mark.y + 13 * s}, 2 * s, white);
+              afterhours::draw_line_ex({mark.x + 7 * s, mark.y + 13 * s}, {mark.x + 15 * s, mark.y + 4 * s}, 2 * s, white);
             }));
         div(context, mk(checkbox_row.ent(), 0), box(38, 0, 246, 40).with_label(label)
             .with_font("AtkinsonMock", pixels(19 * s)).with_alignment(TextAlignment::Left)
@@ -223,10 +223,10 @@ struct PopoverLab : ScreenSystem<UIContext<InputAction>> {
           .with_ignore_pointer_events().with_on_draw_fg([s, i, cyan](RectangleType r) {
             const raylib::Vector2 start{r.x + (i == 2 ? 27 : 3) * s, r.y + (i == 0 ? 23 : 13) * s};
             const raylib::Vector2 end{r.x + (i == 0 ? 3 : i == 1 ? 27 : 3) * s, r.y + (i == 0 ? 3 : 13) * s};
-            raylib::DrawLineEx(start, end, 2 * s, cyan);
+            afterhours::draw_line_ex(start, end, 2 * s, cyan);
             const float dx = i == 0 ? 5.f : i == 1 ? -6.f : 6.f;
-            raylib::DrawLineEx(end, {end.x + dx * s, end.y + (i == 0 ? 6 : -5) * s}, 2 * s, cyan);
-            raylib::DrawLineEx(end, {end.x + (i == 0 ? -5 : dx) * s, end.y + (i == 0 ? 6 : 5) * s}, 2 * s, cyan);
+            afterhours::draw_line_ex(end, {end.x + dx * s, end.y + (i == 0 ? 6 : -5) * s}, 2 * s, cyan);
+            afterhours::draw_line_ex(end, {end.x + (i == 0 ? -5 : dx) * s, end.y + (i == 0 ? 6 : 5) * s}, 2 * s, cyan);
           }));
     }
     text(60, "Last action", 48, 596, 138, 28, 19, cyan);

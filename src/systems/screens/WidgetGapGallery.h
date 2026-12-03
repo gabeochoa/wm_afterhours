@@ -28,7 +28,7 @@ struct WidgetGapGallery : ScreenSystem<UIContext<InputAction>> {
   ~WidgetGapGallery() override {
     if (!raylib::IsWindowReady()) return;
     for (auto texture : {gear, star, trophy, sheet}) {
-      if (texture.id != 0) raylib::UnloadTexture(texture);
+      if (texture.id != 0) afterhours::unload_texture(texture);
     }
   }
 
@@ -36,9 +36,9 @@ struct WidgetGapGallery : ScreenSystem<UIContext<InputAction>> {
     if (loaded) return;
     loaded = true;
     const auto dir = afterhours::files::get_resource_path("kenney/kenney_game-icons/PNG/White/2x/", "").string();
-    gear = raylib::LoadTexture((dir + "gear.png").c_str());
-    star = raylib::LoadTexture((dir + "star.png").c_str());
-    trophy = raylib::LoadTexture((dir + "trophy.png").c_str());
+    gear = afterhours::load_texture((dir + "gear.png").c_str());
+    star = afterhours::load_texture((dir + "star.png").c_str());
+    trophy = afterhours::load_texture((dir + "trophy.png").c_str());
     auto atlas = raylib::GenImageColor(400, 100, raylib::Color{0, 0, 0, 0});
     const std::array<const char *, 4> names{"home", "star", "gear", "trophy"};
     for (size_t i = 0; i < names.size(); ++i) {

@@ -60,7 +60,7 @@ struct ParcelCorpsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       return;
     texture_loaded = true;
     town_texture =
-        raylib::LoadTexture(afterhours::files::get_resource_path(
+        afterhours::load_texture(afterhours::files::get_resource_path(
                                 "images", "parcel_corps_settings/town.png")
                                 .string()
                                 .c_str());
@@ -69,7 +69,7 @@ struct ParcelCorpsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
   static void paint(raylib::Texture2D texture, RectangleType r) {
     if (texture.id == 0)
       return;
-    raylib::DrawTexturePro(texture,
+    afterhours::draw_texture_pro(texture,
                            {0, 0, static_cast<float>(texture.width),
                             static_cast<float>(texture.height)},
                            r, {0, 0}, 0, raylib::WHITE);
@@ -295,18 +295,18 @@ struct ParcelCorpsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       return;
     }
     if (icon == Icon::Subtitles) {
-      raylib::DrawRectangleLinesEx({r.x + 4 * s, r.y + 6 * s, 16 * s, 12 * s}, s, ink);
+      afterhours::draw_rectangle_lines_ex({r.x + 4 * s, r.y + 6 * s, 16 * s, 12 * s}, s, ink);
       line(6, 10, 10, 10); line(13, 10, 18, 10); line(6, 14, 15, 14);
       return;
     }
     if (icon == Icon::Display) {
-      raylib::DrawRectangleLinesEx({r.x + 4 * s, r.y + 5 * s, 16 * s, 12 * s}, 1.5f * s, ink);
+      afterhours::draw_rectangle_lines_ex({r.x + 4 * s, r.y + 5 * s, 16 * s, 12 * s}, 1.5f * s, ink);
       line(12, 17, 12, 20); line(8, 20, 16, 20);
       return;
     }
     if (icon == Icon::Texture) {
       for (int row = 0; row < 2; ++row) for (int col = 0; col < 2; ++col)
-        raylib::DrawRectangleLinesEx({r.x + (5 + static_cast<float>(col) * 8) * s, r.y + (5 + static_cast<float>(row) * 8) * s, 6 * s, 6 * s}, s, ink);
+        afterhours::draw_rectangle_lines_ex({r.x + (5 + static_cast<float>(col) * 8) * s, r.y + (5 + static_cast<float>(row) * 8) * s, 6 * s, 6 * s}, s, ink);
       return;
     }
     if (icon == Icon::Motion) {
@@ -452,11 +452,11 @@ struct ParcelCorpsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
           const auto c = afterhours::Color{230, 255, 238, 255};
           afterhours::draw_line_ex({r.x, r.y + 7 * scale}, {r.x + 4 * scale, r.y + 11 * scale}, 2 * scale, c);
           afterhours::draw_line_ex({r.x + 4 * scale, r.y + 11 * scale}, {r.x + 12 * scale, r.y}, 2 * scale, c);
-          raylib::DrawRectangleLinesEx(r, 1.5f * scale, c);
+          afterhours::draw_rectangle_lines_ex(r, 1.5f * scale, c);
         }));
     div(context, mk(root.ent()), box(scale, 534, 78, 13, 13)
         .with_render_layer(1).with_on_draw_fg([scale](RectangleType r) {
-          raylib::DrawRectangleLinesEx(r, 1.5f * scale, {230, 255, 238, 255});
+          afterhours::draw_rectangle_lines_ex(r, 1.5f * scale, {230, 255, 238, 255});
         }));
     div(context, mk(root.ent()), box(scale, 944, 34, 288, 212)
         .with_custom_background({32, 56, 57, 245}).with_corner_radius(12 * scale)
@@ -505,7 +505,7 @@ struct ParcelCorpsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
             const float h = 5 + static_cast<float>(i) * 4;
             afterhours::draw_rectangle({r.x + static_cast<float>(i) * 7 * scale, r.y + (18 - h) * scale, 4 * scale, h * scale}, white);
           }
-          raylib::DrawRectangleLinesEx({r.x + 44 * scale, r.y, 32 * scale, 17 * scale}, 2 * scale, white);
+          afterhours::draw_rectangle_lines_ex({r.x + 44 * scale, r.y, 32 * scale, 17 * scale}, 2 * scale, white);
           afterhours::draw_rectangle({r.x + 47 * scale, r.y + 3 * scale, 23 * scale, 11 * scale}, green);
           afterhours::draw_rectangle({r.x + 77 * scale, r.y + 5 * scale, 4 * scale, 7 * scale}, white);
         }));

@@ -93,12 +93,12 @@ struct ExampleLayout : ScreenSystem<UIContext<InputAction>> {
             const raylib::Color guide{83, 113, 66, 200};
             const float cy = r.y + r.height / 2;
             const float tick = 6 * s;
-            raylib::DrawRectangleRec({r.x, r.y, margin, r.height}, tint);
-            raylib::DrawRectangleRec({r.x + r.width - margin, r.y, margin, r.height}, tint);
-            raylib::DrawLineEx({r.x, cy}, {r.x + margin, cy}, s, guide);
-            raylib::DrawLineEx({r.x, cy - tick}, {r.x, cy + tick}, s, guide);
-            raylib::DrawLineEx({r.x + r.width - margin, cy}, {r.x + r.width, cy}, s, guide);
-            raylib::DrawLineEx({r.x + r.width, cy - tick}, {r.x + r.width, cy + tick}, s, guide);
+            afterhours::draw_rectangle_rec({r.x, r.y, margin, r.height}, tint);
+            afterhours::draw_rectangle_rec({r.x + r.width - margin, r.y, margin, r.height}, tint);
+            afterhours::draw_line_ex({r.x, cy}, {r.x + margin, cy}, s, guide);
+            afterhours::draw_line_ex({r.x, cy - tick}, {r.x, cy + tick}, s, guide);
+            afterhours::draw_line_ex({r.x + r.width - margin, cy}, {r.x + r.width, cy}, s, guide);
+            afterhours::draw_line_ex({r.x + r.width, cy - tick}, {r.x + r.width, cy + tick}, s, guide);
           }).with_debug_name("layout_margin_guide"));
     }
     const float row_gap = row_rects[1].x - first.x - first.width;
@@ -148,10 +148,10 @@ struct ExampleLayout : ScreenSystem<UIContext<InputAction>> {
           .with_background(Theme::Usage::None).with_ignore_pointer_events()
           .with_on_draw_fg([=](RectangleType r) {
             const raylib::Color color{70, 103, 61, 255};
-            raylib::DrawLineEx({r.x + r.width / 2, r.y},
+            afterhours::draw_line_ex({r.x + r.width / 2, r.y},
                                {r.x + r.width / 2, r.y + r.height}, s, color);
-            raylib::DrawLineEx({r.x, r.y}, {r.x + r.width, r.y}, s, color);
-            raylib::DrawLineEx({r.x, r.y + r.height}, {r.x + r.width, r.y + r.height}, s, color);
+            afterhours::draw_line_ex({r.x, r.y}, {r.x + r.width, r.y}, s, color);
+            afterhours::draw_line_ex({r.x, r.y + r.height}, {r.x + r.width, r.y + r.height}, s, color);
           }).with_debug_name("layout_column_gap_guide"));
     }
     text(36, fmt::format("{:.0f} px gap", column_gap), 1010, 425, 186, 28,

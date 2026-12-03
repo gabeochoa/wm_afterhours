@@ -82,9 +82,9 @@ struct ExampleBevelBordersScreen : ScreenSystem<UIContext<InputAction>> {
       div(context, mk(root.ent(), id++), box(left + x + 8, 129, 20, 22)
           .with_ignore_pointer_events().with_on_draw_fg([s](RectangleType r) {
             const raylib::Color color{231, 200, 135, 255};
-            raylib::DrawLineEx({r.x, r.y}, {r.x + 16 * s, r.y + 16 * s}, 2 * s, color);
-            raylib::DrawLineEx({r.x + 8 * s, r.y + 16 * s}, {r.x + 16 * s, r.y + 16 * s}, 2 * s, color);
-            raylib::DrawLineEx({r.x + 16 * s, r.y + 8 * s}, {r.x + 16 * s, r.y + 16 * s}, 2 * s, color);
+            afterhours::draw_line_ex({r.x, r.y}, {r.x + 16 * s, r.y + 16 * s}, 2 * s, color);
+            afterhours::draw_line_ex({r.x + 8 * s, r.y + 16 * s}, {r.x + 16 * s, r.y + 16 * s}, 2 * s, color);
+            afterhours::draw_line_ex({r.x + 16 * s, r.y + 8 * s}, {r.x + 16 * s, r.y + 16 * s}, 2 * s, color);
           }));
       label(row == 0 ? "Raised / highlight top + left" : "Sunken / shadow top + left", x + 88, 132, 306, 26, 20, text);
       label(row == 0 ? "Shadow bottom + right" : "Highlight bottom + right", x + 88, 162, 306, 24, 18, muted);
@@ -129,12 +129,12 @@ struct ExampleBevelBordersScreen : ScreenSystem<UIContext<InputAction>> {
     div(context, mk(root.ent()), box(left + 1072, 276, 66, 220)
         .with_ignore_pointer_events().with_on_draw_fg([s, line](RectangleType r) {
           const float x = r.x;
-          raylib::DrawLineEx({x, r.y}, {x, r.y + 6.f}, s, line);
-          raylib::DrawLineEx({x - 4 * s, r.y}, {x + 4 * s, r.y}, s, line);
-          raylib::DrawLineEx({x - 4 * s, r.y + 6.f}, {x + 4 * s, r.y + 6.f}, s, line);
-          raylib::DrawLineEx({x + 20 * s, r.y + 74 * s}, {x + 20 * s, r.y + 166 * s}, s, line);
-          raylib::DrawLineEx({x + 14 * s, r.y + 160 * s}, {x + 20 * s, r.y + 166 * s}, s, line);
-          raylib::DrawLineEx({x + 26 * s, r.y + 160 * s}, {x + 20 * s, r.y + 166 * s}, s, line);
+          afterhours::draw_line_ex({x, r.y}, {x, r.y + 6.f}, s, line);
+          afterhours::draw_line_ex({x - 4 * s, r.y}, {x + 4 * s, r.y}, s, line);
+          afterhours::draw_line_ex({x - 4 * s, r.y + 6.f}, {x + 4 * s, r.y + 6.f}, s, line);
+          afterhours::draw_line_ex({x + 20 * s, r.y + 74 * s}, {x + 20 * s, r.y + 166 * s}, s, line);
+          afterhours::draw_line_ex({x + 14 * s, r.y + 160 * s}, {x + 20 * s, r.y + 166 * s}, s, line);
+          afterhours::draw_line_ex({x + 26 * s, r.y + 160 * s}, {x + 20 * s, r.y + 166 * s}, s, line);
         }));
     label("6px", 1083, 271, 54, 25, 17, text);
     label("Invert", 1064, 379, 74, 24, 16, muted);

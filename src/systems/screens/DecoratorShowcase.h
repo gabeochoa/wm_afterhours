@@ -100,11 +100,11 @@ struct DecoratorShowcase : ScreenSystem<UIContext<InputAction>> {
             const raylib::Vector2 a{r.x + r.width / 2, r.y};
             const raylib::Vector2 b{r.x + r.width, r.y + r.height};
             const raylib::Vector2 c{r.x, r.y + r.height};
-            raylib::DrawLineEx(a, b, 2 * s, amber);
-            raylib::DrawLineEx(b, c, 2 * s, amber);
-            raylib::DrawLineEx(c, a, 2 * s, amber);
-            raylib::DrawLineEx({a.x, r.y + 9 * s}, {a.x, r.y + 16 * s}, 2 * s, amber);
-            raylib::DrawCircleV({a.x, r.y + 21 * s}, 1.4f * s, amber);
+            afterhours::draw_line_ex(a, b, 2 * s, amber);
+            afterhours::draw_line_ex(b, c, 2 * s, amber);
+            afterhours::draw_line_ex(c, a, 2 * s, amber);
+            afterhours::draw_line_ex({a.x, r.y + 9 * s}, {a.x, r.y + 16 * s}, 2 * s, amber);
+            afterhours::draw_circle_v({a.x, r.y + 21 * s}, 1.4f * s, amber);
           }));
       label(panel.ent(), 11, "WARNING", 102, 10, 190, 35, 24, amber);
       label(panel.ent(), 12, "Hull integrity", 28, 61, 184, 26, 20, {210, 180, 110, 255});
@@ -184,9 +184,9 @@ struct DecoratorShowcase : ScreenSystem<UIContext<InputAction>> {
     div(context, mk(root.ent(), 122), box(986, 688, 144, 13).with_ignore_pointer_events()
         .with_on_draw_fg([s, teal, visible = show_measurements](RectangleType r) {
           if (!visible) return;
-          raylib::DrawLineEx({r.x, r.y + 6 * s}, {r.x + r.width, r.y + 6 * s}, s, teal);
+          afterhours::draw_line_ex({r.x, r.y + 6 * s}, {r.x + r.width, r.y + 6 * s}, s, teal);
           for (float x = r.x; x <= r.x + r.width; x += 12 * s)
-            raylib::DrawLineEx({x, r.y}, {x, r.y + 12 * s}, s, teal);
+            afterhours::draw_line_ex({x, r.y}, {x, r.y + 12 * s}, s, teal);
         }));
   }
 };

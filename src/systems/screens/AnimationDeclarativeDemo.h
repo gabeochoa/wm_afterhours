@@ -299,7 +299,7 @@ struct AnimationDeclarativeDemo : ScreenSystem<UIContext<InputAction>> {
       label(phase, x + 12, 256 + y, 250, 16, muted);
       if (i < 8) continue;
       div(context, mk(entity, 400 + i), box(x + 51, 494, 164, 64)
-          .with_on_draw_fg([s](RectangleType r) { raylib::DrawRectangleLinesEx(r, s, {148, 161, 188, 255}); })
+          .with_on_draw_fg([s](RectangleType r) { afterhours::draw_rectangle_lines_ex(r, s, {148, 161, 188, 255}); })
           .with_ignore_pointer_events());
     }
     if (replay_entry) {

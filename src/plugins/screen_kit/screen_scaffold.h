@@ -101,7 +101,7 @@ void load_art(std::array<raylib::Texture2D, N> &art,
         afterhours::files::get_resource_path("images", folder + names[i] +
                                                            ".png")
             .string();
-    art[i] = raylib::LoadTexture(path.c_str());
-    raylib::SetTextureFilter(art[i], raylib::TEXTURE_FILTER_BILINEAR);
+    art[i] = afterhours::load_texture(path.c_str());
+    afterhours::set_texture_filter(art[i], raylib::TEXTURE_FILTER_BILINEAR);
   }
 }

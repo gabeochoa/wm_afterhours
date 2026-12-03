@@ -67,16 +67,16 @@ struct SecureTunnelMockup : ScreenSystem<UIContext<InputAction>> {
     if (texture_loaded)
       return;
     texture_loaded = true;
-    map_texture = raylib::LoadTexture(afterhours::files::get_resource_path(
+    map_texture = afterhours::load_texture(afterhours::files::get_resource_path(
         "images", "secure_tunnel/world_map.png").string().c_str());
     if (map_texture.id != 0)
-      raylib::SetTextureFilter(map_texture, raylib::TEXTURE_FILTER_BILINEAR);
+      afterhours::set_texture_filter(map_texture, raylib::TEXTURE_FILTER_BILINEAR);
   }
 
   static void paint(raylib::Texture2D texture, RectangleType r) {
     if (texture.id == 0)
       return;
-    raylib::DrawTexturePro(texture,
+    afterhours::draw_texture_pro(texture,
                            {0, 0, static_cast<float>(texture.width),
                             static_cast<float>(texture.height)},
                            r, {0, 0}, 0.f, afterhours::Color{255, 255, 255, 255});

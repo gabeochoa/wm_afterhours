@@ -499,9 +499,9 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
       names[21] = "trophy";
       names[22] = "celebration";
       for (size_t i = 0; i < art.size(); ++i) {
-        art[i] = raylib::LoadTexture(afterhours::files::get_resource_path(
+        art[i] = afterhours::load_texture(afterhours::files::get_resource_path(
             "images", "marlo_kart/" + names[i] + ".png").string().c_str());
-        raylib::SetTextureFilter(art[i], raylib::TEXTURE_FILTER_BILINEAR);
+        afterhours::set_texture_filter(art[i], raylib::TEXTURE_FILTER_BILINEAR);
       }
       art_loaded = true;
     }
@@ -528,7 +528,7 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
   static void paint(raylib::Texture2D texture, RectangleType r, float rotation = 0) {
     const raylib::Vector2 origin{r.width / 2, r.height / 2};
     r.x += origin.x; r.y += origin.y;
-    raylib::DrawTexturePro(texture, {0, 0, static_cast<float>(texture.width),
+    afterhours::draw_texture_pro(texture, {0, 0, static_cast<float>(texture.width),
         static_cast<float>(texture.height)}, r, origin, rotation, raylib::WHITE);
   }
   void image(UIContext<InputAction> &c, afterhours::Entity &p, int id, int asset,
@@ -777,35 +777,35 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
         if (!first) {
           const auto bottom_left = raylib::Vector2{previous.x, r.y + r.height};
           const auto bottom_right = raylib::Vector2{current.x, r.y + r.height};
-          raylib::DrawTriangle(previous, bottom_right, current, color);
-          raylib::DrawTriangle(previous, bottom_left, bottom_right, color);
+          afterhours::draw_triangle(previous, bottom_right, current, color);
+          afterhours::draw_triangle(previous, bottom_left, bottom_right, color);
         }
         previous = current;
         first = false;
       }
     };
-    raylib::DrawRectangleGradientV(static_cast<int>(r.x), static_cast<int>(r.y),
-        static_cast<int>(r.width), static_cast<int>(r.height), {83, 178, 231, 255}, {172, 226, 228, 255});
+    afterhours::draw_rectangle_gradient_v(r, {83, 178, 231, 255}, {172, 226, 228, 255});
     polygon({{0, 290}, {132, 193}, {262, 257}, {455, 145}, {663, 292},
              {857, 179}, {1052, 246}, {1177, 164}, {1280, 214}, {1280, 480}, {0, 480}}, {104, 164, 165, 255});
     polygon({{0, 359}, {182, 278}, {324, 319}, {509, 248}, {692, 350},
              {890, 276}, {1078, 329}, {1224, 264}, {1280, 291}, {1280, 522}, {0, 522}}, {97, 159, 99, 255});
-    raylib::DrawRectangleGradientV(static_cast<int>(r.x), static_cast<int>(r.y + 425 * sy),
-        static_cast<int>(r.width), static_cast<int>(r.height - 425 * sy), {115, 177, 96, 255}, {64, 128, 77, 255});
+    afterhours::draw_rectangle_gradient_v(
+        RectangleType{r.x, r.y + 425 * sy, r.width, r.height - 425 * sy},
+        {115, 177, 96, 255}, {64, 128, 77, 255});
     const auto road = [&](float width, afterhours::Color color) {
       auto previous = point(510, 758);
       for (int i = 1; i <= 90; ++i) {
         const float t = i / 90.f, a = 1.f - t;
         const auto p = point(a * a * 510 + 2 * a * t * 767 + t * t * 1062,
                              a * a * 758 + 2 * a * t * 340 + t * t * 496);
-        raylib::DrawLineEx(previous, p, width * sx, color);
+        afterhours::draw_line_ex(previous, p, width * sx, color);
         previous = p;
       }
       for (int i = 1; i <= 60; ++i) {
         const float t = i / 60.f, a = 1.f - t;
         const auto p = point(a * a * 1062 + 2 * a * t * 1242 + t * t * 1390,
                              a * a * 496 + 2 * a * t * 579 + t * t * 783);
-        raylib::DrawLineEx(previous, p, width * sx, color);
+        afterhours::draw_line_ex(previous, p, width * sx, color);
         previous = p;
       }
     };
@@ -834,7 +834,7 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
     const auto triangle = [](raylib::Vector2 a, raylib::Vector2 b, raylib::Vector2 c, afterhours::Color color) {
       if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0)
         std::swap(b, c);
-      raylib::DrawTriangle(a, b, c, color);
+      afterhours::draw_triangle(a, b, c, color);
     };
     const auto polygon = [&](std::initializer_list<raylib::Vector2> vertices, afterhours::Color color) {
       std::array<raylib::Vector2, 8> points{};
@@ -856,7 +856,7 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
       raylib::Vector2 previous{};
       for (const auto &p : vertices) {
         const auto next = point(p.x, p.y);
-        if (!first) raylib::DrawLineEx(previous, next, width * unit, color);
+        if (!first) afterhours::draw_line_ex(previous, next, width * unit, color);
         ellipse(p.x, p.y, width / 2, width / 2, color);
         previous = next;
         first = false;

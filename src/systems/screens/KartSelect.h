@@ -207,25 +207,25 @@ struct KartSelectScreen : ScreenSystem<UIContext<InputAction>> {
 
     if (!loaded) {
       loaded = true;
-      portraits_texture = raylib::LoadTexture(
+      portraits_texture = afterhours::load_texture(
           afterhours::files::get_resource_path(
               "images", "kart_select/portraits.png")
               .string()
               .c_str());
-      karts_texture = raylib::LoadTexture(
+      karts_texture = afterhours::load_texture(
           afterhours::files::get_resource_path("images",
                                                 "kart_select/karts.png")
               .string()
               .c_str());
-      big_karts_texture = raylib::LoadTexture(
+      big_karts_texture = afterhours::load_texture(
           afterhours::files::get_resource_path(
               "images", "kart_select/big_karts.png")
               .string()
               .c_str());
-      raylib::SetTextureFilter(portraits_texture,
+      afterhours::set_texture_filter(portraits_texture,
                                raylib::TEXTURE_FILTER_BILINEAR);
-      raylib::SetTextureFilter(karts_texture, raylib::TEXTURE_FILTER_BILINEAR);
-      raylib::SetTextureFilter(big_karts_texture,
+      afterhours::set_texture_filter(karts_texture, raylib::TEXTURE_FILTER_BILINEAR);
+      afterhours::set_texture_filter(big_karts_texture,
                                raylib::TEXTURE_FILTER_BILINEAR);
     }
 

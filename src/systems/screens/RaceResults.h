@@ -78,7 +78,7 @@ struct RaceResultsScreen : ScreenSystem<UIContext<InputAction>> {
 
   static void paint(raylib::Texture2D t, RectangleType r) {
     if (t.id)
-      raylib::DrawTexturePro(t, {0, 0, (float)t.width, (float)t.height}, r,
+      afterhours::draw_texture_pro(t, {0, 0, (float)t.width, (float)t.height}, r,
                              {0, 0}, 0, raylib::WHITE);
   }
 
@@ -139,11 +139,11 @@ struct RaceResultsScreen : ScreenSystem<UIContext<InputAction>> {
       artwork_loaded = true;
       const auto load = [](const std::string &name) {
         auto t =
-            raylib::LoadTexture(afterhours::files::get_resource_path(
+            afterhours::load_texture(afterhours::files::get_resource_path(
                                     "images", "marlo_kart/" + name + ".png")
                                     .string()
                                     .c_str());
-        raylib::SetTextureFilter(t, raylib::TEXTURE_FILTER_BILINEAR);
+        afterhours::set_texture_filter(t, raylib::TEXTURE_FILTER_BILINEAR);
         return t;
       };
       scenery = load("scenery");

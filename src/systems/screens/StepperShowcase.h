@@ -166,7 +166,7 @@ struct StepperShowcase : ScreenSystem<UIContext<InputAction>> {
           }
           if (selected == 1) {
             afterhours::draw_line_ex(point(.25f, .9f), point(.65f, .25f), stroke, card_ink);
-            raylib::DrawCircleLinesV(point(.7f, .2f), r.width * .15f, card_ink);
+            afterhours::draw_circle_lines_v(point(.7f, .2f), r.width * .15f, card_ink);
             return;
           }
           if (selected == 2) {

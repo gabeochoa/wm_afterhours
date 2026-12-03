@@ -16,7 +16,7 @@ struct RenderRenderTexture : afterhours::System<> {
 
     const raylib::Rectangle src{0.0f, 0.0f, (float)mainRT.texture.width,
                                 -(float)mainRT.texture.height};
-    raylib::DrawTexturePro(mainRT.texture, src, layout.dst, {0.0f, 0.0f}, 0.0f,
+    afterhours::draw_texture_pro(mainRT.texture, src, layout.dst, {0.0f, 0.0f}, 0.0f,
                            raylib::WHITE);
   }
 };

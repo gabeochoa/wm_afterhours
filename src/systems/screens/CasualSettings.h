@@ -36,9 +36,9 @@ struct CasualSettingsScreen : ScreenSystem<UIContext<InputAction>> {
         "forest", "board", "pill_blue", "music_on", "music_off",
         "sound_on", "sound_off", "vibration_on", "vibration_off", "close"};
     for (size_t i = 0; i < names.size(); ++i) {
-      art[i] = raylib::LoadTexture(afterhours::files::get_resource_path(
+      art[i] = afterhours::load_texture(afterhours::files::get_resource_path(
           "images", std::string(i >= 2 && i <= 8 ? "casual_settings/" : "mobile_settings/") + names[i] + ".png").string().c_str());
-      raylib::SetTextureFilter(art[i], raylib::TEXTURE_FILTER_BILINEAR);
+      afterhours::set_texture_filter(art[i], raylib::TEXTURE_FILTER_BILINEAR);
     }
     loaded = true;
   }
@@ -53,7 +53,7 @@ struct CasualSettingsScreen : ScreenSystem<UIContext<InputAction>> {
   }
 
   static void paint(raylib::Texture2D texture, RectangleType r) {
-    raylib::DrawTexturePro(texture,
+    afterhours::draw_texture_pro(texture,
         {0, 0, static_cast<float>(texture.width), static_cast<float>(texture.height)},
         r, {0, 0}, 0, raylib::WHITE);
   }
@@ -176,7 +176,7 @@ struct CasualSettingsScreen : ScreenSystem<UIContext<InputAction>> {
           .with_custom_background(notifications_on ? afterhours::Color{91, 176, 45, 255} : afterhours::Color{35, 112, 145, 255})
           .with_corner_radius(15 * scale).with_border({255, 248, 230, 220}, scale).with_ignore_pointer_events()
           .with_on_draw_fg([scale, enabled = notifications_on](RectangleType r) {
-            raylib::DrawCircleV({r.x + (enabled ? 49 : 15) * scale, r.y + r.height / 2}, 11 * scale,
+            afterhours::draw_circle_v({r.x + (enabled ? 49 : 15) * scale, r.y + r.height / 2}, 11 * scale,
                                 {255, 248, 230, 255});
           }));
       if (action(board.ent(), 23, "", 61, 369, 396, 66, "casual_language")) open(Dialog::Language);
@@ -226,9 +226,9 @@ struct CasualSettingsScreen : ScreenSystem<UIContext<InputAction>> {
         .with_border({240, 205, 140, 255}, 3 * scale).with_ignore_pointer_events()
         .with_on_draw_fg([scale](RectangleType r) {
           const raylib::Vector2 center{r.x + 27 * scale, r.y + r.height / 2};
-          raylib::DrawCircleV(center, 14 * scale, {244, 187, 50, 255});
-          raylib::DrawCircleLinesV(center, 11 * scale, {165, 108, 31, 255});
-          raylib::DrawLineEx({center.x, center.y - 7 * scale}, {center.x, center.y + 7 * scale},
+          afterhours::draw_circle_v(center, 14 * scale, {244, 187, 50, 255});
+          afterhours::draw_circle_lines_v(center, 11 * scale, {165, 108, 31, 255});
+          afterhours::draw_line_ex({center.x, center.y - 7 * scale}, {center.x, center.y + 7 * scale},
                              3 * scale, {255, 231, 132, 255});
         }));
     label(root.ent(), 2, 1115, 31, 130, 44, std::to_string(progress.coins) + " +", 24, brown, "casual_coins");

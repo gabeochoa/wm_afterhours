@@ -134,7 +134,7 @@ struct PowerWashSettingsScreen : ScreenSystem<UIContext<InputAction>> {
 
   static void draw_tablet(RectangleType r) {
     afterhours::draw_rectangle(r, afterhours::Color{16, 58, 118, 255});
-    raylib::DrawRectangleLinesEx(r, 7.f * r.width / 1168.f, afterhours::Color{7, 44, 99, 255});
+    afterhours::draw_rectangle_lines_ex(r, 7.f * r.width / 1168.f, afterhours::Color{7, 44, 99, 255});
     afterhours::draw_rectangle({r.x, r.y + r.height - 11.f * r.width / 1168.f, r.width, 11.f * r.width / 1168.f},
                                afterhours::Color{8, 45, 99, 255});
   }
@@ -162,18 +162,18 @@ struct PowerWashSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       return;
     }
     if (index == 3) {
-      raylib::DrawCircleLinesV(point(0, 0), 11 * scale, color);
-      raylib::DrawCircleLinesV(point(0, 0), 8 * scale, color);
+      afterhours::draw_circle_lines_v(point(0, 0), 11 * scale, color);
+      afterhours::draw_circle_lines_v(point(0, 0), 8 * scale, color);
       return;
     }
     if (index == 4) {
-      raylib::DrawCircleV(point(0, -7), 5 * scale, color);
-      raylib::DrawCircleV(point(-7, 4), 5 * scale, color);
-      raylib::DrawCircleV(point(7, 4), 5 * scale, color);
+      afterhours::draw_circle_v(point(0, -7), 5 * scale, color);
+      afterhours::draw_circle_v(point(-7, 4), 5 * scale, color);
+      afterhours::draw_circle_v(point(7, 4), 5 * scale, color);
       afterhours::draw_line_ex(point(0, -1), point(0, 12), 2 * scale, color);
       return;
     }
-    raylib::DrawCircleLinesV(point(0, 0), 10 * scale, color);
+    afterhours::draw_circle_lines_v(point(0, 0), 10 * scale, color);
     for (int i = 0; i < 8; ++i) {
       const float angle = static_cast<float>(i) * .7853982f;
       afterhours::draw_line_ex(point(std::cos(angle) * 7, std::sin(angle) * 7),
@@ -386,8 +386,8 @@ struct PowerWashSettingsScreen : ScreenSystem<UIContext<InputAction>> {
               afterhours::draw_line_ex({c.x, r.y}, {c.x, r.y + r.height}, scale, white);
               return;
             }
-            raylib::DrawCircleLinesV(c, r.width * .45f, white);
-            if (i == 0) { raylib::DrawCircleLinesV(c, r.width * .28f, white); return; }
+            afterhours::draw_circle_lines_v(c, r.width * .45f, white);
+            if (i == 0) { afterhours::draw_circle_lines_v(c, r.width * .28f, white); return; }
             afterhours::draw_line_ex(c, {c.x, c.y - 6 * scale}, 2 * scale, white);
             afterhours::draw_line_ex(c, {c.x + 5 * scale, c.y}, 2 * scale, white);
           }));

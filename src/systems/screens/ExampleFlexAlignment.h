@@ -73,9 +73,9 @@ struct ExampleFlexAlignment : ScreenSystem<UIContext<InputAction>> {
             const raylib::Vector2 to{vertical ? from.x : r.x + r.width - 3 * s,
                                     vertical ? r.y + r.height - 3 * s : from.y};
             const afterhours::Color ink{122, 218, 224, 220};
-            raylib::DrawLineEx(from, to, s, ink);
-            raylib::DrawLineEx(to, {to.x - 4 * s, to.y - 4 * s}, s, ink);
-            raylib::DrawLineEx(to, {to.x + (vertical ? 4 : -4) * s, to.y + (vertical ? -4 : 4) * s}, s, ink);
+            afterhours::draw_line_ex(from, to, s, ink);
+            afterhours::draw_line_ex(to, {to.x - 4 * s, to.y - 4 * s}, s, ink);
+            afterhours::draw_line_ex(to, {to.x + (vertical ? 4 : -4) * s, to.y + (vertical ? -4 : 4) * s}, s, ink);
           }));
     };
     const auto make_justify = [&](int id, float x, float y, float w, float h,
@@ -118,13 +118,13 @@ struct ExampleFlexAlignment : ScreenSystem<UIContext<InputAction>> {
                                 : raylib::Vector2{value, r.y + r.height - 3 * s};
               };
               const afterhours::Color color{156, 186, 218, 180};
-              raylib::DrawLineEx(point(lo), point(hi), s, color);
+              afterhours::draw_line_ex(point(lo), point(hi), s, color);
               for (float value : {lo, hi}) {
                 auto pt = point(value);
                 auto tip = pt;
                 if (vertical) tip.x -= 4 * s;
                 else tip.y -= 4 * s;
-                raylib::DrawLineEx(pt, tip, s, color);
+                afterhours::draw_line_ex(pt, tip, s, color);
               }
             };
             if (mode == 0) marker(vertical ? b.y + b.height : b.x + b.width, end);
@@ -132,7 +132,7 @@ struct ExampleFlexAlignment : ScreenSystem<UIContext<InputAction>> {
             if (mode == 2) {
               const auto p1 = vertical ? raylib::Vector2{r.x, r.y + r.height / 2} : raylib::Vector2{r.x + r.width / 2, r.y};
               const auto p2 = vertical ? raylib::Vector2{r.x + r.width, p1.y} : raylib::Vector2{p1.x, r.y + r.height};
-              raylib::DrawLineEx(p1, p2, s, {181, 201, 224, 80});
+              afterhours::draw_line_ex(p1, p2, s, {181, 201, 224, 80});
             }
             if (mode < 3) return;
             for (size_t i = 1; i < cmp.children.size(); ++i) {
@@ -157,7 +157,7 @@ struct ExampleFlexAlignment : ScreenSystem<UIContext<InputAction>> {
           .with_gap(pixels(8 * s)).with_no_wrap().with_debug_name(name)
           .with_on_draw_fg([mode, s](RectangleType r) {
             const float yline = mode == 0 ? r.y + 6 * s : mode == 2 ? r.y + r.height - 6 * s : r.y + r.height / 2;
-            raylib::DrawLineEx({r.x, yline}, {r.x + r.width, yline}, s, {175, 205, 233, 160});
+            afterhours::draw_line_ex({r.x, yline}, {r.x + r.width, yline}, s, {175, 205, 233, 160});
           }));
       const std::array<float, 3> heights{.50f, .30f, .40f};
       for (int i = 0; i < 3; ++i)

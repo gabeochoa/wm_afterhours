@@ -84,7 +84,7 @@ struct CardsGallery : ScreenSystem<UIContext<InputAction>> {
       div(context, mk(styles.ent(), id++), box(x + 63, 4, 148, 108).with_ignore_pointer_events()
           .with_on_draw_fg([visible = show_guides, s, color = theme.font_muted](RectangleType r) {
             if (!visible) return;
-            raylib::DrawRectangleLinesEx(r, s, color);
+            afterhours::draw_rectangle_lines_ex(r, s, color);
           }));
       auto config = box(x + 67, 8, 140, 100).with_background(style_roles[i])
           .with_border(card_border, s).with_padding(Padding::all(pixels(12 * s)))
@@ -130,8 +130,8 @@ struct CardsGallery : ScreenSystem<UIContext<InputAction>> {
     div(context, mk(panels.ent(), id++), box(0, 0, 556, 170).with_ignore_pointer_events()
         .with_on_draw_fg([visible = show_guides, s, color = theme.font_muted](RectangleType r) {
           if (!visible) return;
-          raylib::DrawLineEx({r.x, r.y + 10 * s}, {r.x + 16 * s, r.y + 10 * s}, s, color);
-          raylib::DrawLineEx({r.x + 10 * s, r.y}, {r.x + 10 * s, r.y + 16 * s}, s, color);
+          afterhours::draw_line_ex({r.x, r.y + 10 * s}, {r.x + 16 * s, r.y + 10 * s}, s, color);
+          afterhours::draw_line_ex({r.x + 10 * s, r.y}, {r.x + 10 * s, r.y + 16 * s}, s, color);
         }));
 
     div(context, mk(panels.ent()), box(588, 0, 556, 170).with_ignore_pointer_events()
