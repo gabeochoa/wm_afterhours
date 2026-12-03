@@ -133,7 +133,7 @@ CXXFLAGS := -DAFTERHOURS_ENABLE_PROFILING=$(ENABLE_PROFILING) $(CXXSTD) $(CXXFLA
     -fno-temp-file
 
 # Include directories (use -isystem for vendor to suppress their warnings)
-INCLUDES := -isystem vendor/
+INCLUDES := -isystem vendor/ -isystem vendor/afterhours/vendor
 
 # Library flags
 LDFLAGS := -L. -Lvendor/ $(RAYLIB_LIB) $(FRAMEWORKS) $(COVERAGE_LDFLAGS)

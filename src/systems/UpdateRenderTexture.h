@@ -18,7 +18,7 @@ struct UpdateRenderTexture : afterhours::System<> {
             afterhours::window_manager::ProvidesCurrentResolution>();
     if (!pcr) return;
     if (render_backend::draw_directly_to_window) {
-      pcr->current_resolution = {raylib::GetScreenWidth(), raylib::GetScreenHeight()};
+      pcr->current_resolution = {afterhours::graphics::get_screen_width(), afterhours::graphics::get_screen_height()};
       resolution = pcr->current_resolution;
       Settings::get().update_resolution(resolution);
       return;
@@ -27,16 +27,16 @@ struct UpdateRenderTexture : afterhours::System<> {
     resolution = pcr->current_resolution;
     Settings::get().update_resolution(resolution);
     if (afterhours::graphics::is_headless()) {
-      // mainRT is owned by the graphics backend in headless mode
+      // mainRT is owned by the graphics backend in headless mode: resize
+      // the backend target in place, then re-borrow it.
       auto &target = afterhours::graphics::get_render_texture();
-      raylib::UnloadRenderTexture(target);
-      target = raylib::LoadRenderTexture(resolution.width, resolution.height);
-      mainRT = target;
+      afterhours::unload_render_texture(target);
+      target = afterhours::load_render_texture(resolution.width,
+                                               resolution.height);
+      mainRT = afterhours::RenderTarget::borrow(target);
     } else {
-      raylib::UnloadRenderTexture(mainRT);
-      mainRT = raylib::LoadRenderTexture(resolution.width, resolution.height);
+      mainRT.ensure(resolution.width, resolution.height);
     }
-    raylib::UnloadRenderTexture(screenRT);
-    screenRT = raylib::LoadRenderTexture(resolution.width, resolution.height);
+    screenRT.ensure(resolution.width, resolution.height);
   }
 };

@@ -30,7 +30,7 @@ struct KirbyOptionsScreen : ScreenSystem<UIContext<InputAction>> {
   struct ArtworkCache : afterhours::BaseComponent {
     raylib::Texture2D texture{};
     ~ArtworkCache() override {
-      if (texture.id != 0 && raylib::IsWindowReady()) afterhours::unload_texture(texture);
+      if (texture.id != 0 && afterhours::graphics::is_window_ready()) afterhours::unload_texture(texture);
     }
   };
   raylib::Texture2D atlas{};

@@ -273,8 +273,8 @@ struct TransitionsLab : ScreenSystem<UIContext<InputAction>> {
     context.scaling_mode = ScalingMode::Proportional;
     const float s = std::min(context.screen_width / 1280.f, context.screen_height / 720.f);
     const bool direct = render_backend::draw_directly_to_window;
-    const float px = direct ? static_cast<float>(raylib::GetRenderHeight()) / std::max(1.f, context.screen_height) : 1.f;
-    const float fb_h = direct ? static_cast<float>(raylib::GetRenderHeight()) : context.screen_height;
+    const float px = direct ? static_cast<float>(afterhours::graphics::get_render_height()) / std::max(1.f, context.screen_height) : 1.f;
+    const float fb_h = direct ? static_cast<float>(afterhours::graphics::get_render_height()) : context.screen_height;
     const auto fb_origin = [&](RectangleType r) { return Vector2Type{r.x * px, fb_h - (r.y + r.height) * px}; };
     const auto fb_extent = [&](RectangleType r) { return Vector2Type{r.width * px, r.height * px}; };
     const auto fb_point = [&](float x, float y) { return Vector2Type{x * px, fb_h - y * px}; };

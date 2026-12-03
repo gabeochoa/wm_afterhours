@@ -3,6 +3,7 @@
 #include "../../input_mapping.h"
 #include "../../settings.h"
 #include "../../testing/screenshot_validation.h"
+#include <afterhours/src/image.h>
 #include <afterhours/src/plugins/e2e_testing/e2e_testing.h>
 #include <afterhours/src/plugins/modal.h>
 #include <afterhours/src/plugins/ui/menu.h>
@@ -221,21 +222,22 @@ bool capture_crop(const std::filesystem::path &path,
   const float left = std::max(0.f, std::floor(r[0].get<float>() - 12.f));
   const float top = std::max(0.f, std::floor(r[1].get<float>() - 12.f));
   const float right =
-      std::min(static_cast<float>(mainRT.texture.width),
+      std::min(static_cast<float>(mainRT.width()),
                std::ceil(r[0].get<float>() + r[2].get<float>() + 12.f));
   const float bottom =
-      std::min(static_cast<float>(mainRT.texture.height),
+      std::min(static_cast<float>(mainRT.height()),
                std::ceil(r[1].get<float>() + r[3].get<float>() + 12.f));
   if (right <= left || bottom <= top)
     return false;
-  auto image = raylib::LoadImageFromTexture(mainRT.texture);
-  if (!image.data)
+  auto image_opt =
+      afterhours::image_from_texture(afterhours::texture_of(mainRT.rt));
+  if (!image_opt)
     return false;
-  raylib::ImageFlipVertical(&image);
-  raylib::ImageCrop(&image, {left, top, right - left, bottom - top});
-  const bool saved = raylib::ExportImage(image, path.string().c_str());
-  raylib::UnloadImage(image);
-  return saved;
+  afterhours::Image image = std::move(*image_opt);
+  afterhours::flip_vertical(image);
+  if (!afterhours::crop(image, {left, top, right - left, bottom - top}))
+    return false;
+  return afterhours::export_image(image, path);
 }
 
 void register_systems(afterhours::SystemManager &systems) {

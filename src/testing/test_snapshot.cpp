@@ -1,4 +1,5 @@
 #include "test_snapshot.h"
+#include <afterhours/src/image.h>
 #include "../external.h"
 #include "../game.h"
 #include "../input_mapping.h"
@@ -32,21 +33,21 @@ SnapshotResult capture_snapshot(const std::string &name, int /*screen_width*/,
   SnapshotResult result;
   result.snapshot_path = get_snapshot_image_path(name);
 
-  if (mainRT.id == 0) {
+  if (!mainRT.valid()) {
     result.error_message = "Render texture not initialized";
     return result;
   }
 
-  raylib::Image image = raylib::LoadImageFromTexture(mainRT.texture);
-  if (image.data == nullptr) {
+  auto image_opt = afterhours::image_from_texture(afterhours::texture_of(mainRT.rt));
+  afterhours::Image image = image_opt.value_or(afterhours::Image{});
+  if (image.width == 0) {
     result.error_message = "Failed to capture screenshot from render texture";
     return result;
   }
 
-  raylib::ImageFlipVertical(&image);
-  raylib::ExportImage(image, result.snapshot_path.c_str());
-  raylib::UnloadImage(image);
-
+  afterhours::flip_vertical(image);
+  afterhours::export_image(image, result.snapshot_path);
+  
   UIState state = capture_ui_state();
   std::string state_path = get_snapshot_state_path(name);
   if (!save_ui_state(state, state_path)) {
@@ -63,40 +64,37 @@ SnapshotResult compare_snapshot(const std::string &name, int /*screen_width*/,
   SnapshotResult result;
   result.snapshot_path = get_snapshot_image_path(name);
 
-  if (mainRT.id == 0) {
+  if (!mainRT.valid()) {
     result.error_message = "Render texture not initialized";
     return result;
   }
 
-  raylib::Image current_image = raylib::LoadImageFromTexture(mainRT.texture);
-  if (current_image.data == nullptr) {
+  auto current_opt = afterhours::image_from_texture(afterhours::texture_of(mainRT.rt));
+  afterhours::Image current_image = current_opt.value_or(afterhours::Image{});
+  if (current_image.width == 0) {
     result.error_message =
         "Failed to capture current screenshot from render texture";
     return result;
   }
-  raylib::ImageFlipVertical(&current_image);
+  afterhours::flip_vertical(current_image);
 
   if (!std::filesystem::exists(result.snapshot_path)) {
-    raylib::UnloadImage(current_image);
-    result.error_message =
+        result.error_message =
         "Snapshot file does not exist: " + result.snapshot_path;
     return result;
   }
 
-  raylib::Image expected_image =
-      raylib::LoadImage(result.snapshot_path.c_str());
-  if (expected_image.data == nullptr) {
-    raylib::UnloadImage(current_image);
-    result.error_message =
+  auto expected_opt = afterhours::load_image(result.snapshot_path);
+  afterhours::Image expected_image = expected_opt.value_or(afterhours::Image{});
+  if (expected_image.width == 0) {
+        result.error_message =
         "Failed to load expected snapshot: " + result.snapshot_path;
     return result;
   }
 
   if (current_image.width != expected_image.width ||
       current_image.height != expected_image.height) {
-    raylib::UnloadImage(current_image);
-    raylib::UnloadImage(expected_image);
-    result.error_message = "Image size mismatch: expected " +
+            result.error_message = "Image size mismatch: expected " +
                            std::to_string(expected_image.width) + "x" +
                            std::to_string(expected_image.height) + ", got " +
                            std::to_string(current_image.width) + "x" +
@@ -109,9 +107,9 @@ SnapshotResult compare_snapshot(const std::string &name, int /*screen_width*/,
 
   for (int y = 0; y < current_image.height; y++) {
     for (int x = 0; x < current_image.width; x++) {
-      raylib::Color current_color = raylib::GetImageColor(current_image, x, y);
-      raylib::Color expected_color =
-          raylib::GetImageColor(expected_image, x, y);
+      afterhours::Color current_color = current_image.pixel(x, y);
+      afterhours::Color expected_color =
+          expected_image.pixel(x, y);
 
       int r_diff = std::abs(static_cast<int>(current_color.r) -
                             static_cast<int>(expected_color.r));
@@ -133,14 +131,14 @@ SnapshotResult compare_snapshot(const std::string &name, int /*screen_width*/,
 
   if (differences > 0) {
     std::string diff_path = get_snapshot_dir() + "/" + name + "_diff.png";
-    raylib::Image diff_image = raylib::ImageCopy(current_image);
+    afterhours::Image diff_image = current_image;
 
     for (int y = 0; y < current_image.height; y++) {
       for (int x = 0; x < current_image.width; x++) {
-        raylib::Color current_color =
-            raylib::GetImageColor(current_image, x, y);
-        raylib::Color expected_color =
-            raylib::GetImageColor(expected_image, x, y);
+        afterhours::Color current_color =
+            current_image.pixel(x, y);
+        afterhours::Color expected_color =
+            expected_image.pixel(x, y);
 
         int r_diff = std::abs(static_cast<int>(current_color.r) -
                               static_cast<int>(expected_color.r));
@@ -151,17 +149,16 @@ SnapshotResult compare_snapshot(const std::string &name, int /*screen_width*/,
 
         if (r_diff > tolerance_pixels || g_diff > tolerance_pixels ||
             b_diff > tolerance_pixels) {
-          raylib::ImageDrawPixel(&diff_image, x, y, raylib::RED);
+          afterhours::draw_pixel(diff_image, x, y, afterhours::Color{255, 0, 0, 255});
         } else {
-          raylib::Color gray = {128, 128, 128, 255};
-          raylib::ImageDrawPixel(&diff_image, x, y, gray);
+          afterhours::Color gray = {128, 128, 128, 255};
+          afterhours::draw_pixel(diff_image, x, y, gray);
         }
       }
     }
 
-    raylib::ExportImage(diff_image, diff_path.c_str());
-    raylib::UnloadImage(diff_image);
-    result.diff_path = diff_path;
+    afterhours::export_image(diff_image, diff_path);
+        result.diff_path = diff_path;
     result.error_message =
         "Snapshot comparison failed: " + std::to_string(differences) +
         " pixels differ (tolerance: " + std::to_string(tolerance) + ")";
@@ -169,9 +166,7 @@ SnapshotResult compare_snapshot(const std::string &name, int /*screen_width*/,
     result.success = true;
   }
 
-  raylib::UnloadImage(current_image);
-  raylib::UnloadImage(expected_image);
-
+    
   std::string state_path = get_snapshot_state_path(name);
   UIState current_state = capture_ui_state();
   std::optional<UIState> expected_state = load_ui_state(state_path);

@@ -36,7 +36,7 @@ public:
   Atlas &operator=(const Atlas &) = delete;
 
   ~Atlas() {
-    if (texture_.id != 0 && (raylib::IsWindowReady() || afterhours::graphics::is_headless()))
+    if (texture_.id != 0 && (afterhours::graphics::is_window_ready() || afterhours::graphics::is_headless()))
       afterhours::unload_texture(texture_);
   }
 

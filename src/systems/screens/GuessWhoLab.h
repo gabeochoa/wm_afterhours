@@ -4,6 +4,7 @@
 #include "../../input_mapping.h"
 #include "../ExampleScreenRegistry.h"
 #include <afterhours/ah.h>
+#include <afterhours/src/image.h>
 #include <afterhours/src/plugins/files.h>
 #include <algorithm>
 #include <array>
@@ -164,11 +165,14 @@ struct GuessWhoLab : ScreenSystem<UIContext<InputAction>> {
 
     if (!loaded) {
       loaded = true;
-      auto portrait_image = raylib::LoadImage(afterhours::files::get_resource_path(
-          "images", "guess_who_lab/portraits.png").string().c_str());
-      raylib::ImageColorContrast(&portrait_image, 10.f);
-      portrait_texture = raylib::LoadTextureFromImage(portrait_image);
-      raylib::UnloadImage(portrait_image);
+      if (auto portrait_image = afterhours::load_image(
+              afterhours::files::get_resource_path(
+                  "images", "guess_who_lab/portraits.png")
+                  .string())) {
+        afterhours::color_contrast(*portrait_image, 10.f);
+        portrait_texture =
+            afterhours::texture_from_image(*portrait_image).release();
+      }
       logo_texture = afterhours::load_texture(
           afterhours::files::get_resource_path("images",
                                                 "guess_who_lab/logo.png")

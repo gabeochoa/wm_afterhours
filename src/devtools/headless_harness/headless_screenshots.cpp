@@ -36,8 +36,8 @@
 #include <iostream>
 
 // Globals defined in game.cpp
-extern raylib::RenderTexture2D mainRT;
-extern raylib::RenderTexture2D screenRT;
+extern afterhours::RenderTarget mainRT;
+extern afterhours::RenderTarget screenRT;
 extern raylib::Font uiFont;
 extern afterhours::SystemBase *g_current_screen;
 
@@ -406,8 +406,9 @@ void run_headless_screenshots_at(int width, int height,
   afterhours::files::init("Prime Pressure", "resources");
 
   // 3. Set up global render textures
-  mainRT = afterhours::graphics::get_render_texture();
-  screenRT = raylib::LoadRenderTexture(width, height);
+  mainRT = afterhours::RenderTarget::borrow(
+        afterhours::graphics::get_render_texture());
+  screenRT.ensure(width, height);
 
   // 4. Load main font for legacy usage
   uiFont = load_font_headless(
@@ -435,7 +436,7 @@ void run_headless_screenshots_at(int width, int height,
 
   if (screen_names.empty()) {
     log_error("[Headless] No screens available");
-    raylib::UnloadRenderTexture(screenRT);
+    screenRT.reset();
     afterhours::graphics::shutdown();
     return;
   }
@@ -561,9 +562,9 @@ void run_headless_screenshots_at(int width, int height,
     ui_coll.cleanup();
   }
 
-  raylib::UnloadFont(uiFont);
+  afterhours::unload_font(uiFont);
   // Note: mainRT is owned by the graphics backend, do not unload it manually
-  raylib::UnloadRenderTexture(screenRT);
+  screenRT.reset();
   afterhours::graphics::shutdown();
 
   if (total_violations > 0) {
@@ -619,8 +620,9 @@ int run_layout_summary(const std::string &screen_name, int width, int height,
 
   afterhours::files::init("Prime Pressure", "resources");
 
-  mainRT = afterhours::graphics::get_render_texture();
-  screenRT = raylib::LoadRenderTexture(width, height);
+  mainRT = afterhours::RenderTarget::borrow(
+        afterhours::graphics::get_render_texture());
+  screenRT.ensure(width, height);
   uiFont = load_font_headless(
       afterhours::files::get_resource_path("fonts", "Gaegu-Bold.ttf")
           .string()
@@ -639,8 +641,8 @@ int run_layout_summary(const std::string &screen_name, int width, int height,
   afterhours::SystemManager systems = create_screen_systems(screen_name);
   register_present_systems(systems);
   if (!g_current_screen) {
-    raylib::UnloadFont(uiFont);
-    raylib::UnloadRenderTexture(screenRT);
+    afterhours::unload_font(uiFont);
+    screenRT.reset();
     afterhours::graphics::shutdown();
     return 1;
   }
@@ -676,8 +678,8 @@ int run_layout_summary(const std::string &screen_name, int width, int height,
     ui_coll.cleanup();
   }
 
-  raylib::UnloadFont(uiFont);
-  raylib::UnloadRenderTexture(screenRT);
+  afterhours::unload_font(uiFont);
+  screenRT.reset();
   afterhours::graphics::shutdown();
 
   return ok ? 0 : 1;
@@ -710,8 +712,9 @@ int run_all_tests_headless() {
 
   afterhours::files::init("Prime Pressure", "resources");
 
-  mainRT = afterhours::graphics::get_render_texture();
-  screenRT = raylib::LoadRenderTexture(WIDTH, HEIGHT);
+  mainRT = afterhours::RenderTarget::borrow(
+        afterhours::graphics::get_render_texture());
+  screenRT.ensure(WIDTH, HEIGHT);
 
   uiFont = load_font_headless(
       afterhours::files::get_resource_path("fonts", "Gaegu-Bold.ttf")
@@ -731,7 +734,7 @@ int run_all_tests_headless() {
   TestRegistry &registry = TestRegistry::get();
   if (registry.tests.empty()) {
     log_error("[HeadlessTests] No tests registered");
-    raylib::UnloadRenderTexture(screenRT);
+    screenRT.reset();
     afterhours::graphics::shutdown();
     return -1;
   }
@@ -893,8 +896,8 @@ int run_all_tests_headless() {
     ui_coll.cleanup();
   }
 
-  raylib::UnloadFont(uiFont);
-  raylib::UnloadRenderTexture(screenRT);
+  afterhours::unload_font(uiFont);
+  screenRT.reset();
   afterhours::graphics::shutdown();
 
   return failed;
@@ -926,8 +929,9 @@ void run_focus_ring_test(const std::string &screen_filter, int max_tabs, bool au
 
   afterhours::files::init("Prime Pressure", "resources");
 
-  mainRT = afterhours::graphics::get_render_texture();
-  screenRT = raylib::LoadRenderTexture(WIDTH, HEIGHT);
+  mainRT = afterhours::RenderTarget::borrow(
+        afterhours::graphics::get_render_texture());
+  screenRT.ensure(WIDTH, HEIGHT);
 
   uiFont = load_font_headless(
       afterhours::files::get_resource_path("fonts", "Gaegu-Bold.ttf")
@@ -952,7 +956,7 @@ void run_focus_ring_test(const std::string &screen_filter, int max_tabs, bool au
       screen_names.push_back(screen_filter);
     } else {
       log_error("[FocusTest] Screen not found: {}", screen_filter);
-      raylib::UnloadRenderTexture(screenRT);
+      screenRT.reset();
       afterhours::graphics::shutdown();
       return;
     }
@@ -1125,8 +1129,8 @@ void run_focus_ring_test(const std::string &screen_filter, int max_tabs, bool au
     ui_coll.cleanup();
   }
 
-  raylib::UnloadFont(uiFont);
-  raylib::UnloadRenderTexture(screenRT);
+  afterhours::unload_font(uiFont);
+  screenRT.reset();
   afterhours::graphics::shutdown();
 
   log_info("[FocusTest] Complete - tested {} screens", screen_names.size());

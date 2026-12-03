@@ -295,9 +295,9 @@ struct FormsGallery : ScreenSystem<UIContext<InputAction>> {
             }
           }
           if (bloom_effect) {
-            raylib::BeginBlendMode(raylib::BLEND_ADDITIVE);
+            afterhours::begin_blend_mode(afterhours::blend::Mode::Additive);
             afterhours::draw_circle_gradient(static_cast<int>(x), static_cast<int>(y), 38 * s, color(79, 232, 211, 145), {0, 0, 0, 0});
-            raylib::EndBlendMode();
+            afterhours::end_blend_mode();
           }
           if (anti_aliasing) {
             for (int edge = 3; edge > 0; --edge)

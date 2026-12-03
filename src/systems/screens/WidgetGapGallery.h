@@ -5,6 +5,7 @@
 #include "../../theme_presets.h"
 #include "../ExampleScreenRegistry.h"
 #include <afterhours/ah.h>
+#include <afterhours/src/image.h>
 #include <afterhours/src/plugins/files.h>
 #include <algorithm>
 #include <array>
@@ -26,7 +27,7 @@ struct WidgetGapGallery : ScreenSystem<UIContext<InputAction>> {
   std::string status = "Use either Configure button to compare icon placement.";
 
   ~WidgetGapGallery() override {
-    if (!raylib::IsWindowReady()) return;
+    if (!afterhours::graphics::is_window_ready()) return;
     for (auto texture : {gear, star, trophy, sheet}) {
       if (texture.id != 0) afterhours::unload_texture(texture);
     }
@@ -39,17 +40,21 @@ struct WidgetGapGallery : ScreenSystem<UIContext<InputAction>> {
     gear = afterhours::load_texture((dir + "gear.png").c_str());
     star = afterhours::load_texture((dir + "star.png").c_str());
     trophy = afterhours::load_texture((dir + "trophy.png").c_str());
-    auto atlas = raylib::GenImageColor(400, 100, raylib::Color{0, 0, 0, 0});
+    auto atlas = afterhours::make_image(400, 100, afterhours::Color{0, 0, 0, 0});
     const std::array<const char *, 4> names{"home", "star", "gear", "trophy"};
-    for (size_t i = 0; i < names.size(); ++i) {
-      auto source = raylib::LoadImage((dir + names[i] + ".png").c_str());
-      if (!source.data) continue;
-      raylib::ImageDraw(&atlas, source, {0, 0, static_cast<float>(source.width), static_cast<float>(source.height)},
-          {static_cast<float>(i) * 100, 0, 100, 100}, raylib::Color{255, 255, 255, 255});
-      raylib::UnloadImage(source);
+    if (atlas) {
+      for (size_t i = 0; i < names.size(); ++i) {
+        auto source = afterhours::load_image(dir + names[i] + ".png");
+        if (!source) continue;
+        afterhours::resize_nn(*source, 100, 100);
+        for (int y = 0; y < 100; y++)
+          for (int x = 0; x < 100; x++)
+            if (auto px = afterhours::try_pixel(*source, x, y))
+              afterhours::draw_pixel(*atlas, static_cast<int>(i) * 100 + x, y,
+                                     *px);
+      }
+      sheet = afterhours::texture_from_image(*atlas).release();
     }
-    sheet = raylib::LoadTextureFromImage(atlas);
-    raylib::UnloadImage(atlas);
   }
 
   static afterhours::texture_manager::Rectangle whole(const raylib::Texture2D &t) {

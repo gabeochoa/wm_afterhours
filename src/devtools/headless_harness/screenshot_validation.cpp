@@ -4,13 +4,14 @@
 #include "../../rl.h"
 
 #include <afterhours/src/graphics.h>
+#include <afterhours/src/image.h>
 #include <afterhours/src/plugins/files.h>
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
 
 // External reference to the main render texture from game.cpp
-extern raylib::RenderTexture2D mainRT;
+extern afterhours::RenderTarget mainRT;
 
 namespace screenshot_validation {
 
@@ -23,29 +24,26 @@ bool is_update_baselines() { return g_update_baselines; }
 
 float calculate_image_diff_percentage(const std::string &path1,
                                       const std::string &path2) {
-  raylib::Image img1 = raylib::LoadImage(path1.c_str());
-  raylib::Image img2 = raylib::LoadImage(path2.c_str());
+  auto img1_opt = afterhours::load_image(path1);
+  auto img2_opt = afterhours::load_image(path2);
 
-  if (img1.data == nullptr || img2.data == nullptr) {
-    if (img1.data)
-      raylib::UnloadImage(img1);
-    if (img2.data)
-      raylib::UnloadImage(img2);
+  if (!img1_opt || !img2_opt) {
     return 100.0f; // Can't compare, treat as completely different
   }
+  const afterhours::Image &img1 = *img1_opt;
+  const afterhours::Image &img2 = *img2_opt;
 
   // Size mismatch means different
   if (img1.width != img2.width || img1.height != img2.height) {
-    raylib::UnloadImage(img1);
-    raylib::UnloadImage(img2);
     log_warn("Image size mismatch: {}x{} vs {}x{}", img1.width, img1.height,
              img2.width, img2.height);
     return 100.0f;
   }
 
-  // Get raw pixel data as RGBA
-  raylib::Color *pixels1 = raylib::LoadImageColors(img1);
-  raylib::Color *pixels2 = raylib::LoadImageColors(img2);
+  const auto *pixels1 = reinterpret_cast<const afterhours::Color *>(
+      img1.rgba.data());
+  const auto *pixels2 = reinterpret_cast<const afterhours::Color *>(
+      img2.rgba.data());
 
   int total_pixels = img1.width * img1.height;
   long long changed = 0;
@@ -67,17 +65,12 @@ float calculate_image_diff_percentage(const std::string &path1,
       changed++;
   }
 
-  raylib::UnloadImageColors(pixels1);
-  raylib::UnloadImageColors(pixels2);
-  raylib::UnloadImage(img1);
-  raylib::UnloadImage(img2);
-
   return (static_cast<float>(changed) / static_cast<float>(total_pixels)) *
          100.0f;
 }
 
 bool save_screenshot_to(const std::string &path) {
-  const auto capture = afterhours::capture_render_texture_png(mainRT);
+  const auto capture = afterhours::capture_render_texture_png(mainRT.rt);
   if (!capture) {
     log_warn("Failed to capture screenshot: {}", path);
     return false;

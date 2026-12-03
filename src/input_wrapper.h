@@ -14,10 +14,10 @@ inline bool IsKeyPressed(int key) {
       return true;
     }
   }
-  return raylib::IsKeyPressed(key);
+  return afterhours::input::is_key_pressed(key);
 }
 
-inline bool IsKeyDown(int key) { return raylib::IsKeyDown(key); }
+inline bool IsKeyDown(int key) { return afterhours::input::is_key_down(key); }
 
 inline int GetCharPressed() {
   if (test_input::test_mode && !test_input::input_queue.empty() &&
@@ -29,6 +29,6 @@ inline int GetCharPressed() {
       return static_cast<int>(c);
     }
   }
-  return raylib::GetCharPressed();
+  return afterhours::input::get_char_pressed();
 }
 } // namespace game_input

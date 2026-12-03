@@ -69,6 +69,6 @@ using afterhours::ui::imm::DefaultSpacing;
 
 // Owned by game.cpp
 extern bool running;
-extern raylib::RenderTexture2D mainRT;
-extern raylib::RenderTexture2D screenRT;
+extern afterhours::RenderTarget mainRT;
+extern afterhours::RenderTarget screenRT;
 extern raylib::Font uiFont;

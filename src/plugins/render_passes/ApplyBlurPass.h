@@ -20,11 +20,11 @@ struct ApplyBlurPass : afterhours::System<> {
     if (requests.empty()) return;
     if (!pass) pass.emplace();
     if (render_backend::draw_directly_to_window) {
-      const Vector2Type screen_px{static_cast<float>(raylib::GetRenderWidth()), static_cast<float>(raylib::GetRenderHeight())};
-      const float scale = screen_px.x / static_cast<float>(std::max(1, raylib::GetScreenWidth()));
+      const Vector2Type screen_px{static_cast<float>(afterhours::graphics::get_render_width()), static_cast<float>(afterhours::graphics::get_render_height())};
+      const float scale = screen_px.x / static_cast<float>(std::max(1, afterhours::graphics::get_screen_width()));
       for (const auto &r : requests) pass->apply_screen(r.rect, r.radius, scale, screen_px);
     } else {
-      for (const auto &r : requests) pass->apply(mainRT, r.rect, r.radius);
+      for (const auto &r : requests) pass->apply(mainRT.rt, r.rect, r.radius);
     }
     requests.clear();
   }

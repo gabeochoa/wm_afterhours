@@ -14,7 +14,7 @@ struct BeginWorldRender : afterhours::System<> {
       render_backend::ClearBackground(raylib::BLACK);
       return;
     }
-    render_backend::BeginTextureMode(mainRT);
+    render_backend::BeginTextureMode(mainRT.rt);
     render_backend::ClearBackground(raylib::BLACK);
   }
 };

@@ -20,6 +20,7 @@
 #include "wm_defaults.h"
 #include <afterhours/src/graphics.h>
 #include <afterhours/src/plugins/color.h>
+#include <afterhours/src/plugins/audio_helpers.h>
 #include <afterhours/src/plugins/files.h>
 #include <afterhours/src/plugins/toast.h>
 #include <afterhours/src/plugins/ui/theme.h>
@@ -69,27 +70,27 @@ Preload &Preload::init(const char *title) {
 #endif
 
   // Set log level BEFORE InitWindow to suppress init messages
-  raylib::SetTraceLogLevel(raylib::LOG_ERROR);
+  afterhours::graphics::set_trace_log_level(afterhours::graphics::LOG_ERROR);
 
-  raylib::SetConfigFlags(raylib::FLAG_WINDOW_HIGHDPI);
-  raylib::InitWindow(width, height, title);
+  afterhours::graphics::set_config_flags(raylib::FLAG_WINDOW_HIGHDPI);
+  afterhours::graphics::init_window(width, height, title);
 
   // The pinch monitor is app-wide, but installing it before there is an app to
   // monitor is pointless -- do it once the window exists.
   afterhours::gestures::install_pinch_monitor();
-  raylib::SetWindowSize(width, height);
-  raylib::SetWindowState(raylib::FLAG_WINDOW_RESIZABLE);
+  afterhours::graphics::set_window_size(width, height);
+  afterhours::graphics::set_window_state(afterhours::graphics::FLAG_WINDOW_RESIZABLE);
 
-  raylib::SetTargetFPS(200);
+  afterhours::graphics::set_target_fps(200);
 
-  raylib::SetAudioStreamBufferSizeDefault(4096);
-  raylib::InitAudioDevice();
-  if (!raylib::IsAudioDeviceReady()) {
+  afterhours::SetAudioStreamBufferSizeDefault(4096);
+  afterhours::InitAudioDevice();
+  if (!afterhours::IsAudioDeviceReady()) {
     log_warn("audio device not ready; continuing without audio");
   }
-  raylib::SetMasterVolume(1.f);
+  afterhours::SetMasterVolume(1.f);
 
-  raylib::SetExitKey(0);
+  afterhours::graphics::set_exit_key(0);
 
   load_gamepad_mappings();
 
@@ -194,11 +195,11 @@ Preload &Preload::make_singleton() {
 }
 
 Preload::~Preload() {
-  if (raylib::IsAudioDeviceReady()) {
-    raylib::CloseAudioDevice();
+  if (afterhours::IsAudioDeviceReady()) {
+    afterhours::CloseAudioDevice();
   }
-  if (raylib::IsWindowReady()) {
-    raylib::CloseWindow();
+  if (afterhours::graphics::is_window_ready()) {
+    afterhours::graphics::close_window();
   }
 }
 

@@ -82,7 +82,7 @@ std::string dump_ui_tree() {
 }
 
 std::vector<uint8_t> capture_screenshot_png() {
-  auto capture = afterhours::capture_render_texture_png(mainRT);
+  auto capture = afterhours::capture_render_texture_png(mainRT.rt);
   if (!capture) return {};
   return std::move(capture->bytes);
 }
@@ -102,7 +102,7 @@ void init_mcp() {
     input_injector::set_mouse_position(x, y);
   };
   config.mouse_click = [](int x, int y, int /* button */) {
-    raylib::Rectangle rect{static_cast<float>(x), static_cast<float>(y), 1.0f,
+    RectangleType rect{static_cast<float>(x), static_cast<float>(y), 1.0f,
                            1.0f};
     input_injector::schedule_mouse_click_at(rect);
     input_injector::inject_scheduled_click();
@@ -117,18 +117,18 @@ void init_mcp() {
 #endif
 
 bool running = true;
-raylib::RenderTexture2D mainRT;
-raylib::RenderTexture2D screenRT;
+afterhours::RenderTarget mainRT;
+afterhours::RenderTarget screenRT;
 raylib::Font uiFont;
 
 void game() {
   // Configure UI validation for design rule enforcement
   configure_validation();
 
-  mainRT = raylib::LoadRenderTexture(Settings::get().get_screen_width(),
-                                     Settings::get().get_screen_height());
-  screenRT = raylib::LoadRenderTexture(Settings::get().get_screen_width(),
-                                       Settings::get().get_screen_height());
+  mainRT.ensure(Settings::get().get_screen_width(),
+                  Settings::get().get_screen_height());
+  screenRT.ensure(Settings::get().get_screen_width(),
+                    Settings::get().get_screen_height());
   uiFont = afterhours::load_font_from_file(
       afterhours::files::get_resource_path("fonts", "AtkinsonHyperlegible-Regular.ttf")
           .string()
@@ -176,8 +176,8 @@ void game() {
 
   afterhours::ui::validation::register_update_systems(systems);
 
-  while (running && !raylib::WindowShouldClose()) {
-    float dt = raylib::GetFrameTime();
+  while (running && !afterhours::graphics::window_should_close()) {
+    float dt = afterhours::graphics::get_frame_time();
     systems.run(dt);
 #if AFTERHOURS_ENABLE_PROFILING
     afterhours::profiling::default_collector().end_frame();
@@ -211,10 +211,10 @@ void run_test(const std::string &test_name, bool slow_mode, bool hold_on_end) {
   test_input::slow_test_mode = slow_mode;
   test_input::test_mode = true;
 
-  mainRT = raylib::LoadRenderTexture(Settings::get().get_screen_width(),
-                                     Settings::get().get_screen_height());
-  screenRT = raylib::LoadRenderTexture(Settings::get().get_screen_width(),
-                                       Settings::get().get_screen_height());
+  mainRT.ensure(Settings::get().get_screen_width(),
+                  Settings::get().get_screen_height());
+  screenRT.ensure(Settings::get().get_screen_width(),
+                    Settings::get().get_screen_height());
   uiFont = afterhours::load_font_from_file(
       afterhours::files::get_resource_path("fonts", "AtkinsonHyperlegible-Regular.ttf")
           .string()
@@ -309,8 +309,8 @@ void run_test(const std::string &test_name, bool slow_mode, bool hold_on_end) {
   TestApp test = it->second();
   test_system_ptr->set_test(test_name, std::move(test));
 
-  while (running && !raylib::WindowShouldClose()) {
-    float dt = raylib::GetFrameTime();
+  while (running && !afterhours::graphics::window_should_close()) {
+    float dt = afterhours::graphics::get_frame_time();
     systems.run(dt);
 #if AFTERHOURS_ENABLE_PROFILING
     afterhours::profiling::default_collector().end_frame();
@@ -406,10 +406,10 @@ void run_screen_demo(const std::string &screen_name, bool /* hold_on_end */,
   render_backend::draw_directly_to_window = !g_mcp_mode;
 #endif
 
-  mainRT = raylib::LoadRenderTexture(Settings::get().get_screen_width(),
-                                     Settings::get().get_screen_height());
-  screenRT = raylib::LoadRenderTexture(Settings::get().get_screen_width(),
-                                       Settings::get().get_screen_height());
+  mainRT.ensure(Settings::get().get_screen_width(),
+                  Settings::get().get_screen_height());
+  screenRT.ensure(Settings::get().get_screen_width(),
+                    Settings::get().get_screen_height());
 
   uiFont = afterhours::load_font_from_file(
       afterhours::files::get_resource_path("fonts", "AtkinsonHyperlegible-Regular.ttf")
@@ -575,11 +575,11 @@ void run_screen_demo(const std::string &screen_name, bool /* hold_on_end */,
 
   afterhours::ui::validation::register_update_systems(systems);
 
-  while (running && !raylib::WindowShouldClose()) {
+  while (running && !afterhours::graphics::window_should_close()) {
 #ifdef AFTER_HOURS_ENABLE_MCP
     if (g_mcp_mode) {
       // Process any pending input injections BEFORE systems run
-      input_injector::update_key_hold(raylib::GetFrameTime());
+      input_injector::update_key_hold(afterhours::graphics::get_frame_time());
 
       // Check if exit was requested via MCP
       if (afterhours::mcp::exit_requested()) {
@@ -590,13 +590,13 @@ void run_screen_demo(const std::string &screen_name, bool /* hold_on_end */,
 #endif
 
     // Screen navigation: . or PageDown = next, , or PageUp = previous
-    if (!navigator->visible && !afterhours::modal::is_active() && (raylib::IsKeyPressed(raylib::KEY_PAGE_DOWN) ||
-        raylib::IsKeyPressed(raylib::KEY_PERIOD))) {
+    if (!navigator->visible && !afterhours::modal::is_active() && (afterhours::input::is_key_pressed(raylib::KEY_PAGE_DOWN) ||
+        afterhours::input::is_key_pressed(raylib::KEY_PERIOD))) {
       current_screen_index = (current_screen_index + 1) % screen_names.size();
       load_screen(current_screen_index);
     }
-    if (!navigator->visible && !afterhours::modal::is_active() && (raylib::IsKeyPressed(raylib::KEY_PAGE_UP) ||
-        raylib::IsKeyPressed(raylib::KEY_COMMA))) {
+    if (!navigator->visible && !afterhours::modal::is_active() && (afterhours::input::is_key_pressed(raylib::KEY_PAGE_UP) ||
+        afterhours::input::is_key_pressed(raylib::KEY_COMMA))) {
       current_screen_index = static_cast<int>(
           (current_screen_index - 1 + static_cast<int>(screen_names.size())) %
           static_cast<int>(screen_names.size()));
@@ -604,7 +604,7 @@ void run_screen_demo(const std::string &screen_name, bool /* hold_on_end */,
     }
     // Escape closes the window unless a modal, screen navigator, or
     // temporary layer (open dropdown/menu/focused text input) is active.
-    const bool escape_pressed = !g_mcp_mode && raylib::IsKeyPressed(raylib::KEY_ESCAPE);
+    const bool escape_pressed = !g_mcp_mode && afterhours::input::is_key_pressed(raylib::KEY_ESCAPE);
     bool escape_claimed = navigator->visible || afterhours::modal::is_active();
     if (escape_pressed && !escape_claimed) {
       if (auto *ui_ctx = afterhours::EntityHelper::get_singleton_cmp<UIContext<InputAction>>()) {
@@ -630,13 +630,13 @@ void run_screen_demo(const std::string &screen_name, bool /* hold_on_end */,
     }
 
     // Backtick, out of the way of the filter box and of widget tabbing.
-    if (!afterhours::modal::is_active() && raylib::IsKeyPressed(raylib::KEY_GRAVE)) {
+    if (!afterhours::modal::is_active() && afterhours::input::is_key_pressed(raylib::KEY_GRAVE)) {
       if (navigator->visible) navigator->visible = false;
       else navigator->open();
     }
     navigator->current_index = current_screen_index;
 
-    float dt = raylib::GetFrameTime();
+    float dt = afterhours::graphics::get_frame_time();
     systems.run(dt);
 #if AFTERHOURS_ENABLE_PROFILING
     afterhours::profiling::default_collector().end_frame();
@@ -687,15 +687,16 @@ int run_e2e_tests(const e2e::E2EArgs &args,
   // Initialize render textures
   if (afterhours::graphics::is_headless()) {
     // In headless mode, use the graphics backend's render texture
-    mainRT = afterhours::graphics::get_render_texture();
-    screenRT = raylib::LoadRenderTexture(Settings::get().get_screen_width(),
-                                         Settings::get().get_screen_height());
+    mainRT = afterhours::RenderTarget::borrow(
+        afterhours::graphics::get_render_texture());
+    screenRT.ensure(Settings::get().get_screen_width(),
+                    Settings::get().get_screen_height());
     // Skip uiFont loading - not needed in headless mode (HUD skips rendering)
   } else {
-    mainRT = raylib::LoadRenderTexture(Settings::get().get_screen_width(),
-                                       Settings::get().get_screen_height());
-    screenRT = raylib::LoadRenderTexture(Settings::get().get_screen_width(),
-                                         Settings::get().get_screen_height());
+    mainRT.ensure(Settings::get().get_screen_width(),
+                  Settings::get().get_screen_height());
+    screenRT.ensure(Settings::get().get_screen_width(),
+                    Settings::get().get_screen_height());
     uiFont = afterhours::load_font_from_file(
         afterhours::files::get_resource_path("fonts", "AtkinsonHyperlegible-Regular.ttf")
             .string()
@@ -1052,14 +1053,14 @@ int run_e2e_tests(const e2e::E2EArgs &args,
     if (afterhours::graphics::is_headless()) {
       return running;
     }
-    return running && !raylib::WindowShouldClose();
+    return running && !afterhours::graphics::window_should_close();
   };
 
   while (should_continue() && !runner.is_finished()) {
     // Use graphics API for delta time in headless mode, raylib otherwise
     float dt = afterhours::graphics::is_headless()
                    ? afterhours::graphics::get_delta_time()
-                   : raylib::GetFrameTime();
+                   : afterhours::graphics::get_frame_time();
 
     // Advance E2E runner (dispatches commands)
     runner.tick(dt);

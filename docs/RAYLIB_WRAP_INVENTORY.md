@@ -1,5 +1,21 @@
 # Direct raylib calls to wrap — inventory 2026-12-02
 
+**Status 2026-12-03: packages 1–12 implemented** on afterhours main
+(`73d41bde` shapes, `4be54ae3` collision queries, `eb88fe95` Effect,
+`1ce9b60d` texture/RT RAII + sokol update/readback, `eb80a0e6` CPU
+image, `1e5f97f3` 3D/mesh/rays, `6b64bffa` sokol audio engine,
+`11c59b24` window/DPI/cursor, `b574a6c5` files/font/misc/deflate,
+plus `58577c56` sokol same-frame update queueing). Every function
+below classified missing/partial now has a platform-agnostic
+wrapper (raylib + sokol implemented, none/psx recording), except:
+sokol custom GLSL shaders (precompiled-only by design, fails
+closed), sokol gamepad name/axes (sokol_app has no gamepad API),
+sokol window position/maximized (no sokol_app API), and rl*
+low-level batch calls (separate rlgl-layer gap). WM migrated its
+covered call sites (151 → see git history); consumer games pick
+the wrappers up on submodule bump. The tables below are the
+original 2026-12-02 snapshot.
+
 Every direct raylib call (`raylib::X(` or bare `X(`) in consumer code under `~/p/`, mapped against afterhours main `0e9da886`. Method: raylib 5.5 API list (581 functions from `cartographer/vendor/raylib/raylib.h`) matched over `.cpp/.h/.hpp/.c/.cc/.mm` files, excluding `vendor/`, build output, and agent worktrees. Call sites are regex counts (comments starting `//` skipped); treat ±few % as noise. Sokol-backend apps (hanabi, floatinghotel) correctly show zero. `afterhours(examples+tests)` is the library's own examples/tests, listed separately from consumers.
 
 **Totals: 292 distinct raylib functions called directly, 5419 call sites.** By wrapper status: missing 2097 calls / 138 functions, partial 1805 calls / 84 functions, wrapped 1517 calls / 70 functions. *Wrapped* = a public afterhours equivalent exists and consumers bypass it (adoption debt). *Partial* = wrapper exists but incomplete/inconvenient/internal. *Missing* = no public wrapper on main.

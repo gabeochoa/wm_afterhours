@@ -797,7 +797,7 @@ template <typename Ctx> struct Workspace {
   void handle_input(Ctx &ctx, RectangleType area, Vector2Type mpos,
                     Vector2Type mws, float k, float header_h) {
     // Esc: cancel drag or step out
-    if (raylib::IsKeyPressed(raylib::KEY_ESCAPE)) {
+    if (afterhours::input::is_key_pressed(afterhours::keys::ESCAPE)) {
       if (dragging) {
         clear_drag_state();
       } else {
@@ -805,10 +805,10 @@ template <typename Ctx> struct Workspace {
       }
     }
     // ctrl+wheel zoom to pointer, plain wheel over stage edge also zooms
-    const float wheel = raylib::GetMouseWheelMove();
+    const float wheel = afterhours::graphics::get_mouse_wheel_move();
     if (wheel != 0.f &&
-        (raylib::IsKeyDown(raylib::KEY_LEFT_CONTROL) ||
-         raylib::IsKeyDown(raylib::KEY_LEFT_SUPER))) {
+        (afterhours::input::is_key_down(afterhours::keys::LEFT_CONTROL) ||
+         afterhours::input::is_key_down(afterhours::keys::LEFT_SUPER))) {
       const float f = wheel > 0 ? 0.82f : 1.22f;
       RectangleType v = view_target;
       float nw = std::clamp(v.width * f, 140.f, root_rect.width);

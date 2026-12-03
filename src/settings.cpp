@@ -188,11 +188,11 @@ void Settings::update_master_volume(float vol) {
 }
 
 void match_fullscreen_to_setting(bool fs_enabled) {
-  if (raylib::IsWindowFullscreen() && fs_enabled)
+  if (afterhours::graphics::is_window_fullscreen() && fs_enabled)
     return;
-  if (!raylib::IsWindowFullscreen() && !fs_enabled)
+  if (!afterhours::graphics::is_window_fullscreen() && !fs_enabled)
     return;
-  raylib::ToggleFullscreen();
+  afterhours::graphics::toggle_fullscreen();
 }
 
 void Settings::refresh_settings() {
@@ -205,7 +205,7 @@ void Settings::refresh_settings() {
 
 void Settings::toggle_fullscreen() {
   data->fullscreen_enabled = !data->fullscreen_enabled;
-  raylib::ToggleFullscreen();
+  afterhours::graphics::toggle_fullscreen();
 }
 
 bool &Settings::get_fullscreen_enabled() { return data->fullscreen_enabled; }
