@@ -45,6 +45,9 @@ including four of the six Tier 1 clusters (wrapped-text byte ranges #79,
 CPU image API #81, durable atomic writes #82, logging contract #83).
 What is left, biggest first:
 
+
+> **Status 2026-12-02:** this ranking is nearly closed — items 1–7, 9–16, 18–20 and 22–25 shipped (see "Shipped since the 2026-11-21 ranking" in the third collection below); #8 and #17 have remainders, and #21 (afterhours-online session layer) is still open.
+
 ### Land the open PRs (code exists; rebase, review, merge)
 
 1. **Background jobs with frame-safe delivery** — PR #78 (`gap/jobs`).
@@ -149,6 +152,1034 @@ What is left, biggest first:
 Below this section is the evidence the ranking came from: the
 per-project collections first, then the defect and UI audits, with
 fixed entries sunk to the end of their sections.
+
+## Collected from sibling projects, 2026-12-02 (third collection)
+
+Same rules as the 2026-11-20 collection: one line each, full writeups stay
+in the source file, as-reported and not all re-verified. New this round:
+Cartographer's 2026-11-30 raylib audit and memory audits, the
+2026-12-02 window-units bug, Mailboy's December Web/Emscripten and
+plugins-migration audits (items 1–26), Pharmasea's migration audit
+G-M01…G-M11, a direct-raylib-call inventory across all consumers
+([RAYLIB_WRAP_INVENTORY.md](RAYLIB_WRAP_INVENTORY.md)), Floatinghotel's November 20–27 work,
+Kart's re-triaged E2E defects, Puzzle's November 27 onboarding, WM's
+pass-2 remake screens and motion catalog, prime_pressure/MyNameChef/
+tetr/voice_ah/endless-dance-chaos activity since 2026-11-20, and a
+quiet-project recheck against current main. Main was rechecked at
+`0e9da886` for every candidate; open-PR cross-refs below were verified
+open (draft) on 2026-12-02. Two distinctions matter throughout:
+several Kart and Floatinghotel items were already collected in their
+per-project snapshots under `docs/afterhours_gaps/` but never reached
+this synthesis body, so they are new here, not new upstream; and
+Mailboy/Pharmasea items below were collected from their source
+files directly (the parallel scanner for that pair degenerated;
+every claim was re-verified on main). Several scanner "new" claims turned out partially shipped on main
+(gamepad constants, `format_binding()`, `os::appearance()`,
+`draw_radial_glow`, `invert_scroll`, single-line caret scroll, eased
+scroll), so only their remainders are filed, as updates. Re-checked
+with no new library asks: Hanabi (no commits since 2026-11-20; its
+2026-09-30 file was already collected, and dormant proof patches
+22/25/265/30/305 have since landed — see Shipped) and autohike
+(no longer an afterhours consumer — see Deliberate non-filings).
+`cartographer-rf-footsteps/` and `cartographer-rf-swim-sound/` still
+hold copies of Cartographer's file and are not collected twice.
+
+### Shipped since the 2026-11-21 ranking
+
+The Top 25 above is nearly closed; per-item status is in the ranking
+delta that accompanies this collection. In short: #1 jobs (#78),
+#3 axis edges (#89), #4 percent-margin (#162), #5 hover tint (#99)
+and #7 click count (#151, plus `input::MultiClick` #490) merged
+2026-11-21…24; the two stranded items landed by re-land, not rebase —
+#2 gamepad injection as #174 and #6 wrap hard-breaks as #175 (the
+original #86/#138 merged only into their stack bases `gap/e2e-keys`/
+`gap/wraptext`; all three stranded branches are deleted). The Decide
+tier shipped as #176–#185 (tab order/tree+scopes, `distance_sq`,
+storage codecs, accessibility names/roles, byte-budgeted caches,
+focus shortcuts, sokol-audio stub deletion, slider parts, scrollbar
+gutter, selectable text), and the Build-new tier as #186 audio
+(buses/`play_at`/procedural/test recording, plus #201/#212/#338/#405/
+#448/#449/#451/#475 follow-ups), #187 bit-stable RNG, #188+#459 ECS
+membership lists, #189 sokol draw-capture, #190 profiling +
+`crash::install`, #191/#206 parallel E2E runner, and #204/#205 (the
+2026-10-10 audit sweep, verified defect-by-defect on main). What
+remains of the ranking is #8's remainder (visual tab ordering, focus
+groups), #17's device half (sokol audio warns but does not play),
+and #21 (afterhours-online session layer, separate repo; the
+library-side session reset #319, canonical snapshots #321 and
+budgeted incremental loader #323 have merged).
+
+Beyond the ranking, these tracked asks shipped and their consumer
+workarounds are deletable on bump: the Cartographer November 23
+wrapper batch (#476 default-font measure, #485 mouse-injection
+parity, #482 headless simulated time, #478 `right_down`/`right_up`,
+#483 current/next script info, #488 `CursorMode`, #490 MultiClick,
+#475 music wrappers, #481 `draw_cylinder_ex` + sized
+`get_world_to_screen`, #487 `resize_render_target`, #489
+`update_texture_rgba`/`read_texture_rgba` on raylib, #484
+`hash01`/`value_noise` + math helpers, #497 headless font-atlas
+segfault fix, #233 `RawTextEdit`), the November-audit subsystems
+(`app_states`/`Reveal`, `SceneLights` broadcast core, lighting
+zones, skeletal, tunable, `RenderView`, `bug_note`, blob shadows,
+settings presets, sound buses/`play_at`, `WorldLabel`, glTF bounds,
+terminal imm overlay, keyed `virtual_list` anchors #273/#276/#268,
+raylib per-codepoint font fallback, `with_text_offset` #471,
+text stroke/shadow/glow #472, subtree rotation #474, borderless +
+`TraceLogLevel` #495, separate blend factors #498), the headless
+raylib default-font fix (Kart's preload override and Puzzle's
+`set_default_font` workaround), Kart's checkbox-row overflow,
+labelled-slider fit/styling and square focus ring under
+`disable_rounded_corners`, Puzzle's thread-safe `log_file` and
+256-component budget, Voice_ah's overlay band
+(`overlay::OVERLAY_BASE=1000`; `DROPDOWN_LAYER` deletable) and the
+whole procedural-audio cluster, endless-dance-chaos's
+`wait_until`/`retry_with` replacement for its `eventually_*`
+machinery, prime_pressure's letterboxed present (`present.h`;
+`LetterboxLayout.h` deletable), Floatinghotel's clip-aware E2E
+visibility, measured variable-height/folded virtual lists,
+wall-clock pending-command deadlines and snapped-extent scroll
+math (#101), Wordproc's September 14 platform/test list (headless
+sokol `run()`, async dialogs, web crash reporting, atomic writes,
+harness args, right-button injection, clipboard provider, sokol
+capture) and menu marks/bounded scroll/X placement, Pumpkin's A–O
+rendering/E2E list, and Hanabi proof patches 22/25/265/30/305.
+Remainders of partially shipped items are filed as updates below,
+not re-filed as new.
+
+### Cartographer — raylib audit, memory audits, window units (`cartographer/docs/engineering/afterhours_gaps.md`, `cartographer/docs/engineering/raylib_afterhours_gaps.md`)
+
+The November 23 batch is already filed centrally
+(`docs/afterhours_gaps/afterhours-todo.md:53-84`) and mostly shipped
+(see above); the genuinely new material is the November 30 raylib
+audit (7,660 sites / 486 names), the November 28/30 memory audits,
+and the December 2 window section — the only `afterhours_gaps.md`
+text absent from the central snapshot. New asks, biggest first:
+
+- Asset archive VFS: `files::mount_pack(path)` plus embedded-overlay
+  discovery (explicit → exe-embedded → macOS bundle Resources →
+  sidecar), with every loader (image/model/font/audio/settings/
+  translation) reading through it. Today the game ships a 593-line
+  CPAK pack (`cartographer/src/asset_pack.cpp`, `asset_pack.h:9-44`)
+  whose pack-first reads only reach raylib loaders because it
+  hijacks `SetLoadFileDataCallback`/`SetLoadFileTextCallback`
+  (`asset_pack.cpp:460-464`) under a malloc-ownership contract;
+  main `src/plugins/files.h` has no archive container at all.
+- Terrain rendering scale: conservative horizon occlusion culling
+  (128-bin azimuth elevation horizon over a heightfield, zero
+  false-cull invariant, large-structure occluders;
+  `cartographer/src/horizon_occlusion.h:13-30`, measured −24%…−40%
+  cards drawn; main has frustum tests only), hierarchical LOD
+  stand-ins (per-64–128 m chunk cluster cards past ~400 m, canopy
+  shell past ~800 m, dithered blend, baked contact-shadow
+  colormap; `cartographer/docs/engineering/2026-11-20-static-world-rendering.md`
+  §3–4 — draw count becomes O(chunks), distinct from per-instance
+  LOD bands), and custom packed per-instance attributes beyond
+  mat4+tint (20-byte `PackedGrass`, atlas cell + bounding radius +
+  cutout in spare matrix rows; main `InstanceBatcher` takes
+  `MatrixType` + optional tint only, `src/plugins/models.h:532-559`).
+- Memory discipline: procedural mesh builders and shared unit
+  meshes so meshless boxes allocate no VBOs (6,301
+  `GenMeshCube`+`UploadMesh` colliders cost ~800 MB / 35,451 VM
+  regions; one shared tiled unit cube fixed it,
+  `cartographer/docs/engineering/memory_audit_2026-11-28.md` §2.1;
+  main has no mesh builders), CPU mesh/model data release with
+  byte accounting after GPU upload (`cartographer/src/memory_arena.h:83-86`;
+  main `model_library.h` has no drop path), font loading releasing
+  per-glyph CPU images after atlas upload (~13.7 MB retained today,
+  `cartographer/src/menu_systems.cpp:106-123`; main
+  `font_helper.h` still returns fonts holding `glyphs[].image`),
+  and large-buffer page return (mmap scratch for ≥256 KB
+  temporaries + post-load heap trim, −120 MB measured;
+  `cartographer/src/mmap_scratch.h`, `memory_trim.h`; main
+  `memory/arena.h` frees back to malloc).
+- Look/variant decision registry: discrete A–D levels with
+  `CARTOGRAPHER_LOOK`-style env override, Settings persistence,
+  generation counter, demo freeze to winning defaults, `@name@`
+  path expansion and a packaging JSON dump
+  (`cartographer/src/look_toggles.h:16-211`,
+  `look_decisions.cpp`); main `tunable.h` is a typed-value registry
+  with none of these, and the source rates this its cheapest
+  upstream candidate.
+- Unified wind field: one gust/spring response (4-harmonic damped
+  spring, traveling fronts, eddies) feeding CPU props and GPU
+  foliage, with a shared GLSL chunk so shaders stop duplicating
+  the math (`cartographer/src/wind_field.h`); main has no wind
+  plugin or shader chunk. Plus a textured billboard draw
+  (`draw_billboard_pro` with source rect/origin/rotation) for
+  glow/flame/badge quads in the 3D pass — `WorldLabel` projects
+  text to screen space and does not cover this.
+- E2E and build ergonomics: semantic click regions for
+  custom-drawn UI (`register_click_region(name, bounds_fn,
+  visible_fn)`; today one hand-written handler per widget, commit
+  `25a8550a`), per-script durations and a slowest-tests report in
+  the runner (146 tests currently timed by an external script;
+  main `ScriptResult` has no duration field), and compile-time
+  budget support (a shipped `pch.h` of std + core headers,
+  forward-declaration headers for system registration, per-TU
+  timing script; `-ftime-trace` shows template instantiation
+  dominating TUs, `cartographer/docs/engineering/build_profiling_2026-11-27.md`).
+
+Additions to tracked items:
+
+- Window units and mode (extends min-size/centre/fit): own HiDPI
+  units — literal-pixel sizing, per-OS unit conversion, fit,
+  centre, min size, deferred resize — and an idempotent
+  `set_window_mode(Windowed/Borderless/Fullscreen)` including
+  sokol borderless. A literal 2560×1440 picker entry becomes
+  3840×2160 through the Windows DPI multiply in main
+  `window_manager.h:149-162`; the game bypasses it with a 167-line
+  `window_resize.h` (commit `92b733b0`, Dec 2). Sokol's borderless
+  toggle is still `@notimplemented` (`backends/sokol/backend.h:706-710`).
+- `EndUIContextManager` should always clear `active_id` on mouse
+  release: the `focus_id==ROOT/FAKE` early return
+  (`src/plugins/ui/systems.h:695`) skips `set_active(ROOT)`, so on
+  `grab_initial_focus=false` screens a state-changing click sticks
+  forever; the game force-clears in menu/journal systems (commit
+  `360d6126`). Fix per source: move the guard onto only the
+  `focused_ids.contains` check.
+- Mouse press edge should be read-only (PR #479, open): main
+  `input_system.h:130,138` still keeps `static bool prev[8]`
+  inside `is_mouse_button_pressed`, so a second caller the same
+  frame gets false. Same defect class as prime_pressure's
+  test-mode consuming presses below.
+- Default logger (PR #480, open): implement `log_once_per`
+  (empty stub at `logging.h:88-91`), runtime `set_log_level`, and
+  backend log routing; the game replaces the logger wholesale
+  and its frame recorder hijacks the trace callback to probe
+  sample rate.
+- `process::relaunch_self` (PR #486, open) for restart-to-apply;
+  in-process level switch now covers real changes, settings/demo
+  relaunch still hand-rolls `execv`.
+- Level teardown (PR #369, open): scoped entities/caches plus
+  unload/test-reset hook registration. The game's
+  `teardown_world()` hand-lists ~20 cache clears at a frame
+  boundary (`cartographer/src/level_teardown.cpp:57-96`); every
+  new cache must remember to join the list — exactly the tracked
+  ask's prediction.
+- Render targets (PR #308, open): depth-only and depth/MRT
+  attachment selection; shadow cascades hand-drop two unused
+  2048×2048 colour attachments (−64 MB) via `glDrawBuffer(GL_NONE)`.
+  Main `load_render_texture` always allocates colour+depth.
+- Backend-neutral low-level draw layer: the raylib audit's
+  `rl*` bucket (2,707 sites; `rlVertex3f` 64,
+  `rlDrawRenderBatchActive` 48, matrix stack, GL state, batch
+  control) is "the deepest gap and blocks backend swap first"
+  (`raylib_afterhours_gaps.md:28`); the library itself still
+  hand-rolls rlgl cleanup with `TODO(backend-agnostic)` in
+  `models.h:261-268`. Includes Image pixel formats/operations
+  (convert/resize/crop, grayscale/R16 sampling; main `image.h`
+  is RGBA8-only) and backend-neutral math + primitive ray
+  queries (`math3d.h` aliases raylib with a GLM TODO; PR #431
+  covers scene queries, primitives are its foundation).
+- Effects (PR #314, open): matrix/texture/int uniforms, vertex
+  shaders and GLSL `#include` resolution; 224
+  `GetShaderLocation` + 209 `SetShaderValue` sites, lighting/fog
+  GLSL copied into 4–11 shader files. Main `Effect::set` covers
+  float/vec2/vec3/colour only and `load()` resolves `.fs` only.
+  Also: `SceneLights` should select nearest lights with flicker
+  and support more than 4 point lights (game: 16 with per-frame
+  selection, `cartographer/src/lighting_components.h`), and the
+  directional `ShadowMap` pass (cascades, depth-only targets,
+  instanced casters; blob half shipped, cascade half remains).
+- `house_of_cards`: biased-hemisphere mapping (b=0.30,
+  −17°…+90° for ground models), packed normal-depth atlas,
+  per-instance cutout trim (−48% pine overdraw), multi-model
+  atlas draws in one call (`cartographer/docs/engineering/octahedral_impostors_benchmark.md`;
+  eye-position form shipped, the rest remains).
+- `InstanceField` static baking (PR #358, open): upload-once
+  per-chunk/model buffers, non-entity collision store, editor
+  chunk rebuild (`2026-11-20-static-world-rendering.md` §1–2).
+- `Heightfield` (PR #355, open): dequantize 8-bit heightmaps
+  (quantization-bounded Laplacian, ±0.5 LSB clamp) and derive
+  normals; the game decodes packed 16-bit heights because
+  `GenMeshHeightmap` is 8-bit only.
+- Water (PR #362, open): depth/wading queries (surface height +
+  bed + depth for buoyancy/wading/audio/fish) and interactive
+  surface state (ripple packets, Kelvin wakes, splash crowns;
+  `cartographer/src/water_sim.h`, `swimming.cpp`).
+- Closed captions should queue with channel merge, priority cap
+  and directional hints (game: `sound_captions.h`, cap 8 sorted
+  by priority; main ships a single name→text stamp only); surface
+  material should drive a footstep profile (variant pool, pan
+  alternation, pitch jitter; material id on ray hits is PR #431).
+- `ModelLibrary` distance residency: bounds-only registration
+  past 85 m, pin within 95 m (−240 MB valley); main ships
+  `TextureRegistry` + glTF bounds, no residency pump. Memory
+  budgets should include a cross-platform resident-memory E2E
+  gate (`expect_memory_below`; main `process_metrics.h` is
+  Apple-only, no memory gate exists).
+- Frame recording should capture mixed audio and expose the
+  device sample rate (game's recorder discovers rate by parsing
+  trace-log text, `frame_recorder.h:202-209`); pseudo-locale
+  exemption should travel with hand-drawn strings, not only imm
+  components (`cartographer/src/loc.h:12-28`); incremental
+  loading should include async image-decode prefetch with
+  teardown drain (`image_prefetch.h`; main `IncrementalLoader`
+  is synchronous).
+- Backend remainders: texture update/readback on sokol is still
+  `@notimplemented` stubs (raylib half shipped; see also Pixels
+  below), `get_world_to_screen`'s two-argument form should
+  default to content size not window size, `collision3d` (PR
+  #431) should raycast without retaining CPU mesh data (analytic
+  boxes / precomputed bounds — the memory-critical requirement),
+  and gamepad constants are shipped-partial: backend-neutral
+  `gamepad_buttons`/`gamepad_axes` exist (`key_codes.h:137-166`),
+  but `input_system.h:56` still aliases raylib's `GamepadButton`
+  and `name_for_button` switches on raylib constants.
+
+### Mailboy — Web/Emscripten, plugins migration, direct raylib (`mailboy/afterhours_gaps.md`)
+
+Filed December 2 while shipping itch.io WASM + desktop builds and
+migrating UI/window/input onto plugins. Item numbers are the source
+file's. Verified on main `0e9da886` where noted. New asks, biggest
+first:
+
+- Web shell audio/scroll (items 1–2): `tools/web/shell.html`
+  unlocks WebAudio only on touch/click paths (its `keydown`
+  listener handles F11/fullscreen only), so keyboard-only players
+  get silent audio in Chrome/Safari; Space/Arrows scroll the host
+  page in itch.io iframes. Fix in the shell: resume audio contexts
+  on `keydown`/`pointerdown`/`touchstart`, `preventDefault` game
+  keys non-passively, autofocus the canvas.
+- `crash_handler.h` does not compile on real Emscripten (item 5,
+  defect): it calls 0-arg `emscripten_get_callstack()`
+  (`crash_handler.h:76,94`, matching only the `tests/web_sim` mock);
+  real Emscripten requires `(flags, out, maxbytes)`. Any web game
+  including `ah.h` fails to build; Mailboy carries a 0-arg overload
+  shim. Fix the call and the mock together.
+- Web persistence (items 7–8): `settings`/`files` write via
+  `ofstream`+`fsync`+`rename`, which lands in volatile MEMFS on
+  web; `clipboard::set_text` on the raylib backend never reaches
+  `navigator.clipboard.writeText`. Needs an Emscripten
+  `localStorage` storage backend keyed by app/file and an `EM_ASM`
+  clipboard path.
+- `tools/web.mk` ergonomics (items 3–4): Windows-only
+  `EMSDK ?= F:/emsdk` defaults, 512 MB default initial memory
+  (mobile-Safari OOM risk), always-on Asyncify (~30% wasm cost for
+  callback-loop games), and the `HEAPF32`/no-memory-growth
+  requirement documented only inside the makefile. Platform-neutral
+  defaults, 64–128 MB default memory, `WEB_USE_ASYNCIFY` opt-out,
+  and the HEAPF32 note in `src/graphics/web.h`.
+- UI/input defects (items 6, 9–15, 23): `toast::schedule()` still
+  creates `Toast` entities via `EntityHelper::createEntity()`
+  (`toast.h:110,207`) while the render bridge resolves the UI
+  collection, so toasts vanish under the default multi-collection
+  setup (the plugin install path at `toast.h:435` already uses
+  `ctx.collection`); `DisplayMode::Headless` segfaults if any
+  system polls raylib input (no `is_headless()` guard in
+  `input_system.h`); `setup_with_resolution()` /
+  `add_singleton_components()` leave singletons unmerged (first-frame
+  "query will miss N ents in temp"); `imm::div` with
+  `with_texture` ignores parent `AlignItems::Center`;
+  `InputCollector` emits at most one `ActionDone` per action per
+  frame, so multi-key rolls cannot read a press count;
+  `inputs_as_bits` calls `.value()` on `enum_index` unchecked
+  (`systems.h:267`) and throws on non-UI action IDs;
+  `BeginUIContextManager` stores `last_action` as a scalar
+  (`systems.h:305`), so a key bound to both a UI and a game action
+  overwrites the UI action and keyboard navigation silently dies
+  (store a pressed bitset; same family as Cartographer's
+  stale-`active_id` fix above); `graphics::begin_frame()/end_frame()`
+  neither present nor poll events, and the inverse
+  `begin_drawing()` stalls on hidden windows — needs one
+  `present()` contract; `reduced_motion.h` needs `-lobjc` on
+  macOS documented at the header.
+- Vendoring (items 16, 26): `autolayout.h` and the imm headers
+  `#include "fmt/format.h"` and settings/MCP include
+  `<nlohmann/json.hpp>`, but `vendor/` bundles neither (magic_enum,
+  stb, sokol, httplib only), so enabling UI/settings fails
+  out of the box. Vendor `fmt` (or C++23 `<format>`); for JSON,
+  landing PR #514 (yyjson) supersedes vendoring nlohmann — Mailboy's
+  vendored nlohmann 3.12.0 is the stopgap. Item 17 (namespace
+  split `ui` vs `ui::imm` for `ComponentConfig`/widget enums) is
+  the same first-use friction: re-export with `using` aliases.
+- Telemetry, UUID (items 24–25): telemetry needs POST over HTTPS
+  with batching and an install id — the game ships an 885-line
+  `src/plugins/game_telemetry.h` (provider/transport split, web
+  `fetch` + desktop transports, 50-event batches, verified against
+  its prod Worker) because main `telemetry.h` is GET-only http
+  with no install id; promote the local plugin's split upstream.
+  UUID generation (v4 install ids, monotonic v7 session ids)
+  exists only as a UI call-site hash and a seedable gameplay RNG;
+  Mailboy's `uuid_plugin.h` is written to copy upstream.
+- Direct raylib (items 18–23): folded into the raylib wrap
+  inventory below — 3D matrix stack + textured boxes
+  (`rlPushMatrix`/`RL_QUADS` family), procedural `Image` baking +
+  `set_texture_wrap`, 2D rotated/ring/triangle/polygon
+  primitives, procedural PCM `Wave` + alias pooling, `open_url`.
+  Mailboy's counts are in the inventory (233 direct calls).
+
+### Pharmasea — migration audit G-M01…G-M11 (`pharmasea/afterhours_gaps.md`)
+
+Found onboarding ten plugins (Nov 29). G-P1…G-P24 stand as
+collected; these are the migration remainders. New defects:
+
+- G-M08: `imm::dropdown` with empty options renders nothing (no
+  disabled box/placeholder), leaving a layout gap (headless
+  resolution list). G-M11: `imm::dropdown` closes itself on frame
+  2 — the click sets focus to the tray, `EndUIContextManager`
+  resets it the same frame, and the `was_open_last_frame` check
+  (`imm_containers.h:224-225`) closes before any option can be
+  clicked; the game replaced it with an overlay button list.
+  Same focus-lifecycle family as Cartographer's stale-`active_id`
+  item above.
+- G-M10: `ScopedCollection` callback hazard — game callbacks
+  inside `if (imm::button(...))` run with the UI collection as
+  default, so `delete_all_entities()` there deletes UI
+  singletons and crashes `RunAutoLayout`. Needs a deferred-action
+  contract or scope guard (PR #249's post-build phase is adjacent;
+  this is the collection-scoping half).
+- G-M07: explicit-rect imm integration — absolute/SVG-positioned
+  screens must wrap every widget in
+  `with_absolute_position`+`with_size(pixels(...))` and force
+  `ctx.has_interacted = true` or the initial focus ring stays
+  hidden under `HighlightMode::Split`; G-M09: `with_alignment(Left)`
+  on fixed-size divs does not reliably flush-left without padding
+  overrides (adjacent to PR #283's div-label alignment).
+
+Additions to tracked items: G-M01 `model_library` still lacks a
+model/glTF loader, lazy registration and fallback-cube handling
+(cannot replace the game's loader; extends the residency update
+above); G-M02 `trigger_volume` lacks linear dwell accumulation,
+cooldown, `GateTriggerWhileOccupied` latch and serializable
+validation state (G-P20 remainder); G-M03 `pathfinding`
+specializes `std::hash<Vector2Type>` at global scope and
+`CanPathfind` has no `zpp::bits` serialization (G-P13 remainder);
+G-M04 `intro_sequence` steps advance by fixed durations only —
+needs a completion predicate for animation-driven splash scenes
+(G-P7 remainder); G-M05 `input_system::window_to_content()`
+divides by DPI unconditionally, halving the window and doubling
+mouse coords when `hidpi=false` on Retina (guard on
+render-vs-screen size; same HiDPI-units family as Cartographer);
+G-M06 keybind-capture widget (press-any-key/button with icon
+display) is the G-P16 remap-widget remainder — settings main
+screen migrated, rebind popup stays legacy.
+
+### Direct raylib calls — wrap inventory (`docs/RAYLIB_WRAP_INVENTORY.md`)
+
+292 distinct raylib functions called directly from consumer code,
+5,419 call sites (excluding vendor/build/worktrees), mapped
+against main `0e9da886`: 138 functions missing any public wrapper
+(2,097 calls), 84 partial (1,805), 70 wrapped-but-bypassed
+(1,517, adoption debt). Cartographer dominates (2,950 calls);
+sokol apps correctly show zero. Packages, biggest first:
+
+- Public raw-draw 2D shapes + texture draws (1,108 calls, 14
+  projects): `DrawLineEx` 323, `DrawRectangle*` 292,
+  `DrawCircle*` 211, `DrawTexturePro` 87. `drawing_helpers.h`
+  covers rounded rects + text only; ship `drawing::` free
+  functions over the backend helpers, incl. scoped scissor.
+- Shader uniforms — finish `Effect` (693 calls): tracked above
+  (PR #314); inventory adds the bypass scale
+  (`GetShaderLocation` 348 + `SetShaderValue` 303).
+- Texture + render-target RAII (584 calls): `SetTextureFilter`
+  103 has only a render-texture equivalent; no RAII
+  Texture/RenderTarget (PR #308 vehicle).
+- CPU image API (536 calls): `UnloadImage` 189 alone; tracked
+  above as pixel formats/operations — inventory proves the
+  demand is manipulation + RAII, not decode.
+- 3D view/primitives/mesh builder/rays (407 calls):
+  `drawing_helpers_3d.h` is empty; tracked above via
+  Cartographer (mesh builders, billboards, ray queries).
+- Collision shape queries (110 calls): `CheckCollisionPointRec`
+  92 with no public helper; small header, #431 needs the 3D half.
+- Audio lifecycle + streams (157 calls): device init/close/ready
+  consumer-managed; raw `AudioStream` callbacks unwrapped
+  (Voice_ah/Mailboy synthesis).
+- Window/monitor/DPI queries (27 calls), scoped blend guard
+  (26), files raw-data/drop/callbacks (43), font atlas/codepoints
+  (59): tracked above via Cartographer/Mailboy; inventory gives
+  the cross-project counts.
+
+Adoption debt (wrapped, migrate consumers): `DrawTextEx` 151,
+`ClearBackground` 116, `DrawRectangleRounded` 169,
+`MeasureTextEx` 59, window/input/model basics — full table with
+the afterhours equivalent per function is in the inventory file.
+
+### Kart-afterhours — E2E defects and typed params (`kart-afterhours/docs/afterhours_gaps.md`)
+
+The six E2E items below are already in the kart snapshot
+(`docs/afterhours_gaps/kart-afterhours.md:21-167`) but absent from
+this body; all six defects reconfirmed on main `0e9da886`.
+
+- The script parser should deliver `expect_slider`'s documented
+  optional tolerance to its handler: the handler reads `pos[2]`
+  (`ui_commands.h:1000`) but the two-arg parse truncates it, so
+  `expect_slider max_speed 0.5 0.5` timed out at 0.4737.
+- `select_dropdown` should select the named option or fail: the
+  handler never reads `pos[1]`, clicks the tray centre and
+  consumes, so scripts pass believing they selected
+  (`ui_commands.h:870-896`). Tray names `dropdown_opt_{i}` carry
+  no dropdown identity.
+- `expect_no_text` should pass on a rendered screen with zero
+  labels: the handler retries while the registry is empty
+  (`command_handlers.h:746-775`), but a fresh empty render is
+  definitive absence; Kart dropped a `select map` assertion to
+  a 30-frame timeout.
+- Capture should record `draw_texture_pro` so `expect_drawn`
+  can see sprites: text/rectangle/circle/line/texture_quad
+  record, `draw_texture_pro` (raylib `:788`, sokol `:1630`)
+  records nothing, and the sprite path funnels through it.
+- Composite widgets should derive default debug names from
+  their label before clearing it: slider/checkbox/dropdown
+  clear the label then fall back to `slider`/`checkbox_row`/
+  empty, so name commands fail without per-instance
+  `with_debug_name` boilerplate (Kart sets it on every control).
+- `drag` should hold the button while moving, like `drag_to`:
+  `HandleDragCommand` (`command_handlers.h:398-412`) clicks
+  (auto-release) then moves in the same invocation, so no held
+  move is ever delivered; the two same-argument commands differ
+  silently.
+- `TranslatableString` params should retain types so numeric
+  format specs in translations work: `set_param<T>` stringifies
+  at set time (`translation.h:72-74`), so `{:.1f}` in a
+  translation always throws and renders raw braces; Kart
+  pre-formats to one decimal and loses translator precision
+  control (commit `dcbb5a8`).
+- Build-time hover should answer with the current pointer, not
+  last frame's hot: `is_hot` resolves post-build
+  (`context.h:283`), so hover previews lag a frame or consumers
+  hand-roll rect checks (Kart map preview, `ui_systems.cpp:2043`).
+
+Additions to tracked items: E2E registration should warn or opt
+out when a built-in handler shadows a consumer System handler —
+the `register_command` path now warns and
+`register_before_builtins` exists, but struct System handlers
+still consume silently (Kart deleted its `disable_animations`
+duplicate and delegated to `animation::is_instant`). Library
+headers should not invoke consumer-redefinable macro names like
+`log_error` in brace-less ifs: Kart's asserting `log_error`
+macro detonated inside a library brace-less if; the tracked
+statement-safe-macro remedy is documentation-side, the
+library-side qualified/no-collision spelling remains.
+
+### Floatinghotel — November 20–27 (`floatinghotel/docs/afterhours-gaps.md`)
+
+The five items marked snapshot-new are in
+`docs/afterhours_gaps/floatinghotel.md` but absent from this
+body. New asks:
+
+- Menu items should support destructive styling, per-item
+  debug names, custom row renderers, and shared dismissal
+  integration: main `MenuItem` has label/shortcut/separator/
+  disabled/mark/checked only, and `dismiss_menu` is per-menu,
+  so the app menu bar and context renderer stay app-owned.
+- E2E click commands should offer first-match / nth-match
+  modes for repeated labels (snapshot-new): `resolve_ui_single`
+  fails on any ambiguity, so the app keeps a
+  `HandleLayoutClick` that clicks the first visible match.
+- `children()`-sized wrapping containers should size siblings
+  by wrapped height in the same layout pass (snapshot-new): the
+  parent captures the child's extent before positioning, so a
+  second wrapped line paints over the next sibling (Quick Open
+  chips workaround: fixed height, no wrap).
+- Virtualized lists should support a bordered, clipped
+  container over a row range (snapshot-new): a diff file card
+  is dozens of culled sibling rows with no container entity
+  carrying border/clip, so the app paints an absolute overlay
+  that overdraws edge glyphs and cannot clip to corner radius.
+- Layout overflow warnings should suppress unresolved
+  zero-size parents (snapshot-new): first frames flood
+  "extends outside parent bounds parent_size=[0.0,32.0]" for
+  `children()`-sized parents still 0 on the measuring pass.
+- A subprocess runner with owner-thread pumped line events:
+  this app hand-rolls three spawn/pipe/reap patterns (ACP
+  JSON-RPC client 978 lines, LSP pattern, git subprocess);
+  main has no process plugin.
+
+Additions to tracked items:
+
+- Deferred native presentation (PR #330, open): start hidden,
+  present when ready; the app still owns AppKit swizzles and a
+  60 Hz startup draw timer (`floatinghotel/src/sokol_impl.mm`)
+  gating ordering/activation. Same PR as prime_pressure's
+  hidden-window ask below.
+- `jobs::Pool` v2 semantics: pollable future-shaped results,
+  exceptions, caller rejected values, non-cancellable jobs,
+  shutdown draining accepted work instead of stop-requesting
+  it; plus a latest-wins pollable slot (keyed, generation
+  stamped, cancel-previous, confirm-when-ready queueing) for
+  picker/search filtering (`floatinghotel/src/util/async_slot.h`).
+  The pool shipped (#78); the semantics did not.
+- `file_watcher` coalesced recursive backend (FSEvents-class):
+  main watches every regular file + directory with an
+  `O_EVTONLY` FD per path — FD exhaustion on large repos; the
+  app keeps one FSEvents stream over repo + Git common dir.
+- `ByteCache` cost should receive key+value and account
+  externally retained entries without duplicating keys: main
+  charges value-only cost and copies the key into both node
+  and index; duplicate key ownership evicted the app's own
+  wrap results at p99 203 ms.
+- Tree widget (extends the tracked row-renderer ask):
+  virtualize rows and expose external semantic focus identity,
+  keyboard/type-to-select control and a reveal contract; main
+  recursively builds every expanded node with internally owned
+  state.
+- Active divider drags should retain pointer capture through
+  clamps and external-ownership frames: a 1 px divider replacing
+  a 16 px splitter fails the top-clamp reversal test (drag to
+  y=0, back to y=20, stays at min); the exact clearing path is
+  unverified.
+- `storage::Codec` should accept legacy unversioned input via
+  a decode hook supplying `found_version` + payload: main
+  `decode()` requires the `afterhours-storage-codec/1` magic,
+  so adopting it for versioned-JSON review/settings files
+  would be flag-day.
+- E2E text matching should join 3+ adjacent labels on a line,
+  not only consecutive pairs (`visible_text.h` pair loop;
+  status+name+path rows and breadcrumb chains still fail).
+- Textures should have a safe retirement path for handles
+  still referenced by retained entities; sokol frame pacing
+  should honour `target_fps` without dropping per-callback
+  updates (main gates the whole frame callback; the app's
+  `FramePacer` runs updates every callback and gates draws).
+- Color emoji via fallback faces: grapheme segmentation and
+  per-face fallback runs shipped, but no color-bitmap emoji
+  face loads on either backend (flags/family emoji show
+  missing-glyph boxes in the bundled mono).
+- Menus, popovers and modals should share one dismissal stack
+  with ordered Escape/outside handling and focus return; main
+  has per-widget dismissal only.
+- `KeyChord` display labels are shipped-partial:
+  `format_binding()` formats `Ctrl+Shift+…` publicly
+  (`input_prompts.h:72-85`); the remainder is platform glyphs
+  (Cmd/⌘, modifier order/naming) so menus, shortcut sheets and
+  palettes render from the mapping instead of hand strings
+  (the app's sheet drifted missing 9 bindings).
+- Click streaks should be press-time and keyed by semantic
+  target identity: shipped `is_double_click` is release-time
+  and entity-based, `input::MultiClick` is position-slop only;
+  navigation treats same document/location as repeated across
+  rebuilt entities.
+- Scroll content measurement and anchoring should skip
+  absolute children (main `measure_scroll_content` includes
+  absolutes in first/last; opening Options scrolled the
+  summary away); logical scroll anchors should resolve after
+  the matching layout generation with applied/unavailable/
+  cancelled results (PR #271, open; keyed anchoring shipped,
+  cross-document anchors and generation ack remain); sticky
+  pinned section headers (PR #272, open); read-only selection
+  over a virtualized text source with stable positions
+  (per-label selection shipped; document source positions,
+  bounded range reads and edge autoscroll remain).
+- Focus return should resolve semantic targets across rebuilt
+  controls and closed scopes (PR #381, open; handle/proxy
+  restore shipped, host semantic resolver + per-screen focus
+  memory remain — Puzzle's deferred per-screen last-focused
+  restore is the second consumer).
+- Text normalization should stream-decode with encoding
+  detection, malformed status and partial-unit retention
+  (UTF-16, BOM precedence, NUL/binary identification; main
+  `sanitize_utf8` is whole-string only); text-layout caches
+  should accept typed/identity keys and stateful chunk
+  transforms without formatting allocations (PR #292, open;
+  text+language keys gave wrong colours after multiline
+  comment/string prefixes).
+- E2E isolated storage scope redirecting config + save + temp
+  together (main `set_path_override` is single-path; a probe
+  isolated only config and fixture records reached the
+  ordinary save root); UI actions that replace rendered models
+  should run in a supported post-build phase (PR #249, open);
+  tab strips should shrink, scroll and reveal overflowing
+  tabs with close/custom tab content (main `tab_container`
+  is equal-expand only); the toast queue should cap the
+  visible stack, not expire queued toasts, and persist
+  warning severities (main expires every toast by elapsed
+  regardless of visibility).
+- Hover styling should apply within composite rows and warn
+  on non-hoverable hover-styled containers: hover fill is
+  gated on exact-entity `is_hot`, so a hover-styled div around
+  a transparent button never highlights (fix was row-as-
+  button); Kart's hand-rolled preview rect checks are the same
+  family. ECS query temp-miss diagnostics should identify
+  origin and filters in release builds too (main includes
+  file:line:function only under `AFTER_HOURS_DEBUG`, filters
+  never — see prime_pressure's temp-entity ask below).
+
+### Armchair Coach / Puzzle — November 27 onboarding (`armchair_coach/puzzle/afterhours_gaps.md`, `armchair_coach/puzzle/todo.md`)
+
+New asks:
+
+- Component ID exhaustion should fail loudly instead of
+  aliasing the last component ID: on exhaustion main logs then
+  returns `max_num_components-1` (`base_component.h:22-29`),
+  silently aliasing the previous type's storage; the 256
+  budget shipped, the aliasing converts a loud crash into
+  silent corruption.
+- Component IDs should be stable across hot-reloaded images:
+  IDs are an order-dependent counter, so the game primes an
+  append-only component list at boot, fails the build on a
+  missing type, and turns a changed set into a relaunch
+  (`armchair_coach/puzzle/src/hot_component_ids.h`); main has
+  no stable-ID anchoring or prime/probe guard.
+- `draw_rectangle_rounded` should default to all corners:
+  the default empty corner mask silently draws square
+  (backends reset the mask; `_px` helpers pass `set()`), a
+  footgun for direct callers.
+- An accessibility post-process plugin shipping colorblind
+  simulation (protanopia/deuteranopia/tritanopia) + high
+  contrast over the render texture, like `blur.fs`; the game
+  hand-rolls it (`src/accessibility.h`) and deferred the
+  plugin on `Effect::set(int)`.
+- A 2D canvas pan/zoom camera controller plugin (cursor-
+  anchored smooth zoom, drag pan, pinch, fit-to-bounds,
+  world↔screen); main `camera.h` wraps `Camera2D` setters
+  only.
+
+Additions to tracked items: headless Windows GL should
+actually initialize — `headless_gl_windows.h` exists but
+`init()` still returns false, so the central closure is
+compile-only and Windows headless test runs remain impossible.
+Rect algebra should offer a fluent `Rect` value type
+(`bounds.pad(10).cut_top(22)`) alongside the shipped free
+functions; the game keeps its own `::rect::Rect` (613 uses).
+`effects::Effect` should accept int uniforms with backend-
+agnostic uniform-type constants (PR #314; `cbMode`/
+`highContrast` still need the raylib constant). The CPU
+`Image` API should draw text into an Image (test-card
+rectangles shipped; title-mask rasterization is still raw
+raylib). Animated GIF capture/export as a plugin over
+`RGBACapture` (reopens the earlier "application-owned" call;
+deferred on the bundled encoder). `SoundLibrary` variant-pool
+discovery (`<name>_NN.wav`, `resources/sfx/<slot>/`) with
+round-robin across distinct files (main round-robins same-clip
+aliases only). Anchored one-shot tutorial tips: reusable
+state (progression, dismiss-on-action, persisted seen IDs)
+with game-side rendering.
+
+### WM_afterhours and the library — pass-2 remakes, motion catalog (`wm_afterhours/docs/MOTION_RECIPE_CATALOG.md`, `wm_afterhours/todo.md`)
+
+New asks (166-screen sweep; counts are screen files):
+
+- Uniform min-scale design-space sizing units for letterboxed
+  imm screens: `design_px`/design sizes resolving by uniform
+  letterbox scale plus an optional stage helper. Main
+  `w1280`/`h720` per-axis helpers outgrow parents at 4:3 and
+  non-pixel dims snap to the 4 px grid (850→852), so ~140
+  screens repeat a `pixels(v*s)` preamble and 73 files carry
+  the scale boilerplate; `begin_screen` is adopted by 1 of 166
+  screens.
+- `ElementResult` should be storable: it holds an `Entity&`
+  (`element_result.h:17`), so chips are unrolled instead of
+  looped because results cannot live in a vector/array.
+- Divs/containers should expose pointer press/click queries
+  (`clicked()`/`pressed_inside()` or a hit-test honouring
+  render layer, modal gates and clips, plus a non-consuming
+  variant for inspectors): `div()`'s bool means exists, and
+  the ThemeBuilder inspector hand-tests mouse + rects,
+  bypassing layers and gates.
+- Popover should own anchor-toggle press suppression:
+  `popover()` takes an anchor rect, not an anchor entity, so
+  re-clicking the anchor dismisses then reopens; WM hand-
+  tracks press-began-while-open.
+- Motion core: cubic-bezier/strong easings, per-keyframe
+  easing, velocity handoff (`from(v, vel)`), finite repeats,
+  pause/seek, perceptual durations, named springs, `dt`
+  clamping, OnDemand frame requests. Main `Timeline.curve` is
+  a bare function pointer, `Key{t,v}` has no easing, `begin()`
+  zeroes velocity, `repeat` is bool-only; TransitionsLab
+  hand-writes every preset value.
+- `ui_motion` FLIP layout animation, shared-element
+  transitions and non-uniform transform props (`scale_x`,
+  skew, rotate, clip-inset): accordion/card-resize/tab-pill
+  motion is hand-driven through float tracks into `with_size`
+  today; presence/`on_exit` overlaps PR #243.
+- Widget motion presence: toast enter/exit + swipe-dismiss +
+  stack glide, modal presence transforms/drag-to-close,
+  menu/popover anchor-origin enter, tab sliding indicator as
+  one track, checkbox `draw_partial`, grab tracks, progress
+  value-motion + indeterminate, skeleton primitive,
+  `hold_button`, press scale/colour, travelling focus-ring
+  spring, 44 px `hit_outset` targets, drag release/source
+  rects (shimmer #336 covers the band only).
+- Text/input: em tracking, tabular numbers, codepoint
+  max-length builder (`max_length` is byte-count, `mask_char`
+  is `optional<char>` and cannot store `•`), slider
+  Pg/Home/End keys, CJK/Thai break opportunities, text-unit
+  motion modes. Single-line caret-follow horizontal scroll
+  shipped (`scroll_offset_x`); the remainder is `text_area`
+  wrap-off horizontal scroll.
+- Digit-reel/odometer primitive (WM keeps a 79-line
+  `rolling_number` plugin; scores/money/timers re-roll it),
+  hover propagation to a group/siblings with its own release
+  spring, pointer-tilt helper (follow/back timelines + glare
+  over `draw_quad`), dot-matrix loader patterns
+  (Scan/Twinkle/Orbit/Pulse over a dot grid).
+- `texture_manager` padded atlas frame tables with named
+  frame metadata (main has fixed-grid `idx_to_sprite_frame`
+  only; WM keeps `src/plugins/artwork`), a font registry with
+  codepoint packs and deterministic mock-font fixtures
+  (main `font_catalog.h` is an installed-font list), E2E
+  registry screen-navigation commands
+  (open/next/prev/goto/validate; main registers only
+  `expect_screen_luma`), a settings foreign-file
+  identity/schema guard hook (pointing an app at another
+  app's settings file silently overwrites it today), a
+  `tree_view` filesystem data-source adapter, a Cmd+F find
+  affordance with `hidden=until-found` fold reveal
+  (beforematch semantics), PlayStation and macOS super-key
+  input-prompt icons (main prompts are Xbox-only), and Vulkan
+  backend completion (Windows runtime verification, windowed
+  capture or fail-loud stub, Linux, Windows CI descriptor-
+  buffer check, real SPIR-V blur, `vulkan-1.def` regeneration
+  procedure; phases 0–5 shipped).
+
+Additions to tracked items (F-table remainders and library
+todo items): F1 word-art — gradient text fill and label skew
+with transformed bounds (stroke/shadow/glow shipped #472);
+F2 subtree transforms — skew/perspective inheritance and
+transform-aware `on_draw` (rotation #474 and `DrawContext`
+shipped; KirbyOptions hand-rotates points with cos/sin
+constants; 97 files use `with_on_draw_fg` as the escape
+hatch); F3 quad/chamfer/clip-path surfaces (PR #306, open);
+F4 element shader effects (PR #314; `with_shader` shipped, no
+element-level uniform/progress/clip-mask config); F5
+multi-stop gradient backgrounds in `ComponentConfig` (PR
+#256, open; WM layers 8 strips in `GradientBackground.h`);
+F6 drag-and-drop composite helper and tab-strip drag model
+(drag-group reorder/pointer ownership shipped; press-
+threshold ghost/tilt/spring-home/settle and tab drag-out
+remain; DockWorkspace tab drag is ~300 lines of manual
+hit-testing); F7 layout QA geometry API — bounds,
+parent-overflow, overlap, off-screen queries (PR #259
+`rect_now()` adjacent; WM's overlap audit missed 45 controls
+under the launcher/HUD); F8 example-harness safe areas —
+reserved chrome rects screens clamp against (13 files still
+reference y=656); F9 vector icon/gauge primitives — arc,
+ring-sector, semicircular gauge (sound arcs faked with line
+segments, raw `raylib::DrawRing` in three screens). Plus:
+the notification badge primitive (WM's frozen two-div
+workaround stands), the default logger (PR #480; WM's
+`log_runtime.h` shim and quiet mode depend on parity), tab
+order by visual position + focus groups (tree+scopes shipped
+#176), exit retention/stagger/value-change triggers (PR
+#243), retained layout/dirty-subtree relayout (PRs #267/#271),
+promoting the Trellis dockable workspace from WM's local
+plugin (canonical in WM PR #41), per-screen screenshot-
+baseline tolerance overrides (global tolerant diff #390
+shipped), OS integration remainders — `os::appearance()`
+shipped macOS-only, so Windows/Linux appearance +
+reduced-motion, reduce-transparency/contrast, global hotkeys,
+focus lifecycle and zero-cost `warn_once` remain — vignette/
+edge-darkening (shipped-partial: `draw_radial_glow` #472
+covers radial glow; true vignette and raw-draw radial fill
+remain), natural scroll (shipped-partial: `invert_scroll`
+field exists with no config/Theme builder), scroll momentum
+(shipped-partial: eased scroll landed; momentum velocity,
+rubber-band, chaining, Pg/Home/End, `glide_to`, viewport
+hooks remain), slider knob compression in narrow tracks
+(D32), subtree hover/hit-test propagation policy (D25), drag
+overlay deep-clone of the dragged subtree (main copies flat
+`HasLabel`/`HasColor` only), and the mouse press-edge fix
+(PR #479, shared with Cartographer above).
+
+### Prime Pressure, MyNameChef, Tetr, Voice_ah, Endless Dance Chaos (`prime_pressure/src/`, `MyNameChef/src/`, `tetr-afterhours/src/`, `voice_ah/src/`, `endless-dance-chaos/src/`)
+
+New asks:
+
+- `EntityQuery` should see entities created earlier in the
+  same system pass (new extension of the tracked query-miss
+  diagnostic): main `QueryOptions{force_merge=false}` scans
+  only merged entities and logs "query will miss N ents in
+  temp" (`entity_query.h:650-756`), so prime_pressure spawns
+  at most one order per frame (`SpawnConveyorItemsSystem.h:56-82`)
+  and MyNameChef sprinkles `force_merge=true` at 263 sites.
+  Ask: include temp entities (or auto-merge when not
+  iterating), a deferred-spawn helper, and downgrade the miss
+  diagnostic to `log_warn` (prime's asserting `log_error`
+  macro turns it into an abort).
+- Test-mode key/mouse press queries should be frame
+  snapshots, not consuming queue reads: `is_key_pressed`
+  pops the queue front (`test_input.h:252-266`), so the game
+  loop's ESC check stole the press the order-selection system
+  needed and number keys were selectable only in slot 0.
+  Hardware semantics are every-poller-sees-it; chars stay a
+  queue. (The mouse injector half is already snapshot-like;
+  the remainder is prime/chef wrapper parity.)
+- Using the seeded `RandomEngine` should not require a
+  build-wide ODR-sensitive macro: `AFTER_HOURS_ENABLE_RANDOM`
+  flips core template bodies process-wide, so adopting a
+  seeded RNG breaks if any TU misses the flag; the engine
+  itself needs no gating.
+- Tags should support exclusive enum groups synced from a
+  state enum (exactly one tag on): prime mirrors one
+  `OrderState` into three parallel tag enums, two mapping
+  switches and 22 individual `disableTag` calls; main's tag
+  API is single-tag only.
+- Timeline-only animation presets (`shake`/`spin`/`pulse`)
+  should be includable without the UI motion headers: tetr
+  duplicates `presets::shake()`'s keys because
+  `basic_presets.h` drags in `ui_motion.h`.
+- A public UTF-8 codepoint iterator (decode + byte offsets +
+  maximal-subpart invalid policy) outside the UI
+  `text_units` detail: voice_ah hand-rolls a decoder that
+  does not reject overlong forms or surrogates.
+- The MCP plugin should ship default screenshot, UI-tree and
+  input wiring: `MCPConfig` callbacks all default to
+  `nullptr`, so endless hand-wires injector state and its
+  UI-tree tool returns a stub.
+
+Additions to tracked items: one bootstrap registering systems
+for both game and test harness (PR #356, open) — prime
+registers its full system list twice and `run_test` drifted
+(missing tag-management systems until new tests exposed it);
+template/webhelper/break-ross evidence below folds into the
+same PR. `Config` should name a hidden-window/headless-render
+mode instead of raw raylib flags (PR #330; prime hand-plumbs
+`--headless` through `FLAG_WINDOW_HIDDEN`, MyNameChef encodes
+it as two bools). Tests should get in-memory frame capture
+with pixel assertions (rect diff, colour counts, logical
+coords) and fail loudly when rendering is off (PR #308 is
+the backend half; MyNameChef's 278-line `visual_capture.h`
+plus a separate render pass avoid vacuous passes). The input
+collector should offer per-action repeat (delay + rate) and
+enum repeat/held-set queries: tetr still defines four
+`RepeatGate`s because `inputs_pressed_repeat` comes from OS
+key repeat and gamepad buttons never repeat through it. Public
+headers should compile clean under `-Wshadow` and
+`-Wfloat-conversion` with a CI TU at `-Werror` (new sites:
+`track.h:219` `on_step` shadows `Track::step`,
+`drawing_helpers.h:604` float→int; tetr carries pragma
+scaffolding, prime/chef build with the same flags). External
+threads should post into the ECS through a thread-safe inbox:
+MyNameChef's httplib handlers `createEntity()` under a
+producer-only mutex while `merge_entity_arrays` iterates the
+same vector unsynchronized — a data race; `jobs::Pool` is
+outbound-only and thread affinity is undocumented. Saves
+need a checked binary codec (endian-stable reader/writer +
+envelope) and settings need library-owned application
+(resolution/fullscreen/volumes): endless's 919-line binary
+codec trusts length prefixes and writes non-atomically;
+prime/chef hand-write JSON codecs (chef's is a near-identical
+copy) that reject the whole file on a missing key. Sounds
+should support scheduled/delayed playback and a
+playback-position query: voice_ah bakes a reply into the
+first line's buffer at 1.6 s with hard clipping because
+`PlaySoundRequest` has no delay/offset and Sounds have no
+time-played query. Bit-stable RNG shipped (#187; prime
+verified identical generated orders) — remainder: `get_sign`/
+`get_vec` (and decide `get_string`) plus the `RandomEngine`
+name collision, so endless can delete its pcg32 engine. A 3D
+orthographic/iso camera helper should own zoom, yaw steps,
+world/screen mapping and grid picking (PR #420 adjacent;
+endless hand-rolls a 323-line RCT-style camera plus 2:1
+diamond projection to avoid ortho/Retina unprojection issues).
+
+### Quiet recheck — Wordproc, Pixels, Break-ross, Pong, Template, Webhelper, Pumpkin, afterhours-online, Hanabi (`wordproc/docs/afterhours-feature-requests.md`, `pixels/src/`, `break-ross/afterhours_betterment.md`, `pumpkin-beachball/docs/afterhours-online-gaps.md`)
+
+No project in this group moved since 2026-11-20; the value is
+main-side reclassification plus Wordproc's feature-requests
+file, which the WM snapshots never captured (the snapshot
+mirrors only its 27-line gaps file). New asks:
+
+- `capture_frame` should queue or refuse mid-frame instead
+  of deadlocking on Metal: called before `end_drawing` it
+  hangs forever in `metal_copy_to_shared`'s
+  `waitUntilCompleted`; main `capture_frame` forwards with no
+  in-frame guard and sokol's `metal_capture_frame` never
+  checks `g_pass_active` (Wordproc keeps a deferred-screenshot
+  workaround at four call sites).
+- Sokol `make_sampler_for_filter` should honour
+  `TEXTURE_FILTER_POINT` (NEAREST min/mag): it sets LINEAR
+  unconditionally (`drawing_helpers.h:1821-1832`) while
+  `set_render_texture_filter` does point correctly, so
+  Pixels hand-builds an `sg_sampler` to keep its field sharp
+  when zoomed.
+- Text-input focused border should be themeable instead of
+  hardcoded accent 2 px (`text_area.h:315`,
+  `text_input/component.h:328-331`): Wordproc hacks
+  `theme.accent=black` and still gets solid, not Win95
+  sunken+dotted; Hanabi draws its own focus edge.
+- Layout should warn when margins consume a child's computed
+  size instead of silently clamping to zero: absolute+margin
+  now warns, but the percent-child re-resolve clamps with
+  `fmax(0, …)` and no `warn_once`, and zero-size detection is
+  opt-in only (Break-ross items 21/22/24).
+- `TextSpan` should carry underline/italic/strikethrough/
+  super-subscript decorations: spans carry colour+weight
+  only, so Wordproc's document canvas stays custom (~280
+  lines); the source itself rates doc-canvas rich text
+  domain-specific, hence low.
+
+Additions to tracked items: access-key underlines/mnemonics
+(PR #291, open; Wordproc draws none despite Win95 requiring
+them); exact-modifier chord matching or a specificity rule
+(main matches by subset, so Ctrl+Z and Ctrl+Shift+Z both
+fire; Wordproc keeps its own exact matcher); a streaming
+atomic writer for bounded-memory exports (atomic half
+shipped; `write_string_atomic` is `string_view`-only);
+scrollbar styling covering track, bevel, arrow buttons and
+theme defaults (thumb/gutter shipped; Wordproc still draws
+its document scrollbar manually); hover bevel/border config
+(`with_custom_hover_bg` shipped, fill only); sokol streaming
+texture updates — stream-usage creation + `update_texture_rgba`,
+ideally sub-rect (Pixels hand-rolls `sg_update_image` full
+uploads; same stub family as Cartographer's sokol readback);
+a sokol audio device instead of silent stubs (warn shipped
+#182; Pixels compiles `PIXELS_NO_AUDIO` and ships silent);
+standard `Transform`/`HasVelocity` components (Pong's
+second-consumer condition now met three times — Pong,
+Break-ross, Webhelper; Pong's prev/swept-rect requirement
+must be kept; PR #304 adjacent); input-collector/action
+helpers replacing per-game `get_input_collector` boilerplate
+(Pong ~8 lines ×2 systems, template ~50 lines); `game::run`/
+a shipped starter replacing copied headless+windowed+E2E
+loops (PR #356; template's 197-line `game_loop.cpp` duplicates
+loops main already ships, Webhelper copies the present-flip,
+Break-ross carries a pre-library test-input queue); raw-draw
+helpers — list menu (PR #253), text-field state, fitted
+text — for non-UI-system games (Break-ross's shop hand-rolls
+button rects and hit-testing in render); `physics2d`
+steering/juice/swept-ellipse helpers (PR #304; Pumpkin V–Z);
+the afterhours-online session layer (ECS adapter decision,
+snapshot pacing, typed codec, handshake/RTT/endpoint/connect
+helpers — online HEAD still has no `plugin.h`/`ecs.h`,
+`SnapshotBuffer`, `RateGate` or `TypedCodec`); GNS listen
+should reject a second bind on Windows by tracking bound
+ports (registry keys by listen-socket handle, so
+`SO_REUSEADDR` double-bind races packets; the library-owned
+tracker never recorded OG-16); an idle pre-match client
+disconnect should not terminate the process (OG-17, Windows,
+reproduced twice, no stack yet); disabled labels should take
+an explicit disabled colour instead of hardcoded
+`darken(0.5)` (Hanabi patch 266, the one dormant patch still
+unlanded; backgrounds already use `Theme::disabled_variant`);
+multi-process E2E runner, typed E2E args and lightweight
+settings (runner shipped #191; Pumpkin's spawn/free-port/
+`wait_for_log` orchestration, `arg_int`/`require_state`
+accessors and string settings remain); and the RNG/save-codec
+story absorbing Pixels' splitmix64 stream and plain-text
+versioned save (duplicated-helper evidence, low alone).
+
+### Deliberate non-filings
+
+- Pharmasea's `[ADAPTER]`/`[VERIFY]` work (threading, seed,
+  handshake, codec, save proof) and its game-side items
+  (recipes, customer policy, economy, packets) stay unfiled,
+  as in the second collection; only its G-M01…G-M11 library
+  remainders above are filed.
+- autohike is not filed: its afterhours C++ scaffold was
+  removed in the Vite/React transition, so it has no
+  afterhours surface at HEAD.
+- Game/content work excluded by the scanners: Floatinghotel's
+  last-menu-item click, Kart's dropdown null deref and
+  `vec_rand_in_box`, Floatinghotel's unattributed small-window
+  shrink, WM remake content research and scene art, Kart's
+  CJK-headless guard (adoption unverified), and prime/chef's
+  vendored-fmt patch (consumer-vendored fmt 8.0.1, not a
+  library gap).
+- Pong's input mapping DSL stays unfiled by its own bar
+  (15-line table); only the collector/action helpers above
+  are asked for.
+- Wordproc's document-canvas rich text beyond span
+  decorations is rated domain-specific by its own file and
+  is not filed as a widget ask.
+- The second collection's "GIF encoding remains
+  application-owned" call is explicitly reopened above as a
+  plugin ask (Puzzle todo #4), not silently restated.
+- Stranded branches `gap/e2e-gamepad`, `gap/wrap-hard-breaks`
+  and `gap/jobs` need no rebase: all three are deleted and
+  their content is on main (#174/#175/#78).
 
 ## Collected from sibling projects, 2026-11-20 (second collection)
 
