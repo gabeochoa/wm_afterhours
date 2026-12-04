@@ -10,6 +10,13 @@ below classified missing/partial now has a platform-agnostic
 wrapper (raylib + sokol implemented, none/psx recording), except:
 sokol custom GLSL shaders (precompiled-only by design, fails
 closed), sokol gamepad name/axes (sokol_app has no gamepad API),
+Cartographer endpoint audit (2026-12-04): all 302 raylib/rlgl/raymath
+symbols cartographer calls (4,048 sites) now have afterhours
+equivalents, including the low-level immediate draw layer,
+VAO/VBO/instancing, framebuffer, blend factors, shader arrays, and
+the full raymath surface (math `c4cf9631`, low-level draw
+`15f2e2c2`, VAO/FB `f5089250`, materials `6c10cb5a`+`7491a2cd`,
+attribute toggles `f74265a1`).
 sokol window position/maximized (no sokol_app API), and rl*
 low-level batch calls (separate rlgl-layer gap). WM migrated its
 covered call sites (151 → see git history); consumer games pick
