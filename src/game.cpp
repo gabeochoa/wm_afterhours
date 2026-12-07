@@ -67,7 +67,6 @@ static void configure_validation() {
 #ifdef AFTER_HOURS_ENABLE_MCP
 #include "engine/input_injector.h"
 #include <afterhours/src/plugins/mcp_server.h>
-#include <nlohmann/json.hpp>
 #include <sstream>
 
 #ifdef AFTER_HOURS_ENABLE_MCP

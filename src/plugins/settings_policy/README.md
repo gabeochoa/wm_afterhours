@@ -41,7 +41,7 @@ Canonical header (in this directory):
   - Plugin facade: `plugin::descriptor` (`name`, `version`,
     `project_marker`).
 
-Callers must include nothing beyond `<nlohmann/json.hpp>`-compatible
+Callers must include nothing beyond `<afterhours/src/plugins/json.h>`-compatible
 setup (settings.cpp already does). Header-only; no `.cpp` to link.
 
 ## Consumer

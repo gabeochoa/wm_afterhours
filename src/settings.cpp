@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <memory>
-#include <nlohmann/json.hpp>
+#include <afterhours/src/plugins/json.h>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -58,28 +58,28 @@ struct S_Data {
 constexpr const char *kSettingsProject =
     wm::plugins::settings_policy::kProjectMarker;
 
-void to_json(nlohmann::json &j,
+void to_json(afterhours::Json &j,
              const afterhours::window_manager::Resolution &resolution) {
-  j = nlohmann::json{
+  j = afterhours::Json{
       {"width", resolution.width},
       {"height", resolution.height},
   };
 }
 
-void from_json(const nlohmann::json &j,
+void from_json(const afterhours::Json &j,
                afterhours::window_manager::Resolution &resolution) {
-  j.at("width").get_to(resolution.width);
-  j.at("height").get_to(resolution.height);
+  resolution.width = j.at("width").get<int>();
+  resolution.height = j.at("height").get<int>();
 }
 
-void to_json(nlohmann::json &j, const S_Data &data) {
+void to_json(afterhours::Json &j, const S_Data &data) {
   j["project"] = kSettingsProject;
 
-  nlohmann::json rez_j;
+  afterhours::Json rez_j;
   to_json(rez_j, data.resolution);
   j["resolution"] = rez_j;
 
-  nlohmann::json audio_j;
+  afterhours::Json audio_j;
   audio_j["master_volume"] = data.master_volume.str();
   audio_j["music_volume"] = data.music_volume.str();
   audio_j["sfx_volume"] = data.sfx_volume.str();
@@ -90,21 +90,21 @@ void to_json(nlohmann::json &j, const S_Data &data) {
   j["reduced_motion_enabled"] = data.reduced_motion_enabled;
 }
 
-void from_json(const nlohmann::json &j, S_Data &data) {
+void from_json(const afterhours::Json &j, S_Data &data) {
   from_json(j.at("resolution"), data.resolution);
 
-  nlohmann::json audio_j = j.at("audio");
-  data.master_volume.set(audio_j.at("master_volume"));
-  data.music_volume.set(audio_j.at("music_volume"));
-  data.sfx_volume.set(audio_j.at("sfx_volume"));
+  afterhours::Json audio_j = j.at("audio");
+  data.master_volume.set(audio_j.at("master_volume").get<float>());
+  data.music_volume.set(audio_j.at("music_volume").get<float>());
+  data.sfx_volume.set(audio_j.at("sfx_volume").get<float>());
 
-  data.fullscreen_enabled = j.at("fullscreen_enabled");
+  data.fullscreen_enabled = j.at("fullscreen_enabled").get<bool>();
 
   if (j.contains("post_processing_enabled")) {
-    data.post_processing_enabled = j.at("post_processing_enabled");
+    data.post_processing_enabled = j.at("post_processing_enabled").get<bool>();
   }
   if (j.contains("reduced_motion_enabled")) {
-    data.reduced_motion_enabled = j.at("reduced_motion_enabled");
+    data.reduced_motion_enabled = j.at("reduced_motion_enabled").get<bool>();
   }
 }
 
@@ -240,7 +240,7 @@ bool Settings::load_save_file(int width, int height) {
     if (!ifs.is_open())
       continue;
     try {
-      const auto settingsJSON = nlohmann::json::parse(ifs, nullptr, true, true);
+      const auto settingsJSON = afterhours::Json::parse(ifs, nullptr, true, true);
       const auto marker =
           wm::plugins::settings_policy::classify_marker(settingsJSON);
       if (marker == wm::plugins::settings_policy::Marker::Foreign ||
@@ -254,7 +254,7 @@ bool Settings::load_save_file(int width, int height) {
       const bool stored_reduced_motion =
           settingsJSON.contains("reduced_motion_enabled");
       S_Data parsed;
-      parsed = settingsJSON;
+      from_json(settingsJSON, parsed);
       *data = parsed;
       if (!stored_reduced_motion)
         data->reduced_motion_enabled = afterhours::os::reduced_motion_enabled();
@@ -315,7 +315,8 @@ bool Settings::write_save_file() {
     save_path = "settings.json";
 
   try {
-    const nlohmann::json settingsJSON = *data;
+    afterhours::Json settingsJSON;
+    to_json(settingsJSON, *data);
     const auto content = settingsJSON.dump(4);
     if (!files::write_string_atomic(save_path.string(), content)) {
       log_warn("Settings::write_save_file: failed to save {}", save_path);

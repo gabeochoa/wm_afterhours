@@ -16,7 +16,7 @@ namespace focus_audit {
 namespace {
 using namespace afterhours;
 using namespace afterhours::ui;
-using Json = nlohmann::json;
+using Json = afterhours::Json;
 
 Json rect_json(RectangleType r) { return {r.x, r.y, r.width, r.height}; }
 
@@ -105,7 +105,7 @@ struct RenderAudit : System<> {
 };
 }
 
-nlohmann::json snapshot(bool include_elements) {
+afterhours::Json snapshot(bool include_elements) {
   auto *context = EntityHelper::get_singleton_cmp<UIContext<InputAction>>();
   if (!context)
     throw std::runtime_error("Focus audit requires UIContext");
@@ -200,7 +200,7 @@ nlohmann::json snapshot(bool include_elements) {
   return data;
 }
 
-void write(const std::filesystem::path &path, const nlohmann::json &data) {
+void write(const std::filesystem::path &path, const afterhours::Json &data) {
   if (path.has_parent_path())
     std::filesystem::create_directories(path.parent_path());
   std::ofstream out(path);
@@ -210,7 +210,7 @@ void write(const std::filesystem::path &path, const nlohmann::json &data) {
 }
 
 bool capture_crop(const std::filesystem::path &path,
-                  const nlohmann::json &sample) {
+                  const afterhours::Json &sample) {
   if (!sample.contains("visual"))
     return false;
   const auto &visual = sample.at("visual");

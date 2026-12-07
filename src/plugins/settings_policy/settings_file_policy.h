@@ -27,7 +27,7 @@
 //
 // Public API lives in namespace wm::plugins::settings_policy.
 
-#include <nlohmann/json.hpp>
+#include <afterhours/src/plugins/json.h>
 
 #include <cstddef>
 #include <string>
@@ -53,7 +53,7 @@ enum class Marker {
   Absent,
 };
 
-inline Marker classify_marker(const nlohmann::json &j) {
+inline Marker classify_marker(const afterhours::Json &j) {
   if (!j.contains("project"))
     return Marker::Absent;
   const auto &project = j.at("project");
@@ -80,7 +80,7 @@ enum class FileClass {
   RefuseSchemaMismatch,
 };
 
-inline FileClass classify(const nlohmann::json &j, bool schema_ok) {
+inline FileClass classify(const afterhours::Json &j, bool schema_ok) {
   switch (classify_marker(j)) {
   case Marker::Foreign:
     return FileClass::RefuseForeignProject;

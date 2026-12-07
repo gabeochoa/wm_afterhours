@@ -529,7 +529,7 @@ void run_headless_screenshots_at(int width, int height,
           json_dir / (screen_name + "_" + label + ".json");
       std::ofstream out(json_path);
       if (out) {
-        nlohmann::json doc = ui_tree_dump::build_all();
+        afterhours::Json doc = ui_tree_dump::build_all();
         doc["screen"] = screen_name;
         doc["viewport"] = {{"width", width}, {"height", height}};
         doc["screenshot"] = filename;
@@ -1024,8 +1024,8 @@ void run_focus_ring_test(const std::string &screen_filter, int max_tabs, bool au
 
     if (audit) {
       auto initial = focus_audit::snapshot();
-      nlohmann::json report = {{"screen", screen_name}, {"initial", initial},
-                               {"samples", nlohmann::json::array()}};
+      afterhours::Json report = {{"screen", screen_name}, {"initial", initial},
+                                 {"samples", afterhours::Json::array()}};
       for (bool reverse : {false, true}) {
         std::set<int> visited;
         const std::string direction = reverse ? "backward" : "forward";
@@ -1052,10 +1052,11 @@ void run_focus_ring_test(const std::string &screen_filter, int max_tabs, bool au
           const int focused = sample.at("focus_id").get<int>();
           sample["direction"] = direction;
           sample["step"] = step;
-          sample["candidate_ids"] = nlohmann::json::array();
+          sample["candidate_ids"] = afterhours::Json::array();
           for (const auto &candidate : sample.at("candidates"))
             sample["candidate_ids"].push_back(candidate.at("id"));
-          sample.erase("candidates");
+          if (auto it = sample.find("candidates"); it != sample.end())
+            sample.erase(it);
           const bool repeated = !visited.insert(focused).second;
           if (!repeated && !reverse) {
             raylib::rlDrawRenderBatchActive();

@@ -10,7 +10,7 @@
 // the disagreements are where afterhours' autolayout is worth looking at.
 
 #include <afterhours/ah.h>
-#include <nlohmann/json.hpp>
+#include <afterhours/src/plugins/json.h>
 #include <string>
 #include "../../font_config.h"
 #include "../../input_mapping.h"
@@ -23,18 +23,18 @@
 
 namespace ui_tree_dump {
 
-inline nlohmann::json size_json(const afterhours::ui::Size &s) {
+inline afterhours::Json size_json(const afterhours::ui::Size &s) {
   return {{"dim", std::string(magic_enum::enum_name(s.dim))},
           {"value", s.value},
           {"strictness", s.strictness},
           {"screen_reference", std::string(magic_enum::enum_name(s.screen_reference))}};
 }
 
-inline nlohmann::json build(afterhours::Entity &entity,
-                            afterhours::ui::UIComponent &cmp) {
+inline afterhours::Json build(afterhours::Entity &entity,
+                              afterhours::ui::UIComponent &cmp) {
   using namespace afterhours::ui;
 
-  nlohmann::json node;
+  afterhours::Json node;
   node["id"] = cmp.id;
 
   if (entity.has<UIComponentDebug>())
@@ -97,7 +97,7 @@ inline nlohmann::json build(afterhours::Entity &entity,
     node["roundness"] = rc.roundness;
     if (rc.radius_px) node["corner_radius"] = *rc.radius_px;
     // bitset order is imm::CornerPosition: TL, TR, BL, BR.
-    node["corners"] = nlohmann::json::array(
+    node["corners"] = afterhours::Json::array(
         {bool(rc.rounded_corners[0]), bool(rc.rounded_corners[1]),
          bool(rc.rounded_corners[2]), bool(rc.rounded_corners[3])});
   }
@@ -135,7 +135,7 @@ inline nlohmann::json build(afterhours::Entity &entity,
                       {"line_height", line_height}, {"spacing", 1.f + lbl.letter_spacing},
                       {"inset_x", inset.x}, {"inset_y", inset.y},
                       {"offset_x", lbl.text_x_offset}, {"offset_y", lbl.text_y_offset}};
-      node["text"]["spans"] = nlohmann::json::array();
+      node["text"]["spans"] = afterhours::Json::array();
       for (const auto &span : lbl.spans) {
         const auto span_font = fm->resolve_weighted(cmp.font_name, span.weight);
         node["text"]["spans"].push_back({{"text", span.text}, {"font", span_font},
@@ -147,7 +147,7 @@ inline nlohmann::json build(afterhours::Entity &entity,
         std::string(magic_enum::enum_name(lbl.text_overflow));
   }
 
-  nlohmann::json children = nlohmann::json::array();
+  afterhours::Json children = afterhours::Json::array();
   for (afterhours::EntityID child_id : cmp.children) {
     try {
       children.push_back(build(AutoLayout::to_ent_static(child_id),
@@ -162,9 +162,9 @@ inline nlohmann::json build(afterhours::Entity &entity,
 }
 
 /// Every AutoLayoutRoot in the live collection, as {"tree": [...]}.
-inline nlohmann::json build_all() {
-  nlohmann::json result;
-  result["tree"] = nlohmann::json::array();
+inline afterhours::Json build_all() {
+  afterhours::Json result;
+  result["tree"] = afterhours::Json::array();
 
   auto &ui_coll = afterhours::ui::UICollectionHolder::get().collection;
   ui_coll.merge_entity_arrays();

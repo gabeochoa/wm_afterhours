@@ -179,6 +179,7 @@ MAIN_SRC += $(wildcard src/engine/*.cpp)
 # Object files
 MAIN_OBJS := $(MAIN_SRC:src/%.cpp=$(OBJ_DIR)/main/%.o)
 MAIN_OBJS += $(OBJ_DIR)/main/vendor_afterhours_files.o
+MAIN_OBJS += $(OBJ_DIR)/main/vendor_afterhours_yyjson.o
 
 # Dependency files
 MAIN_DEPS := $(MAIN_OBJS:.o=.d)
@@ -229,6 +230,12 @@ $(OBJ_DIR)/main/vendor_afterhours_files.o: vendor/afterhours/src/plugins/files.c
 	@echo "Compiling vendor/afterhours/src/plugins/files.cpp..."
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@ -MD -MP -MF $(@:.o=.d) -MT $@
+
+# Compile vendored yyjson.c (C99)
+$(OBJ_DIR)/main/vendor_afterhours_yyjson.o: vendor/afterhours/vendor/yyjson/yyjson.c | $(OBJ_DIR)/main
+	@echo "Compiling vendor/afterhours/vendor/yyjson/yyjson.c..."
+	@mkdir -p $(dir $@)
+	$(CCACHE) cc -std=c99 -g -O2 -c $< -o $@ -MD -MP -MF $(@:.o=.d) -MT $@
 
 # Generate screen includes file (all screens or single SCREEN=)
 $(SCREEN_INCLUDES_GEN): force-screen-config

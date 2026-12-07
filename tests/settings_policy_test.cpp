@@ -4,17 +4,18 @@
 // behavior suite stays in tests/settings_save_test.cpp. No makefile
 // target (mirrors settings_save_test); build from the repo root:
 //
-//   clang++ -std=c++23 -I vendor -Isrc tests/settings_policy_test.cpp \
+//   clang++ -std=c++23 -I vendor -I vendor/afterhours/vendor -Isrc \
+//     tests/settings_policy_test.cpp vendor/afterhours/vendor/yyjson/yyjson.c \
 //     -o /tmp/settings_policy_test && /tmp/settings_policy_test
 #include "../src/plugins/settings_policy/settings_file_policy.h"
-#include <nlohmann/json.hpp>
+#include <afterhours/src/plugins/json.h>
 #include <cassert>
 #include <string_view>
 #include <vector>
 
 int main() {
   using namespace wm::plugins::settings_policy;
-  using nlohmann::json;
+  using json = afterhours::Json;
 
   // Plugin descriptor is stable and self-describing.
   assert(std::string_view(plugin::descriptor.name) == "settings_policy");
@@ -40,7 +41,7 @@ int main() {
   assert(!accepts_file(classify(marked, false)));
 
   // Marked foreign: refused regardless of schema coincidence.
-  auto foreign = marked;
+  auto foreign = marked.clone();
   foreign["project"] = "cartographer";
   assert(classify_marker(foreign) == Marker::Foreign);
   assert(classify(foreign, true) == FileClass::RefuseForeignProject);
@@ -50,7 +51,7 @@ int main() {
   // Non-string project: refused as invalid, never accepted.
   for (const auto &bad : {json(42), json(true), json(nullptr),
                           json::array(), json::object()}) {
-    auto doc = unmarked;
+    auto doc = unmarked.clone();
     doc["project"] = bad;
     assert(classify_marker(doc) == Marker::Invalid);
     assert(classify(doc, true) == FileClass::RefuseInvalidProjectMarker);

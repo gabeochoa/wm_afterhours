@@ -4,11 +4,11 @@
 #include "../game.h"
 #include "../input_mapping.h"
 #include <afterhours/ah.h>
+#include <afterhours/src/plugins/json.h>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <map>
-#include <nlohmann/json.hpp>
 #include <set>
 #include <sstream>
 
@@ -274,11 +274,11 @@ UIState capture_ui_state() {
 
 bool save_ui_state(const UIState &state, const std::string &path) {
   try {
-    nlohmann::json json;
-    json["elements"] = nlohmann::json::array();
+    afterhours::Json json;
+    json["elements"] = afterhours::Json::array();
 
     for (const auto &element : state.elements) {
-      nlohmann::json elem_json;
+      afterhours::Json elem_json;
       elem_json["entity_id"] = element.entity_id;
       elem_json["label"] = element.label;
       elem_json["x"] = element.x;
@@ -345,7 +345,7 @@ std::optional<UIState> load_ui_state(const std::string &path) {
       return std::nullopt;
     }
 
-    nlohmann::json json;
+    afterhours::Json json;
     file >> json;
     file.close();
 

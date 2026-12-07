@@ -73,18 +73,18 @@ namespace layout_summary {
 
 #include "devtools/layout_audit/ui_tree_dump.h"     // or "testing/ui_tree_dump.h"
 namespace ui_tree_dump {
-  inline nlohmann::json size_json(const afterhours::ui::Size &s);
-  inline nlohmann::json build(afterhours::Entity &entity,
-                              afterhours::ui::UIComponent &cmp);
-  inline nlohmann::json build_all(); // {"tree": [...]} for every AutoLayoutRoot
+  inline afterhours::Json size_json(const afterhours::ui::Size &s);
+  inline afterhours::Json build(afterhours::Entity &entity,
+                                afterhours::ui::UIComponent &cmp);
+  inline afterhours::Json build_all(); // {"tree": [...]} for every AutoLayoutRoot
 }
 
 #include "devtools/layout_audit/focus_audit.h"      // or "testing/focus_audit.h"
 namespace focus_audit {
-  nlohmann::json snapshot(bool include_elements = false);
-  void write(const std::filesystem::path &path, const nlohmann::json &data);
+  afterhours::Json snapshot(bool include_elements = false);
+  void write(const std::filesystem::path &path, const afterhours::Json &data);
   bool capture_crop(const std::filesystem::path &path,
-                    const nlohmann::json &sample);
+                    const afterhours::Json &sample);
   void register_systems(afterhours::SystemManager &systems);
 }
 ```

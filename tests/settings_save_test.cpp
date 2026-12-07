@@ -1,7 +1,7 @@
 #include "../src/settings.h"
 #include <afterhours/src/plugins/files.h>
+#include <afterhours/src/plugins/json.h>
 #include <afterhours/src/plugins/reduced_motion.h>
-#include <nlohmann/json.hpp>
 #include <cassert>
 #include <chrono>
 #include <cstdlib>
@@ -35,7 +35,7 @@ int main() {
   assert(afterhours::files::read_string("settings.json") == original);
   fs::permissions(temporary, perms::owner_all);
   assert(settings.write_save_file());
-  const auto saved = nlohmann::json::parse(*afterhours::files::read_string("settings.json"));
+  const auto saved = afterhours::Json::parse(*afterhours::files::read_string("settings.json"));
   assert(saved["audio"]["music_volume"].get<float>() == .9f);
   assert(saved["project"].get<std::string>() == "wm_afterhours");
   // No leftover temp file after a successful atomic write.
@@ -44,22 +44,26 @@ int main() {
            std::string::npos);
 
   const bool os_reduced = afterhours::os::reduced_motion_enabled();
-  auto without_key = saved;
-  without_key.erase("reduced_motion_enabled");
+  auto erase_key = [](afterhours::Json &obj, std::string_view key) {
+    if (auto it = obj.find(key); it != obj.end())
+      obj.erase(it);
+  };
+  auto without_key = saved.clone();
+  erase_key(without_key, "reduced_motion_enabled");
   assert(afterhours::files::write_string_atomic("settings.json", without_key.dump(4)));
   settings.reset();
   settings.set_reduced_motion_enabled(!os_reduced);
   assert(settings.load_save_file(1280, 720));
   assert(settings.get_reduced_motion_enabled() == os_reduced);
-  auto with_key = saved;
+  auto with_key = saved.clone();
   with_key["reduced_motion_enabled"] = !os_reduced;
   assert(afterhours::files::write_string_atomic("settings.json", with_key.dump(4)));
   settings.reset();
   assert(settings.load_save_file(1280, 720));
   assert(settings.get_reduced_motion_enabled() == !os_reduced);
-  auto legacy = saved;
-  legacy.erase("project");
-  legacy.erase("reduced_motion_enabled");
+  auto legacy = saved.clone();
+  erase_key(legacy, "project");
+  erase_key(legacy, "reduced_motion_enabled");
   assert(afterhours::files::write_string_atomic("settings.json", legacy.dump(4)));
   settings.reset();
   settings.set_reduced_motion_enabled(!os_reduced);
@@ -83,7 +87,7 @@ int main() {
 
   // A valid WM-shaped file for another project must still be refused by the
   // project marker, so identity does not depend on schema coincidence.
-  auto wrong_project = saved;
+  auto wrong_project = saved.clone();
   wrong_project["project"] = "cartographer";
   const std::string wrong_project_text = wrong_project.dump(4);
   assert(afterhours::files::write_string_atomic("settings.json", wrong_project_text));
