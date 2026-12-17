@@ -387,7 +387,7 @@ struct DeadSpaceSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                      box(scale, 294, 135, 455, 486)
                          .with_rotation(-.8f)
                          .with_debug_name("ds_front_layer"));
-    label(front.ent(), 101, 0, -50, 455, 30, "MORE SETTINGS", 24,
+    label(front.ent(), 101, 0, -50, 455, 30, "MORE SETTINGS", 29,
           afterhours::Color{158, 211, 220, 255}, "ds_more_settings",
           TextAlignment::Center);
     plate(front.ent(), 102, 0, 0, 455, 44, 1,
@@ -395,7 +395,7 @@ struct DeadSpaceSettingsScreen : ScreenSystem<UIContext<InputAction>> {
           afterhours::Color{69, 103, 117, 136},
           afterhours::Color{130, 173, 186, 136}, true, -.8f, true,
           "ds_front_header");
-    label(front.ent(), 103, 19, 0, 417, 44, "// SETTINGS", 26, text);
+    label(front.ent(), 103, 19, 0, 417, 44, "// SETTINGS", 30, text);
     for (size_t i = 0; i < categories.size(); ++i) {
       const bool active = i == active_tab;
       const float y = 52.f + static_cast<float>(i) * 48.f;
@@ -418,7 +418,7 @@ struct DeadSpaceSettingsScreen : ScreenSystem<UIContext<InputAction>> {
         detail_open = true;
       }
       label(front.ent(), 130 + static_cast<int>(i), 19, y, 417, 41,
-            categories[i], 24, text);
+            categories[i], 30, text);
     }
     plate(front.ent(), 150, 0, 440, 455, 46, 2,
           afterhours::Color{59, 101, 121, 119},
