@@ -1,9 +1,11 @@
 # The same Grand Prix with the mouse never touched: arrows move a cursor,
-# Enter confirms, Esc backs out. 126 covers the pointer path.
+# Enter confirms, Esc backs out. 126 covers the pointer path. The preview
+# shows just the driver's name now, and every racer's name is on a card
+# anyway, so the cursor proves itself from the cards' selected values.
 
 goto_screen marlo_kart
 wait 0.5
-expect_text "MARLO KART"
+assert_ui mk_logo accessible_name="MARLO KART"
 
 # All three class chips are always on screen, so the only honest proof that
 # Left moved the selection is the class the next screen reports. Two Lefts
@@ -12,11 +14,13 @@ key LEFT
 wait 0.2
 key LEFT
 wait 0.2
+assert_ui mk_engine_0 accessible_value="Selected"
 key ENTER
 wait 0.4
 expect_text "SELECT DRIVER"
-expect_text "50cc  -  Grand Prix"
-expect_text "Marlo + Standard"
+assert_ui mk_header_right text="50cc · Grand Prix"
+assert_ui mk_driver_0 accessible_name="Marlo" accessible_value="Selected"
+assert_ui mk_kart_0 accessible_name="Standard" accessible_value="Selected"
 
 # Three Rights along the top row lands on Bruno.
 key RIGHT
@@ -25,46 +29,55 @@ key RIGHT
 wait 0.2
 key RIGHT
 wait 0.2
-expect_text "Bruno + Standard"
+assert_ui mk_driver_3 accessible_name="Bruno" accessible_value="Selected"
+assert_ui mk_kart_0 accessible_value="Selected"
+assert_ui mk_loadout text="Bruno"
 
 # Down keeps the column, so it drops to Ozzy on the second row.
 key DOWN
 wait 0.2
-expect_text "Ozzy + Standard"
+assert_ui mk_driver_7 accessible_name="Ozzy" accessible_value="Selected"
+assert_ui mk_kart_0 accessible_value="Selected"
 
 # Down again leaves the driver grid for the vehicle row, still column three.
 key DOWN
 wait 0.2
-expect_text "Ozzy + Bruiser"
+assert_ui mk_driver_7 accessible_value="Selected"
+assert_ui mk_kart_3 accessible_name="Bruiser" accessible_value="Selected"
 key LEFT
 wait 0.2
-expect_text "Ozzy + Rally"
+assert_ui mk_kart_2 accessible_name="Rally" accessible_value="Selected"
 screenshot marlo_kart_keyboard_select
 
 # Up hands the cursor back to the driver grid, keeping the column, so Left
 # and Right steer drivers again and the kart choice stays put.
 key UP
 wait 0.2
-expect_text "Tessa + Rally"
+assert_ui mk_driver_6 accessible_name="Tessa" accessible_value="Selected"
+assert_ui mk_kart_2 accessible_value="Selected"
 key RIGHT
 wait 0.2
-expect_text "Ozzy + Rally"
+assert_ui mk_driver_7 accessible_value="Selected"
+assert_ui mk_kart_2 accessible_value="Selected"
 
 key ENTER
 wait 0.4
 expect_text "SELECT CUP"
-expect_text "Ozzy  -  Rally"
+assert_ui mk_header_right text="Ozzy · Rally"
 
-# Both cup names appear twice on this screen, once in a card and once in the
-# side panel, so the cursor move is only provable once the race names it.
+# Down then Right from the first cup lands on Delta, and the preview's
+# track is that cup's first race rather than another copy of its name.
 key DOWN
 wait 0.2
 key RIGHT
 wait 0.2
+assert_ui mk_cup_3 accessible_name="Delta Cup" accessible_value="Selected"
+assert_ui mk_preview_track text="Ember Ridge"
 key ENTER
 wait 0.3
-expect_text "Ember Ridge  -  Delta Cup"
-expect_text "LAP 1/3"
+assert_ui mk_race_track text="Ember Ridge"
+assert_ui mk_race_cup text="Delta Cup · Race 1 of 4"
+assert_ui mk_lap text="1 / 3"
 
 wait 3.0
 
@@ -90,4 +103,4 @@ key ESCAPE
 wait 0.4
 click_ui mk_quit
 wait 0.4
-expect_text "MARLO KART"
+assert_ui mk_logo accessible_name="MARLO KART"

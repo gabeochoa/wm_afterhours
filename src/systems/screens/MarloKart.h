@@ -79,16 +79,16 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
 
   std::array<Cup, 4> cups{{
       {"Acorn Cup",
-       {124, 196, 84, 255},
+       {69, 182, 98, 255},
        {"Sunset Loop", "Coral Bay", "Piston Alley", "Fern Hollow"}},
       {"Bolt Cup",
-       {252, 196, 60, 255},
+       {255, 170, 59, 255},
        {"Voltway", "Dune Drift", "Clocktower Run", "Iron Falls"}},
       {"Comet Cup",
-       {96, 176, 246, 255},
+       {134, 100, 207, 255},
        {"Glacier Pass", "Neon Docks", "Quarry Spiral", "Tidal Flats"}},
       {"Delta Cup",
-       {214, 106, 232, 255},
+       {231, 102, 172, 255},
        {"Ember Ridge", "Sky Terrace", "Undertow", "Rainbow Rift"}},
   }};
 
@@ -479,14 +479,384 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
     return fmt::format("{}{}", n, suf[(size_t)std::clamp(n, 0, 8)]);
   }
 
-  const afterhours::Color ink{20, 44, 85, 255};
-  const afterhours::Color white{255, 255, 255, 255};
-  const afterhours::Color gold{255, 210, 41, 255};
-  const afterhours::Color blue{22, 91, 191, 255};
-  const afterhours::Color transparent{0, 0, 0, 0};
+  // The racing mock's own palette (mocks.html racingCSS), named once and
+  // shared with KartSelect and RaceResults where the mock shares it.
+  // Static so the draw helpers can reach it without an instance. The
+  // sim above is separate from everything after it, which is paint
+  // and type and stays close to the CSS flow and to those two screens.
+  static constexpr afterhours::Color ink{20, 44, 85, 255};
+  static constexpr afterhours::Color white{255, 255, 255, 255};
+  static constexpr afterhours::Color gold{255, 210, 41, 255};
+  static constexpr afterhours::Color blue{22, 91, 191, 255};
+  static constexpr afterhours::Color transparent{0, 0, 0, 0};
+  static constexpr afterhours::Color navy{22, 71, 117, 255};
+  static constexpr afterhours::Color chip_ink{38, 60, 85, 255};
+  static constexpr afterhours::Color back_blue{19, 104, 157, 255};
+  static constexpr afterhours::Color next_yellow{255, 224, 59, 255};
+  static constexpr afterhours::Color next_ink{30, 63, 84, 255};
+  static constexpr afterhours::Color next_shadow{205, 158, 9, 255};
+  static constexpr afterhours::Color footer_ink{57, 101, 123, 255};
+  static constexpr afterhours::Color hover_wash{255, 255, 255, 32};
+  static constexpr afterhours::Color cursor_cyan{140, 224, 255, 255};
+  static constexpr afterhours::Color card_ink{23, 79, 113, 255};
+  static constexpr afterhours::Color vehicle_ink{34, 72, 100, 255};
+  static constexpr afterhours::Color badge_ink{54, 71, 81, 255};
+  static constexpr afterhours::Color active_yellow{255, 213, 42, 255};
+  static constexpr afterhours::Color driver_top{159, 216, 238, 255};
+  static constexpr afterhours::Color driver_mid{134, 189, 221, 255};
+  static constexpr afterhours::Color driver_bottom{108, 162, 203, 255};
+  static constexpr afterhours::Color card_border{218, 246, 255, 255};
+  static constexpr afterhours::Color card_shadow{22, 77, 123, 255};
+  static constexpr afterhours::Color active_mid{255, 250, 218, 255};
+  static constexpr afterhours::Color active_bottom{255, 244, 180, 255};
+  static constexpr afterhours::Color active_shadow{189, 139, 19, 255};
+  static constexpr afterhours::Color name_strip{217, 242, 250, 238};
+  static constexpr afterhours::Color vehicle_fill{228, 244, 250, 255};
+  static constexpr afterhours::Color vehicle_yellow{255, 221, 54, 255};
+  static constexpr afterhours::Color vehicle_active_border{255, 244, 172, 255};
+  static constexpr afterhours::Color vehicle_ring{239, 181, 44, 255};
+  static constexpr afterhours::Color stats_fill{0, 57, 101, 166};
+  static constexpr afterhours::Color stats_border{116, 195, 238, 255};
+  static constexpr afterhours::Color bar_empty{0, 44, 75, 255};
+  static constexpr afterhours::Color bar_empty_sep{99, 147, 180, 255};
+  static constexpr afterhours::Color bar_fill{255, 214, 56, 255};
+  static constexpr afterhours::Color bar_fill_sep{255, 237, 143, 255};
+  static constexpr afterhours::Color name_shadow{22, 62, 97, 255};
+  static constexpr afterhours::Color road_asphalt{98, 114, 124, 255};
+  static constexpr afterhours::Color road_red{215, 80, 67, 255};
+  static constexpr afterhours::Color road_cream{221, 214, 174, 255};
+  static constexpr afterhours::Color logo_stroke{22, 76, 118, 255};
+  static constexpr afterhours::Color logo_shadow{24, 61, 100, 255};
+  static constexpr afterhours::Color logo_glow{116, 197, 242, 255};
+  static constexpr afterhours::Color kart_yellow{255, 224, 71, 255};
+  static constexpr afterhours::Color engine_fill{6, 74, 123, 217};
+  static constexpr afterhours::Color start_yellow{255, 220, 56, 255};
+  static constexpr afterhours::Color start_ink{32, 68, 93, 255};
+  static constexpr afterhours::Color start_border{255, 245, 186, 255};
+  static constexpr afterhours::Color engine_active_border{255, 241, 164, 255};
+  static constexpr afterhours::Color start_shadow{182, 133, 21, 255};
+  static constexpr afterhours::Color tagline_shadow{19, 80, 119, 255};
+  static constexpr afterhours::Color cup_ink{23, 80, 118, 255};
+  static constexpr afterhours::Color cup_top{236, 249, 255, 255};
+  static constexpr afterhours::Color cup_mid{200, 231, 247, 255};
+  static constexpr afterhours::Color cup_bottom{165, 214, 239, 255};
+  static constexpr afterhours::Color cup_border{229, 249, 255, 255};
+  static constexpr afterhours::Color cup_shadow{13, 86, 140, 255};
+  static constexpr afterhours::Color cup_active_top{255, 252, 230, 255};
+  static constexpr afterhours::Color cup_active_mid{255, 237, 167, 255};
+  static constexpr afterhours::Color cup_active_bottom{255, 222, 105, 255};
+  static constexpr afterhours::Color cup_active_border{255, 221, 57, 255};
+  static constexpr afterhours::Color cup_active_shadow{173, 134, 12, 255};
+  static constexpr afterhours::Color preview_muted{197, 232, 255, 255};
+  static constexpr afterhours::Color course_fill{144, 185, 97, 255};
+  static constexpr afterhours::Color course_shadow{7, 81, 139, 255};
+  static constexpr afterhours::Color table_fill{229, 244, 250, 242};
+  static constexpr afterhours::Color table_ink{33, 75, 104, 255};
+  static constexpr afterhours::Color table_shadow{24, 72, 105, 128};
+  static constexpr afterhours::Color labels_fill{16, 75, 117, 255};
+  static constexpr afterhours::Color labels_ink{209, 244, 255, 255};
+  static constexpr afterhours::Color row_rule{195, 223, 237, 255};
+  static constexpr afterhours::Color result_yellow{255, 223, 55, 255};
+  static constexpr afterhours::Color active_ink{46, 69, 79, 255};
+  static constexpr afterhours::Color active_rule{239, 189, 24, 255};
+  static constexpr afterhours::Color points_teal{34, 123, 110, 255};
+  static constexpr afterhours::Color side_fill{13, 71, 120, 184};
+  static constexpr afterhours::Color side_border{161, 227, 255, 136};
+  static constexpr afterhours::Color position_shadow{6, 50, 76, 255};
+  static constexpr afterhours::Color standing_rule{117, 171, 209, 102};
+  static constexpr afterhours::Color lap_rule{209, 241, 255, 255};
+  static constexpr afterhours::Color hud_yellow{255, 227, 77, 255};
+  static constexpr afterhours::Color hud_shadow{37, 67, 88, 255};
+  static constexpr afterhours::Color item_fill{23, 66, 101, 203};
+  static constexpr afterhours::Color item_border{255, 223, 57, 255};
+  static constexpr afterhours::Color item_shadow{38, 55, 71, 255};
+  static constexpr afterhours::Color item_muted{184, 239, 155, 255};
+  static constexpr afterhours::Color ranking_fill{13, 72, 124, 186};
+  static constexpr afterhours::Color map_fill{20, 91, 117, 128};
+  static constexpr afterhours::Color hud_button{17, 55, 82, 219};
+  static constexpr afterhours::Color hud_button_border{163, 223, 255, 255};
+  static constexpr afterhours::Color hud_pressed{255, 223, 53, 255};
+  static constexpr afterhours::Color hud_pressed_ink{23, 58, 77, 255};
+  static constexpr afterhours::Color place_stroke{104, 92, 54, 255};
+  static constexpr afterhours::Color track_edge{238, 238, 238, 255};
+  static constexpr afterhours::Color track_road{82, 108, 121, 255};
+  static constexpr afterhours::Color trophy_yellow{255, 226, 76, 255};
+  static constexpr afterhours::Color trophy_shadow{23, 70, 107, 255};
+  static constexpr afterhours::Color podium_top{233, 248, 255, 255};
+  static constexpr afterhours::Color podium_bottom{156, 207, 229, 255};
+  static constexpr afterhours::Color podium_ink{33, 88, 118, 255};
+
+  // tan(3deg), the results table's skew, and its centre: y=113 plus
+  // half of 497. Same numbers RaceResults uses, since the mock reuses
+  // resultMarkup here.
+  static constexpr float skew_tan = 0.0524078f;
+  static constexpr float table_center = 361.5f;
+  static float skew_offset(float center_y) {
+    return (table_center - center_y) * skew_tan;
+  }
+
   std::array<raylib::Texture2D, 23> art{};
   bool art_loaded = false;
   float scale = 1.f;
+
+  // raylib's roundness is a fraction of half the short side, so a CSS
+  // radius has to go through the rect it's applied to.
+  static float roundness(RectangleType r, float radius) {
+    return std::clamp(2.f * radius / std::min(r.width, r.height), 0.f, 1.f);
+  }
+
+  static void tri(Vector2Type a, Vector2Type b, Vector2Type c,
+                  afterhours::Color color) {
+    if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0)
+      std::swap(b, c);
+    afterhours::draw_triangle(a, b, c, color);
+  }
+
+  // There's no skew transform in afterhours, so the skewed buttons
+  // are parallelograms drawn behind rectangular widgets, the same
+  // construction KartSelect and RaceResults use.
+  static void draw_skew_plate(RectangleType r, float offset,
+                              afterhours::Color color) {
+    Vector2Type a{r.x + offset, r.y};
+    Vector2Type b{r.x + r.width, r.y};
+    Vector2Type c{r.x + r.width - offset, r.y + r.height};
+    Vector2Type d{r.x, r.y + r.height};
+    afterhours::draw_triangle(a, d, b, color);
+    afterhours::draw_triangle(b, d, c, color);
+  }
+
+  // One sheared slice of the results table. Consecutive slices stay
+  // flush because the paint leans by half the slice's height either
+  // side of its centre.
+  static void draw_sheared(RectangleType r, afterhours::Color color) {
+    const float lean = skew_tan * r.height * .5f;
+    Vector2Type a{r.x + lean, r.y};
+    Vector2Type b{r.x + r.width + lean, r.y};
+    Vector2Type c{r.x + r.width - lean, r.y + r.height};
+    Vector2Type d{r.x - lean, r.y + r.height};
+    afterhours::draw_triangle(a, d, b, color);
+    afterhours::draw_triangle(b, d, c, color);
+  }
+
+  // The chevrons in the footer labels aren't in the font atlas.
+  static void draw_chevron(RectangleType r, bool points_left,
+                           afterhours::Color color) {
+    const float tip = points_left ? r.x : r.x + r.width;
+    const float arms = points_left ? r.x + r.width : r.x;
+    const float cy = r.y + r.height * .5f;
+    const float thickness = r.height * .18f;
+    afterhours::draw_line_ex({arms, r.y}, {tip, cy}, thickness, color);
+    afterhours::draw_line_ex({tip, cy}, {arms, r.y + r.height}, thickness,
+                             color);
+  }
+
+  // KartSelect's driver card: 4px corners, the 135deg gradient inside
+  // the border, a hard offset shadow, and for the active card a 2px
+  // white spread over 5px of gold. The keyboard row cursor is a cyan
+  // ring outside all of it, since Marlo's arrows move between grids
+  // and the old white cursor fill hid the gradient and the selection.
+  static void draw_cursor_ring(RectangleType r, float s) {
+    const RectangleType ring{r.x - 5.f * s, r.y - 5.f * s,
+                             r.width + 10.f * s, r.height + 10.f * s};
+    afterhours::draw_rectangle_rounded_lines_ex(
+        ring, roundness(ring, 8.f * s), 8, 2.5f * s, cursor_cyan);
+  }
+
+  static void draw_driver_card(RectangleType r, bool selected, bool cursor,
+                               float s) {
+    if (selected) {
+      afterhours::draw_rectangle_rounded(
+          {r.x, r.y + 5.f * s, r.width, r.height},
+          roundness(r, 4.f * s), 8, active_shadow);
+      const RectangleType spread{r.x - 2.f * s, r.y - 2.f * s,
+                                 r.width + 4.f * s,
+                                 r.height + 4.f * s};
+      afterhours::draw_rectangle_rounded(spread, roundness(spread, 6.f * s),
+                                         8, white);
+    } else {
+      afterhours::draw_rectangle_rounded(
+          {r.x, r.y + 4.f * s, r.width, r.height},
+          roundness(r, 4.f * s), 8, card_shadow);
+    }
+    afterhours::draw_rectangle_rounded(r, roundness(r, 4.f * s), 8,
+                                       selected ? active_yellow : card_border);
+    const float border = (selected ? 5.f : 3.f) * s;
+    const RectangleType inner{r.x + border, r.y + border,
+                              r.width - 2.f * border, r.height - 2.f * border};
+    if (selected)
+      afterhours::draw_rectangle_gradient_ex(inner, white, active_mid,
+                                             active_mid, active_bottom);
+    else
+      afterhours::draw_rectangle_gradient_ex(inner, driver_top, driver_mid,
+                                             driver_mid, driver_bottom);
+    if (cursor)
+      draw_cursor_ring(r, s);
+  }
+
+  // The yellow fill carries the selected vehicle, so it stays yellow
+  // under the cursor and the pointer alike; the cursor is only the ring.
+  static void draw_vehicle_card(RectangleType r, bool selected, bool cursor,
+                                float s) {
+    if (selected) {
+      const RectangleType spread{r.x - 2.f * s, r.y - 2.f * s,
+                                 r.width + 4.f * s,
+                                 r.height + 4.f * s};
+      afterhours::draw_rectangle_rounded(spread, roundness(spread, 5.f * s),
+                                         8, vehicle_ring);
+    }
+    afterhours::draw_rectangle_rounded(
+        r, roundness(r, 3.f * s), 8,
+        selected ? vehicle_active_border : white);
+    const RectangleType inner{r.x + 2.f * s, r.y + 2.f * s,
+                              r.width - 4.f * s, r.height - 4.f * s};
+    afterhours::draw_rectangle_rounded(inner, roundness(inner, s), 8,
+                                       selected ? vehicle_yellow : vehicle_fill);
+    if (cursor)
+      draw_cursor_ring(r, s);
+  }
+
+  // Cup cards are square-cornered in the mock, unlike the driver cards:
+  // a 3px border, the pale 135deg gradient, and a 5px hard shadow. The
+  // active one swaps in the yellow gradient and a 2px white spread.
+  static void draw_cup_card(RectangleType r, bool selected, float s) {
+    afterhours::draw_rectangle({r.x, r.y + 5.f * s, r.width, r.height},
+                               selected ? cup_active_shadow : cup_shadow);
+    if (selected)
+      afterhours::draw_rectangle(
+          {r.x - 2.f * s, r.y - 2.f * s, r.width + 4.f * s,
+           r.height + 4.f * s},
+          white);
+    afterhours::draw_rectangle(r, selected ? cup_active_border : cup_border);
+    const float border = 3.f * s;
+    const RectangleType inner{r.x + border, r.y + border,
+                              r.width - 2.f * border, r.height - 2.f * border};
+    if (selected)
+      afterhours::draw_rectangle_gradient_ex(inner, cup_active_top,
+                                             cup_active_mid, cup_active_mid,
+                                             cup_active_bottom);
+    else
+      afterhours::draw_rectangle_gradient_ex(inner, cup_top, cup_mid,
+                                             cup_mid, cup_bottom);
+  }
+
+  // The cup glyphs (club, bolt, star, delta) aren't in the font atlas,
+  // and every card used to carry the same trophy photo instead. These
+  // are the four marks drawn as shapes in the cup's own colour.
+  static void draw_cup_icon(RectangleType r, int cup,
+                            afterhours::Color color) {
+    const float s = r.width / 36.f;
+    const auto pt = [&](float x, float y) {
+      return Vector2Type{r.x + x * s, r.y + y * s};
+    };
+    if (cup == 0) {
+      tri(pt(18, 18), pt(12, 38), pt(24, 38), color);
+      for (const auto &p :
+           {Vector2Type{18, 10}, Vector2Type{9, 21}, Vector2Type{27, 21}}) {
+        const auto c = pt(p.x, p.y);
+        afterhours::draw_circle(static_cast<int>(c.x),
+                                static_cast<int>(c.y), 8.f * s, color);
+      }
+    } else if (cup == 1) {
+      const std::array<Vector2Type, 4> bolt{
+          pt(24, 2), pt(10, 21), pt(19, 21), pt(13, 38)};
+      for (size_t i = 1; i < bolt.size(); ++i)
+        afterhours::draw_line_ex(bolt[i - 1], bolt[i], 7.f * s, color);
+      for (const auto &p : bolt)
+        afterhours::draw_circle(static_cast<int>(p.x),
+                                static_cast<int>(p.y), 3.5f * s, color);
+    } else if (cup == 2) {
+      const auto center = pt(18, 20);
+      const std::array<Vector2Type, 8> star{
+          pt(18, 1),  pt(22, 16), pt(35, 20), pt(22, 24),
+          pt(18, 39), pt(14, 24), pt(1, 20),  pt(14, 16)};
+      for (size_t i = 0; i < star.size(); ++i)
+        tri(center, star[i], star[(i + 1) % star.size()], color);
+    } else {
+      afterhours::draw_line_ex(pt(18, 4), pt(34, 36), 4.5f * s, color);
+      afterhours::draw_line_ex(pt(34, 36), pt(2, 36), 4.5f * s, color);
+      afterhours::draw_line_ex(pt(2, 36), pt(18, 4), 4.5f * s, color);
+    }
+  }
+
+  // The mock's repeating gradient: 25px segments on a 28px pitch, pale
+  // separators on the yellow and blue-grey ones on the empty track.
+  static void draw_stat_bar(RectangleType r, float value, float s) {
+    const auto separators = [&](float width, afterhours::Color color) {
+      for (float x = 25.f * s; x < width; x += 28.f * s)
+        afterhours::draw_rectangle(
+            {r.x + x, r.y, std::min(3.f * s, width - x), r.height}, color);
+    };
+    afterhours::draw_rectangle(r, bar_empty);
+    separators(r.width, bar_empty_sep);
+    const float filled = r.width * std::clamp(value, 0.f, 1.f);
+    afterhours::draw_rectangle({r.x, r.y, filled, r.height}, bar_fill);
+    separators(filled, bar_fill_sep);
+  }
+
+  // RaceResults' road, since the mock uses the same .race-scene and
+  // .road on the title and the results. The CSS plane itself projects
+  // below the footer, so this draws the road the CSS describes -- cream
+  // and red spread rings, dashed white edges, a dashed centre line --
+  // with the race phase's scanline geometry. The title has no footer,
+  // so it runs the same road to the bottom of the screen instead of
+  // keeping a second, curving ribbon in softer colours.
+  static void draw_road(RectangleType r, float bottom) {
+    const float s = r.width / 1280.f;
+    for (float y = 299; y < bottom; y += 2) {
+      const float depth = (y - 299) / 355.f;
+      const float center = 836 - depth * 200;
+      const float half = 18 + depth * depth * 320;
+      const float edge = 3 + depth * 17;
+      const bool dash = static_cast<int>(depth * 18) % 2 == 0;
+      const auto line = [&](float x, float width, afterhours::Color color) {
+        afterhours::draw_rectangle(
+            {r.x + x * s, r.y + (y - 299) * s, width * s, 2.1f * s}, color);
+      };
+      line(center - half - edge * 2, half * 2 + edge * 4, road_cream);
+      line(center - half - edge, half * 2 + edge * 2, road_red);
+      line(center - half, half * 2, road_asphalt);
+      if (dash) {
+        const float border = edge * .7f;
+        line(center - half, border, white);
+        line(center + half - border, border, white);
+        line(center - (1 + depth * 4), 2 + depth * 8, white);
+      }
+    }
+  }
+
+  // The portrait art is square and its results box is 38x43, so it draws
+  // centred in that box rather than stretched to it.
+  static void draw_portrait(raylib::Texture2D texture, RectangleType r) {
+    if (!texture.id)
+      return;
+    const RectangleType square{r.x, r.y + (r.height - r.width) * .5f,
+                               r.width, r.width};
+    afterhours::draw_texture_pro(
+        texture, {0, 0, (float)texture.width, (float)texture.height},
+        square, {0, 0}, 0, raylib::WHITE);
+  }
+
+  static void draw_podium(RectangleType r, float s) {
+    afterhours::draw_rectangle(r, white);
+    const float border = 3.f * s;
+    afterhours::draw_rectangle_gradient_ex(
+        {r.x + border, r.y + border, r.width - 2.f * border,
+         r.height - 2.f * border},
+        podium_top, podium_bottom, podium_top, podium_bottom);
+  }
+
+  static void draw_item_box(RectangleType r, float s) {
+    afterhours::draw_rectangle_rounded(
+        {r.x, r.y + 4.f * s, r.width, r.height},
+        roundness(r, 18.f * s), 12, item_shadow);
+    afterhours::draw_rectangle_rounded(r, roundness(r, 18.f * s), 12,
+                                       item_border);
+    const float border = 5.f * s;
+    const RectangleType inner{r.x + border, r.y + border,
+                              r.width - 2.f * border, r.height - 2.f * border};
+    afterhours::draw_rectangle_rounded(inner, roundness(inner, 13.f * s),
+                                       12, item_fill);
+  }
 
   void apply_theme(UIContext<InputAction> &context) {
     scale = std::min(context.screen_width / 1280.f, context.screen_height / 720.f);
@@ -517,7 +887,10 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
     theme.roundness = 0;
     context.set_theme(theme);
     context.scaling_mode = ScalingMode::Proportional;
-    UIStylingDefaults::get().set_default_font("FredokaMockBold", pixels(25 * scale));
+    // Archivo is the racing mock's face. Fredoka only appears where
+    // the mock asks for it: the logo, the driver name, the cup
+    // headings, the placing and the trophy.
+    UIStylingDefaults::get().set_default_font("ArchivoMockBold", pixels(25 * scale));
   }
 
   ComponentConfig box(float x, float y, float w, float h) const {
@@ -532,8 +905,10 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
         static_cast<float>(texture.height)}, r, origin, rotation, raylib::WHITE);
   }
   void image(UIContext<InputAction> &c, afterhours::Entity &p, int id, int asset,
-             float x, float y, float w, float h, float rotation = 0) {
+             float x, float y, float w, float h, float rotation = 0,
+             const std::string &name = "") {
     div(c, mk(p, id), box(x, y, w, h).with_ignore_pointer_events()
+        .with_debug_name(name)
         .with_on_draw_bg([texture = art[asset], rotation](RectangleType r) { paint(texture, r, rotation); }));
   }
   ElementResult page(UIContext<InputAction> &c, afterhours::Entity &e,
@@ -547,38 +922,188 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
     if (background >= 0) image(c, root.ent(), 900, background, 0, 0, 1280, 720);
     return root;
   }
+
+  // CSS letter-spacing, given that the renderer already adds a pixel
+  // of its own between glyphs, and a label's width in design pixels
+  // measured the way the renderer will draw it.
+  float tracking(float css_px) const { return css_px * scale - 1.f; }
+  float measured(const char *font, const std::string &value, float size) const {
+    return measure_text_line(value, font, size * 1.25f * scale, 1.f).x / scale;
+  }
+
+  // Sizes here are the mock's CSS values. The 1.25 multiplier is the
+  // one this screen already had, and it's what makes the rendered
+  // text the CSS size rather than the nominal one, so callers shouldn't
+  // apply it again. Text boxes are the CSS line boxes, since a single
+  // line centres in its box and a label is scissored to that box.
+  ComponentConfig label_config(
+      const std::string &text, float x, float y, float w, float h,
+      float size, afterhours::Color color, const std::string &name = "",
+      TextAlignment align = TextAlignment::Left,
+      const std::string &font = "ArchivoMock", float spacing = 0.f,
+      afterhours::Color shadow = transparent, float shadow_x = 0.f,
+      float shadow_y = 0.f) const {
+    auto config = box(x, y, w, h)
+                      .with_label(text)
+                      .with_font(font, pixels(size * 1.25f * scale))
+                      .with_letter_spacing(spacing)
+                      .with_custom_text_color(color)
+                      .with_alignment(align)
+                      .with_text_inset(0.f, 0.f)
+                      .with_ignore_pointer_events()
+                      .with_debug_name(name);
+    if (shadow.a > 0)
+      config.with_text_shadow(shadow, shadow_x * scale, shadow_y * scale);
+    return config;
+  }
   ElementResult label(UIContext<InputAction> &c, afterhours::Entity &p, int id,
                      const std::string &text, float x, float y, float w, float h,
                      float size, afterhours::Color color,
                      const std::string &name = "", TextAlignment align = TextAlignment::Left,
-                     const std::string &font = "FredokaMockBold") {
-    return div(c, mk(p, id), box(x, y, w, h).with_label(text)
-        .with_font(font, pixels(size * 1.25f * scale))
-        .with_custom_text_color(color).with_alignment(align)
-        .with_ignore_pointer_events().with_debug_name(name));
+                     const std::string &font = "ArchivoMock", float spacing = 0.f,
+                     afterhours::Color shadow = transparent, float shadow_x = 0.f,
+                     float shadow_y = 0.f) {
+    return div(c, mk(p, id),
+               label_config(text, x, y, w, h, size, color, name, align, font,
+                            spacing, shadow, shadow_x, shadow_y));
   }
   ElementResult action(UIContext<InputAction> &c, afterhours::Entity &p, int id,
                        const std::string &text, float x, float y, float w, float h,
                        const std::string &name, afterhours::Color fill,
-                       afterhours::Color color, float size = 22, bool disabled = false) {
-    return button(c, mk(p, id), box(x, y, w, h).with_label(text)
-        .with_font("FredokaMockBold", pixels(size * 1.25f * scale)).with_custom_background(fill)
+                       afterhours::Color color, float size = 18,
+                       bool disabled = false,
+                       const std::string &font = "ArchivoMockBold",
+                       afterhours::Color border = white, float border_w = 2,
+                       const std::string &value = "") {
+    auto config = box(x, y, w, h).with_label(text)
+        .with_font(font, pixels(size * 1.25f * scale)).with_custom_background(fill)
         .with_custom_text_color(color).with_alignment(TextAlignment::Center)
-        .with_border(white, 2 * scale).with_corner_radius(0)
+        .with_text_inset(0.f, 0.f).with_corner_radius(0)
         .with_disabled(disabled).with_click_activation(ClickActivationMode::Release)
-        .with_debug_name(name));
+        .with_debug_name(name);
+    if (border_w > 0)
+      config.with_border(border, border_w * scale);
+    if (!value.empty())
+      config.with_accessible_value(value);
+    return button(c, mk(p, id), config);
   }
+
+  // The shared raceHead, exactly as KartSelect draws it: the italic
+  // title on the white plate, then margin-left:auto pushes the
+  // subtitle into the blue in white, and the P1 chip ends at the 42px
+  // right padding. The subtitle used to be ink over the transparent
+  // half of header.png, which meant ink on dark blue in every phase.
+  // The chip's yellow is part of the art, so only its letters draw.
   void header(UIContext<InputAction> &c, afterhours::Entity &p,
               const std::string &title, const std::string &right) {
     image(c, p, 901, 2, 0, 0, 1280, 88);
-    label(c, p, 902, title, 40, 13, 760, 61, 37, ink, "mk_title", TextAlignment::Left, "FredokaMockBold");
-    label(c, p, 903, right, 827, 27, 350, 38, 18, ink, "mk_header_right", TextAlignment::Right);
-    label(c, p, 904, "P1", 1195, 26, 45, 39, 21, ink, "", TextAlignment::Center);
+    label(c, p, 902, title, 42, 17, 600, 50, 37, navy, "mk_title",
+          TextAlignment::Left, "ArchivoMockBoldItalic", tracking(-1.f));
+    label(c, p, 903, right, 768, 29, 400, 27, 20, white, "mk_header_right",
+          TextAlignment::Right);
+    label(c, p, 904, "P1", 1192, 21, 46, 43, 21, chip_ink, "mk_p1",
+          TextAlignment::Center, "ArchivoMockBold");
   }
-  void footer(UIContext<InputAction> &c, afterhours::Entity &p, const std::string &help) {
+
+  // Words and chevrons for a skewed footer button, centred from a
+  // measurement so a longer label spends its own padding.
+  void button_label(UIContext<InputAction> &c, afterhours::Entity &p,
+                    int text_id, int chevron_id, const std::string &text,
+                    float x, float y, float w, float h, float size,
+                    afterhours::Color color, const char *font,
+                    bool points_left) {
+    const float word = measured(font, text, size);
+    const float start = x + (w - word - 18) / 2;
+    div(c, mk(p, chevron_id),
+        box(points_left ? start : start + word + 8, y + (h - 14) / 2, 10, 14)
+            .with_on_draw_fg([points_left, color](RectangleType r) {
+              draw_chevron(r, points_left, color);
+            })
+            .with_ignore_pointer_events());
+    label(c, p, text_id, text, points_left ? start + 18 : start, y, word + 6,
+          h, size, color, "", TextAlignment::Left, font);
+  }
+
+  // The shared raceFoot band and its one hint line. The circled
+  // letters aren't in the atlas, so each prompt is a drawn ring with
+  // the letter centred in the same box. The buttons themselves stay
+  // at the call sites, after this, which keeps every phase's focus
+  // order where it was.
+  void footer(UIContext<InputAction> &c, afterhours::Entity &p) {
     image(c, p, 905, 3, 0, 654, 1280, 66);
-    label(c, p, 906, help, 240, 668, 700, 38, 17, ink, "", TextAlignment::Center);
+    float hint_x = 162;
+    const auto hint_text = [&](int id, const char *text,
+                               const std::string &name) {
+      const float word = measured("ArchivoMock", text, 16);
+      label(c, p, id, text, hint_x, 678, word + 6, 22, 16, footer_ink, name);
+      hint_x += word;
+    };
+    const auto prompt = [&](int id, const char *letter) {
+      hint_x += 12;
+      div(c, mk(p, id),
+          box(hint_x, 679, 20, 20)
+              .with_label(letter)
+              .with_on_draw_bg([](RectangleType r) {
+                afterhours::draw_ring(r.x + r.width * .5f,
+                                      r.y + r.height * .5f, r.width * .40f,
+                                      r.width * .48f, 32, footer_ink);
+              })
+              .with_font("ArchivoMockBold", pixels(13.f * scale))
+              .with_custom_text_color(footer_ink)
+              .with_alignment(TextAlignment::Center)
+              .with_text_inset(0.f, 0.f)
+              .with_ignore_pointer_events());
+      hint_x += 26;
+    };
+    hint_text(910, "Arrows to choose", "mk_hint_arrows");
+    prompt(911, "A");
+    hint_text(912, "Confirm", "mk_hint_confirm");
+    prompt(913, "b");
+    hint_text(914, "Back", "mk_hint_back");
   }
+
+  // Back is the skewed blue button in every phase now. It used to be a
+  // white fill with a white border on a near-white footer, so only
+  // its letters showed.
+  bool back_button(UIContext<InputAction> &c, afterhours::Entity &p,
+                   const std::string &name,
+                   const std::string &accessible = "Back") {
+    const float s = scale;
+    auto back =
+        button(c, mk(p, 200), box(40, 666, 96, 47)
+                   .with_custom_hover_bg(hover_wash)
+                   .with_click_activation(ClickActivationMode::Release)
+                   .with_on_draw_bg([s](RectangleType r) {
+                     draw_skew_plate(r, 7.f * s, back_blue);
+                   })
+                   .with_accessible_name(accessible)
+                   .with_debug_name(name));
+    button_label(c, p, 202, 204, "Back", 40, 666, 96, 47, 20, white,
+                 "ArchivoMock", true);
+    return static_cast<bool>(back);
+  }
+
+  bool next_button(UIContext<InputAction> &c, afterhours::Entity &p,
+                   const std::string &text, float width,
+                   const std::string &name) {
+    const float s = scale;
+    const float x = 1240 - width;
+    auto next =
+        button(c, mk(p, 201), box(x, 663, width, 53)
+                   .with_custom_hover_bg(hover_wash)
+                   .with_click_activation(ClickActivationMode::Release)
+                   .with_on_draw_bg([s](RectangleType r) {
+                     draw_skew_plate({r.x, r.y + 3.f * s, r.width, r.height},
+                                     7.f * s, next_shadow);
+                     draw_skew_plate(r, 7.f * s, next_yellow);
+                   })
+                   .with_accessible_name(text)
+                   .with_debug_name(name));
+    button_label(c, p, 203, 205, text, x, 663, width, 53, 23, next_ink,
+                 "ArchivoMockBold", false);
+    return static_cast<bool>(next);
+  }
+
   void plate(UIContext<InputAction> &c, afterhours::Entity &p, int id,
              float x, float y, float w, float h, afterhours::Color fill,
              afterhours::Color border, float radius = 12) {
@@ -753,7 +1278,7 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
     const afterhours::Vector2Type start = shape.map(0.f, rr);
     afterhours::draw_rectangle(
         {start.x - thick * 0.2f, start.y - thick, thick * 0.4f, thick * 2.f},
-        afterhours::Color{235, 240, 250, 255});
+        {235, 240, 250, 255});
   }
 
   std::array<int, kRacers> standings_order() const {
@@ -764,54 +1289,6 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
       return points[(size_t)a] > points[(size_t)b];
     });
     return order;
-  }
-
-  static void title_scenery(RectangleType r) {
-    const float sx = r.width / 1280.f, sy = r.height / 720.f;
-    const auto point = [&](float x, float y) { return raylib::Vector2{r.x + x * sx, r.y + y * sy}; };
-    const auto polygon = [&](std::initializer_list<raylib::Vector2> vertices, afterhours::Color color) {
-      bool first = true;
-      raylib::Vector2 previous{};
-      for (const auto &p : vertices) {
-        const auto current = point(p.x, p.y);
-        if (!first) {
-          const auto bottom_left = raylib::Vector2{previous.x, r.y + r.height};
-          const auto bottom_right = raylib::Vector2{current.x, r.y + r.height};
-          afterhours::draw_triangle(previous, bottom_right, current, color);
-          afterhours::draw_triangle(previous, bottom_left, bottom_right, color);
-        }
-        previous = current;
-        first = false;
-      }
-    };
-    afterhours::draw_rectangle_gradient_v(r, {83, 178, 231, 255}, {172, 226, 228, 255});
-    polygon({{0, 290}, {132, 193}, {262, 257}, {455, 145}, {663, 292},
-             {857, 179}, {1052, 246}, {1177, 164}, {1280, 214}, {1280, 480}, {0, 480}}, {104, 164, 165, 255});
-    polygon({{0, 359}, {182, 278}, {324, 319}, {509, 248}, {692, 350},
-             {890, 276}, {1078, 329}, {1224, 264}, {1280, 291}, {1280, 522}, {0, 522}}, {97, 159, 99, 255});
-    afterhours::draw_rectangle_gradient_v(
-        RectangleType{r.x, r.y + 425 * sy, r.width, r.height - 425 * sy},
-        {115, 177, 96, 255}, {64, 128, 77, 255});
-    const auto road = [&](float width, afterhours::Color color) {
-      auto previous = point(510, 758);
-      for (int i = 1; i <= 90; ++i) {
-        const float t = i / 90.f, a = 1.f - t;
-        const auto p = point(a * a * 510 + 2 * a * t * 767 + t * t * 1062,
-                             a * a * 758 + 2 * a * t * 340 + t * t * 496);
-        afterhours::draw_line_ex(previous, p, width * sx, color);
-        previous = p;
-      }
-      for (int i = 1; i <= 60; ++i) {
-        const float t = i / 60.f, a = 1.f - t;
-        const auto p = point(a * a * 1062 + 2 * a * t * 1242 + t * t * 1390,
-                             a * a * 496 + 2 * a * t * 579 + t * t * 783);
-        afterhours::draw_line_ex(previous, p, width * sx, color);
-        previous = p;
-      }
-    };
-    road(150, {174, 183, 149, 255});
-    road(128, {90, 111, 116, 255});
-    road(4, {188, 196, 175, 180});
   }
 
   static void title_kart(RectangleType r, afterhours::Color body) {
@@ -916,23 +1393,66 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
   }
 
   void build_title(afterhours::Entity &entity, UIContext<InputAction> &c) {
-    auto root = page(c, entity, "mk_title_page", -1);
-    div(c, mk(root.ent()), box(0, 0, 1280, 720).with_ignore_pointer_events()
-        .with_on_draw_bg([](RectangleType r) { title_scenery(r); }));
-    auto logo = div(c, mk(root.ent()), box(66, 42, 530, 240)
-        .with_styled_label({{"MARLO ", white}, {"KART", gold}})
-        .with_font("FredokaMockBold", pixels(112 * scale))
-        .with_text_overflow(TextOverflow::Wrap).with_alignment(TextAlignment::Left)
-        .with_text_stroke(ink, 2.5f * scale).with_text_shadow(ink, 3 * scale, 4 * scale)
-        .with_ignore_pointer_events().with_debug_name("mk_logo"));
-    logo.ent().addComponentIfMissing<HasUIModifiers>().rotation = -4.f;
-    label(c, root.ent(), 1, "AFTERHOURS GRAND PRIX", 77, 288, 500, 36, 22, white,
-          "", TextAlignment::Left, "FredokaMockBold");
-    div(c, mk(root.ent()), box(618, 194, 636, 444).with_ignore_pointer_events()
+    // scenery.png already is the mock's flat bands and peaks -- sky to
+    // 41%, the (100,164,81) polygon from y=160, then the two fields --
+    // so the title uses it the way the race and results do, with the
+    // shared road over it, instead of a gradient sky and two mountain
+    // layers of its own.
+    auto root = page(c, entity, "mk_title_page", 1);
+    div(c, mk(root.ent(), 0), box(0, 299, 1280, 421)
+        .with_on_draw_bg([](RectangleType r) { draw_road(r, 720); })
+        .with_ignore_pointer_events().with_debug_name("mk_title_road"));
+
+    // KART is about a quarter larger than MARLO in the mock, which one
+    // wrapping label couldn't do, so the words are separate labels at
+    // 108 and 133. Both carry the double shadow as offset copies in
+    // cyan and then navy, because a text shadow is only one shadow,
+    // and the whole block keeps its -5 degrees. Rotated labels are
+    // exempt from the own-box clip, which is what lets the tight CSS
+    // line boxes hold type this large. The first word carries
+    // "MARLO KART" as its accessible name, since the visible-text
+    // registry only joins labels on the same line and these stack.
+    const auto logo_word = [&](int id, const std::string &text, float y,
+                               float h, float size, afterhours::Color color,
+                               float spacing, const std::string &name,
+                               const std::string &accessible = "") {
+      const std::array<std::array<float, 2>, 2> offsets{{{9.f, 11.f}, {5.f, 7.f}}};
+      const std::array<afterhours::Color, 2> shadows{logo_glow, logo_shadow};
+      for (size_t i = 0; i < shadows.size(); ++i) {
+        auto copy = label(c, root.ent(), id + static_cast<int>(i), text,
+                          62 + offsets[i][0], y + offsets[i][1], 500, h,
+                          size, shadows[i], "", TextAlignment::Left,
+                          "FredokaMockBold", spacing);
+        copy.ent().addComponentIfMissing<HasUIModifiers>().rotation = -5.f;
+      }
+      auto config = label_config(text, 62, y, 500, h, size, color, name,
+                                 TextAlignment::Left, "FredokaMockBold",
+                                 spacing);
+      config.with_text_stroke(logo_stroke, 2.f * scale);
+      if (!accessible.empty())
+        config.with_accessible_name(accessible);
+      auto word = div(c, mk(root.ent(), id + 2), config);
+      word.ent().addComponentIfMissing<HasUIModifiers>().rotation = -5.f;
+    };
+    logo_word(2, "MARLO", 58, 150, 108, white, tracking(-7.f), "mk_logo",
+              "MARLO KART");
+    logo_word(5, "KART", 148, 185, 133, kart_yellow, tracking(0.f),
+              "mk_logo_kart");
+    auto subtitle =
+        label(c, root.ent(), 1, "AFTERHOURS GRAND PRIX", 74, 321, 420, 22,
+              15, white, "", TextAlignment::Left, "ArchivoMock",
+              tracking(5.f));
+    subtitle.ent().addComponentIfMissing<HasUIModifiers>().rotation = -5.f;
+
+    // The kart hasn't moved. Its loadout caption was native-only, so
+    // it lives on as the accessible name rather than as white text on
+    // the grass.
+    div(c, mk(root.ent(), 8), box(618, 194, 636, 444).with_ignore_pointer_events()
         .with_on_draw_fg([color = drivers[driver_idx].color](RectangleType r) { title_kart(r, color); })
+        .with_accessible_name(fmt::format("{} / {}", drivers[driver_idx].name,
+                                          karts[kart_idx].name))
         .with_debug_name("mk_title_kart"));
-    label(c, root.ent(), 24, fmt::format("{} / {}", drivers[driver_idx].name, karts[kart_idx].name),
-          702, 638, 460, 34, 20, white, "mk_title_loadout", TextAlignment::Center, "FredokaMockBold");
+
     if (title_help) {
       plate(c, root.ent(), 40, 58, 335, 510, 318, {20, 44, 85, 245}, transparent, 16);
       label(c, root.ent(), 41, "RACE CONTROLS", 77, 350, 460, 34, 25, gold, "", TextAlignment::Left, "FredokaMockBold");
@@ -941,131 +1461,255 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
       label(c, root.ent(), 44, "Press Enter again to spend the stored boost.", 77, 465, 460, 27, 17, white);
       label(c, root.ent(), 45, "Shift / use item       Esc / pause or resume", 77, 500, 460, 27, 17, white);
       label(c, root.ent(), 48, "Four races; every finish adds to your cup points.", 77, 535, 460, 25, 16, white);
-      if (action(c, root.ent(), 46, "BACK TO TITLE", 77, 566, 468, 62, "mk_help_close", gold, ink, 25))
+      if (action(c, root.ent(), 46, "BACK TO TITLE", 77, 566, 468, 62, "mk_help_close", gold, ink, 20))
         title_help = false;
-      label(c, root.ent(), 47, "Enter or Esc closes these instructions.", 77, 669, 500, 30, 17, white);
+      label(c, root.ent(), 47, "Enter or Esc closes these instructions.", 77, 669, 500, 30, 16, white, "",
+            TextAlignment::Left, "ArchivoMock", 0.f, tagline_shadow, 1, 2);
       return;
     }
-    plate(c, root.ent(), 2, 58, 335, 510, 318, {20, 44, 85, 240}, transparent, 16);
-    label(c, root.ent(), 3, "ENGINE CLASS", 77, 350, 260, 32, 22, white, "", TextAlignment::Left, "FredokaMockBold");
-    label(c, root.ent(), 4, fmt::format("Selected: {}", kEngineNames[engine]), 315, 350, 230, 32, 18, gold,
-          "mk_engine_selection", TextAlignment::Right);
-    constexpr std::array<const char *, 3> captions{"Relaxed pace", "Balanced pace", "Fastest pace"};
-    constexpr std::array<const char *, 3> choices{"50 cc", "100 cc", "150 cc"};
+
+    // A bare 360px column, which is the single biggest change on this
+    // screen: no navy plate, no ENGINE CLASS heading, no pace
+    // captions, no key chips. The engine heights are the CSS padding
+    // around their line boxes. The start button asks for 34 rather
+    // than 36 because the only italic Archivo face here is the bold
+    // one, and the mock's regular italic at 36 already nearly fills
+    // the 360px column.
     for (int i = 0; i < 3; ++i) {
-      if (action(c, root.ent(), 10 + i, choices[i], 77 + i * 160.f, 394, 148, 56,
-                 "mk_engine_" + std::to_string(i), engine == i ? gold : afterhours::Color{42, 72, 111, 255},
-                 engine == i ? ink : white, 27)) engine = i;
-      label(c, root.ent(), 30 + i, captions[i], 77 + i * 160.f, 456, 148, 25, 15, white,
-            "", TextAlignment::Center);
+      if (action(c, root.ent(), 10 + i, kEngineNames[i], 72 + i * 123.f, 408,
+                 114, 58, "mk_engine_" + std::to_string(i),
+                 engine == i ? start_yellow : engine_fill,
+                 engine == i ? start_ink : white, 22, false,
+                 "ArchivoMockBoldItalic",
+                 engine == i ? engine_active_border : white, 2,
+                 engine == i ? "Selected" : ""))
+        engine = i;
     }
-    if (action(c, root.ent(), 20, "START YOUR ENGINES", 77, 500, 468, 64,
-               "mk_start", gold, ink, 30)) phase = Phase::Driver;
-    label(c, root.ent(), 21, "Select your racer and kart", 77, 570, 468, 29, 18, white,
-          "", TextAlignment::Center);
-    label(c, root.ent(), 22, "Four tracks. Eight racers. One trophy.", 77, 613, 468, 29, 19, white,
-          "", TextAlignment::Center, "FredokaMockBold");
-    plate(c, root.ent(), 50, 77, 671, 62, 30, white, transparent, 5);
-    label(c, root.ent(), 51, "< >", 77, 671, 62, 30, 18, ink, "", TextAlignment::Center);
-    label(c, root.ent(), 52, "Engine class", 148, 671, 161, 30, 18, white);
-    plate(c, root.ent(), 53, 332, 671, 78, 30, white, transparent, 5);
-    label(c, root.ent(), 54, "Enter", 332, 671, 78, 30, 17, ink, "", TextAlignment::Center);
-    label(c, root.ent(), 55, "Select racer", 419, 671, 170, 30, 18, white);
-    if (action(c, root.ent(), 56, "CONTROLS / ESC", 1032, 34, 194, 44, "mk_help", white, ink, 20))
+    const float s = scale;
+    auto start = button(c, mk(root.ent(), 20),
+        box(72, 484, 360, 81).with_label("START YOUR ENGINES")
+            .with_font("ArchivoMockBoldItalic", pixels(34 * 1.25f * scale))
+            .with_custom_text_color(start_ink)
+            .with_alignment(TextAlignment::Center).with_text_inset(0.f, 0.f)
+            .with_custom_hover_bg(hover_wash)
+            .with_click_activation(ClickActivationMode::Release)
+            .with_on_draw_bg([s](RectangleType r) {
+              draw_skew_plate({r.x, r.y + 5.f * s, r.width, r.height},
+                              8.5f * s, start_shadow);
+              draw_skew_plate(r, 8.5f * s, start_border);
+              draw_skew_plate(
+                  {r.x + 3.f * s, r.y + 3.f * s, r.width - 6.f * s,
+                   r.height - 6.f * s},
+                  8.f * s, start_yellow);
+            })
+            .with_debug_name("mk_start"));
+    if (start)
+      phase = Phase::Driver;
+    label(c, root.ent(), 22, "Four tracks. Eight racers. One trophy.", 72,
+          579, 360, 22, 14, white, "", TextAlignment::Center, "ArchivoMock",
+          0.f, tagline_shadow, 1, 2);
+    // The mock has no controls route at all. Esc opens the overlay, and
+    // this small translucent button keeps the same route for the
+    // pointer without bringing the panel or the top-right block back.
+    if (action(c, root.ent(), 56, "Controls · Esc", 177, 612, 150, 34,
+               "mk_help", engine_fill, white, 14, false, "ArchivoMock",
+               white, 1))
       title_help = true;
   }
 
+  // KartSelect's screen with Marlo's roster and a combined driver-plus-
+  // kart stat line, since the mock shares driverMarkup between them.
+  // The grid stayed on Marlo's y=116, the CSS body padding; the active
+  // card's lift moves its widget 2px up, which is why the selected
+  // card's e2e rectangle sits high rather than its paint leaning away
+  // from a square hit rectangle.
   void build_driver(afterhours::Entity &entity, UIContext<InputAction> &c) {
     auto root = page(c, entity, "mk_driver_page");
-    header(c, root.ent(), "SELECT DRIVER", fmt::format("{}  -  Grand Prix", kEngineNames[engine]));
+    header(c, root.ent(), "SELECT DRIVER",
+           fmt::format("{} · Grand Prix", kEngineNames[engine]));
+    const float s = scale;
     for (int i = 0; i < kRacers; ++i) {
-      const float x = 40 + (i % 4) * 148, y = 116 + (i / 4) * 164;
+      const float x = 40 + (i % 4) * 148;
       const bool selected = driver_idx == i;
       const bool cursor = selected && nav_row < 2;
-      if (button(c, mk(root.ent(), 10 + i), box(x, y, 139, 155)
-          .with_custom_background(cursor ? white : afterhours::Color{155, 211, 237, 255})
-          .with_border(selected ? gold : afterhours::Color{153, 211, 255, 255}, (selected ? 5 : 2) * scale)
-          .with_corner_radius(4 * scale).with_click_activation(ClickActivationMode::Release)
-          .with_debug_name("mk_driver_" + std::to_string(i)))) {
+      const float y = 116 + (i / 4) * 164 - (selected ? 2.f : 0.f);
+      auto card = button(c, mk(root.ent(), 10 + i), box(x, y, 139, 155)
+          .with_corner_radius(4 * scale).with_custom_hover_bg(hover_wash)
+          .with_click_activation(ClickActivationMode::Release)
+          .with_on_draw_bg([selected, cursor, s](RectangleType r) {
+            draw_driver_card(r, selected, cursor, s);
+          })
+          .with_accessible_name(drivers[i].name)
+          .with_accessible_value(selected ? "Selected" : "")
+          .with_debug_name("mk_driver_" + std::to_string(i)));
+      // The portraits are square 400px art where KartSelect's sheet is
+      // 230x250, so this stays 115x115 and sits low enough for the
+      // bust to meet the name strip instead of stretching to 125.
+      image(c, root.ent(), 30 + i, 5 + i, x + 12, y + 13, 115, 115);
+      const float border = selected ? 5.f : 3.f;
+      div(c, mk(root.ent(), 250 + i),
+          box(x + border, y + 128, 139 - 2 * border, 24)
+              .with_custom_background(name_strip)
+              .with_ignore_pointer_events());
+      label(c, root.ent(), 50 + i, drivers[i].name, x + border, y + 128,
+            139 - 2 * border, 24, 16, card_ink, "", TextAlignment::Center,
+            "ArchivoMockBold");
+      if (selected)
+        div(c, mk(root.ent(), 260 + i), box(x - 8, y - 14, 32, 32)
+            .with_label("P1")
+            .with_font("ArchivoMockBold", pixels(20.f * scale))
+            .with_custom_background(active_yellow)
+            .with_border(white, 2.f * scale)
+            .with_custom_text_color(badge_ink)
+            .with_alignment(TextAlignment::Center)
+            .with_text_inset(0.f, 0.f).with_ignore_pointer_events()
+            .with_debug_name("mk_selected_badge"));
+      if (card) {
         driver_idx = i; nav_row = i / 4;
       }
-      image(c, root.ent(), 30 + i, 5 + i, x + 12, y + 3, 115, 115);
-      plate(c, root.ent(), 250 + i, x + 4, y + 125, 131, 25, {217, 242, 250, 255}, transparent, 0);
-      label(c, root.ent(), 50 + i, drivers[i].name, x + 6, y + 123, 127, 29,
-            16, ink, "", TextAlignment::Center);
     }
-    label(c, root.ent(), 70, "CHOOSE YOUR VEHICLE", 40, 449, 590, 33, 16, white);
+    label(c, root.ent(), 70, "CHOOSE YOUR VEHICLE", 40, 457, 400, 22, 16,
+          white, "mk_vehicle_label", TextAlignment::Left, "ArchivoMock",
+          tracking(2.f));
     for (int i = 0; i < 4; ++i) {
       const float x = 40 + i * 148;
       const bool selected = kart_idx == i;
       const bool cursor = selected && nav_row == 2;
-      if (button(c, mk(root.ent(), 80 + i), box(x, 488, 139, 110)
-          .with_custom_background(cursor ? white : selected ? gold : afterhours::Color{228, 244, 250, 255})
-          .with_border(selected ? gold : afterhours::Color{153, 211, 255, 255}, (selected ? 5 : 2) * scale)
-          .with_corner_radius(3 * scale).with_click_activation(ClickActivationMode::Release)
-          .with_debug_name("mk_kart_" + std::to_string(i)))) { kart_idx = i; nav_row = 2; }
-      image(c, root.ent(), 90 + i, 13 + i, x + 10, 490, 120, 75);
-      label(c, root.ent(), 100 + i, karts[i].name, x + 4, 563, 131, 32,
-            15, ink, "", TextAlignment::Center);
+      auto card = button(c, mk(root.ent(), 80 + i), box(x, 489, 139, 110)
+          .with_corner_radius(3 * scale).with_custom_hover_bg(hover_wash)
+          .with_click_activation(ClickActivationMode::Release)
+          .with_on_draw_bg([selected, cursor, s](RectangleType r) {
+            draw_vehicle_card(r, selected, cursor, s);
+          })
+          .with_accessible_name(karts[i].name)
+          .with_accessible_value(selected ? "Selected" : "")
+          .with_debug_name("mk_kart_" + std::to_string(i)));
+      // 108x75 keeps the kart art's own 430x300 proportions inside the
+      // mock's 120x75 box, which is what the browser does with the
+      // viewBox; painting it to the box stretched every kart.
+      image(c, root.ent(), 90 + i, 13 + i, x + 16, 496, 108, 75);
+      label(c, root.ent(), 100 + i, karts[i].name, x + 3, 571, 133, 20, 15,
+            vehicle_ink, "", TextAlignment::Center,
+            selected ? "ArchivoMockBold" : "ArchivoMock");
+      if (card) { kart_idx = i; nav_row = 2; }
     }
-    image(c, root.ent(), 120, 4, 648, 366, 592, 112);
-    image(c, root.ent(), 121, 13 + driver_idx, 729, 112, 430, 300, -8);
-    label(c, root.ent(), 122, fmt::format("{} + {}", drivers[driver_idx].name, karts[kart_idx].name),
-          656, 424, 581, 53, 35, white, "mk_loadout", TextAlignment::Center, "FredokaMockBold");
-    constexpr std::array<const char *, 4> stats{"SPEED", "ACCELERATION", "HANDLING", "WEIGHT"};
+    image(c, root.ent(), 120, 4, 648, 366, 592, 112, 0, "mk_platform");
+    image(c, root.ent(), 121, 13 + driver_idx, 729, 112, 430, 300, -8,
+          "mk_preview");
+    // Just the driver's name, as the mock has it. The loadout the e2e
+    // used to read from this label now comes from the cards' selected
+    // values, which prove more anyway. Fredoka has no italic face
+    // here, so the name keeps its size and hard shadow and loses the
+    // slant.
+    label(c, root.ent(), 122, drivers[driver_idx].name, 648, 424, 592, 53,
+          39, white, "mk_loadout", TextAlignment::Center, "FredokaMockBold",
+          0.f, name_shadow, 0, 3);
+    div(c, mk(root.ent(), 123), box(710, 489, 468, 147)
+        .with_custom_background(stats_fill)
+        .with_border_top(stats_border, pixels(2.f * scale))
+        .with_border_bottom(stats_border, pixels(2.f * scale))
+        .with_ignore_pointer_events().with_debug_name("mk_stats"));
+    constexpr std::array<const char *, 4> stats{"Speed", "Acceleration",
+                                                "Handling", "Weight"};
     for (int i = 0; i < 4; ++i) {
-      label(c, root.ent(), 130 + i, stats[i], 680, 487 + i * 34, 173, 29, 17, white);
-      for (int j = 0; j < 10; ++j)
-        div(c, mk(root.ent(), 150 + i * 10 + j), box(864 + j * 31, 494 + i * 34, 26, 16)
-            .with_custom_background(stat(i) * 10 > j ? gold : afterhours::Color{21, 76, 159, 255})
-            .with_corner_radius(3 * scale).with_ignore_pointer_events());
+      const float y = 506 + i * 30.6f;
+      label(c, root.ent(), 130 + i, stats[i], 734, y, 94, 22, 16, white);
+      div(c, mk(root.ent(), 150 + i), box(828, y + 5, 326, 12)
+          .with_on_draw_bg([value = stat(i), s](RectangleType r) {
+            draw_stat_bar(r, value, s);
+          })
+          .with_ignore_pointer_events()
+          .with_accessible(AccessibleRole::ProgressBar, stats[i])
+          .with_accessible_value(std::to_string(std::lround(stat(i) * 10)) +
+                                 " of 10")
+          .with_debug_name("mk_stat_" + std::to_string(i)));
     }
-    footer(c, root.ent(), "Arrows: choose driver / ride     Enter: confirm");
-    if (action(c, root.ent(), 200, "BACK", 40, 664, 152, 44, "mk_driver_back", white, ink, 20)) phase = Phase::Title;
-    if (action(c, root.ent(), 201, "LET'S RACE!", 1000, 663, 239, 46, "mk_driver_next", gold, ink, 23)) phase = Phase::Cup;
+    footer(c, root.ent());
+    if (back_button(c, root.ent(), "mk_driver_back")) phase = Phase::Title;
+    if (next_button(c, root.ent(), "CONTINUE", 180, "mk_driver_next"))
+      phase = Phase::Cup;
   }
 
   void build_cup(afterhours::Entity &entity, UIContext<InputAction> &c) {
     auto root = page(c, entity, "mk_cup_page");
-    header(c, root.ent(), "SELECT CUP", fmt::format("{}  -  {}", drivers[driver_idx].name, karts[kart_idx].name));
+    header(c, root.ent(), "SELECT CUP",
+           fmt::format("{} · {}", drivers[driver_idx].name,
+                       karts[kart_idx].name));
+    const float s = scale;
     for (int i = 0; i < 4; ++i) {
       const auto &cup = cups[i];
-      const float x = 40 + (i % 2) * 309, y = 115 + (i / 2) * 248;
+      const float x = 40 + (i % 2) * 309, y = 115 + (i / 2) * 249;
       const bool selected = cup_idx == i;
-      if (button(c, mk(root.ent(), 10 + i), box(x, y, 289, 229)
-          .with_custom_background(selected ? afterhours::Color{255, 238, 166, 255} : afterhours::Color{192, 226, 246, 255})
-          .with_corner_radius(15 * scale).with_border(selected ? gold : afterhours::Color{136, 205, 255, 255},
-              (selected ? 5 : 2) * scale).with_click_activation(ClickActivationMode::Release)
-          .with_debug_name("mk_cup_" + std::to_string(i)))) cup_idx = i;
-      image(c, root.ent(), 20 + i, 21, x + 18, y + 7, 66, 66);
-      label(c, root.ent(), 30 + i, cup.name, x + 92, y + 24, 185, 39, 25, ink);
+      auto card = button(c, mk(root.ent(), 10 + i), box(x, y, 289, 229)
+          .with_custom_hover_bg(hover_wash)
+          .with_click_activation(ClickActivationMode::Release)
+          .with_on_draw_bg([selected, s](RectangleType r) {
+            draw_cup_card(r, selected, s);
+          })
+          .with_accessible_name(cup.name)
+          .with_accessible_value(selected ? "Selected" : "")
+          .with_debug_name("mk_cup_" + std::to_string(i)));
+      div(c, mk(root.ent(), 20 + i), box(x + 245, y + 10, 36, 40)
+          .with_on_draw_fg([i, color = cup.color](RectangleType r) {
+            draw_cup_icon(r, i, color);
+          })
+          .with_ignore_pointer_events());
+      label(c, root.ent(), 30 + i, cup.name, x + 22, y + 19, 210, 32, 24,
+            cup_ink, "", TextAlignment::Left, "FredokaMockBold");
       for (int j = 0; j < kCupRaces; ++j)
-        label(c, root.ent(), 40 + i * 4 + j, cup.tracks[j], x + 27, y + 80 + j * 33, 244, 30,
-              19, ink);
+        label(c, root.ent(), 40 + i * 4 + j,
+              fmt::format("{}.   {}", j + 1, cup.tracks[j]), x + 22,
+              y + 60 + j * 24, 240, 24, 16, cup_ink);
+      if (card) cup_idx = i;
     }
+    // The preview leads with the race and the track, in the mock's own
+    // flow from y=130 with its paragraph margins, rather than the cup
+    // name at display size. The course plate is the green one, and the
+    // track inside it is still this cup's real first shape.
     const auto &cup = cups[cup_idx];
-    label(c, root.ent(), 70, cup.name, 700, 120, 530, 65, 43, white, "mk_cup_preview_title", TextAlignment::Center, "FredokaMockBold");
-    label(c, root.ent(), 71, "4 tracks  /  3 laps each", 706, 188, 520, 36, 22, white, "", TextAlignment::Center);
-    auto map = div(c, mk(root.ent(), 72), box(711, 251, 512, 242)
-        .with_custom_background({116, 185, 82, 255}).with_border(white, 5 * scale)
-        .with_corner_radius(16 * scale).with_ignore_pointer_events()
-        .with_on_draw_fg([shape = TrackShape::for_track(cup_idx, 0)](RectangleType r) {
-          RectangleType path{r.x + r.width * .12f, r.y + r.height * .16f, r.width * .76f, r.height * .68f};
-          draw_track(shape, path, {250, 250, 238, 255}, {78, 83, 104, 255});
-        }).with_debug_name("mk_cup_map"));
-    label(c, root.ent(), 73, cup.tracks[0], 707, 510, 520, 44, 27, white, "mk_preview_track", TextAlignment::Center);
-    label(c, root.ent(), 74, "Every race counts toward the cup!", 707, 556, 520, 37, 20, white, "", TextAlignment::Center);
-    footer(c, root.ent(), "Arrows: choose cup     Enter: start Grand Prix");
-    if (action(c, root.ent(), 200, "BACK", 40, 664, 152, 44, "mk_cup_back", white, ink, 20)) phase = Phase::Driver;
-    if (action(c, root.ent(), 201, "START GRAND PRIX", 969, 663, 270, 46, "mk_cup_start", gold, ink, 21)) start_cup();
+    label(c, root.ent(), 70, "RACE 1 OF 4", 708, 145, 522, 20, 15,
+          preview_muted, "", TextAlignment::Center);
+    label(c, root.ent(), 71, cup.tracks[0], 708, 180, 522, 47, 35, white,
+          "mk_preview_track", TextAlignment::Center, "FredokaMockBold");
+    div(c, mk(root.ent(), 72), box(708, 243, 522, 260)
+        .with_ignore_pointer_events()
+        .with_on_draw_bg([s](RectangleType r) {
+          afterhours::draw_rectangle(
+              {r.x, r.y + 7.f * s, r.width, r.height}, course_shadow);
+          afterhours::draw_rectangle(r, white);
+          afterhours::draw_rectangle(
+              {r.x + 4.f * s, r.y + 4.f * s, r.width - 8.f * s,
+               r.height - 8.f * s},
+              course_fill);
+        })
+        .with_on_draw_fg([shape = TrackShape::for_track(cup_idx, 0), s](
+                             RectangleType r) {
+          RectangleType path{r.x + 55.f * s, r.y + 31.f * s,
+                             r.width - 110.f * s, r.height - 62.f * s};
+          draw_track(shape, path, track_edge, track_road);
+        })
+        .with_debug_name("mk_cup_map"));
+    label(c, root.ent(), 73,
+          fmt::format("3 laps  ·  {}  ·  8 racers", kEngineNames[engine]),
+          708, 518, 522, 20, 15, preview_muted, "mk_cup_meta",
+          TextAlignment::Center);
+    footer(c, root.ent());
+    if (back_button(c, root.ent(), "mk_cup_back")) phase = Phase::Driver;
+    if (next_button(c, root.ent(), "START GRAND PRIX", 278, "mk_cup_start"))
+      start_cup();
   }
 
   void build_race(afterhours::Entity &entity, UIContext<InputAction> &c) {
     auto root = page(c, entity, "mk_race_page", 1);
     const Racer &me = racers[0];
+    const float s = scale;
+    // The live road keeps its bend and its scrolling kerbs, in the
+    // mock's colours now. This phase is a simulation rather than the
+    // mock's frozen frame, so the HUD below takes the cheap matches
+    // and leaves the karts, the speedometer and the charge bar alone.
     div(c, mk(root.ent()), box(0, 0, 1280, 654).with_ignore_pointer_events()
         .with_on_draw_fg([progress = me.prog, curve = track_shape().is_corner(me.prog)](RectangleType r) {
-          const float s = r.width / 1280.f;
+          const float rs = r.width / 1280.f;
           for (float y = 299; y < 654; y += 2) {
             const float depth = (y - 299) / 355.f;
             const float bend = curve ? 42.f * std::sin(depth * 3.14159265f) : 0.f;
@@ -1074,13 +1718,13 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
             const float edge = 3 + depth * 17;
             const bool stripe = static_cast<int>(depth * 18 - progress * 80) % 2 == 0;
             auto line = [&](float x, float width, afterhours::Color color) {
-              afterhours::draw_rectangle({r.x + x * s, r.y + y * s, width * s, 2.1f * s}, color);
+              afterhours::draw_rectangle({r.x + x * rs, r.y + y * rs, width * rs, 2.1f * rs}, color);
             };
-            line(center - half - edge * 2, half * 2 + edge * 4, {212, 207, 166, 255});
+            line(center - half - edge * 2, half * 2 + edge * 4, road_cream);
             line(center - half - edge, half * 2 + edge * 2,
-                 stripe ? afterhours::Color{241, 241, 232, 255} : afterhours::Color{207, 72, 65, 255});
-            line(center - half, half * 2, {99, 116, 124, 255});
-            if (stripe) line(center - (1 + depth * 4), 2 + depth * 8, {246, 244, 222, 255});
+                 stripe ? white : road_red);
+            line(center - half, half * 2, road_asphalt);
+            if (stripe) line(center - (1 + depth * 4), 2 + depth * 8, white);
           }
         }).with_debug_name("mk_road"));
     const auto order = running_order();
@@ -1103,50 +1747,144 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
     }
     image(c, root.ent(), 30, 13 + driver_idx, 390, 306, 490, 342, turn);
     if (me.boost > 0)
-      label(c, root.ent(), 31, "MINI TURBO!", 463, 278, 360, 51, 29, gold, "mk_boost", TextAlignment::Center);
-    if (action(c, root.ent(), 40, me.item == Item::None ? "?" : item_name(me.item),
-               35, 32, 104, 98, "mk_item", me.item == Item::None ? ink : item_color(me.item),
-               white, me.item == Item::None ? 54 : 21, paused || me.item == Item::None)) use_item(0);
-    label(c, root.ent(), 41, "SHIFT: ITEM", 34, 133, 170, 34, 16, white);
-    label(c, root.ent(), 42, fmt::format("LAP {}/{}", lap, kLaps), 995, 26, 250, 54, 33, white, "mk_lap", TextAlignment::Right);
-    label(c, root.ent(), 43, fmt_time(race_time), 990, 79, 250, 39, 26, gold, "mk_clock", TextAlignment::Right);
+      label(c, root.ent(), 31, "MINI TURBO!", 463, 278, 360, 42, 28, gold,
+            "mk_boost", TextAlignment::Center, "FredokaMockBold", 0.f,
+            hud_shadow, 2, 3);
+
+    // The item box keeps the item's name, since the sim has four items
+    // and the mock has one glyph, but the box itself is the mock's.
+    auto item = button(c, mk(root.ent(), 40),
+        box(35, 32, 98, 98)
+            .with_label(me.item == Item::None ? "?" : item_name(me.item))
+            .with_font("ArchivoMockBold",
+                       pixels((me.item == Item::None ? 47 : 17) * 1.25f * scale))
+            .with_custom_text_color(me.item == Item::None
+                                        ? item_muted
+                                        : item_color(me.item))
+            .with_alignment(TextAlignment::Center).with_text_inset(0.f, 0.f)
+            .with_corner_radius(18 * scale)
+            .with_custom_hover_bg(hover_wash)
+            .with_disabled(paused || me.item == Item::None)
+            .with_click_activation(ClickActivationMode::Release)
+            .with_on_draw_bg([s](RectangleType r) { draw_item_box(r, s); })
+            .with_accessible_name("Use item")
+            .with_debug_name("mk_item"));
+    if (item) use_item(0);
+
+    // LAP over the big yellow fraction, then the clock, all italic
+    // with the mock's hard shadow.
+    label(c, root.ent(), 41, "LAP", 988, 32, 250, 40, 28, white, "",
+          TextAlignment::Right, "ArchivoMockBoldItalic", 0.f, hud_shadow,
+          2, 3);
+    label(c, root.ent(), 42, fmt::format("{} / {}", lap, kLaps), 988, 70,
+          250, 60, 43, hud_yellow, "mk_lap", TextAlignment::Right,
+          "ArchivoMockBoldItalic", 0.f, hud_shadow, 2, 3);
+    label(c, root.ent(), 43, fmt_time(race_time), 988, 128, 250, 40, 28,
+          white, "mk_clock", TextAlignment::Right,
+          "ArchivoMockBoldItalic", 0.f, hud_shadow, 2, 3);
+
+    // One translucent ranking panel rather than eight plates. There's
+    // no gap column, because the sim doesn't time the gaps and a
+    // derived number would only look like it does.
+    div(c, mk(root.ent(), 60), box(1057, 177, 180, 262)
+        .with_custom_background(ranking_fill).with_ignore_pointer_events()
+        .with_debug_name("mk_ranking"));
     for (int i = 0; i < kRacers; ++i) {
       const int who = order[i];
-      const float y = 177 + i * 33;
-      plate(c, root.ent(), 60 + i, 1057, y, 185, 31,
-            who == 0 ? gold : afterhours::Color{16, 45, 79, 218}, transparent, 5);
-      label(c, root.ent(), 70 + i, fmt::format("{}  {}", i + 1, drivers[racers[who].driver].name),
-            1070, y, 160, 30, 18, who == 0 ? ink : white);
+      const float y = 187 + i * 30.25f;
+      label(c, root.ent(), 70 + i,
+            fmt::format("{}. {}", i + 1, drivers[racers[who].driver].name),
+            1073, y + 5, 110, 20, 15, who == 0 ? kart_yellow : white);
+      if (who == 0)
+        label(c, root.ent(), 80 + i, "YOU", 1183, y + 5, 38, 20, 15,
+              kart_yellow, "", TextAlignment::Right);
     }
-    div(c, mk(root.ent(), 90), box(1004, 469, 236, 153)
-        .with_custom_background({255, 255, 255, 230}).with_corner_radius(13 * scale)
-        .with_ignore_pointer_events().with_debug_name("mk_minimap")
-        .with_on_draw_fg([this, shape = track_shape()](RectangleType r) {
-          RectangleType route{r.x + r.width * .13f, r.y + r.height * .13f, r.width * .74f, r.height * .74f};
-          draw_track(shape, route, {32, 57, 92, 255}, {255, 255, 255, 255});
+    div(c, mk(root.ent(), 90), box(1004, 470, 236, 150)
+        .with_custom_background(map_fill).with_ignore_pointer_events()
+        .with_debug_name("mk_minimap")
+        .with_on_draw_fg([this, shape = track_shape(), s](RectangleType r) {
+          RectangleType route{r.x + 30.f * s, r.y + 18.f * s,
+                              r.width - 60.f * s, r.height - 36.f * s};
+          draw_track(shape, route, track_edge, track_road);
           for (int i = kRacers - 1; i >= 0; --i) {
             auto pos = shape.map(racers[i].prog, route);
-            const float radius = (i == 0 ? 6.f : 4.f) * r.height / 153.f;
-            afterhours::draw_circle(static_cast<int>(pos.x), static_cast<int>(pos.y), radius + 1.5f * r.height / 153.f, {255, 255, 255, 255});
+            const float radius = (i == 0 ? 6.f : 4.f) * s;
+            afterhours::draw_circle(static_cast<int>(pos.x), static_cast<int>(pos.y), radius + 1.5f * s, white);
             afterhours::draw_circle(static_cast<int>(pos.x), static_cast<int>(pos.y), radius, drivers[racers[i].driver].color);
           }
         }));
-    label(c, root.ent(), 100, ordinal(place), 41, 493, 185, 113, 82, gold, "mk_place", TextAlignment::Left, "FredokaMockBold");
-    label(c, root.ent(), 101, fmt::format("COINS {}", me.coins), 48, 604, 183, 37, 24, gold, "mk_coins");
+
+    // The placing at display size with its superscript placed from a
+    // measurement of the digit, and the coins under it with a drawn
+    // coin rather than the circled glyph the atlas doesn't have.
+    const std::string digit = std::to_string(place);
+    auto place_config = label_config(digit, 40, 473, 120, 140, 102,
+                                     hud_yellow, "mk_place",
+                                     TextAlignment::Left, "FredokaMockBold",
+                                     0.f, white, 5, 5);
+    place_config.with_text_stroke(place_stroke, 2.f * scale);
+    div(c, mk(root.ent(), 100), place_config);
+    const std::string suffix = ordinal(place).substr(digit.size());
+    label(c, root.ent(), 102, suffix,
+          42 + measured("FredokaMockBold", digit, 102), 495, 70, 56, 40,
+          hud_yellow, "", TextAlignment::Left, "FredokaMockBold", 0.f,
+          white, 3, 3);
+    div(c, mk(root.ent(), 103), box(48, 602, 24, 24)
+        .with_on_draw_fg([](RectangleType r) {
+          const float cx = r.x + r.width * .5f, cy = r.y + r.height * .5f;
+          afterhours::draw_circle(static_cast<int>(cx), static_cast<int>(cy),
+                                  r.width * .5f, gold);
+          afterhours::draw_ring(cx, cy, r.width * .30f, r.width * .38f, 32,
+                                next_shadow);
+        })
+        .with_ignore_pointer_events());
+    label(c, root.ent(), 101,
+          fmt::format("{:02d}   {}", me.coins, kEngineNames[engine]), 80,
+          596, 180, 38, 26, white, "mk_coins", TextAlignment::Left,
+          "ArchivoMock", 0.f, hud_shadow, 2, 2);
+
+    // Dark translucent controls with cyan borders; the latched drift
+    // turns yellow, which is the mock's pressed state. The
+    // speedometer and the charge bar stay, because both report state
+    // the player is acting on.
     const int tier = drift_charge >= 2.4f ? 3 : drift_charge >= 1.5f ? 2 : drift_charge >= .7f ? 1 : 0;
-    if (action(c, root.ent(), 110, drifting ? fmt::format("RELEASE  {}", tier) : "DRIFT",
-               257, 579, 162, 51, "mk_drift", drifting ? gold : white, ink, 21, paused)) toggle_drift();
-    if (action(c, root.ent(), 111, "PAUSE", 435, 579, 138, 51, "mk_pause", white, ink, 20, paused)) paused = true;
-    label(c, root.ent(), 112, fmt::format("{} km/h", static_cast<int>(me.speed * 340.f)),
-          600, 586, 192, 37, 25, white, "mk_speedo");
-    div(c, mk(root.ent(), 113), box(258, 641, 315, 7).with_custom_background(ink)
+    if (action(c, root.ent(), 110,
+               drifting ? fmt::format("RELEASE  {}", tier) : "DRIFT", 260,
+               586, 162, 49, "mk_drift",
+               drifting ? hud_pressed : hud_button,
+               drifting ? hud_pressed_ink : white, 17, paused,
+               "ArchivoMock", hud_button_border, 2))
+      toggle_drift();
+    if (action(c, root.ent(), 111, "PAUSE", 436, 586, 128, 49, "mk_pause",
+               hud_button, white, 17, paused, "ArchivoMock",
+               hud_button_border, 2))
+      paused = true;
+    label(c, root.ent(), 112,
+          fmt::format("{} km/h", static_cast<int>(me.speed * 340.f)), 600,
+          592, 192, 36, 22, white, "mk_speedo", TextAlignment::Left,
+          "ArchivoMock", 0.f, hud_shadow, 2, 2);
+    div(c, mk(root.ent(), 113), box(260, 641, 304, 7)
+        .with_custom_background(hud_button)
         .with_ignore_pointer_events().with_debug_name("mk_charge")
         .with_on_draw_fg([charge = std::clamp(drift_charge / 2.4f, 0.f, 1.f)](RectangleType r) {
-          r.width *= charge; afterhours::draw_rectangle(r, {255, 210, 41, 255});
+          r.width *= charge; afterhours::draw_rectangle(r, gold);
         }));
-    footer(c, root.ent(), fmt::format("{}  -  {}", track_name(), cups[cup_idx].name));
-    label(c, root.ent(), 114, "ENTER: DRIFT", 32, 671, 208, 30, 16, ink);
-    label(c, root.ent(), 115, fmt::format("RACE {} / 4", race_in_cup + 1), 1060, 671, 183, 30, 18, ink, "", TextAlignment::Right);
+
+    // The race footer names the track and the race on the left and
+    // puts the keys on the right, instead of centring a track-and-cup
+    // string between two captions.
+    image(c, root.ent(), 905, 3, 0, 654, 1280, 66);
+    const float track_word = measured("ArchivoMockBold", track_name(), 16);
+    label(c, root.ent(), 114, track_name(), 40, 678, track_word + 6, 22, 16,
+          footer_ink, "mk_race_track", TextAlignment::Left,
+          "ArchivoMockBold");
+    label(c, root.ent(), 115,
+          fmt::format("{} · Race {} of 4", cups[cup_idx].name,
+                      race_in_cup + 1),
+          66 + track_word, 678, 240, 22, 16, footer_ink, "mk_race_cup");
+    label(c, root.ent(), 116, "Enter: drift   Shift: use item   Esc: pause",
+          840, 678, 400, 22, 16, footer_ink, "", TextAlignment::Right);
+
     auto sheet = afterhours::modal(c, mk(root.ent(), 301), paused, afterhours::ModalConfig{}
         .with_backdrop_color({7, 31, 67, 168}).with_render_layer(3)
         .with_show_close_button(false)
@@ -1154,10 +1892,10 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
             .with_custom_background(white).with_border(gold, 5 * scale)
             .with_corner_radius(17 * scale).with_debug_name("mk_pause_sheet")));
     if (sheet) {
-      label(c, sheet.ent(), 0, "PAUSED", 32, 20, 356, 63, 41, ink, "", TextAlignment::Center);
-      if (action(c, sheet.ent(), 1, "RESUME", 38, 103, 344, 48, "mk_resume", gold, ink)) paused = false;
-      if (action(c, sheet.ent(), 2, "RESTART RACE", 38, 166, 344, 48, "mk_restart", blue, white)) start_race();
-      if (action(c, sheet.ent(), 3, "QUIT TO TITLE", 38, 229, 344, 48, "mk_quit", blue, white)) {
+      label(c, sheet.ent(), 0, "PAUSED", 32, 20, 356, 63, 41, ink, "", TextAlignment::Center, "FredokaMockBold");
+      if (action(c, sheet.ent(), 1, "RESUME", 38, 103, 344, 48, "mk_resume", gold, ink, 18)) paused = false;
+      if (action(c, sheet.ent(), 2, "RESTART RACE", 38, 166, 344, 48, "mk_restart", blue, white, 18)) start_race();
+      if (action(c, sheet.ent(), 3, "QUIT TO TITLE", 38, 229, 344, 48, "mk_quit", blue, white, 18)) {
         paused = false;
         afterhours::modal::close(sheet.ent().id);
         phase = Phase::Title;
@@ -1172,72 +1910,196 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
     }
   }
 
+  // RaceResults' screen with the sim's own order, because the mock
+  // literally reuses resultMarkup(true) over the road here. The rows
+  // aren't buttons in Marlo, so each one is a div at the offset its
+  // centre takes under the skew and the focus order still has only
+  // Back and the next button in it.
   void build_results(afterhours::Entity &entity, UIContext<InputAction> &c) {
-    auto root = page(c, entity, "mk_results_page");
-    header(c, root.ent(), "RACE RESULTS", fmt::format("{}  /  Race {} of 4", track_name(), race_in_cup + 1));
-    plate(c, root.ent(), 0, 41, 112, 746, 481, white, white, 9);
-    label(c, root.ent(), 1, "POS", 62, 118, 70, 35, 16, blue);
-    label(c, root.ent(), 2, "DRIVER", 180, 118, 250, 35, 16, blue);
-    label(c, root.ent(), 3, "FINISH TIME", 483, 118, 171, 35, 16, blue);
-    label(c, root.ent(), 4, "POINTS", 672, 118, 93, 35, 16, blue);
+    auto root = page(c, entity, "mk_results_page", 1);
+    div(c, mk(root.ent(), 6), box(0, 299, 1280, 355)
+        .with_on_draw_bg([](RectangleType r) { draw_road(r, 654); })
+        .with_ignore_pointer_events().with_debug_name("mk_results_road"));
+    header(c, root.ent(), "RACE RESULTS",
+           fmt::format("{} · {}", track_name(), cups[cup_idx].name));
+    const float s = scale;
+
+    div(c, mk(root.ent(), 0), box(42, 113, 746, 497)
+        .with_on_draw_bg([s](RectangleType r) {
+          draw_sheared({r.x - skew_tan * 6.f * s, r.y + 6.f * s, r.width,
+                        r.height},
+                       table_shadow);
+          draw_sheared(r, table_fill);
+        })
+        .with_ignore_pointer_events().with_debug_name("mk_results_panel"));
+    const float labels_x = 42 + skew_offset(132.5f);
+    div(c, mk(root.ent(), 1), box(labels_x, 113, 746, 39)
+        .with_on_draw_bg([](RectangleType r) { draw_sheared(r, labels_fill); })
+        .with_ignore_pointer_events().with_debug_name("mk_table_header"));
+    label(c, root.ent(), 2, "POS.", labels_x + 22, 113, 56, 39, 12,
+          labels_ink, "", TextAlignment::Left, "ArchivoMock", tracking(1.f));
+    label(c, root.ent(), 3, "RACER", labels_x + 127, 113, 399, 39, 12,
+          labels_ink, "", TextAlignment::Left, "ArchivoMock", tracking(1.f));
+    label(c, root.ent(), 4, "TIME", labels_x + 526, 113, 132, 39, 12,
+          labels_ink, "", TextAlignment::Right, "ArchivoMock", tracking(1.f));
+    label(c, root.ent(), 5, "PTS", labels_x + 658, 113, 66, 39, 12,
+          labels_ink, "", TextAlignment::Right, "ArchivoMock", tracking(1.f));
+
+    int my_place = 1;
     for (int i = 0; i < kRacers; ++i) {
       const int who = last_order[i];
-      const float y = 153 + i * 54;
-      plate(c, root.ent(), 10 + i, 45, y, 738, 53,
-            who == 0 ? gold : i % 2 ? afterhours::Color{229, 241, 255, 255} : white, transparent, 0);
-      image(c, root.ent(), 20 + i, 5 + racers[who].driver, 133, y + 3, 46, 46);
-      label(c, root.ent(), 30 + i, std::to_string(i + 1), 64, y + 8, 55, 38, 26, ink);
-      label(c, root.ent(), 40 + i, fmt::format("{}{}", drivers[racers[who].driver].name, who == 0 ? "  YOU" : ""),
-            187, y + 9, 285, 36, 23, ink);
-      label(c, root.ent(), 50 + i, fmt_time(racers[who].finish_time), 483, y + 10, 180, 35, 23, ink);
-      label(c, root.ent(), 60 + i, fmt::format("+{}", last_points[who]), 683, y + 10, 75, 35, 23, ink);
+      if (who == 0)
+        my_place = i + 1;
+      const float y = 152 + i * 55;
+      const float x = 42 + skew_offset(y + 27.5f);
+      const bool mine = who == 0;
+      const auto row_ink = mine ? active_ink : table_ink;
+      div(c, mk(root.ent(), 10 + i), box(x, y, 746, 55)
+          .with_on_draw_bg([mine, s](RectangleType r) {
+            if (mine)
+              draw_sheared(r, result_yellow);
+            draw_sheared({r.x - skew_tan * (r.height * .5f - s),
+                          r.y + r.height - 2.f * s, r.width, 2.f * s},
+                         mine ? active_rule : row_rule);
+          })
+          .with_ignore_pointer_events()
+          .with_debug_name("mk_result_row_" + std::to_string(i)));
+      // The weights differ in the mock: an italic position, a bold
+      // name, and the time and points in the regular face.
+      label(c, root.ent(), 30 + i, std::to_string(i + 1), x + 22, y, 56, 55,
+            25, row_ink, "", TextAlignment::Left, "ArchivoMockBoldItalic");
+      div(c, mk(root.ent(), 20 + i), box(x + 78, y + 6, 38, 43)
+          .with_on_draw_fg(
+              [texture = art[5 + racers[who].driver]](RectangleType r) {
+                draw_portrait(texture, r);
+              })
+          .with_ignore_pointer_events());
+      label(c, root.ent(), 40 + i,
+            fmt::format("{}{}", drivers[racers[who].driver].name,
+                        mine ? " (you)" : ""),
+            x + 127, y, 399, 55, 22, row_ink, "", TextAlignment::Left,
+            "ArchivoMockBold");
+      label(c, root.ent(), 50 + i, fmt_time(racers[who].finish_time),
+            x + 526, y, 132, 55, 21, row_ink, "", TextAlignment::Right);
+      label(c, root.ent(), 60 + i, fmt::format("+{}", last_points[who]),
+            x + 658, y, 66, 55, 22, points_teal, "", TextAlignment::Right);
     }
-    plate(c, root.ent(), 80, 815, 112, 423, 481, {16, 73, 159, 255}, {142, 205, 255, 255});
-    label(c, root.ent(), 81, fmt::format("{} STANDINGS", cups[cup_idx].name), 834, 130, 385, 49, 24, white, "mk_standings_heading", TextAlignment::Center);
+
+    // Four things in a translucent panel, at the mock's own flow: the
+    // placing, the standings heading, the top four with the rule under
+    // each row, and the lap card. The sim doesn't track a best lap, so
+    // the card shows the player's real finish time and points instead
+    // of inventing a personal best.
+    div(c, mk(root.ent(), 80), box(816, 113, 422, 497)
+        .with_custom_background(side_fill)
+        .with_border(side_border, 1.f * scale)
+        .with_ignore_pointer_events().with_debug_name("mk_standings_panel"));
+    label(c, root.ent(), 81, ordinal(my_place), 841, 129, 372, 91.8f, 68,
+          result_yellow, "mk_position", TextAlignment::Center,
+          "FredokaMockBold", 0.f, position_shadow, 3, 4);
+    label(c, root.ent(), 82, "CUP STANDINGS", 841, 226.8f, 372, 32.4f, 24,
+          result_yellow, "mk_standings_heading", TextAlignment::Center,
+          "ArchivoMockBoldItalic", tracking(1.f));
     const auto order = standings_order();
-    for (int i = 0; i < kRacers; ++i) {
+    for (int i = 0; i < 4; ++i) {
       const int who = order[i];
-      const float y = 193 + i * 45;
-      label(c, root.ent(), 90 + i, fmt::format("{}. {}", i + 1, drivers[racers[who].driver].name),
-            846, y, 260, 38, 23, who == 0 ? gold : white);
-      label(c, root.ent(), 100 + i, std::to_string(points[who]), 1122, y, 88, 38,
-            25, who == 0 ? gold : white, "", TextAlignment::Right);
+      const float y = 277.2f + i * 44.65f;
+      const auto standing_ink = who == 0 ? result_yellow : white;
+      label(c, root.ent(), 90 + i,
+            fmt::format("{}.   {}", i + 1, drivers[racers[who].driver].name),
+            844, y + 9, 260, 25.7f, 19, standing_ink,
+            "mk_standing_" + std::to_string(i));
+      label(c, root.ent(), 100 + i, fmt::format("{} pts", points[who]),
+            1122, y + 9, 88, 25.7f, 19, standing_ink, "",
+            TextAlignment::Right, "ArchivoMockBold");
+      div(c, mk(root.ent(), 110 + i), box(841, y + 43.65f, 372, 1)
+          .with_custom_background(standing_rule)
+          .with_ignore_pointer_events());
     }
-    label(c, root.ent(), 120, "15  /  12  /  10  /  8  /  6  /  4  /  2  /  1", 61, 604, 720, 34, 17, white);
-    footer(c, root.ent(), "Four races. Every point matters.");
-    if (action(c, root.ent(), 200, "QUIT", 40, 664, 152, 44, "mk_results_quit", white, ink, 20)) phase = Phase::Title;
-    if (action(c, root.ent(), 201, race_in_cup + 1 >= kCupRaces ? "VIEW TROPHY" : "NEXT RACE",
-               1000, 663, 239, 46, "mk_results_next", gold, ink, 23)) advance_race();
+    div(c, mk(root.ent(), 120), box(841, 479.8f, 372, 3)
+        .with_custom_background(lap_rule).with_ignore_pointer_events()
+        .with_debug_name("mk_finish_card"));
+    label(c, root.ent(), 121, "FINISH TIME", 841, 496.8f, 372, 16.2f, 12,
+          white, "", TextAlignment::Center, "ArchivoMock", tracking(2.f));
+    label(c, root.ent(), 122, fmt_time(racers[0].finish_time), 841, 520,
+          372, 46, 38, white, "mk_finish_time", TextAlignment::Center,
+          "FredokaMockBold");
+    label(c, root.ent(), 123, fmt::format("+{} points", last_points[0]), 841,
+          570, 372, 20.3f, 15, result_yellow, "", TextAlignment::Center);
+
+    footer(c, root.ent());
+    if (back_button(c, root.ent(), "mk_results_quit", "Back to title"))
+      phase = Phase::Title;
+    const bool last = race_in_cup + 1 >= kCupRaces;
+    if (next_button(c, root.ent(), last ? "VIEW TROPHY" : "NEXT RACE",
+                    last ? 218 : 192, "mk_results_next"))
+      advance_race();
   }
 
+  // The trophy, the placing and the podium. The celebration art is a
+  // good stand-in for the mock's thirty confetti pieces, so it stays.
+  // The podium blocks are the mock's 188px, 85/110/65, but their
+  // bottoms sit on the footer: in the mock's own flow they'd end
+  // around y=543 with the winner's 82px portrait lying across the
+  // heading and the summary, which reads as a mock overflow rather
+  // than a composition. There's no 4th-to-8th list down the side,
+  // since the summary already says where the player finished.
   void build_trophy(afterhours::Entity &entity, UIContext<InputAction> &c) {
     auto root = page(c, entity, "mk_trophy_page", 22);
     const auto order = standings_order();
     int my_place = 1;
     for (int i = 0; i < kRacers; ++i) if (order[i] == 0) my_place = i + 1;
-    header(c, root.ent(), "TROPHY CEREMONY", cups[cup_idx].name);
-    image(c, root.ent(), 0, 21, 530, 102, 220, 220);
-    label(c, root.ent(), 1, my_place == 1 ? "CONGRATULATIONS!" : "CUP COMPLETE!", 232, 327, 816, 73,
-          49, gold, "", TextAlignment::Center, "FredokaMockBold");
-    label(c, root.ent(), 2, fmt::format("{}  /  {} place  /  {} points", cups[cup_idx].name, ordinal(my_place), points[0]),
-          267, 403, 746, 41, 23, white, "mk_trophy_summary", TextAlignment::Center);
+    header(c, root.ent(), "TROPHY CEREMONY",
+           fmt::format("{} · {}", cups[cup_idx].name,
+                       kEngineNames[engine]));
+    const float s = scale;
+    div(c, mk(root.ent(), 3), box(500, 67, 280, 280)
+        .with_on_draw_bg([](RectangleType r) {
+          afterhours::draw_circle_gradient(
+              static_cast<int>(r.x + r.width * .5f),
+              static_cast<int>(r.y + r.height * .5f), r.width * .5f,
+              {255, 241, 113, 119}, {255, 241, 113, 0});
+        })
+        .with_ignore_pointer_events());
+    image(c, root.ent(), 0, 21, 532.5f, 100, 215, 215, 0, "mk_trophy");
+    label(c, root.ent(), 1,
+          my_place == 1 ? "CONGRATULATIONS!" : "CUP COMPLETE!", 190, 313,
+          900, 70, 49, trophy_yellow, "", TextAlignment::Center,
+          "FredokaMockBold", 0.f, trophy_shadow, 3, 4);
+    label(c, root.ent(), 2,
+          fmt::format("{} PLACE  ·  {} POINTS", ordinal(my_place),
+                      points[0]),
+          340, 386, 600, 30, 20, white, "mk_trophy_summary",
+          TextAlignment::Center, "ArchivoMock", tracking(2.f));
+
     constexpr std::array<int, 3> podium{1, 0, 2};
+    constexpr std::array<float, 3> heights{85, 110, 65};
     for (int i = 0; i < 3; ++i) {
       const int rank = podium[i], who = order[rank];
-      const float x = 411 + i * 158, y = rank == 0 ? 465 : 493;
-      plate(c, root.ent(), 10 + i, x, y, 142, 136,
-            rank == 0 ? gold : afterhours::Color{235, 241, 255, 255}, white, 8);
-      image(c, root.ent(), 20 + i, 5 + racers[who].driver, x + 34, y - 31, 75, 75);
-      label(c, root.ent(), 30 + i, ordinal(rank + 1), x, y + 47, 142, 38, 25, ink, "", TextAlignment::Center);
-      label(c, root.ent(), 40 + i, drivers[racers[who].driver].name, x, y + 88, 142, 34, 21, ink, "", TextAlignment::Center);
+      const float x = 352 + i * 194, h = heights[i], y = 654 - h;
+      div(c, mk(root.ent(), 10 + i), box(x, y, 188, h)
+          .with_on_draw_bg([s](RectangleType r) { draw_podium(r, s); })
+          .with_ignore_pointer_events()
+          .with_debug_name("mk_podium_" + std::to_string(i)));
+      image(c, root.ent(), 20 + i, 5 + racers[who].driver, x + 53, y - 82,
+            82, 82);
+      // The mock's padding and line boxes don't actually fit the 65px
+      // block, so the name and the rank centre in each block at a
+      // size that does.
+      const float top = y + (h - 62) / 2;
+      label(c, root.ent(), 30 + i,
+            fmt::format("{}{}", drivers[racers[who].driver].name,
+                        who == 0 ? " (you)" : ""),
+            x, top, 188, 28, 22, podium_ink, "", TextAlignment::Center);
+      label(c, root.ent(), 40 + i, std::to_string(rank + 1), x, top + 26,
+            188, 38, 30, podium_ink, "", TextAlignment::Center,
+            "FredokaMockBold");
     }
-    for (int i = 3; i < kRacers; ++i) {
-      const int who = order[i];
-      label(c, root.ent(), 60 + i, fmt::format("{}. {}  {} pts", i + 1, drivers[racers[who].driver].name, points[who]),
-            52, 451 + (i - 3) * 33, 297, 32, 18, who == 0 ? gold : white);
-    }
-    footer(c, root.ent(), "Thanks for racing!");
-    if (action(c, root.ent(), 100, "BACK TO TITLE", 975, 663, 264, 46, "mk_trophy_done", gold, ink, 23)) phase = Phase::Title;
+    footer(c, root.ent());
+    if (back_button(c, root.ent(), "mk_trophy_back", "Back to title"))
+      phase = Phase::Title;
+    if (next_button(c, root.ent(), "BACK TO TITLE", 233, "mk_trophy_done"))
+      phase = Phase::Title;
   }
 };
 

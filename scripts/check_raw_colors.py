@@ -15,6 +15,8 @@ Implicit `{r, g, b, a}` literals are not counted here, so a clean run
 means no new named Color literals, not a screen free of raw colour.
 Implicit `{r, g, b, a}` literals are not counted here, so a clean run
 means no new named Color literals, not a screen free of raw colour.
+Implicit `{r, g, b, a}` literals are not counted here, so a clean run
+means no new named Color literals, not a screen free of raw colour.
 """
 import pathlib, re, sys
 root = pathlib.Path(sys.argv[sys.argv.index("--root")+1]) if "--root" in sys.argv else pathlib.Path(__file__).resolve().parent.parent
@@ -85,7 +87,7 @@ ALLOWLIST = {
     "LayoutBugRepros.h": (4, "grandfathered raw colours in this screen; shrink, do not grow"),
     "LayoutPatterns.h": (2, "grandfathered raw colours in this screen; shrink, do not grow"),
     "LocalizedInputPrompts.h": (3, "grandfathered raw colours in this screen; shrink, do not grow"),
-    "MarloKart.h": (16, "grandfathered raw colours in this screen; shrink, do not grow"),
+    "MarloKart.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
     "MediaLibraryGrid.h": (13, "intentional product-mockup colour, outside the WM theme; shrink, do not grow"),
     "MenuShowcase.h": (2, "grandfathered raw colours in this screen; shrink, do not grow"),
     "Mesh3DLab.h": (11, "3D scene and checker specimen colours; shrink, do not grow"),

@@ -1,67 +1,89 @@
 # A whole Grand Prix driven through the UI: title, driver, cup, a race that
-# runs to a real finish, results, and the podium.
+# runs to a real finish, results, and the podium. This is the only script
+# that reaches the results and trophy phases, so their rectangles live
+# here too. The logo's words are separate labels at different sizes now,
+# so the title proves itself from the first word's accessible name
+# rather than a combined visible string, which can't exist when the
+# words stack.
 
 goto_screen marlo_kart
+resize 1280 720
 wait 0.5
 
-expect_text "MARLO KART"
+assert_ui mk_logo x=62 y=58 w=500 h=150 text="MARLO" accessible_name="MARLO KART"
+assert_ui mk_logo_kart x=62 y=148 w=500 h=185 text="KART"
 expect_text "AFTERHOURS GRAND PRIX"
 expect_text "150cc"
 screenshot marlo_kart_title
 
 click_ui mk_engine_1
 wait 0.2
+assert_ui mk_engine_1 accessible_value="Selected"
 click_ui mk_start
 wait 0.4
 
 expect_text "SELECT DRIVER"
-expect_text "100cc  -  Grand Prix"
+assert_ui mk_header_right x=768 y=29 w=400 h=27 text="100cc · Grand Prix"
 expect_text "Marlo"
 expect_text "Bruno"
 expect_text "Ozzy"
 expect_text "Standard"
 expect_text "Bruiser"
-expect_text "SPEED"
-expect_text "WEIGHT"
+expect_text "Acceleration"
+expect_text "Handling"
+expect_text "CONTINUE"
 screenshot marlo_kart_driver
 
+# A racer's name is on a card whatever the selection does, so the cards'
+# selected values carry the loadout the preview label used to spell out.
 click_ui mk_driver_3
 wait 0.2
 click_ui mk_kart_1
 wait 0.2
+assert_ui mk_driver_3 accessible_name="Bruno" accessible_value="Selected"
+assert_ui mk_kart_1 accessible_name="Speedster" accessible_value="Selected"
+assert_ui mk_loadout text="Bruno"
 screenshot marlo_kart_driver_picked
 
 click_ui mk_driver_next
 wait 0.4
 
 expect_text "SELECT CUP"
-expect_text "Bruno  -  Speedster"
+assert_ui mk_header_right text="Bruno · Speedster"
 expect_text "Acorn Cup"
 expect_text "Bolt Cup"
 expect_text "Comet Cup"
 expect_text "Delta Cup"
 expect_text "Sunset Loop"
 expect_text "Rainbow Rift"
+expect_text "RACE 1 OF 4"
+assert_ui mk_cup_meta text="3 laps  ·  100cc  ·  8 racers"
 screenshot marlo_kart_cup
 
 click_ui mk_cup_2
 wait 0.2
-expect_text "Glacier Pass"
+assert_ui mk_cup_2 accessible_name="Comet Cup" accessible_value="Selected"
+assert_ui mk_preview_track text="Glacier Pass"
 screenshot marlo_kart_cup_picked
 
 click_ui mk_cup_start
 wait 0.2
 
 # The lights hold the grid, so the clock has not started yet.
-expect_text "LAP 1/3"
-expect_text "Glacier Pass  -  Comet Cup"
-expect_text "COINS 0"
+assert_ui mk_lap x=988 y=70 w=250 h=60 text="1 / 3"
+assert_ui mk_race_track text="Glacier Pass"
+assert_ui mk_race_cup text="Comet Cup · Race 1 of 4"
+assert_ui mk_coins text="00   100cc"
+assert_ui mk_item x=35 y=32 w=98 h=98
+assert_ui mk_ranking x=1057 y=177 w=180 h=262
+assert_ui mk_minimap x=1004 y=470 w=236 h=150
+assert_ui mk_drift x=260 y=586 w=162 h=49
 screenshot marlo_kart_countdown
 
 # Lights out. Coins only accrue once the karts are moving, so this both
 # proves the sim is running and that the HUD is wired to it.
 wait 3.0
-expect_no_text "COINS 0"
+expect_no_text "00   100cc"
 
 # Drift is a latch: arm it, bank charge through the corner, release for the
 # mini-turbo. The tier in the label is the charge the release will cash in.
@@ -87,28 +109,50 @@ expect_no_text "PAUSED"
 wait 22.0
 
 expect_text "RACE RESULTS"
-expect_text "Comet Cup STANDINGS"
+assert_ui mk_header_right text="Glacier Pass · Comet Cup"
+expect_text "POS."
+expect_text "RACER"
+expect_text "PTS"
+expect_text "Bruno (you)"
+expect_text "CUP STANDINGS"
+expect_text "FINISH TIME"
 expect_text "NEXT RACE"
+# The skewed table over the road, at the rectangles RaceResults uses:
+# each row's widget sits at the offset its centre takes, so the rows
+# step left as they go down and both panels end flush.
+assert_ui mk_results_road x=0 y=299 w=1280 h=355
+assert_ui mk_results_panel x=42 y=113 w=746 h=497
+assert_ui mk_table_header x=54 y=113 w=746 h=39
+assert_ui mk_result_row_0 x=52 y=152 w=746 h=55
+assert_ui mk_result_row_7 x=31 y=537 w=746 h=55
+assert_ui mk_standings_panel x=816 y=113 w=422 h=497
+assert_ui mk_position x=841 y=129 w=372 h=92
+assert_ui mk_standing_0 x=844 y=286 w=260 h=26
+assert_ui mk_finish_card x=841 y=480 w=372 h=3
+assert_ui mk_results_next x=1048 y=663 w=192 h=53
 screenshot marlo_kart_results
 
 # Races 2 through 4, so the cup standings actually accumulate and the last
 # results screen offers the trophy instead of another race.
 click_ui mk_results_next
 wait 0.5
-expect_text "Neon Docks  -  Comet Cup"
-expect_text "LAP 1/3"
+assert_ui mk_race_track text="Neon Docks"
+assert_ui mk_race_cup text="Comet Cup · Race 2 of 4"
+assert_ui mk_lap text="1 / 3"
 wait 26.0
 expect_text "RACE RESULTS"
 
 click_ui mk_results_next
 wait 0.5
-expect_text "Quarry Spiral  -  Comet Cup"
+assert_ui mk_race_track text="Quarry Spiral"
+assert_ui mk_race_cup text="Comet Cup · Race 3 of 4"
 wait 26.0
 expect_text "RACE RESULTS"
 
 click_ui mk_results_next
 wait 0.5
-expect_text "Tidal Flats  -  Comet Cup"
+assert_ui mk_race_track text="Tidal Flats"
+assert_ui mk_race_cup text="Comet Cup · Race 4 of 4"
 wait 26.0
 expect_text "RACE RESULTS"
 expect_text "VIEW TROPHY"
@@ -117,10 +161,15 @@ expect_no_text "NEXT RACE"
 click_ui mk_results_next
 wait 0.5
 expect_text "TROPHY CEREMONY"
-expect_text "Comet Cup"
+assert_ui mk_header_right text="Comet Cup · 100cc"
 expect_text "BACK TO TITLE"
+assert_ui mk_trophy x=533 y=100 w=215 h=215
+assert_ui mk_podium_0 x=352 y=569 w=188 h=85
+assert_ui mk_podium_1 x=546 y=544 w=188 h=110
+assert_ui mk_podium_2 x=740 y=589 w=188 h=65
+assert_ui mk_trophy_done x=1007 y=663 w=233 h=53
 screenshot marlo_kart_trophy
 
 click_ui mk_trophy_done
 wait 0.4
-expect_text "MARLO KART"
+assert_ui mk_logo accessible_name="MARLO KART"
