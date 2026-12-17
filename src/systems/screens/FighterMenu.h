@@ -304,11 +304,11 @@ struct FighterMenuScreen : ScreenSystem<UIContext<InputAction>> {
     // The mock's gradient fill isn't something a label can do, so the pale
     // end of it stands in; the stroke and offset shadow carry the rest.
     auto title = div(context, mk(root.ent()),
-        box(scale, 26, 26, 400, 100)
+        box(scale, 16, 8, 510, 124)
             .with_label("MainMenu")
-            .with_font("ArchivoMockBoldItalic", pixels(86.f * scale))
+            .with_font("ArchivoMockBoldItalic", pixels(120.f * scale))
             .with_custom_text_color(title_fill)
-            .with_text_stroke(title_stroke, 2.f * scale)
+            .with_text_stroke(title_stroke, 4.f * scale)
             .with_text_shadow(black, 5.f * scale, 6.f * scale)
             .with_letter_spacing(-4.f * scale)
             .with_debug_name("fighter_title"));
@@ -435,7 +435,7 @@ struct FighterMenuScreen : ScreenSystem<UIContext<InputAction>> {
       div(context, mk(root.ent(), 130 + static_cast<int>(i)),
           box(scale, 149, y + 2.f, 380, 44)
               .with_label(opt.label)
-              .with_font("Garamond", pixels(27.f * scale))
+              .with_font("Garamond", pixels(32.f * scale))
               .with_letter_spacing(3.f * scale)
               .with_custom_text_color(active ? white : tab_text)
               // White on the mock's bright green needs the small dark offset
@@ -600,7 +600,7 @@ struct FighterMenuScreen : ScreenSystem<UIContext<InputAction>> {
         .with_debug_name("fighter_description_text"));
     auto selected_name = div(context, mk(root.ent()), box(scale, 824, 383, 440, 70)
         .with_label(current.label)
-        .with_font("ArchivoMockBoldItalic", pixels(56 * scale))
+        .with_font("ArchivoMockBoldItalic", pixels(68 * scale))
         .with_letter_spacing(-2 * scale).with_custom_text_color(title_fill)
         .with_text_stroke(black, 5 * scale)
         .with_text_shadow(name_shadow, 0, 6 * scale)
