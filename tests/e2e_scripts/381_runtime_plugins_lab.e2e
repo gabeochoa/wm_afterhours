@@ -1,0 +1,125 @@
+# Runtime plugins: exact clock and counter values come from explicit
+# steps rather than frame timing, the pack only exists after its button,
+# and a frozen, reseeded clock must not survive leaving the screen.
+goto_screen runtime_plugins_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Runtime plugins lab"
+expect_text "elapsed: 0.00 s"
+expect_text "frozen: no | sim_dt(0.50): 0.50 | live: off"
+expect_text "seed: 1337 | seed_for(wind): 0x"
+expect_text "wind repeats: yes | wind differs from rain: yes"
+expect_text "ticks: 0"
+expect_text "counter: 0 | lambda time: 0.00 s"
+expect_text "pack: not written yet"
+expect_text "roundtrip: not run"
+assert_ui rpl_clock_panel w=696 h=304
+assert_ui rpl_lambda_panel w=480 h=304
+assert_ui rpl_pack_panel w=1200 h=280
+assert_ui rpl_pack_write w=252 h=44
+assert_ui rpl_pack_row_0 w=1152 h=36
+assert_no_overflow
+assert_within_parents
+screenshot runtime_plugins_lab
+
+click_ui rpl_advance
+wait 0.3
+expect_text "elapsed: 0.50 s"
+
+click_ui rpl_freeze
+wait 0.3
+expect_text "frozen: yes | sim_dt(0.50): 0.00"
+
+# A frozen clock swallows the advance entirely.
+click_ui rpl_advance
+wait 0.3
+expect_text "elapsed: 0.50 s"
+
+click_ui rpl_freeze
+wait 0.3
+expect_text "frozen: no"
+click_ui rpl_advance
+wait 0.3
+expect_text "elapsed: 1.00 s"
+
+click_ui rpl_seed_42
+wait 0.3
+expect_text "seed: 42 | seed_for(wind): 0x"
+click_ui rpl_clear_seed
+wait 0.3
+expect_text "seed: none (seed_for falls back to 1337)"
+
+click_ui rpl_step
+wait 0.3
+expect_text "ticks: 10"
+expect_text "counter: 30 | lambda time: 1.00 s"
+assert_ui rpl_bar_fill w=216 h=24
+
+click_ui rpl_step
+wait 0.3
+expect_text "ticks: 20"
+expect_text "counter: 60 | lambda time: 2.00 s"
+assert_ui rpl_bar_fill w=432 h=24
+
+click_ui rpl_live_lambda
+wait 0.3
+expect_text "Live lambda: on"
+click_ui rpl_live_lambda
+wait 0.3
+expect_text "Live lambda: off"
+click_ui rpl_reset_lambda
+wait 0.3
+expect_text "ticks: 0"
+expect_text "counter: 0 | lambda time: 0.00 s"
+
+click_ui rpl_pack_write
+wait 0.3
+expect_text "pack: 3 entries in temp/wm_runtime_plugins_lab.pak"
+expect_text "greet.txt | 12 bytes | read back: hello, pack!"
+expect_text "notes/config.txt | 14 bytes | contains: yes"
+expect_text "bytes.bin | 8 bytes | first 0, last 255"
+expect_text "roundtrip: exact match for 3 of 3 | missing.txt: absent"
+screenshot runtime_plugins_lab_pack
+
+click_ui rpl_pack_clear
+wait 0.3
+expect_text "pack: not written yet"
+
+click_ui rpl_live_clock
+wait 0.3
+expect_text "Live clock: on"
+click_ui rpl_reset_clock
+wait 0.3
+expect_text "elapsed: 0.00 s"
+expect_text "frozen: no | sim_dt(0.50): 0.50 | live: off"
+expect_text "seed: 1337"
+
+# Leave the globals in the worst state the lab allows, then come back.
+# Headless screenshots capture every screen in one process, so this is
+# the assertion that keeps a frozen clock out of later baselines.
+click_ui rpl_advance
+wait 0.3
+click_ui rpl_freeze
+wait 0.3
+click_ui rpl_seed_42
+wait 0.3
+expect_text "frozen: yes"
+goto_screen raw_draw_lab
+wait 0.4
+expect_text "Raw draw lab"
+goto_screen runtime_plugins_lab
+wait 0.5
+expect_text "elapsed: 0.00 s"
+expect_text "frozen: no | sim_dt(0.50): 0.50 | live: off"
+expect_text "seed: 1337"
+expect_text "ticks: 0"
+expect_text "pack: not written yet"
+
+resize 1920 1080
+wait 0.3
+assert_ui rpl_pack_panel w=1800 h=420
+assert_no_overflow
+resize 1280 720
+wait 0.3
+expect_text "elapsed: 0.00 s"
