@@ -4,6 +4,7 @@ wait 0.4
 expect_text "MainMenu"
 expect_text "25000 P$"
 expect_text "Offline Mode"
+expect_text "SYSTEM"
 expect_no_text "OPTIONS / SYSTEM"
 expect_text "Select"
 expect_text "Confirm"
@@ -12,18 +13,20 @@ expect_text "Change Entry"
 expect_text "Enter"
 expect_text "Esc"
 assert_ui fighter_root x=0 y=0 w=1280 h=720
-assert_ui fighter_title x=48 y=20 w=480 h=105
-assert_ui fighter_tab_0 y=130 h=46
-assert_ui fighter_tab_3 y=130 h=46
+assert_ui fighter_title x=26 y=26 w=400 h=100
+assert_ui fighter_tab_0 x=128 y=138 w=260 h=45
+assert_ui fighter_tab_3 x=908 y=130 w=260 h=53
 assert_ui fighter_previous_tab x=78 y=136 w=38 h=38
 assert_ui fighter_next_tab x=1172 y=136 w=38 h=38
-assert_ui fighter_option_0 x=0 y=256 w=558 h=48
-assert_ui fighter_option_5 x=0 y=546 w=558 h=48
-assert_ui fighter_mode_tag x=596 y=214 w=218 h=34
-assert_ui fighter_holo_card x=850 y=204 w=376 h=286
-assert_ui fighter_selected_name x=826 y=418 w=432 h=70
-assert_ui fighter_description x=804 y=492 w=476 h=170
-assert_ui fighter_description_text x=841 y=512 w=383 h=106
+assert_ui fighter_option_0 x=0 y=256 w=657 h=48
+assert_ui fighter_option_5 x=0 y=546 w=592 h=48
+assert_ui fighter_mode_tag x=672 y=258 w=218 h=34
+assert_ui fighter_holo_card x=872 y=196 w=356 h=300
+assert_ui fighter_holo_label x=976 y=214 w=180 h=26
+assert_ui fighter_selected_name x=824 y=383 w=440 h=70
+assert_ui fighter_description x=754 y=458 w=526 h=203
+assert_ui fighter_description_title x=860 y=458 w=400 h=25
+assert_ui fighter_description_text x=869 y=493 w=377 h=112
 assert_ui fighter_binding_icon w=36 h=36
 assert_ui fighter_prompt_key_316 w=32 h=32
 assert_ui fighter_prompt_key_318 w=32 h=32
@@ -38,7 +41,7 @@ click_ui fighter_option_5
 wait 0.2
 expect_text "Button Settings"
 expect_text "Remap your controller layout and keyboard bindings."
-assert_ui fighter_holo_gear w=140 h=140
+assert_ui fighter_holo_gear w=180 h=180
 key UP
 wait 0.2
 expect_text "Network Options"
@@ -76,18 +79,20 @@ wait 0.2
 resize 1920 1080
 wait 0.3
 assert_ui fighter_root x=0 y=0 w=1920 h=1080
-assert_ui fighter_option_0 w=837 h=72
-assert_ui fighter_holo_card x=1275 y=306 w=564 h=429
-assert_ui fighter_description x=1206 y=738 w=714 h=255
+# 657 * 1.5 = 985.5 and 203 * 1.5 = 304.5; both round away from zero.
+assert_ui fighter_option_0 w=986 h=72
+assert_ui fighter_holo_card x=1308 y=294 w=534 h=450
+assert_ui fighter_description x=1131 y=687 w=789 h=305
 assert_within_parents
 screenshot fighter_menu_design_1080
 resize 1024 768
 wait 0.3
 assert_ui fighter_canvas w=1024 h=768
 assert_ui fighter_root x=0 y=96 w=1024 h=576
-assert_ui fighter_option_0 y=301 w=446 h=38
-assert_ui fighter_mode_tag x=477 y=267 w=174 h=27
-assert_ui fighter_description x=643 y=490 w=381 h=136
+# Scale 0.8 with the root offset 96 down.
+assert_ui fighter_option_0 y=301 w=526 h=38
+assert_ui fighter_mode_tag x=538 y=302 w=174 h=27
+assert_ui fighter_description x=603 y=462 w=421 h=162
 assert_within_parents
 screenshot fighter_menu_design_narrow
 resize 1280 720
