@@ -102,7 +102,6 @@ ALLOWLIST = {
     "PodcastLibrary.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
     "PowerWashSettings.h": (24, "grandfathered raw colours in this screen; shrink, do not grow"),
     "PseudoLocaleLab.h": (5, "grandfathered raw colours in this screen; shrink, do not grow"),
-    "RaceResults.h": (11, "grandfathered raw colours in this screen; shrink, do not grow"),
     "RealWorldModals.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
     "RectAlgebraLab.h": (10, "hand-tuned lab chrome that bypasses theme tokens; shrink, do not grow"),
     "RollingNumberLab.h": (2, "grandfathered raw colours in this screen; shrink, do not grow"),

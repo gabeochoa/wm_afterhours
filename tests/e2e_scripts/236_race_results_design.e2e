@@ -1,41 +1,98 @@
+# The mock's restraint: one header line, a uniform quiet table, and a
+# side panel holding four things rather than the captions that used to
+# fill it. The road runs behind both panels.
 goto_screen race_results
 resize 1280 720
 wait 0.4
-expect_text "Race finish"
-expect_text "Player 1"
-expect_text "Race 3/4"
-expect_text "Race points"
-expect_text "Race time"
-expect_text "Blaze / You"
-expect_text "Top 4 of 8 / cumulative points"
-expect_text "4 points behind the leader"
-expect_text "+2.362 behind the race winner"
-expect_text "YOUR BEST LAP"
-expect_text "No previous lap recorded"
-assert_ui race_result_row_0 x=54 y=152 w=747 h=55
-assert_ui race_result_row_7 x=54 y=537 w=747 h=55
+expect_text "Rainbow Circuit · Race 3/4"
+expect_text "POS."
+expect_text "TIME"
+expect_text "PTS"
+expect_text "YOU"
+expect_text "CUP STANDINGS"
+expect_text "BEST LAP"
+expect_text "New personal best!"
+expect_text "Confirm"
+expect_text "NEXT RACE"
+expect_no_text "Race finish"
+expect_no_text "Player 1"
+expect_no_text "Race time"
+expect_no_text "Race points"
+expect_no_text "Blaze / You"
+expect_no_text "Turbo"
+expect_no_text "Top 4 of 8 / cumulative points"
+expect_no_text "4 points behind the leader"
+expect_no_text "+2.362 behind the race winner"
+expect_no_text "YOUR BEST LAP"
+expect_no_text "No previous lap recorded"
+expect_no_text "Player 1 / Blaze"
+expect_no_text "Final race · Rainbow Circuit"
+expect_no_text "Up / Down: Racer"
+expect_no_text "Enter: Next race"
+expect_no_text "Esc: Back"
+assert_ui race_root x=0 y=0 w=1280 h=720
+assert_ui race_header x=0 y=0 w=1280 h=88
+assert_ui race_road x=0 y=299 w=1280 h=355
+assert_ui race_results_panel x=42 y=113 w=746 h=497
+assert_ui race_table_header x=54 y=113 w=746 h=39
+assert_ui race_result_row_0 x=52 y=152 w=746 h=55
+assert_ui race_result_row_1 x=49 y=207 w=746 h=55 accessible_value="Selected"
+assert_ui race_result_row_7 x=31 y=537 w=746 h=55
+assert_ui race_portrait_7 x=109 y=543 w=38 h=43
+assert_ui race_standings_panel x=816 y=113 w=422 h=497
+assert_ui race_standing_0 x=844 y=286 w=260 h=26 text="1.   Zippy"
+assert_ui race_standing_3 x=844 y=420 w=260 h=26 text="4.   Drift"
+assert_ui race_next x=1048 y=663 w=192 h=53
 assert_within_parents
 assert_no_overflow
 screenshot race_results_design
+
+# Pointer and keyboard selection, including the wrap at the bottom of
+# the table, then both footer buttons from the keyboard.
 click_ui race_result_row_5
 wait 0.2
-expect_text "Flash"
+assert_ui race_result_row_5 x=37 y=427 w=746 h=55 accessible_value="Selected"
+assert_ui race_status text="Flash"
+click_ui race_result_row_7
+wait 0.2
+action WidgetDown
+wait 0.2
+assert_ui race_result_row_0 accessible_value="Selected"
+action WidgetUp
+wait 0.2
+assert_ui race_result_row_7 accessible_value="Selected"
 click_ui race_next
 wait 0.2
-expect_text "Next race selected"
+assert_ui race_status text="Next race selected"
 focus_ui race_back
 key ENTER
 wait 0.2
-expect_text "Back"
+assert_ui race_status text="Back"
+focus_ui race_next
+key ENTER
+wait 0.2
+assert_ui race_status text="Next race selected"
+key ESCAPE
+wait 0.2
+assert_ui race_status text="Back"
+screenshot race_results_interacted
+
 resize 1920 1080
 wait 0.3
 assert_ui race_root x=0 y=0 w=1920 h=1080
+assert_ui race_results_panel x=63 y=170 w=1119 h=746
+assert_ui race_result_row_0 x=77 y=228 w=1119 h=83
+assert_ui race_standings_panel x=1224 y=170 w=633 h=746
 assert_within_parents
 assert_no_overflow
 screenshot race_results_design_1080
 resize 1024 768
 wait 0.3
 assert_ui race_root x=0 y=96 w=1024 h=576
+assert_ui race_results_panel x=34 y=186 w=597 h=398
+assert_ui race_result_row_7 x=25 y=526 w=597 h=44
+assert_ui race_standings_panel x=653 y=186 w=338 h=398
+assert_ui race_next x=838 y=626 w=154 h=42
 assert_within_parents
 assert_no_overflow
 screenshot race_results_design_narrow

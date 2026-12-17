@@ -1,54 +1,96 @@
-# Race results mock parity smoke test.
+# Race results mock parity: the shared header and footer, the skewed
+# table over the road, and row selection. The panel widget is the CSS
+# box before the skew, while each row's widget sits at the offset its
+# centre takes under that skew, so the rows step left as they go down
+# and the labels bar sits furthest right.
 
 goto_screen race_results
 resize 1280 720
 wait 0.5
 
 expect_text "RACE RESULTS"
-expect_text "Rainbow Circuit"
-expect_text "Race 3/4"
+expect_text "Rainbow Circuit · Race 3/4"
+expect_text "P1"
+expect_text "POS."
+expect_text "RACER"
+expect_text "TIME"
+expect_text "PTS"
 expect_text "Zippy"
-expect_text "Blaze / You"
+expect_text "YOU"
+expect_text "Blaze"
+expect_text "Pebble"
 expect_text "2:33.812"
+expect_text "2nd"
 expect_text "CUP STANDINGS"
+expect_text "42 pts"
+expect_text "BEST LAP"
 expect_text "0:48.220"
-expect_text "No previous lap recorded"
+expect_text "New personal best!"
+expect_text "Arrows to choose"
+expect_text "NEXT RACE"
 
 assert_ui race_root x=0 y=0 w=1280 h=720
-assert_ui race_header x=0 y=0 w=1280 h=84
-assert_ui race_results_panel x=29 y=113 w=772 h=480
-assert_ui race_table_header x=54 y=114 w=747 h=38
-assert_ui race_result_row_1 x=54 y=207 w=747 h=55
-assert_ui race_standings_panel x=816 y=113 w=421 h=504
-assert_ui race_position x=948 y=136 w=188 h=78
-assert_ui race_back x=38 y=665 w=150 h=48
-assert_ui race_next x=1044 y=664 w=200 h=54
+assert_ui race_header x=0 y=0 w=1280 h=88
+assert_ui race_title x=42 y=17 w=600 h=50
+assert_ui race_subtitle x=768 y=29 w=400 h=27 text="Rainbow Circuit · Race 3/4"
+assert_ui race_p1 x=1192 y=21 w=46 h=43 text="P1"
+assert_ui race_road x=0 y=299 w=1280 h=355
+assert_ui race_results_panel x=42 y=113 w=746 h=497
+assert_ui race_table_header x=54 y=113 w=746 h=39
+assert_ui race_result_row_0 x=52 y=152 w=746 h=55 accessible_name="Zippy"
+assert_ui race_result_row_1 x=49 y=207 w=746 h=55 accessible_name="YOU" accessible_value="Selected"
+assert_ui race_result_row_7 x=31 y=537 w=746 h=55 accessible_name="Pebble"
+assert_ui race_portrait_1 x=127 y=213 w=38 h=43
+assert_ui race_standings_panel x=816 y=113 w=422 h=497
+assert_ui race_position x=841 y=129 w=372 h=92 text="2nd"
+assert_ui race_standing_1 x=844 y=331 w=260 h=26 text="2.   YOU"
+assert_ui race_lap_card x=841 y=480 w=372 h=3
+assert_ui race_best_lap x=841 y=513 w=372 h=60 text="0:48.220"
+assert_ui race_back x=40 y=666 w=96 h=47
+assert_ui race_hint_arrows x=162 y=678 h=22 text="Arrows to choose"
+assert_ui race_next x=1048 y=663 w=192 h=53
+assert_within_parents
+assert_no_overflow
+screenshot race_results_review
 
+# Pointer selection moves the yellow row, and the arrows walk it from
+# there. The selected value carries this, since a racer's name is
+# already in the table whatever the selection does.
 click_ui race_result_row_3
 wait 0.2
-expect_text "Drift"
+assert_ui race_result_row_3 x=43 y=317 w=746 h=55 accessible_value="Selected"
+assert_ui race_status text="Drift"
+action WidgetDown
+wait 0.2
+assert_ui race_result_row_4 accessible_value="Selected"
+action WidgetUp
+wait 0.2
+assert_ui race_result_row_3 accessible_value="Selected"
 
 click_ui race_next
 wait 0.2
-expect_text "Next race selected"
+assert_ui race_status text="Next race selected"
 
 click_ui race_back
 wait 0.2
-expect_text "Back"
+assert_ui race_status text="Back"
 
-action WidgetDown
-wait 0.2
-expect_text "Blaze"
-
-screenshot race_results_review
+screenshot race_results_selected
 
 resize 1920 1080
 wait 0.3
 assert_ui race_root x=0 y=0 w=1920 h=1080
-assert_ui race_header x=0 y=0 w=1920 h=126
-assert_ui race_results_panel x=44 y=170 w=1158 h=720
-assert_ui race_result_row_1 x=81 y=311 w=1121 h=83
-assert_ui race_standings_panel x=1224 y=170 w=632 h=756
-assert_ui race_next x=1566 y=996 w=300 h=81
+assert_ui race_header x=0 y=0 w=1920 h=132
+assert_ui race_road x=0 y=449 w=1920 h=533
+assert_ui race_results_panel x=63 y=170 w=1119 h=746
+assert_ui race_table_header x=81 y=170 w=1119 h=59
+assert_ui race_result_row_1 x=73 y=311 w=1119 h=83
+assert_ui race_result_row_7 x=47 y=806 w=1119 h=83
+assert_ui race_standings_panel x=1224 y=170 w=633 h=746
+assert_ui race_position x=1262 y=194 w=558 h=138
+assert_ui race_back x=60 y=999 w=144 h=71
+assert_ui race_next x=1572 y=995 w=288 h=80
+assert_within_parents
+assert_no_overflow
 
 resize 1280 720
