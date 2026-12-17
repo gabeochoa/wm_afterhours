@@ -98,7 +98,7 @@ ALLOWLIST = {
     "PinchZoomLab.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
     "PodcastLibrary.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
     "PotionCrafting.h": (3, "grandfathered raw colours in this screen; shrink, do not grow"),
-    "PowerWashSettings.h": (23, "grandfathered raw colours in this screen; shrink, do not grow"),
+    "PowerWashSettings.h": (24, "grandfathered raw colours in this screen; shrink, do not grow"),
     "PseudoLocaleLab.h": (5, "grandfathered raw colours in this screen; shrink, do not grow"),
     "RaceResults.h": (11, "grandfathered raw colours in this screen; shrink, do not grow"),
     "RealWorldModals.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),

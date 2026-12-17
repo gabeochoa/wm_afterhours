@@ -17,13 +17,17 @@ expect_text "VIDEO"
 
 assert_ui pw_root x=0 y=0 w=1280 h=720
 assert_ui pw_tablet x=56 y=62 w=1168 h=576
-assert_ui pw_header x=63 y=69 w=1154 h=54
-assert_ui pw_row_0 x=75 y=141 w=610 h=37
-assert_ui pw_row_4 x=75 y=325 w=610 h=37
-assert_ui pw_value_4 x=433 y=326 w=251 h=35
-assert_ui pw_scroll x=700 y=132 w=2 h=431
-assert_ui pw_tabs x=64 y=579 w=1152 h=47
-assert_ui pw_tab_2 x=531 y=583 w=198 h=36
+assert_ui pw_header x=63 y=69 w=1154 h=42
+assert_ui pw_row_0 x=75 y=128 w=611 h=37
+assert_ui pw_row_4 x=75 y=312 w=611 h=37
+assert_ui pw_value_4 x=434 y=314 w=252 h=34
+assert_ui pw_aa_option_0 x=434 y=349 w=252 h=25
+assert_ui pw_aa_option_3 x=434 y=424 w=252 h=25
+assert_ui pw_footer_close x=72 y=670 w=71 h=24
+assert_ui pw_footer_select x=247 y=670 w=65 h=24
+assert_ui pw_scroll x=699 y=128 w=4 h=437
+assert_ui pw_tabs x=63 y=577 w=1154 h=47
+assert_ui pw_tab_2 x=542 y=583 w=196 h=36
 
 click_ui pw_value_4
 wait 0.2
@@ -75,6 +79,6 @@ resize 1920 1080
 wait 0.3
 assert_ui pw_root x=0 y=0 w=1920 h=1080
 assert_ui pw_tablet x=84 y=93 w=1752 h=864
-assert_ui pw_row_0 x=113 y=212 w=915 h=56
-assert_ui pw_row_4 x=113 y=488 w=915 h=56
-assert_ui pw_tabs x=96 y=869 w=1728 h=71
+assert_ui pw_row_0 x=113 y=192 w=917 h=56
+assert_ui pw_row_4 x=113 y=468 w=917 h=56
+assert_ui pw_tabs x=95 y=866 w=1731 h=71

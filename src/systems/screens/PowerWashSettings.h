@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cctype>
 #include <string>
 #include <vector>
 
@@ -18,7 +17,11 @@ struct PowerWashSettingsScreen : ScreenSystem<UIContext<InputAction>> {
   size_t active_tab = 2;
   size_t selected_row = 4;
   bool settings_open = true;
-  std::string status = "Use Left / Right to change the selected value.";
+  // The reference shot has the Anti-Aliasing dropdown open with 4x
+  // highlighted while 2x carries the check (options run 8x/4x/2x/Off).
+  bool dropdown_open = true;
+  size_t dropdown_highlight = 1;
+  std::string status;
   float design_left = 0;
   float design_top = 0;
 
@@ -34,12 +37,12 @@ struct PowerWashSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       {"Screen Resolution", {"1920 × 1080", "2560 × 1440", "3840 × 2160"}, 1},
       {"Window Mode", {"Fullscreen", "Borderless Windowed", "Windowed"}, 1},
       {"Target Framerate", {"30", "60", "120", "Unlimited"}, 3},
-      {"VSync", {"Off", "On"}, 1},
+      {"Vsync", {"Off", "On"}, 1},
       {"Anti-Aliasing", {"Off", "2x", "4x", "8x"}, 1},
-      {"Ambient Occlusion", {"Off", "2x", "4x"}, 1},
-      {"Render Scale", {"100% (native)", "75%", "125%"}, 0},
+      {"SSAO", {"Off", "2x", "4x"}, 1},
+      {"Render Scale", {"Off", "75%", "100%", "125%"}, 0},
       {"Model Quality", {"Low", "Medium", "High", "Ultra"}, 2},
-      {"Texture Quality", {"Low", "Medium", "High", "Ultra"}, 3},
+      {"Texture Quality", {"Low", "Medium", "High", "Highest"}, 3},
   };
   std::vector<SettingRow> general_settings = {
       {"Language", {"English", "Spanish", "French", "German"}, 0},
@@ -68,14 +71,16 @@ struct PowerWashSettingsScreen : ScreenSystem<UIContext<InputAction>> {
   const std::vector<SettingRow> default_audio_settings = audio_settings;
   const std::vector<SettingRow> default_controls_settings = controls_settings;
 
-  const afterhours::Color navy{14, 54, 113, 255};
-  const afterhours::Color deep{7, 38, 84, 255};
-  const afterhours::Color row_blue{51, 119, 211, 255};
-  const afterhours::Color value_blue{24, 82, 150, 255};
+  const afterhours::Color navy{16, 57, 117, 255};
+  const afterhours::Color deep{8, 38, 84, 255};
+  const afterhours::Color row_blue{49, 116, 210, 255};
+  const afterhours::Color value_blue{20, 74, 145, 255};
   const afterhours::Color selected{226, 233, 241, 255};
-  const afterhours::Color white{238, 248, 255, 255};
-  const afterhours::Color muted{151, 181, 214, 255};
-  const afterhours::Color text_dark{14, 54, 113, 255};
+  const afterhours::Color white{237, 247, 255, 255};
+  const afterhours::Color muted{140, 173, 210, 255};
+  const afterhours::Color row_text{193, 215, 244, 255};
+  const afterhours::Color selected_text{82, 113, 150, 255};
+  const afterhours::Color text_dark{32, 72, 118, 255};
 
   ComponentConfig box(float scale, float x, float y, float w, float h) const {
     return ComponentConfig{}
@@ -108,28 +113,40 @@ struct PowerWashSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     const auto triangle = [&](float x1, float y1, float x2, float y2, float x3, float y3, afterhours::Color color) {
       afterhours::draw_triangle(point(x1, y1), point(x2, y2), point(x3, y3), color);
     };
+    const auto polygon = [&](const float (*pts)[2], size_t count, afterhours::Color color) {
+      for (size_t i = 1; i + 1 < count; ++i)
+        triangle(pts[0][0], pts[0][1], pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], color);
+    };
     const float scale = std::min(r.width / 1280, r.height / 720);
     afterhours::draw_rectangle_gradient_v(r, {245, 194, 151, 255}, {248, 220, 149, 255});
-    triangle(0, 15, 480, 111, 480, 620, {171, 123, 101, 255});
-    triangle(0, 15, 480, 620, 0, 695, {171, 123, 101, 255});
-    triangle(480, 111, 1280, 10, 1280, 553, {188, 145, 117, 255});
-    triangle(480, 111, 1280, 553, 480, 620, {188, 145, 117, 255});
-    for (int i = 0; i < 12; ++i) {
-      const float t = static_cast<float>(i) / 11;
+    // The mock's scene paths: brick under a cream roof band, ground, then
+    // the pressure washer in the corner.
+    // Fan origin is the concave corner, so the triangulation stays inside.
+    static const float brick[][2] = {{250, 60}, {1190, 10}, {1280, 150}, {1280, 620}, {0, 695}, {0, 15}};
+    polygon(brick, sizeof(brick) / sizeof(brick[0]), {183, 138, 115, 255});
+    for (int i = 0; i <= 18; ++i) {
+      const float t = static_cast<float>(i) / 18;
       afterhours::draw_line_ex(point(0, 15 + t * 680), point(480, 111 + t * 509), 2 * scale, {216, 173, 139, 190});
-      afterhours::draw_line_ex(point(480, 111 + t * 509), point(1280, 10 + t * 543), 2 * scale, {216, 173, 139, 190});
+      afterhours::draw_line_ex(point(480, 111 + t * 509), point(1280, 10 + t * 610), 2 * scale, {216, 173, 139, 190});
     }
     for (int i = 1; i < 7; ++i) {
       const float t = static_cast<float>(i) / 7;
       afterhours::draw_line_ex(point(t * 480, 15 + t * 96), point(t * 480, 695 - t * 75), 2 * scale, {216, 173, 139, 190});
-      afterhours::draw_line_ex(point(480 + t * 800, 111 - t * 101), point(480 + t * 800, 620 - t * 67), 2 * scale, {216, 173, 139, 190});
+      afterhours::draw_line_ex(point(480 + t * 800, 111 - t * 101), point(480 + t * 800, 620), 2 * scale, {216, 173, 139, 190});
     }
-    triangle(0, 648, 1280, 553, 1280, 720, {198, 149, 96, 255});
-    triangle(0, 648, 1280, 720, 0, 720, {198, 149, 96, 255});
-    triangle(1155, 720, 1040, 546, 1100, 489, {36, 153, 193, 255});
-    triangle(1155, 720, 1100, 489, 1280, 643, {36, 153, 193, 255});
-    afterhours::draw_line_ex(point(1155, 720), point(1040, 546), 10 * scale, {23, 63, 86, 255});
-    afterhours::draw_line_ex(point(1040, 546), point(1100, 489), 10 * scale, {23, 63, 86, 255});
+    static const float roof[][2] = {{480, 126}, {1280, 35}, {1280, 95}, {467, 173}, {0, 93}, {0, 31}};
+    polygon(roof, sizeof(roof) / sizeof(roof[0]), {237, 211, 163, 255});
+    static const float ground[][2] = {{0, 648}, {1280, 553}, {1280, 720}, {0, 720}};
+    polygon(ground, sizeof(ground) / sizeof(ground[0]), {198, 149, 96, 255});
+    static const float washer[][2] = {{1155, 720}, {1040, 546}, {1100, 489}, {1273, 643}, {1280, 720}};
+    polygon(washer, sizeof(washer) / sizeof(washer[0]), {36, 153, 193, 255});
+    for (size_t i = 0; i < sizeof(washer) / sizeof(washer[0]); ++i) {
+      const size_t j = (i + 1) % (sizeof(washer) / sizeof(washer[0]));
+      afterhours::draw_line_ex(point(washer[i][0], washer[i][1]), point(washer[j][0], washer[j][1]),
+                               10 * scale, {23, 63, 86, 255});
+    }
+    static const float washer_dark[][2] = {{1099, 543}, {1064, 510}, {1089, 487}, {1133, 525}};
+    polygon(washer_dark, sizeof(washer_dark) / sizeof(washer_dark[0]), {59, 75, 83, 255});
   }
 
   static void draw_tablet(RectangleType r) {
@@ -141,44 +158,48 @@ struct PowerWashSettingsScreen : ScreenSystem<UIContext<InputAction>> {
 
 
   static void draw_header_icon(RectangleType r, int index, bool active) {
-    const afterhours::Color color = active ? afterhours::Color{238, 248, 255, 255} : afterhours::Color{151, 181, 214, 255};
-    const float scale = r.width / 38;
+    const afterhours::Color color = active ? afterhours::Color{255, 255, 255, 255} : afterhours::Color{128, 166, 213, 255};
+    const float scale = r.width / 43;
     const float cx = r.x + r.width / 2;
     const float cy = r.y + r.height / 2;
     const auto point = [cx, cy, scale](float x, float y) { return raylib::Vector2{cx + x * scale, cy + y * scale}; };
     if (index == 0) {
-      afterhours::draw_rectangle_outline({cx - 8 * scale, cy - 8 * scale, 16 * scale, 16 * scale}, color, 2 * scale);
+      afterhours::draw_rectangle_outline({cx - 11 * scale, cy - 11 * scale, 22 * scale, 22 * scale}, color, 2.5f * scale);
+      afterhours::draw_rectangle({cx - 4 * scale, cy - 4 * scale, 8 * scale, 8 * scale}, color);
       return;
     }
     if (index == 1) {
       for (int i = 0; i < 5; ++i) {
-        const float y = -8 + static_cast<float>(i) * 4;
-        afterhours::draw_line_ex(point(-10, y), point(10, y), 1.5f * scale, color);
+        const float y = -11 + static_cast<float>(i) * 5.5f;
+        afterhours::draw_line_ex(point(-13, y), point(13, y), 2 * scale, color);
       }
       return;
     }
     if (index == 2) {
-      afterhours::draw_triangle(point(-8, -9), point(-8, 9), point(9, 0), color);
+      afterhours::draw_triangle(point(-10, -12), point(-10, 12), point(13, 0), color);
       return;
     }
     if (index == 3) {
-      afterhours::draw_circle_lines_v(point(0, 0), 11 * scale, color);
-      afterhours::draw_circle_lines_v(point(0, 0), 8 * scale, color);
+      afterhours::draw_circle_lines_v(point(0, 0), 14 * scale, color);
+      afterhours::draw_circle_lines_v(point(0, 0), 10 * scale, color);
+      afterhours::draw_circle_v(point(0, 0), 3 * scale, color);
       return;
     }
     if (index == 4) {
-      afterhours::draw_circle_v(point(0, -7), 5 * scale, color);
-      afterhours::draw_circle_v(point(-7, 4), 5 * scale, color);
-      afterhours::draw_circle_v(point(7, 4), 5 * scale, color);
-      afterhours::draw_line_ex(point(0, -1), point(0, 12), 2 * scale, color);
+      afterhours::draw_circle_v(point(0, -9), 6.5f * scale, color);
+      afterhours::draw_circle_v(point(-9, 5), 6.5f * scale, color);
+      afterhours::draw_circle_v(point(9, 5), 6.5f * scale, color);
+      afterhours::draw_line_ex(point(0, 0), point(0, 15), 2.5f * scale, color);
       return;
     }
-    afterhours::draw_circle_lines_v(point(0, 0), 10 * scale, color);
+    // Gear: spokes first, then the ring and hub over their inner ends.
     for (int i = 0; i < 8; ++i) {
       const float angle = static_cast<float>(i) * .7853982f;
-      afterhours::draw_line_ex(point(std::cos(angle) * 7, std::sin(angle) * 7),
-          point(std::cos(angle) * 14, std::sin(angle) * 14), 2 * scale, color);
+      afterhours::draw_line_ex(point(std::cos(angle) * 8, std::sin(angle) * 8),
+          point(std::cos(angle) * 16, std::sin(angle) * 16), 4 * scale, color);
     }
+    afterhours::draw_circle_v(point(0, 0), 12 * scale, color);
+    afterhours::draw_circle_v(point(0, 0), 5 * scale, afterhours::Color{71, 124, 210, 255});
   }
 
   void reset_current_tab() {
@@ -241,7 +262,9 @@ struct PowerWashSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     if (settings_open && afterhours::input::is_key_pressed(raylib::KEY_R)) reset_current_tab();
 
     if (context.pressed(InputAction::MenuBack)) {
-      if (settings_open)
+      if (settings_open && dropdown_open && active_tab == 2 && selected_row == 4)
+        dropdown_open = false;
+      else if (settings_open)
         close_settings();
       else
         open_settings();
@@ -260,6 +283,8 @@ struct PowerWashSettingsScreen : ScreenSystem<UIContext<InputAction>> {
         selected_row = (selected_row + settings.size() - 1) % settings.size();
         row_navigation = true;
       }
+      if (row_navigation && active_tab == 2 && selected_row == 4)
+        dropdown_open = true;
       if (context.pressed(InputAction::WidgetRight)) {
         auto &row = settings[selected_row];
         row.option_idx = (row.option_idx + 1) % row.options.size();
@@ -304,17 +329,20 @@ struct PowerWashSettingsScreen : ScreenSystem<UIContext<InputAction>> {
             .with_on_draw_bg([](RectangleType r) { draw_tablet(r); })
             .with_debug_name("pw_tablet"));
     div(context, mk(root.ent()),
-        box(scale, 63, 69, 1154, 54)
+        box(scale, 63, 69, 1154, 42)
             .with_custom_background(deep)
-            .with_border(afterhours::Color{39, 83, 135, 255}, 1.f)
+            .with_on_draw_fg([scale](RectangleType r) {
+              afterhours::draw_rectangle({r.x, r.y + r.height - 2 * scale, r.width, 2 * scale},
+                                         afterhours::Color{39, 83, 135, 255});
+            })
             .with_debug_name("pw_header"));
     if (button(context, mk(root.ent()),
-               box(scale, 63, 70, 36, 38)
+               box(scale, 63, 70.5f, 38, 37)
                    .with_on_draw_fg([this, scale](RectangleType r) {
                      const float x = r.x + r.width / 2;
                      const float y = r.y + r.height / 2;
-                     afterhours::draw_line_ex({x - 7 * scale, y - 7 * scale}, {x + 7 * scale, y + 7 * scale}, 2.5f * scale, white);
-                     afterhours::draw_line_ex({x + 7 * scale, y - 7 * scale}, {x - 7 * scale, y + 7 * scale}, 2.5f * scale, white);
+                     afterhours::draw_line_ex({x - 8 * scale, y - 8 * scale}, {x + 8 * scale, y + 8 * scale}, 2.f * scale, white);
+                     afterhours::draw_line_ex({x + 8 * scale, y - 8 * scale}, {x - 8 * scale, y + 8 * scale}, 2.f * scale, white);
                    })
                    .with_custom_background(afterhours::Color{44, 97, 161, 255})
                    .with_font("ArchivoMockBold", pixels(26.f * scale))
@@ -324,21 +352,22 @@ struct PowerWashSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       close_settings();
     }
     div(context, mk(root.ent()),
-        box(scale, 107, 73, 160, 31)
+        box(scale, 108, 69, 160, 40)
             .with_label("SETTINGS")
-            .with_font("ArchivoMockBold", pixels(23.f * scale))
+            .with_font("ArchivoMock", pixels(17.f * scale))
             .with_custom_text_color(white)
             .with_alignment(TextAlignment::Left));
 
-    const std::array<std::string, 5> category_names{"General", "Gameplay", "Video", "Audio", "Controls"};
     const auto label = [&](int id, float x, float y, float w, float h, const std::string &value,
-                           float size, afterhours::Color color, bool bold = false, const std::string &name = "") {
-      return div(context, mk(root.ent(), id), box(scale, x, y, w, h).with_label(value)
+                           float size, afterhours::Color color, bool bold = false, const std::string &name = "",
+                           float line_height = 0) {
+      auto config = box(scale, x, y, w, h).with_label(value)
           .with_font(bold ? "ArchivoMockBold" : "ArchivoMock", pixels(size * scale))
           .with_custom_text_color(color).with_alignment(TextAlignment::Left)
-          .with_text_overflow(TextOverflow::Wrap).with_ignore_pointer_events().with_debug_name(name));
+          .with_text_overflow(TextOverflow::Wrap).with_ignore_pointer_events().with_debug_name(name);
+      if (line_height > 0) config.with_line_height(pixels(line_height * scale));
+      return div(context, mk(root.ent(), id), config);
     };
-    label(14, 107, 102, 270, 20, category_names[active_tab] + " settings", 17, muted);
 
     if (!settings_open) {
       div(context, mk(root.ent()),
@@ -349,7 +378,7 @@ struct PowerWashSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       div(context, mk(root.ent()),
           box(scale, 486, 298, 308, 36)
               .with_label("Settings closed")
-              .with_font("ArchivoMockBold", pixels(28.f * scale))
+              .with_font("ArchivoMock", pixels(22.f * scale))
               .with_custom_text_color(white)
               .with_alignment(TextAlignment::Center));
       if (button(context, mk(root.ent()),
@@ -357,7 +386,7 @@ struct PowerWashSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                      .with_label("Reopen settings")
                      .with_custom_background(afterhours::Color{53, 107, 193, 255})
                      .with_border(afterhours::Color{151, 181, 214, 255}, 1.f)
-                     .with_font("ArchivoMockBold", pixels(22.f * scale))
+                     .with_font("ArchivoMock", pixels(17.f * scale))
                      .with_custom_text_color(white)
                      .with_alignment(TextAlignment::Center)
                      .with_debug_name("pw_reopen"))) {
@@ -368,17 +397,16 @@ struct PowerWashSettingsScreen : ScreenSystem<UIContext<InputAction>> {
 
     for (int i = 0; i < 6; ++i) {
       const bool active = i == 5;
-      div(context, mk(root.ent(), 20 + i), box(scale, 500.f + static_cast<float>(i) * 49.f, 75, 38, 26)
+      div(context, mk(root.ent(), 20 + i), box(scale, 472.f + static_cast<float>(i) * 49.f, 69.5f, 43, 39)
           .with_custom_background(active ? afterhours::Color{71, 124, 210, 255} : afterhours::Color{0, 0, 0, 0})
           .with_on_draw_fg([i, active](RectangleType r) { draw_header_icon(r, i, active); })
           .with_ignore_pointer_events());
     }
-    label(26, 500, 102, 240, 20, "Tablet navigation", 16, muted);
-    label(27, 746, 102, 77, 20, "Settings", 16, white, true);
     const std::array<std::string, 3> counters{"10.00", "200", "1"};
+    const std::array<float, 3> counter_x{1046, 1117, 1176};
     for (int i = 0; i < 3; ++i) {
-      const float x = 912 + static_cast<float>(i) * 100;
-      div(context, mk(root.ent(), 30 + i), box(scale, x, 85, 20, 20).with_ignore_pointer_events()
+      const float x = counter_x[static_cast<size_t>(i)];
+      div(context, mk(root.ent(), 30 + i), box(scale, x, 81, 17, 17).with_ignore_pointer_events()
           .with_on_draw_fg([i, this, scale](RectangleType r) {
             const raylib::Vector2 c{r.x + r.width / 2, r.y + r.height / 2};
             if (i == 2) {
@@ -391,141 +419,186 @@ struct PowerWashSettingsScreen : ScreenSystem<UIContext<InputAction>> {
             afterhours::draw_line_ex(c, {c.x, c.y - 6 * scale}, 2 * scale, white);
             afterhours::draw_line_ex(c, {c.x + 5 * scale, c.y}, 2 * scale, white);
           }));
-      label(33 + i, x + 27, 81, 66, 29, counters[i], 20, white, true);
+      label(33 + i, x + 21, 79, 40, 20, counters[i], 14, white);
     }
 
     for (size_t i = 0; i < settings.size(); ++i) {
       const bool active = i == selected_row;
-      const float y = 141.f + static_cast<float>(i) * 46.f;
+      const float y = 128.f + static_cast<float>(i) * 46.f;
       if (button(context, mk(root.ent(), 100 + static_cast<int>(i)),
-                 box(scale, 75, y, 610, 37)
+                 box(scale, 75, y, 611, 37)
                      .with_label("")
                      .with_custom_background(active ? selected : row_blue)
-                     .with_border(active ? afterhours::Color{255, 255, 255, 160}
-                                         : afterhours::Color{50, 109, 179, 255},
-                                  active ? 1.5f : .5f)
                      .with_debug_name("pw_row_" + std::to_string(i)))) {
         selected_row = i;
+        if (active_tab == 2 && i == 4) dropdown_open = true;
       }
       div(context, mk(root.ent(), 200 + static_cast<int>(i)),
-          box(scale, 87, y + 5, 327, 29)
+          box(scale, 87, y, 335, 37)
               .with_label(settings[i].label)
-              .with_font("ArchivoMock", pixels(23.f * scale))
-              .with_custom_text_color(active ? navy : afterhours::Color{220, 234, 251, 255})
+              .with_font("ArchivoMock", pixels(17.f * scale))
+              .with_custom_text_color(active ? selected_text : row_text)
               .with_alignment(TextAlignment::Left)
               .with_ignore_pointer_events());
       auto value = button(context, mk(root.ent(), 300 + static_cast<int>(i)),
-                 box(scale, 433, y + 1, 251, 35)
+                 box(scale, 434, y + 1.5f, 252, 34)
                      .with_label(settings[i].options[settings[i].option_idx])
                      .with_custom_background(value_blue)
                      .with_border(afterhours::Color{98, 149, 212, 255}, 1.f)
-                     .with_font("ArchivoMockBold", pixels(22.f * scale))
+                     .with_font("ArchivoMock", pixels(16.f * scale))
                      .with_custom_text_color(white)
                      .with_alignment(TextAlignment::Left)
                      .with_text_inset(0)
                      .disable_rounded_corners()
                      .with_debug_name("pw_value_" + std::to_string(i)));
-      value.ent().get<HasLabel>().text_x_offset = 10 * scale;
+      value.ent().get<HasLabel>().text_x_offset = 13 * scale;
       if (row_navigation && selected_row == i) context.set_focus(value.ent().id);
       if (value) {
         selected_row = i;
+        if (active_tab == 2 && i == 4) dropdown_open = true;
         settings[i].option_idx = (settings[i].option_idx + 1) % settings[i].options.size();
         status = settings[i].label + ": " + settings[i].options[settings[i].option_idx];
       }
-      div(context, mk(root.ent(), 360 + static_cast<int>(i)), box(scale, 658, y + 12, 12, 12)
-          .with_on_draw_fg([this, scale](RectangleType r) {
-            afterhours::draw_line_ex({r.x + 3 * scale, r.y}, {r.x + 9 * scale, r.y + 6 * scale}, 2 * scale, white);
-            afterhours::draw_line_ex({r.x + 9 * scale, r.y + 6 * scale}, {r.x + 3 * scale, r.y + 12 * scale}, 2 * scale, white);
+      div(context, mk(root.ent(), 360 + static_cast<int>(i)), box(scale, 663, y + 14, 11, 9)
+          .with_on_draw_fg([this](RectangleType r) {
+            afterhours::draw_triangle({r.x, r.y}, {r.x + r.width, r.y},
+                                      {r.x + r.width / 2, r.y + r.height}, white);
           }).with_ignore_pointer_events());
-      if (active) div(context, mk(root.ent(), 380 + static_cast<int>(i)), box(scale, 75, y, 610, 37)
+      if (active) div(context, mk(root.ent(), 380 + static_cast<int>(i)), box(scale, 75, y, 611, 37)
           .with_ignore_pointer_events().with_on_draw_fg([this, scale](RectangleType r) {
             afterhours::draw_rectangle_outline(r, white, 2 * scale);
           }));
     }
-    // Reference shot shows the Anti-Aliasing dropdown OPEN by default:
-    // 4 samples overlay the following rows with the current value checked.
-    if (active_tab == 2 && selected_row == 4 && settings_open && settings.size() > 4) {
+    // The reference shot has the Anti-Aliasing dropdown open: four 25px
+    // options from y349, ending at y449 just above Model Quality. The
+    // white row follows hover or focus, while the current value carries
+    // a drawn check on the right.
+    if (dropdown_open && active_tab == 2 && selected_row == 4 && settings_open && settings.size() > 4) {
       auto &aa = settings[4];
       const auto order = std::vector<size_t>{3, 2, 1, 0};
+      div(context, mk(root.ent(), 499), box(scale, 434, 349, 252, 100)
+          .with_on_draw_bg([scale](RectangleType r) {
+            for (int i = 3; i >= 1; --i) {
+              const float spread = static_cast<float>(i) * 2 * scale;
+              afterhours::draw_rectangle(
+                  {r.x - spread / 2 + 3 * scale, r.y - spread / 2 + 5 * scale,
+                   r.width + spread, r.height + spread},
+                  afterhours::Color{4, 16, 36, 46});
+            }
+          }).with_ignore_pointer_events());
       for (size_t k = 0; k < order.size(); ++k) {
         const size_t opt = order[k];
         const bool current = opt == aa.option_idx;
-        if (button(context, mk(root.ent(), 500 + static_cast<int>(k)),
-                   box(scale, 433, 363 + static_cast<float>(k) * 30, 251, 30)
-                       .with_label(aa.options[opt] + std::string(current ? "  ✓" : ""))
-                       .with_custom_background(current ? selected : value_blue)
-                       .with_font("ArchivoMockBold", pixels(18.f * scale))
-                       .with_custom_text_color(current ? navy : white)
+        const bool highlighted = k == dropdown_highlight;
+        auto choice = button(context, mk(root.ent(), 500 + static_cast<int>(k)),
+                   box(scale, 434, 349 + static_cast<float>(k) * 25, 252, 25)
+                       .with_label(aa.options[opt])
+                       .with_custom_background(highlighted ? selected : value_blue)
+                       .with_border(afterhours::Color{98, 149, 212, 255}, 1.f)
+                       .with_on_draw_fg([this, scale, current, highlighted](RectangleType r) {
+                         if (!current) return;
+                         const afterhours::Color check = highlighted ? selected_text : white;
+                         const float x = r.x + r.width - 26 * scale;
+                         const float y = r.y + r.height / 2;
+                         afterhours::draw_line_ex({x, y}, {x + 5 * scale, y + 5 * scale}, 2 * scale, check);
+                         afterhours::draw_line_ex({x + 5 * scale, y + 5 * scale}, {x + 14 * scale, y - 6 * scale}, 2 * scale, check);
+                       })
+                       .with_font("ArchivoMock", pixels(16.f * scale))
+                       .with_custom_text_color(highlighted ? selected_text : white)
                        .with_alignment(TextAlignment::Left)
                        .with_text_inset(0)
                        .disable_rounded_corners()
-                       .with_debug_name("pw_aa_option_" + std::to_string(k)))) {
+                       .with_debug_name("pw_aa_option_" + std::to_string(k)));
+        choice.ent().get<HasLabel>().text_x_offset = 13 * scale;
+        if (context.was_hot(choice.ent().id) || context.has_focus(choice.ent().id))
+          dropdown_highlight = k;
+        if (choice) {
           aa.option_idx = opt;
           status = aa.label + ": " + aa.options[opt];
+          dropdown_open = false;
         }
       }
     }
     div(context, mk(root.ent(), 390),
-        box(scale, 700, 132, 2, 431)
-            .with_custom_background(afterhours::Color{94, 134, 184, 255})
+        box(scale, 699, 128, 4, 437)
+            .with_custom_background(afterhours::Color{94, 134, 190, 255})
+            .with_on_draw_fg([scale](RectangleType r) {
+              afterhours::draw_rectangle({r.x, r.y, r.width, 286 * scale},
+                                         afterhours::Color{177, 203, 240, 255});
+            })
+            .with_ignore_pointer_events()
             .with_debug_name("pw_scroll"));
 
     const auto &selected_setting = settings[selected_row];
     std::string help = "Change " + selected_setting.label + " for this settings preview.";
     std::string detail = "Click the value to cycle forward. Left and Right move through its options. This mock keeps changes while you switch categories.";
     if (selected_setting.label == "Anti-Aliasing") {
-      help = "Multisample anti-aliasing smooths jagged lines and edges.";
-      detail = "Higher sample counts can improve edge quality. Turning MSAA off can reduce graphics processing load.";
+      help = "Turn MSAA on or off and choose from different anti-aliasing amounts.";
+      detail = "Multisample Anti-Aliasing smooths the image, reducing jagged lines and edges. Higher amounts use more samples for a better image. Turning this setting off will reduce FPS load.";
     }
-    if (selected_setting.label == "VSync") {
+    if (selected_setting.label == "Vsync") {
       help = "Vertical synchronization matches frame presentation to the display refresh cycle.";
       detail = "It can reduce screen tearing. The best choice depends on your display and rendering setup.";
     }
-    if (selected_setting.label == "Ambient Occlusion") {
+    if (selected_setting.label == "SSAO") {
       help = "SSAO means screen-space ambient occlusion. It adds contact shading where surfaces meet.";
       detail = "Higher settings increase the occlusion sampling level in the mock's options.";
     }
     if (selected_setting.label == "Render Scale") {
-      help = "100% uses the selected resolution without scaling. 75% reduces it; 125% increases it.";
+      help = "Off uses the selected resolution without scaling. 75% reduces it; 125% increases it.";
       detail = "These choices describe render scale. They do not resize this application's window.";
     }
-    label(400, 725, 143, 460, 39, selected_setting.label, 29, white, true, "pw_help_title");
-    label(401, 725, 192, 446, 97, help, 25, white);
-    label(402, 725, 300, 446, 150, detail, 24, afterhours::Color{215, 231, 253, 255});
-    label(404, 725, 456, 461, 50, "Changes apply immediately.", 21, white);
-    label(405, 725, 510, 461, 45, status, 21, muted, false, "pw_status");
-    label(403, 861, 555, 337, 21, "FUTURLAB / POWERWASH SIMULATOR", 18, afterhours::Color{143, 172, 205, 255});
+    // Aside at the mock's type scale. Paragraph heights come from the
+    // library's own wrapping, so the 15px gaps hold for every row and
+    // the status only appears after something changes.
+    const afterhours::Color aside_text{210, 228, 253, 255};
+    const auto paragraph_height = [&](const std::string &text) {
+      const auto lines = afterhours::ui::wrap_text(text, 474 * scale, "ArchivoMock", 17 * scale);
+      return static_cast<float>(std::max<size_t>(lines.size(), 1)) * 22.95f;
+    };
+    label(400, 727, 128, 474, 24.3f, selected_setting.label, 18, aside_text, false, "pw_help_title");
+    const float help_height = paragraph_height(help);
+    label(401, 727, 162.3f, 474, help_height, help, 17, aside_text, false, "", 22.95f);
+    const float detail_y = 162.3f + help_height + 15;
+    const float detail_height = paragraph_height(detail);
+    label(402, 727, detail_y, 474, detail_height, detail, 17, aside_text, false, "", 22.95f);
+    label(405, 727, detail_y + detail_height + 15, 474, 23, status, 17, muted, false, "pw_status");
+    auto watermark = label(403, 727, 562, 477, 14, "FUTURLAB / POWERWASH SIMULATOR", 10,
+                           afterhours::Color{89, 129, 173, 136});
+    watermark.ent().get<HasLabel>().alignment = TextAlignment::Right;
 
     div(context, mk(root.ent()),
-        box(scale, 64, 579, 1152, 47)
+        box(scale, 63, 577, 1154, 47)
             .with_custom_background(afterhours::Color{9, 47, 103, 255})
             .with_debug_name("pw_tabs"));
     div(context, mk(root.ent()),
-        box(scale, 74, 589, 17, 23)
+        box(scale, 73, 592.5f, 17, 20)
             .with_label("A")
             .with_custom_background(white)
-            .with_font("ArchivoMockBold", pixels(22.f * scale))
+            .with_font("ArchivoMock", pixels(13.f * scale))
+            .with_corner_radius(2 * scale)
             .with_custom_text_color(text_dark)
             .with_alignment(TextAlignment::Center));
     div(context, mk(root.ent()),
-        box(scale, 1192, 589, 17, 23)
+        box(scale, 1190, 592.5f, 17, 20)
             .with_label("D")
             .with_custom_background(white)
-            .with_font("ArchivoMockBold", pixels(22.f * scale))
+            .with_font("ArchivoMock", pixels(13.f * scale))
+            .with_corner_radius(2 * scale)
             .with_custom_text_color(text_dark)
             .with_alignment(TextAlignment::Center));
     for (size_t i = 0; i < tabs.size(); ++i) {
       const bool active = i == active_tab;
       if (button(context, mk(root.ent(), 510 + static_cast<int>(i)),
-                 box(scale, 109.f + static_cast<float>(i) * 211.f, 583, 198, 36)
+                 box(scale, 110.f + static_cast<float>(i) * 216.f, 582.5f, 196, 36)
                      .with_label(tabs[i])
                      .with_custom_background(active ? afterhours::Color{53, 107, 193, 255}
                                                     : afterhours::Color{0, 0, 0, 0})
                      .with_on_draw_fg([active, scale](RectangleType r) {
                        if (!active) return;
-                       afterhours::draw_rectangle({r.x, r.y + r.height - 3 * scale, r.width, 3 * scale}, {145, 186, 255, 255});
+                       afterhours::draw_rectangle({r.x, r.y + r.height - 3 * scale, r.width, 3 * scale}, {108, 155, 239, 255});
                      })
-                     .with_font("ArchivoMockBold", pixels(22.f * scale))
+                     .with_font("ArchivoMock", pixels(15.f * scale))
                      .with_custom_text_color(active ? white : muted)
                      .with_alignment(TextAlignment::Center)
                      .with_debug_name("pw_tab_" + std::to_string(i)))) {
@@ -535,26 +608,38 @@ struct PowerWashSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       }
     }
 
-    div(context, mk(root.ent()), box(scale, 56, 655, 1168, 57).with_custom_background(deep));
+    // The mock floats the footer over the scene, so the pressure washer
+    // stays visible. The Enter cap carries a drawn return arrow because
+    // Archivo has no glyph for it.
     const auto action = [&](int id, float x, float w, const std::string &key, const std::string &caption, const std::string &name) {
-      const float key_width = key == "Enter" ? 61.f : key == "Esc" ? 44.f : 30.f;
-      auto result = button(context, mk(root.ent(), id), box(scale, x, 662, w, 43).with_debug_name(name));
-      div(context, mk(root.ent(), id + 1), box(scale, x, 671, key_width, 25)
-          .with_custom_background(white).with_label(key).with_custom_text_color(navy)
-          .with_font("ArchivoMockBold", pixels(18 * scale)).with_alignment(TextAlignment::Center).with_ignore_pointer_events());
-      label(id + 2, x + key_width + 8, 666, w - key_width - 8, 33, caption, 22, white);
+      const float key_width = key == "Esc" ? 28.f : key == "R" ? 16.f : 18.f;
+      auto result = button(context, mk(root.ent(), id), box(scale, x, 670, w, 24).with_debug_name(name));
+      div(context, mk(root.ent(), id + 1), box(scale, x, 672, key_width, 20)
+          .with_custom_background(white).with_label(key == "Enter" ? "" : key).with_custom_text_color(text_dark)
+          .with_font("ArchivoMock", pixels(13 * scale)).with_alignment(TextAlignment::Center)
+          .with_corner_radius(2 * scale)
+          .with_on_draw_fg([this, scale, key](RectangleType r) {
+            if (key != "Enter") return;
+            const float x0 = r.x + r.width / 2;
+            const float y0 = r.y + r.height / 2;
+            afterhours::draw_line_ex({x0 + 4 * scale, y0 - 5 * scale}, {x0 + 4 * scale, y0 + 2 * scale}, 1.5f * scale, text_dark);
+            afterhours::draw_line_ex({x0 + 4 * scale, y0 + 2 * scale}, {x0 - 4 * scale, y0 + 2 * scale}, 1.5f * scale, text_dark);
+            afterhours::draw_triangle({x0 - 7 * scale, y0 + 2 * scale}, {x0 - 2 * scale, y0 - 1 * scale},
+                                      {x0 - 2 * scale, y0 + 5 * scale}, text_dark);
+          })
+          .with_ignore_pointer_events());
+      auto caption_label = label(id + 2, x + key_width + 5, 670, w - key_width - 5, 24, caption, 16, white);
+      caption_label.ent().get<HasLabel>().text_shadow =
+          TextShadow{afterhours::Color{25, 68, 117, 255}, scale, scale};
       return static_cast<bool>(result);
     };
-    if (action(600, 72, 113, "Esc", "Close", "pw_footer_close")) close_settings();
-    std::string lower_category = category_names[active_tab];
-    lower_category[0] = static_cast<char>(std::tolower(static_cast<unsigned char>(lower_category[0])));
-    if (action(610, 210, 276, "R", "Reset " + lower_category + " settings", "pw_footer_reset")) reset_current_tab();
-    if (action(620, 511, 186, "Enter", "Change value", "pw_footer_select")) {
+    if (action(600, 72, 71, "Esc", "Close", "pw_footer_close")) close_settings();
+    if (action(610, 165, 60, "R", "Reset", "pw_footer_reset")) reset_current_tab();
+    if (action(620, 247, 65, "Enter", "Select", "pw_footer_select")) {
       auto &row = get_current_settings()[selected_row];
       row.option_idx = (row.option_idx + 1) % row.options.size();
       status = row.label + ": " + row.options[row.option_idx];
     }
-    label(630, 725, 666, 469, 33, "A / D  Change category     Up / Down  Select row", 22, muted);
 
   }
 };
