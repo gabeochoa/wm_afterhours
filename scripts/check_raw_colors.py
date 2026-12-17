@@ -105,7 +105,7 @@ ALLOWLIST = {
     "RectAlgebraLab.h": (10, "hand-tuned lab chrome that bypasses theme tokens; shrink, do not grow"),
     "RollingNumberLab.h": (2, "grandfathered raw colours in this screen; shrink, do not grow"),
     "RotatedSubtreeShowcase.h": (1, "hand-tuned lab chrome that bypasses theme tokens; shrink, do not grow"),
-    "RubberBanditsMenu.h": (33, "intentional game-art colour in a faithful inspiration remake; move it only with the reference"),
+    "RubberBanditsMenu.h": (24, "intentional game-art colour in a faithful inspiration remake; move it only with the reference"),
     "ScrollClickBug.h": (2, "grandfathered raw colours in this screen; shrink, do not grow"),
     "ScrollClipBugRepro.h": (3, "grandfathered raw colours in this screen; shrink, do not grow"),
     "ScrollViewShowcase.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),

@@ -16,17 +16,18 @@ expect_text "FAVOURITE"
 expect_text "Enter"
 expect_text "Select"
 assert_ui rb_root x=0 y=0 w=1280 h=720
-assert_ui rb_online_bar x=0 y=0 w=1280 h=40
-assert_ui rb_logo x=52 y=78 w=330 h=183
-assert_ui rb_menu_0 x=48 y=300 w=354 h=42
-assert_ui rb_menu_2 x=48 y=380 w=354 h=42
-assert_ui rb_menu_5 x=48 y=500 w=354 h=42
-assert_ui rb_menu_6 x=48 y=560 w=354 h=42
-assert_ui rb_character_panel x=468 y=608 w=764 h=60
-assert_ui rb_character_prev x=486 y=622 w=48 h=32
-assert_ui rb_character_next x=1166 y=622 w=48 h=32
+assert_ui rb_online_bar x=0 y=0 w=1280 h=28
+assert_ui rb_logo x=46 y=72 w=360 h=190
+assert_ui rb_promo x=952 y=64 w=284 h=118
+assert_ui rb_menu_0 x=57 y=322 w=308 h=36
+assert_ui rb_menu_2 x=57 y=404 w=308 h=36
+assert_ui rb_menu_5 x=57 y=527 w=308 h=36
+assert_ui rb_menu_6 x=57 y=585 w=308 h=36
+assert_ui rb_character_panel x=548 y=632 w=378 h=44
+assert_ui rb_character_prev x=548 y=640 w=44 h=32
+assert_ui rb_character_next x=816 y=640 w=44 h=32
 assert_ui rb_selected_marker x=659 y=564 w=98 h=12
-assert_ui rb_footer x=0 y=678 w=1280 h=42
+assert_ui rb_footer x=0 y=691 w=1280 h=29
 assert_no_overflow
 assert_within_parents
 screenshot rubber_bandits_menu
@@ -86,16 +87,17 @@ expect_text "View pack"
 resize 1920 1080
 wait 0.3
 assert_ui rb_root x=0 y=0 w=1920 h=1080
-assert_ui rb_menu_0 x=72 y=450 w=531 h=63
-assert_ui rb_character_panel x=702 y=912 w=1146 h=90
+# 57 * 1.5 = 85.5, which rounds to 86.
+assert_ui rb_menu_0 x=86 y=483 w=462 h=54
+assert_ui rb_character_panel x=822 y=948 w=567 h=66
 assert_no_overflow
 assert_within_parents
 screenshot rubber_bandits_menu_1080
 resize 1024 768
 wait 0.3
 assert_ui rb_root x=0 y=96 w=1024 h=576
-assert_ui rb_menu_0 x=38 y=336 w=283 h=34
-assert_ui rb_character_panel x=374 y=582 w=611 h=48
+assert_ui rb_menu_0 x=46 y=354 w=246 h=29
+assert_ui rb_character_panel x=438 y=602 w=302 h=35
 assert_no_overflow
 assert_within_parents
 screenshot rubber_bandits_menu_narrow

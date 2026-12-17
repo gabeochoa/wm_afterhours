@@ -97,27 +97,34 @@ struct RubberBanditsMenuScreen : ScreenSystem<UIContext<InputAction>> {
   }
 
   static void draw_lightning(RectangleType r, float scale) {
-    const float cx = r.x + r.width - 48.f * scale;
+    // A 76px coin: gold rim, white border, cream face, yellow bolt. The
+    // bolt keeps a thin brown under-stroke, since yellow on cream alone
+    // nearly disappears at this size.
+    const float cx = r.x + r.width - 51.f * scale;
     const float cy = r.y + r.height * .5f;
-    afterhours::draw_circle(static_cast<int>(cx),
-                            static_cast<int>(cy + 3.f * scale), 42.f * scale,
-                            afterhours::Color{155, 118, 20, 90});
     afterhours::draw_circle(static_cast<int>(cx), static_cast<int>(cy),
-                            40.f * scale,
-                            afterhours::Color{255, 255, 255, 255});
+                            41.f * scale, {222, 199, 98, 255});
     afterhours::draw_circle(static_cast<int>(cx), static_cast<int>(cy),
-                            35.f * scale,
-                            afterhours::Color{255, 255, 222, 255});
-    const afterhours::Color bolt{126, 86, 18, 255};
-    afterhours::draw_line_ex(
-        {cx + 7.f * scale, cy - 28.f * scale},
-        {cx - 6.f * scale, cy + 1.f * scale}, 13.f * scale, bolt);
-    afterhours::draw_line_ex(
-        {cx - 6.f * scale, cy + 1.f * scale},
-        {cx + 8.f * scale, cy + 1.f * scale}, 13.f * scale, bolt);
-    afterhours::draw_line_ex(
-        {cx + 8.f * scale, cy + 1.f * scale},
-        {cx - 7.f * scale, cy + 29.f * scale}, 13.f * scale, bolt);
+                            38.f * scale, {255, 255, 255, 255});
+    afterhours::draw_circle(static_cast<int>(cx), static_cast<int>(cy),
+                            35.f * scale, {255, 255, 222, 255});
+    const std::array<Vector2Type, 6> bolt{{
+        {cx + 9.f * scale, cy - 28.f * scale},
+        {cx - 11.f * scale, cy + 3.f * scale},
+        {cx - 1.f * scale, cy + 3.f * scale},
+        {cx - 7.f * scale, cy + 28.f * scale},
+        {cx + 13.f * scale, cy - 4.f * scale},
+        {cx + 2.f * scale, cy - 4.f * scale},
+    }};
+    for (size_t i = 1; i + 1 < bolt.size(); ++i) {
+      Vector2Type a = bolt[0], b = bolt[i], c = bolt[i + 1];
+      if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0)
+        std::swap(b, c);
+      afterhours::draw_triangle(a, b, c, {239, 193, 20, 255});
+    }
+    for (size_t i = 0; i < bolt.size(); ++i)
+      afterhours::draw_line_ex(bolt[i], bolt[(i + 1) % bolt.size()],
+                               2.f * scale, {150, 108, 24, 255});
   }
 
   void for_each_with(afterhours::Entity &entity,
@@ -173,165 +180,164 @@ struct RubberBanditsMenuScreen : ScreenSystem<UIContext<InputAction>> {
             .with_debug_name("rb_root"));
     auto label = [&](int id, std::string value, float x, float y, float w, float h,
                      float size, afterhours::Color color, const std::string &name,
-                     TextAlignment alignment = TextAlignment::Left) {
+                     TextAlignment alignment = TextAlignment::Left,
+                     afterhours::Color shadow = afterhours::Color{0, 0, 0, 0}) {
       return div(context, mk(root.ent(), id), box(scale, x, y, w, h)
           .with_label(value).with_font("FredokaMockBold", pixels(size * scale))
           .with_custom_text_color(color).with_alignment(alignment)
+          .with_text_shadow(shadow, 0, 2 * scale)
           .with_text_inset(0, 0).with_ignore_pointer_events().with_debug_name(name));
     };
     sprite(context, mk(root.ent()), cast_texture,
         {0, 0, static_cast<float>(cast_texture.width), static_cast<float>(cast_texture.height)},
         box(scale, 0, 0, 1280, 720).with_ignore_pointer_events().with_debug_name("rb_cast"));
-    // The reference lineup is busier than the cast image alone: extra loose
-    // bills and a couple of small bandits crowd the floor between the menu
-    // and the hero. Drawn as plain shapes (no extracted art).
-    div(context, mk(root.ent()), box(scale, 360, 470, 920, 140)
+    // The cast texture already carries the shadows, an open briefcase, and
+    // its own bills, so this adds only what the mock has beyond it: a second
+    // open case, the bomb, and a scatter of rotated bills on the floor.
+    div(context, mk(root.ent()), box(scale, 340, 540, 940, 145)
         .with_ignore_pointer_events().with_debug_name("rb_money_props")
         .with_on_draw_fg([scale](RectangleType r) {
-          const float ox = r.x - 360.f * scale;
-          const float oy = r.y - 470.f * scale;
-          const afterhours::Color bill{89, 176, 92, 255};
-          const afterhours::Color bill_dark{52, 119, 62, 255};
-          const afterhours::Color gold{255, 203, 46, 255};
-          const afterhours::Color skin{227, 180, 141, 255};
-          const afterhours::Color floor_shadow{150, 100, 5, 170};
-          // Floor shadows under each standing bandit (feet sit near the
-          // character-panel line): the reference grounds the whole row.
-          const std::array<std::array<float, 3>, 8> feet{{
-              {545, 592, 52}, {758, 585, 68}, {880, 596, 46}, {935, 598, 44},
-              {1005, 600, 42}, {1045, 598, 44}, {1085, 596, 46}, {1140, 594, 48}}};
-          for (const auto &f : feet) {
-            afterhours::draw_ellipse(
-                static_cast<int>(ox + f[0] * scale), static_cast<int>(oy + f[1] * scale),
-                f[2] * scale, 9 * scale, floor_shadow);
-          }
-          for (int i = 0; i < 56; ++i) {
-            const float bx = ox + (362.f + static_cast<float>((i * 37) % 880)) * scale;
-            const float by = oy + (540.f + static_cast<float>((i * 13) % 6) * 9.f) * scale;
-            afterhours::draw_rectangle({bx, by, 22 * scale, 11 * scale}, bill);
-            afterhours::draw_line_ex({bx, by}, {bx + 22 * scale, by + 11 * scale},
-                                     1 * scale, bill_dark);
-            afterhours::draw_circle(static_cast<int>(bx + 11 * scale),
-                                    static_cast<int>(by + 5.5f * scale), 2.5f * scale,
-                                    bill_dark);
-          }
-          // Money piles: stacked bills fanned into low mounds.
-          const auto pile = [=](float fx, float fy, int n) {
-            for (int i = 0; i < n; ++i) {
-              const float w = 30.f * scale - static_cast<float>(i) * 2.4f * scale;
-              afterhours::draw_rectangle(
-                  {ox + fx * scale - w / 2, oy + (fy - static_cast<float>(i) * 4.f) * scale,
-                   w, 5 * scale},
-                  i % 2 == 0 ? bill : bill_dark);
-            }
+          const float ox = r.x - 340.f * scale;
+          const float oy = r.y - 540.f * scale;
+          const auto at = [&](float x, float y) {
+            return Vector2Type{ox + x * scale, oy + y * scale};
           };
-          pile(610, 600, 5); pile(700, 604, 4); pile(880, 604, 5); pile(1010, 606, 4);
-          pile(1180, 602, 5); pile(470, 604, 3);
-          // Burst suitcases at the lineup's feet, bills spilling out.
-          const auto suitcase = [=](float fx, float fy, float w, float h) {
-            const afterhours::Color case_c{138, 44, 62, 255};
-            const afterhours::Color case_dark{96, 28, 42, 255};
-            afterhours::draw_rectangle_rounded(
-                {ox + fx * scale, oy + fy * scale, w * scale, h * scale}, .12f, 8,
-                case_c, RoundedCorners().all_round());
-            afterhours::draw_rectangle({ox + fx * scale, oy + (fy + h * .42f) * scale,
-                                        w * scale, h * .09f}, case_dark);
-            afterhours::draw_rectangle_rounded(
-                {ox + (fx + w * .38f) * scale, oy + (fy - 5) * scale, w * .24f * scale,
-                 7 * scale},
-                .4f, 6, case_dark, RoundedCorners().all_round());
-            afterhours::draw_rectangle({ox + fx * scale + 4 * scale, oy + (fy + h) * scale,
-                                        26 * scale, 8 * scale}, bill);
-            afterhours::draw_rectangle({ox + fx * scale + w * scale - 30 * scale,
-                                        oy + (fy + h) * scale, 26 * scale, 8 * scale}, bill);
+          const auto bill = [&](float x, float y, float rotation) {
+            const auto piece = [&](float dx, float dy, float w, float h,
+                                   afterhours::Color color) {
+              // draw_rectangle_pro pivots on the rect's position, so every
+              // piece names the bill's centre and offsets itself from it.
+              afterhours::draw_rectangle_pro(
+                  {ox + (x + 18.5f) * scale, oy + (y + 8.5f) * scale, w * scale,
+                   h * scale},
+                  {(18.5f - dx) * scale, (8.5f - dy) * scale}, rotation, color);
+            };
+            piece(0, 0, 37, 17, {49, 119, 59, 255});
+            piece(3, 2, 31, 13, {152, 189, 98, 255});
+            piece(14, 0, 9, 17, {247, 228, 164, 255});
           };
-          suitcase(500, 540, 104, 48); suitcase(830, 548, 116, 50);
-          const auto mini_bandit = [&](float fx, float fy, afterhours::Color body) {
-            afterhours::draw_rectangle_rounded(
-                {ox + (fx - 16) * scale, oy + fy * scale, 32 * scale, 44 * scale}, .2f,
-                12, body, RoundedCorners().all_round());
-            afterhours::draw_circle(static_cast<int>(ox + fx * scale),
-                                    static_cast<int>(oy + (fy - 8) * scale),
-                                    15 * scale, skin);
-            afterhours::draw_rectangle_rounded(
-                {ox + (fx - 14) * scale, oy + (fy - 14) * scale, 28 * scale,
-                 9 * scale},
-                .3f, 9, afterhours::Color{20, 20, 20, 255},
-                RoundedCorners().all_round());
-            afterhours::draw_rectangle(
-                {ox + (fx - 11) * scale, oy + (fy + 44) * scale, 8 * scale, 8 * scale},
-                afterhours::Color{70, 50, 30, 255});
-            afterhours::draw_rectangle(
-                {ox + (fx + 3) * scale, oy + (fy + 44) * scale, 8 * scale, 8 * scale},
-                afterhours::Color{70, 50, 30, 255});
+          // Kept clear of the character cluster in the middle, so the name
+          // still sits on plain floor.
+          const std::array<std::array<float, 3>, 18> bills{{
+              {360, 655, 18}, {385, 615, -22}, {425, 645, 16},
+              {475, 620, -18}, {505, 660, 20}, {565, 605, -24},
+              {640, 598, 18}, {720, 610, -20}, {800, 598, 22},
+              {870, 618, -16}, {940, 652, 19}, {1010, 664, -22},
+              {1080, 642, 17}, {1090, 600, -24}, {1140, 664, -19},
+              {1200, 632, 21}, {1215, 595, 16}, {1230, 664, -15}}};
+          for (const auto &b : bills)
+            bill(b[0], b[1], b[2]);
+          // The mock's second open case, tilted as a group around one pivot
+          // so the lid, lining, and body stay together.
+          afterhours::draw_ellipse(static_cast<int>(ox + 1025 * scale),
+                                   static_cast<int>(oy + 652 * scale),
+                                   72 * scale, 9 * scale, {183, 119, 7, 150});
+          const auto case_piece = [&](float x, float y, float w, float h,
+                                      afterhours::Color color) {
+            afterhours::draw_rectangle_pro(
+                {ox + 1025.f * scale, oy + 618.f * scale, w * scale, h * scale},
+                {(1025.f - x) * scale, (618.f - y) * scale}, -11.f, color);
           };
-          mini_bandit(425, 488, afterhours::Color{69, 166, 171, 255});
-          mini_bandit(1215, 478, afterhours::Color{196, 115, 57, 255});
-          mini_bandit(1175, 494, afterhours::Color{140, 95, 60, 255});
-          // Spilled coins between the piles.
-          for (int i = 0; i < 9; ++i) {
-            afterhours::draw_circle(
-                static_cast<int>(ox + (655.f + static_cast<float>(i * 13)) * scale),
-                static_cast<int>(oy + (600.f - static_cast<float>(i % 3) * 5.f) * scale),
-                7 * scale, gold);
-            afterhours::draw_circle(
-                static_cast<int>(ox + (935.f + static_cast<float>(i * 11)) * scale),
-                static_cast<int>(oy + (602.f - static_cast<float>((i + 1) % 3) * 5.f) * scale),
-                7 * scale, gold);
-          }
+          case_piece(966, 566, 122, 50, {90, 51, 50, 255});
+          case_piece(973, 573, 108, 36, {170, 46, 46, 255});
+          case_piece(981, 579, 92, 25, {232, 214, 178, 255});
+          case_piece(990, 584, 34, 14, {152, 189, 98, 255});
+          case_piece(1030, 582, 34, 14, {49, 119, 59, 255});
+          case_piece(960, 612, 130, 38, {108, 46, 45, 255});
+          case_piece(966, 608, 118, 12, {232, 214, 178, 255});
+          case_piece(978, 602, 36, 12, {152, 189, 98, 255});
+          case_piece(1022, 600, 36, 12, {49, 119, 59, 255});
+          case_piece(968, 626, 114, 5, {73, 32, 33, 255});
+          case_piece(992, 616, 10, 12, {222, 199, 98, 255});
+          case_piece(1048, 616, 10, 12, {222, 199, 98, 255});
+          // The bomb beside it, fuse and spark included.
+          afterhours::draw_ellipse(static_cast<int>(ox + 1176 * scale),
+                                   static_cast<int>(oy + 606 * scale),
+                                   24 * scale, 6 * scale, {183, 119, 7, 150});
+          afterhours::draw_circle(static_cast<int>(ox + 1176 * scale),
+                                  static_cast<int>(oy + 583 * scale), 22 * scale,
+                                  {54, 51, 41, 255});
+          afterhours::draw_circle(static_cast<int>(ox + 1168 * scale),
+                                  static_cast<int>(oy + 574 * scale), 6 * scale,
+                                  {116, 112, 96, 255});
+          afterhours::draw_rectangle(
+              {ox + 1170 * scale, oy + 556 * scale, 12 * scale, 8 * scale},
+              {73, 68, 54, 255});
+          afterhours::draw_line_ex(at(1176, 558), at(1184, 543), 5 * scale,
+                                   {139, 88, 44, 255});
+          afterhours::draw_line_ex(at(1184, 543), at(1198, 544), 5 * scale,
+                                   {139, 88, 44, 255});
+          afterhours::draw_line_ex(at(1198, 544), at(1205, 536), 3 * scale,
+                                   {255, 244, 160, 255});
+          afterhours::draw_line_ex(at(1199, 544), at(1211, 545), 3 * scale,
+                                   {255, 244, 160, 255});
+          afterhours::draw_line_ex(at(1198, 545), at(1204, 553), 3 * scale,
+                                   {255, 220, 110, 255});
         }));
     sprite(context, mk(root.ent()), logo_texture,
         {0, 0, static_cast<float>(logo_texture.width), static_cast<float>(logo_texture.height)},
-        box(scale, 52, 78, 330, 183).with_ignore_pointer_events().with_debug_name("rb_logo"));
-    div(context, mk(root.ent()), box(scale, 0, 0, 1280, 40)
-        .with_custom_background(afterhours::Color{43, 150, 201, 255}).with_debug_name("rb_online_bar"));
-    label(4, "thia9uers - Online", 32, 6, 300, 28, 22, white, "rb_online");
+        box(scale, 46, 72, 360, 190).with_ignore_pointer_events().with_debug_name("rb_logo"));
+    div(context, mk(root.ent()), box(scale, 0, 0, 1280, 28)
+        .with_custom_background(afterhours::Color{73, 185, 233, 255}).with_debug_name("rb_online_bar"));
+    label(4, "thia9uers - Online", 490, 2, 300, 24, 16, white, "rb_online",
+          TextAlignment::Center);
     // Keep player/coin labels clear of the launcher HUD corner (x1068..1268,
-    // y8..40); they sit left of it in the bar. PR #38 moved this there too.
-    // Chips behind each readout, as the reference pills Players/Coins.
-    div(context, mk(root.ent()), box(scale, 692, 6, 176, 28)
-        .with_custom_background(afterhours::Color{31, 122, 168, 200})
-        .with_corner_radius(14 * scale).with_ignore_pointer_events().with_debug_name("rb_players_chip"));
-    div(context, mk(root.ent()), box(scale, 876, 6, 172, 28)
-        .with_custom_background(afterhours::Color{31, 122, 168, 200})
-        .with_corner_radius(14 * scale).with_ignore_pointer_events().with_debug_name("rb_coins_chip"));
-    div(context, mk(root.ent()), box(scale, 900, 13, 14, 14)
+    // y8..40); they sit left of it as plain text in the bar.
+    div(context, mk(root.ent()), box(scale, 884, 7, 14, 14)
         .with_ignore_pointer_events().with_debug_name("rb_coins_dot")
         .with_on_draw_fg([scale](RectangleType r) {
           afterhours::draw_circle(static_cast<int>(r.x + r.width / 2),
                                   static_cast<int>(r.y + r.height / 2), r.width / 2,
                                   afterhours::Color{255, 203, 46, 255});
         }));
-    label(6, "Players  " + std::to_string(player_count), 704, 4, 170, 32, 20, white, "rb_player_count");
-    label(7, "Coins  " + std::to_string(coins), 922, 4, 130, 32, 20, white, "rb_coins");
-    auto promo = button(context, mk(root.ent()), box(scale, 938, 72, 310, 138)
-        .with_custom_background(afterhours::Color{165, 124, 29, 235})
-        .with_border(white, 2 * scale).with_corner_radius(12 * scale)
+    label(6, "Players  " + std::to_string(player_count), 770, 2, 104, 24, 16, white, "rb_player_count");
+    label(7, "Coins  " + std::to_string(coins), 904, 2, 92, 24, 16, white, "rb_coins");
+    auto promo = button(context, mk(root.ent()), box(scale, 952, 64, 284, 118)
+        .with_custom_background(afterhours::Color{181, 147, 39, 160})
+        .with_border(afterhours::Color{255, 249, 198, 255}, 3 * scale)
+        .with_corner_radius(14 * scale)
         .with_on_draw_fg([scale](RectangleType r) {
           afterhours::draw_rectangle_rounded_lines_ex(
-              {r.x + 6 * scale, r.y + 6 * scale, r.width - 12 * scale, r.height - 12 * scale},
-              .2f, 24, 1 * scale, afterhours::Color{255, 236, 150, 255});
+              {r.x + 5 * scale, r.y + 5 * scale, r.width - 10 * scale, r.height - 10 * scale},
+              .18f, 24, 2 * scale, afterhours::Color{238, 211, 85, 255});
           draw_lightning(r, scale);
         }).with_debug_name("rb_promo"));
-    label(11, "Get more bandits!", 956, 82, 260, 32, 26, white, "rb_promo_title");
-    label(12, supporter_selected ? "Cosmetic pack preview" : "Buy the supporter pack",
-          956, 118, 240, 24, 15, white, "rb_promo_description");
-    label(120, supporter_selected ? "" : "and show off!",
-          956, 141, 240, 24, 15, white, "rb_promo_description2");
-    label(13, supporter_selected ? "No purchase in this demo" : "View pack  >", 956, 163,
-          250, 28, 20, white, "rb_promo_action");
+    label(11, "Get more bandits!", 965, 74, 184, 24, 19, white, "rb_promo_title");
+    // One wrapping label per state: Fredoka Bold is wider than the mock's
+    // 600 weight, so the description sits a size under its 19px and wraps
+    // where the mock breaks rather than being split by hand.
+    const auto promo_text = [&](int id, const std::string &value, float y,
+                                float h, float size, const std::string &name) {
+      div(context, mk(root.ent(), id), box(scale, 965, y, 176, h)
+          .with_label(value).with_font("FredokaMockBold", pixels(size * scale))
+          .with_line_height(pixels((size + 3) * scale))
+          .with_text_overflow(TextOverflow::Wrap)
+          .with_custom_text_color(white).with_text_inset(0, 0)
+          .with_ignore_pointer_events().with_debug_name(name));
+    };
+    promo_text(12,
+               supporter_selected ? "Cosmetic pack preview"
+                                  : "Buy the supporter pack and show off!",
+               97, 40, 17, "rb_promo_description");
+    promo_text(13,
+               supporter_selected ? "No purchase in this demo" : "View pack  >",
+               138, 40, 17, "rb_promo_action");
     if (promo) {
       supporter_selected = !supporter_selected;
       footer_message = supporter_selected ? "Supporter pack preview" : menu_hints[selected_item];
     }
     if (menu_open) {
-      const std::array<float, 7> row_y{300, 340, 380, 420, 460, 500, 560};
+      // A 41px pitch with the mock's extra space before BACK, and no
+      // divider: neither source has one.
+      const std::array<float, 7> row_y{322, 363, 404, 445, 486, 527, 585};
       for (size_t i = 0; i < menu_items.size(); ++i) {
         const bool selected = i == selected_item;
         auto item = button(context, mk(root.ent(), 20 + static_cast<int>(i)),
-            box(scale, 48, row_y[i], 354, 42).with_label(menu_items[i])
-                .with_font("FredokaMockBold", pixels((i == 6 ? 25 : 32) * scale))
+            box(scale, 57, row_y[i], 308, 36).with_label(menu_items[i])
+                .with_font("FredokaMockBold", pixels(30 * scale))
                 .with_custom_text_color(white).with_alignment(TextAlignment::Left)
+                .with_text_shadow(afterhours::Color{206, 170, 50, 255}, 0,
+                                  2 * scale)
                 .with_text_inset(0, 0).with_letter_spacing(-.3f * scale)
                 .with_click_activation(ClickActivationMode::Release)
                 .with_on_draw_bg([selected, scale](RectangleType r) {
@@ -341,16 +347,14 @@ struct RubberBanditsMenuScreen : ScreenSystem<UIContext<InputAction>> {
                   if (!selected) return;
                   draw_diamond(r, scale);
                 }).with_debug_name("rb_menu_" + std::to_string(i)));
-        item.ent().get<HasLabel>().text_x_offset = 22 * scale;
+        item.ent().get<HasLabel>().text_x_offset = 13 * scale;
         if (!item) continue;
         selected_item = i;
         footer_message = menu_hints[i];
         if (i == 6) menu_open = false;
       }
-      div(context, mk(root.ent()), box(scale, 70, 550, 310, 1)
-          .with_custom_background(afterhours::Color{142, 109, 30, 135}));
     } else {
-      if (button(context, mk(root.ent()), box(scale, 48, 324, 354, 48)
+      if (button(context, mk(root.ent()), box(scale, 57, 322, 308, 40)
           .with_label("OPEN MENU").with_font("FredokaMockBold", pixels(28 * scale))
           .with_custom_background(cyan).with_corner_radius(12 * scale)
           .with_debug_name("rb_open_menu"))) {
@@ -366,43 +370,49 @@ struct RubberBanditsMenuScreen : ScreenSystem<UIContext<InputAction>> {
         .with_on_draw_fg([scale, cyan](RectangleType r) {
           afterhours::draw_rectangle_rounded_lines_ex(r, 1, 32, 3 * scale, cyan);
         }).with_ignore_pointer_events().with_debug_name("rb_selected_marker"));
-    div(context, mk(root.ent()), box(scale, 468, 608, 764, 60)
-        .with_custom_background(afterhours::Color{137, 99, 26, 245})
-        .with_corner_radius(12 * scale).with_debug_name("rb_character_panel"));
+    // The cluster sits bare on the floor, as the mock and the original both
+    // have it. The panel element stays as transparent bounds for the tests,
+    // since a filled one covered the cast's feet and the money.
+    div(context, mk(root.ent()), box(scale, 548, 632, 378, 44)
+        .with_ignore_pointer_events().with_debug_name("rb_character_panel"));
     auto character_button = [&](int id, const char *caption, float x, int direction,
                                 const std::string &name) {
-      if (!button(context, mk(root.ent(), id), box(scale, x, 622, 48, 32)
-          .with_label(caption).with_font("FredokaMockBold", pixels(18 * scale))
-          .with_custom_background(dark).with_border(white, 1 * scale)
-          .with_corner_radius(4 * scale).with_custom_text_color(white)
+      if (!button(context, mk(root.ent(), id), box(scale, x, 640, 44, 32)
+          .with_label(caption).with_font("FredokaMockBold", pixels(16 * scale))
+          .with_custom_background(afterhours::Color{54, 54, 43, 255})
+          .with_border(white, 2 * scale)
+          .with_corner_radius(5 * scale).with_custom_text_color(white)
           .with_debug_name(name))) return;
       character_index = (character_index + (direction > 0 ? 1 : character_names.size() - 1)) % character_names.size();
       footer_message = "Selected " + character_names[character_index];
     };
-    character_button(60, "LB", 486, -1, "rb_character_prev");
-    character_button(61, "RB", 1166, 1, "rb_character_next");
-    label(62, character_names[character_index], 640, 614, 420, 28, 24, white,
-          "rb_character_name", TextAlignment::Center);
-    label(63, "FAVOURITE", 640, 645, 420, 18, 13, afterhours::Color{255, 237, 160, 255},
-          "rb_favourite", TextAlignment::Center);
-    label(64, std::to_string(character_index + 1) + " of 4", 1080, 622, 72, 32,
-          20, white, "rb_character_count", TextAlignment::Center);
-    label(70, "1.6.0 / RUBBER BANDITS", 32, 645, 260, 24, 14, dark, "rb_build");
-    div(context, mk(root.ent()), box(scale, 0, 678, 1280, 42)
+    character_button(60, "LB", 548, -1, "rb_character_prev");
+    character_button(61, "RB", 816, 1, "rb_character_next");
+    const afterhours::Color name_shadow{189, 141, 42, 255};
+    label(62, character_names[character_index], 592, 634, 224, 24, 21, white,
+          "rb_character_name", TextAlignment::Center, name_shadow);
+    label(63, "FAVOURITE", 592, 660, 224, 16, 13, white,
+          "rb_favourite", TextAlignment::Center, name_shadow);
+    label(64, std::to_string(character_index + 1) + " of 4", 868, 647, 58, 18,
+          16, white, "rb_character_count", TextAlignment::Left, name_shadow);
+    label(70, "1.6.0 / RUBBER BANDITS", 12, 667, 260, 20, 14, dark, "rb_build");
+    div(context, mk(root.ent()), box(scale, 0, 691, 1280, 29)
         .with_custom_background(cyan).with_debug_name("rb_footer"));
-    label(72, footer_message, 32, 686, 830, 26, 21, dark, "rb_footer_text");
-    div(context, mk(root.ent()), box(scale, 922, 684, 52, 26)
-        .with_label("Enter").with_font("FredokaMockBold", pixels(18 * scale))
+    label(72, footer_message, 340, 691, 600, 29, 17, white, "rb_footer_text",
+          TextAlignment::Center, afterhours::Color{6, 105, 116, 255});
+    // The key caps stay for discoverability, just at the strip's scale.
+    div(context, mk(root.ent()), box(scale, 1012, 696, 46, 20)
+        .with_label("Enter").with_font("FredokaMockBold", pixels(14 * scale))
         .with_custom_background(dark).with_custom_text_color(white)
         .with_alignment(TextAlignment::Center).with_corner_radius(4 * scale)
         .with_ignore_pointer_events().with_debug_name("rb_enter_keycap"));
-    label(74, "Select", 980, 686, 70, 26, 18, dark, "rb_select_hint");
-    div(context, mk(root.ent()), box(scale, 1056, 684, 46, 26)
-        .with_label("Esc").with_font("FredokaMockBold", pixels(18 * scale))
+    label(74, "Select", 1064, 694, 56, 22, 14, white, "rb_select_hint");
+    div(context, mk(root.ent()), box(scale, 1128, 696, 36, 20)
+        .with_label("Esc").with_font("FredokaMockBold", pixels(14 * scale))
         .with_custom_background(dark).with_custom_text_color(white)
         .with_alignment(TextAlignment::Center).with_corner_radius(4 * scale)
         .with_ignore_pointer_events().with_debug_name("rb_esc_keycap"));
-    label(75, "Menu", 1108, 686, 140, 26, 18, dark, "rb_menu_hint");
+    label(75, "Menu", 1170, 694, 60, 22, 14, white, "rb_menu_hint");
   }
 };
 
