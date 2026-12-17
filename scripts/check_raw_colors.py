@@ -13,6 +13,8 @@ Implicit `{r, g, b, a}` literals are not counted here, so a clean run
 means no new named Color literals, not a screen free of raw colour.
 Implicit `{r, g, b, a}` literals are not counted here, so a clean run
 means no new named Color literals, not a screen free of raw colour.
+Implicit `{r, g, b, a}` literals are not counted here, so a clean run
+means no new named Color literals, not a screen free of raw colour.
 """
 import pathlib, re, sys
 root = pathlib.Path(sys.argv[sys.argv.index("--root")+1]) if "--root" in sys.argv else pathlib.Path(__file__).resolve().parent.parent
@@ -77,7 +79,6 @@ ALLOWLIST = {
     "HStackShowcase.h": (6, "grandfathered raw colours in this screen; shrink, do not grow"),
     "HoverLab.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
     "IslandsTrainsSettings.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
-    "KartSelect.h": (33, "grandfathered raw colours in this screen; shrink, do not grow"),
     "KirbyOptions.h": (5, "intentional game-art colour in a faithful inspiration remake; move it only with the reference"),
     "LanguageDemo.h": (4, "hand-tuned lab chrome that bypasses theme tokens; shrink, do not grow"),
     "LayoutAcidTest.h": (5, "grandfathered raw colours in this screen; shrink, do not grow"),

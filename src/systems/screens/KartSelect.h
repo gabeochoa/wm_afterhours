@@ -13,6 +13,10 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
+// The racing mock's driver select: mocks.html's racingCSS with
+// raceHead/driverMarkup/raceFoot, which is where every rectangle below
+// comes from. The 583px card column and the 592px preview start at
+// x=40 and x=648, and the unselected card grid hasn't moved.
 struct KartSelectScreen : ScreenSystem<UIContext<InputAction>> {
   struct Character {
     std::string name;
@@ -28,8 +32,11 @@ struct KartSelectScreen : ScreenSystem<UIContext<InputAction>> {
   bool loaded = false;
   std::string status;
   raylib::Texture2D portraits_texture{};
-  raylib::Texture2D karts_texture{};
-  raylib::Texture2D big_karts_texture{};
+  raylib::Texture2D menu_texture{};
+  raylib::Texture2D header_texture{};
+  raylib::Texture2D footer_texture{};
+  raylib::Texture2D platform_texture{};
+  std::array<raylib::Texture2D, 8> kart_textures{};
 
   const std::array<Character, 8> characters{{
       {"Turbo", .9f, .5f, .4f, .7f},
@@ -44,21 +51,66 @@ struct KartSelectScreen : ScreenSystem<UIContext<InputAction>> {
   const std::array<std::string, 4> kart_names{"Standard", "Speedster",
                                                "Off-Road", "Classic"};
 
-  const afterhours::Color deep_blue{6, 71, 125, 255};
-  const afterhours::Color bright_blue{58, 179, 230, 255};
-  const afterhours::Color navy{22, 71, 117, 255};
-  const afterhours::Color white{255, 255, 255, 255};
-  const afterhours::Color yellow{255, 221, 54, 255};
-  const afterhours::Color cyan_line{140, 224, 255, 255};
+  // The mock's own palette, named once. Static so the draw helpers below
+  // can reach it without an instance.
+  static constexpr afterhours::Color deep_blue{6, 71, 125, 255};
+  static constexpr afterhours::Color bright_blue{18, 127, 190, 255};
+  static constexpr afterhours::Color navy{22, 71, 117, 255};
+  static constexpr afterhours::Color white{255, 255, 255, 255};
+  static constexpr afterhours::Color yellow{255, 221, 54, 255};
+  static constexpr afterhours::Color active_yellow{255, 213, 42, 255};
+  static constexpr afterhours::Color ready_yellow{255, 224, 59, 255};
+  static constexpr afterhours::Color card_ink{23, 79, 113, 255};
+  static constexpr afterhours::Color vehicle_ink{34, 72, 100, 255};
+  static constexpr afterhours::Color chip_ink{38, 60, 85, 255};
+  static constexpr afterhours::Color badge_ink{54, 71, 81, 255};
+  static constexpr afterhours::Color driver_top{159, 216, 238, 255};
+  static constexpr afterhours::Color driver_mid{134, 189, 221, 255};
+  static constexpr afterhours::Color driver_bottom{108, 162, 203, 255};
+  static constexpr afterhours::Color card_border{218, 246, 255, 255};
+  static constexpr afterhours::Color card_shadow{22, 77, 123, 255};
+  static constexpr afterhours::Color active_mid{255, 250, 218, 255};
+  static constexpr afterhours::Color active_bottom{255, 244, 180, 255};
+  static constexpr afterhours::Color active_shadow{189, 139, 19, 255};
+  static constexpr afterhours::Color name_strip{217, 242, 250, 238};
+  static constexpr afterhours::Color vehicle_fill{228, 244, 250, 255};
+  static constexpr afterhours::Color vehicle_active_border{255, 244, 172, 255};
+  static constexpr afterhours::Color vehicle_ring{239, 181, 44, 255};
+  static constexpr afterhours::Color stats_fill{0, 57, 101, 166};
+  static constexpr afterhours::Color stats_border{116, 195, 238, 255};
+  static constexpr afterhours::Color bar_empty{0, 44, 75, 255};
+  static constexpr afterhours::Color bar_empty_sep{99, 147, 180, 255};
+  static constexpr afterhours::Color bar_fill{255, 214, 56, 255};
+  static constexpr afterhours::Color bar_fill_sep{255, 237, 143, 255};
+  static constexpr afterhours::Color name_shadow{22, 62, 97, 255};
+  static constexpr afterhours::Color kart_shadow{18, 67, 96, 85};
+  static constexpr afterhours::Color back_blue{19, 104, 157, 255};
+  static constexpr afterhours::Color ready_ink{30, 63, 84, 255};
+  static constexpr afterhours::Color ready_shadow{205, 158, 9, 255};
+  static constexpr afterhours::Color footer_ink{57, 101, 123, 255};
+  static constexpr afterhours::Color hover_wash{255, 255, 255, 32};
+  static constexpr afterhours::Color portrait_dark{35, 46, 64, 255};
+  static constexpr afterhours::Color portrait_freckle{166, 81, 55, 255};
 
   ComponentConfig box(float scale, float x, float y, float width,
                       float height) const {
     return ComponentConfig{}
         .with_size({pixels(width * scale), pixels(height * scale)})
         .with_absolute_position(pixels(x * scale), pixels(y * scale))
-        .with_background(Theme::Usage::None).with_corner_radius(0);
+        .with_background(Theme::Usage::None)
+        .with_corner_radius(0);
   }
 
+  // raylib's roundness is a fraction of half the short side, so a CSS
+  // radius has to go through the rect it's applied to.
+  static float roundness(RectangleType r, float radius) {
+    return std::clamp(2.f * radius / std::min(r.width, r.height), 0.f, 1.f);
+  }
+
+  // There's no skew transform in afterhours, so the footer buttons are
+  // parallelograms drawn behind rectangular widgets. Skewing by -8deg
+  // shears a 47px button by about 7px top to bottom, which is the
+  // offset the callers pass.
   static void draw_skew_plate(RectangleType r, float offset,
                               afterhours::Color color) {
     Vector2Type a{r.x + offset, r.y};
@@ -69,107 +121,111 @@ struct KartSelectScreen : ScreenSystem<UIContext<InputAction>> {
     afterhours::draw_triangle(b, d, c, color);
   }
 
-  static void draw_background(RectangleType r, float scale) {
-    afterhours::draw_rectangle_gradient_h(
-        {r.x, r.y, r.width, 654.f * scale},
-        afterhours::Color{5, 69, 123, 255},
-        afterhours::Color{54, 174, 224, 255});
-    for (int row = 0; row < 26; ++row)
-      for (int col = 0; col < 50; ++col)
-        if ((row + col) % 2 == 0)
-          afterhours::draw_rectangle(
-              {r.x + static_cast<float>(col) * 26.f * scale,
-               r.y + static_cast<float>(row) * 26.f * scale,
-               26.f * scale, 26.f * scale},
-              afterhours::Color{255, 255, 255, 3});
-
-    afterhours::draw_rectangle(
-        {r.x, r.y, 730.f * scale, 84.f * scale},
-        afterhours::Color{244, 247, 249, 255});
-    afterhours::draw_triangle(
-        {r.x + 730.f * scale, r.y},
-        {r.x + 730.f * scale, r.y + 84.f * scale},
-        {r.x + 759.f * scale, r.y}, afterhours::Color{244, 247, 249, 255});
-    afterhours::draw_rectangle(
-        {r.x, r.y + 84.f * scale, 1280.f * scale, 4.f * scale},
-        afterhours::Color{140, 224, 255, 255});
-
-    afterhours::draw_rectangle(
-        {r.x, r.y + 654.f * scale, 1280.f * scale, 66.f * scale},
-        afterhours::Color{244, 246, 247, 255});
-    afterhours::draw_rectangle(
-        {r.x, r.y + 654.f * scale, 1280.f * scale, 4.f * scale},
-        afterhours::Color{192, 237, 255, 255});
+  // The chevrons in "‹ Back" and "READY! ›" aren't in the font atlas.
+  static void draw_chevron(RectangleType r, bool points_left,
+                           afterhours::Color color) {
+    const float tip = points_left ? r.x : r.x + r.width;
+    const float arms = points_left ? r.x + r.width : r.x;
+    const float cy = r.y + r.height * .5f;
+    const float thickness = r.height * .18f;
+    afterhours::draw_line_ex({arms, r.y}, {tip, cy}, thickness, color);
+    afterhours::draw_line_ex({tip, cy}, {arms, r.y + r.height}, thickness,
+                             color);
   }
 
+  // 4px corners, the 135deg gradient inside the border, and the hard
+  // offset shadow the cards sat without. The active card's shadows are
+  // a 2px white spread over 5px of gold, in that order.
   static void draw_driver_card(RectangleType r, bool selected, float scale) {
     if (selected) {
       afterhours::draw_rectangle_rounded(
-          {r.x - 2.f * scale, r.y - 2.f * scale, r.width + 4.f * scale,
-           r.height + 4.f * scale},
-          .04f, 8, afterhours::Color{255, 255, 255, 255},
-          RoundedCorners().all_round());
-      afterhours::draw_rectangle_gradient_h(
-          r, afterhours::Color{255, 255, 255, 255},
-          afterhours::Color{255, 244, 180, 255});
-      afterhours::draw_rectangle_rounded_lines_ex(
-          r, .04f, 8, 5.f * scale, afterhours::Color{255, 213, 42, 255});
-      return;
+          {r.x, r.y + 5.f * scale, r.width, r.height},
+          roundness(r, 4.f * scale), 8, active_shadow);
+      const RectangleType spread{r.x - 2.f * scale, r.y - 2.f * scale,
+                                 r.width + 4.f * scale,
+                                 r.height + 4.f * scale};
+      afterhours::draw_rectangle_rounded(spread, roundness(spread, 6.f * scale),
+                                         8, white);
+    } else {
+      afterhours::draw_rectangle_rounded(
+          {r.x, r.y + 4.f * scale, r.width, r.height},
+          roundness(r, 4.f * scale), 8, card_shadow);
     }
-    afterhours::draw_rectangle_gradient_h(
-        r, afterhours::Color{159, 216, 238, 255},
-        afterhours::Color{108, 162, 203, 255});
-    afterhours::draw_rectangle_rounded_lines_ex(
-        r, .04f, 8, 3.f * scale, afterhours::Color{218, 246, 255, 255});
+    afterhours::draw_rectangle_rounded(r, roundness(r, 4.f * scale), 8,
+                                       selected ? active_yellow : card_border);
+    const float border = (selected ? 5.f : 3.f) * scale;
+    const RectangleType inner{r.x + border, r.y + border,
+                              r.width - 2.f * border, r.height - 2.f * border};
+    if (selected)
+      afterhours::draw_rectangle_gradient_ex(inner, white, active_mid,
+                                             active_mid, active_bottom);
+    else
+      afterhours::draw_rectangle_gradient_ex(inner, driver_top, driver_mid,
+                                             driver_mid, driver_bottom);
   }
 
+  // The yellow fill carries the selected vehicle, with the mock's pale
+  // border and 2px gold spread around it. Hover arrives as a wash over
+  // the top, so it stays yellow under the pointer too.
   static void draw_vehicle_card(RectangleType r, bool selected, float scale) {
-    afterhours::draw_rectangle(
-        r, selected ? afterhours::Color{255, 221, 54, 255}
-                    : afterhours::Color{228, 244, 250, 255});
-    afterhours::draw_rectangle_rounded_lines_ex(
-        r, .03f, 6, 2.f * scale,
-        selected ? afterhours::Color{255, 244, 172, 255}
-                 : afterhours::Color{255, 255, 255, 255});
+    if (selected) {
+      const RectangleType spread{r.x - 2.f * scale, r.y - 2.f * scale,
+                                 r.width + 4.f * scale,
+                                 r.height + 4.f * scale};
+      afterhours::draw_rectangle_rounded(spread, roundness(spread, 5.f * scale),
+                                         8, vehicle_ring);
+    }
+    afterhours::draw_rectangle_rounded(
+        r, roundness(r, 3.f * scale), 8,
+        selected ? vehicle_active_border : white);
+    const RectangleType inner{r.x + 2.f * scale, r.y + 2.f * scale,
+                              r.width - 4.f * scale, r.height - 4.f * scale};
+    afterhours::draw_rectangle_rounded(inner, roundness(inner, scale), 8,
+                                       selected ? yellow : vehicle_fill);
   }
 
+  // The mock's repeating gradient: 25px segments on a 28px pitch, with
+  // pale separators on the yellow and blue-grey ones on the empty track.
+  // Dark ticks cut across both halves was the old reading, and the pitch
+  // deliberately doesn't divide the 326px bar into ten.
   static void draw_stat_bar(RectangleType r, float value, float scale) {
-    afterhours::draw_rectangle(r, afterhours::Color{0, 44, 75, 255});
-    afterhours::draw_rectangle(
-        {r.x, r.y, r.width * std::clamp(value, 0.f, 1.f), r.height},
-        afterhours::Color{255, 214, 56, 255});
-    for (int i = 1; i < 10; ++i)
-      afterhours::draw_rectangle(
-          {r.x + r.width * static_cast<float>(i) / 10 - scale, r.y, 2 * scale, r.height},
-          afterhours::Color{0, 44, 75, 255});
+    const auto separators = [&](float width, afterhours::Color color) {
+      for (float x = 25.f * scale; x < width; x += 28.f * scale)
+        afterhours::draw_rectangle(
+            {r.x + x, r.y, std::min(3.f * scale, width - x), r.height}, color);
+    };
+    afterhours::draw_rectangle(r, bar_empty);
+    separators(r.width, bar_empty_sep);
+    const float filled = r.width * std::clamp(value, 0.f, 1.f);
+    afterhours::draw_rectangle({r.x, r.y, filled, r.height}, bar_fill);
+    separators(filled, bar_fill_sep);
   }
 
   static void draw_portrait_detail(RectangleType r, size_t index) {
     const float s = r.width / 230;
     const auto point = [&](float x, float y) { return Vector2Type{r.x + x * s, r.y + y * s}; };
-    const afterhours::Color dark{35, 46, 64, 255};
     const auto line = [&](float x1, float y1, float x2, float y2, float width) {
-      afterhours::draw_line_ex(point(x1, y1), point(x2, y2), width * s, dark);
+      afterhours::draw_line_ex(point(x1, y1), point(x2, y2), width * s, portrait_dark);
     };
     const auto dot = [&](float x, float y, float radius, afterhours::Color color) {
       const auto p = point(x, y);
       afterhours::draw_circle(static_cast<int>(p.x), static_cast<int>(p.y), radius * s, color);
     };
     if (index == 0 || index == 5) {
-      for (float x : {102.f, 114.f, 126.f}) dot(x, 157, index == 0 ? 6.f : 8.f, dark);
+      for (float x : {102.f, 114.f, 126.f}) dot(x, 157, index == 0 ? 6.f : 8.f, portrait_dark);
       return;
     }
     if (index == 1 || index == 7) {
       for (float x : {91.f, 136.f}) {
         const auto p = point(x, 120);
-        afterhours::draw_circle_lines(static_cast<int>(p.x), static_cast<int>(p.y), 18 * s, dark);
+        afterhours::draw_circle_lines(static_cast<int>(p.x), static_cast<int>(p.y), 18 * s, portrait_dark);
       }
       line(109, 120, 118, 120, 3);
       if (index == 7) line(67, 101, 156, 101, 5);
       return;
     }
     if (index == 2) {
-      for (float x : {77.f, 85.f, 143.f, 151.f}) dot(x, 143, 2.5f, {166, 81, 55, 255});
+      for (float x : {77.f, 85.f, 143.f, 151.f}) dot(x, 143, 2.5f, portrait_freckle);
       return;
     }
     if (index == 3) {
@@ -190,7 +246,21 @@ struct KartSelectScreen : ScreenSystem<UIContext<InputAction>> {
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
     UIStylingDefaults::get().default_font_name = "ArchivoMockBold";
+    UIStylingDefaults::get().set_grid_snapping(false);
     const float scale = std::min(context.screen_width / 1280.f, context.screen_height / 720.f);
+    // CSS letter-spacing, given that the renderer already adds a pixel of
+    // its own between glyphs. Passing the CSS number straight through
+    // tracks every label a pixel per character too wide.
+    const auto tracking = [scale](float css_px) {
+      return css_px * scale - 1.f;
+    };
+    // A label's width in design pixels, measured the way the renderer
+    // will draw it. The footer prompts sit against their words whatever
+    // the faces actually measure.
+    const auto measured = [scale](const char *font, const std::string &value,
+                                  float size) {
+      return measure_text_line(value, font, size * scale, 1.f).x / scale;
+    };
     Theme theme;
     theme.font = white;
     theme.darkfont = navy;
@@ -207,26 +277,26 @@ struct KartSelectScreen : ScreenSystem<UIContext<InputAction>> {
 
     if (!loaded) {
       loaded = true;
-      portraits_texture = afterhours::load_texture(
-          afterhours::files::get_resource_path(
-              "images", "kart_select/portraits.png")
-              .string()
-              .c_str());
-      karts_texture = afterhours::load_texture(
-          afterhours::files::get_resource_path("images",
-                                                "kart_select/karts.png")
-              .string()
-              .c_str());
-      big_karts_texture = afterhours::load_texture(
-          afterhours::files::get_resource_path(
-              "images", "kart_select/big_karts.png")
-              .string()
-              .c_str());
-      afterhours::set_texture_filter(portraits_texture,
-                               raylib::TEXTURE_FILTER_BILINEAR);
-      afterhours::set_texture_filter(karts_texture, raylib::TEXTURE_FILTER_BILINEAR);
-      afterhours::set_texture_filter(big_karts_texture,
-                               raylib::TEXTURE_FILTER_BILINEAR);
+      const auto load = [](const std::string &path) {
+        auto texture = afterhours::load_texture(
+            afterhours::files::get_resource_path("images", path)
+                .string()
+                .c_str());
+        afterhours::set_texture_filter(texture,
+                                       raylib::TEXTURE_FILTER_BILINEAR);
+        return texture;
+      };
+      portraits_texture = load("kart_select/portraits.png");
+      // menu/header/footer/platform are the mock's own background,
+      // header plate, footer band and platform at 2x, and kart_0..7 is
+      // its kart() SVG at 3x in all eight driver colours. Marlo's driver
+      // phase already uses them, so this screen doesn't redraw any of it.
+      menu_texture = load("marlo_kart/menu.png");
+      header_texture = load("marlo_kart/header.png");
+      footer_texture = load("marlo_kart/footer.png");
+      platform_texture = load("marlo_kart/platform.png");
+      for (size_t i = 0; i < kart_textures.size(); ++i)
+        kart_textures[i] = load("marlo_kart/kart_" + std::to_string(i) + ".png");
     }
 
     if (context.pressed(InputAction::WidgetRight)) {
@@ -260,86 +330,112 @@ struct KartSelectScreen : ScreenSystem<UIContext<InputAction>> {
             box(scale, 0.f, 0.f, 1280.f, 720.f)
                 .with_absolute_position((context.screen_width - 1280 * scale) / 2,
                                         (context.screen_height - 720 * scale) / 2)
-                .with_on_draw_bg([scale](RectangleType r) {
-                  draw_background(r, scale);
-                })
                 .with_debug_name("kart_content"));
 
+    // Font sizes below run about 1.25x the mock's CSS, the multiplier
+    // Marlo's label() and the shop screen already use, which is what
+    // makes the rendered text the same size rather than the nominal one.
+    // Text boxes are the CSS line boxes, since a single line centres in
+    // its box.
     auto text = [&](int id, const std::string &label, float x, float y,
                     float width, float height, float size,
                     afterhours::Color color,
                     TextAlignment alignment = TextAlignment::Left,
                     const std::string &font = "ArchivoMockBold",
-                    const std::string &debug_name = "") {
-      return div(context, mk(root.ent(), id),
-                 box(scale, x, y, width, height)
-                     .with_label(label)
-                     .with_font(font, pixels(size * scale))
-                     .with_custom_text_color(color)
-                     .with_alignment(alignment)
-                     .with_text_inset(0.f, 0.f).with_ignore_pointer_events().with_debug_name(debug_name));
+                    const std::string &debug_name = "",
+                    float spacing = 0.f, bool shadow = false) {
+      auto config = box(scale, x, y, width, height)
+                        .with_label(label)
+                        .with_font(font, pixels(size * scale))
+                        .with_letter_spacing(spacing)
+                        .with_custom_text_color(color)
+                        .with_alignment(alignment)
+                        .with_text_inset(0.f, 0.f)
+                        .with_ignore_pointer_events()
+                        .with_debug_name(debug_name);
+      if (shadow) config.with_text_shadow(name_shadow, 0.f, 3.f * scale);
+      return div(context, mk(root.ent(), id), config);
+    };
+    const auto picture = [&](int id, raylib::Texture2D texture, float x,
+                             float y, float width, float height,
+                             const std::string &debug_name = "") {
+      return sprite(context, mk(root.ent(), id), texture,
+                    box(scale, x, y, width, height)
+                        .with_ignore_pointer_events()
+                        .with_debug_name(debug_name));
     };
 
-    text(1, "SELECT YOUR RACER", 44.f, 4.f, 620.f, 48.f, 42.f, navy,
-         TextAlignment::Left);
-    text(2, "Grand Prix · Mushroom Cup", 44.f, 51.f, 660.f, 27.f, 23.f,
-         navy, TextAlignment::Left);
-    div(context, mk(root.ent()),
-        box(scale, 1024.f, 27.f, 32.f, 32.f)
-            .with_label("P1")
-            .with_font("ArchivoMockBold", pixels(22.f * scale))
-            .with_custom_background(yellow).with_border(navy, 2 * scale)
-            .with_custom_text_color(afterhours::Color{38, 60, 85, 255})
-            .with_alignment(TextAlignment::Center)
-            .with_text_inset(0.f, 0.f)
-            .with_rounded_corners(RoundedCorners().all_sharp())
-            .with_debug_name("kart_player"));
+    // The radial blue centred up and to the right, under its 52px
+    // checker. The brightest part was at the right edge before.
+    picture(10, menu_texture, 0, 0, 1280, 720);
+    picture(11, header_texture, 0, 0, 1280, 88);
+    picture(12, footer_texture, 0, 654, 1280, 66);
 
-    auto portrait = [&](int id, size_t index, float x, float y, float width, float height) {
+    // One flex row in the mock: the italic title on the white plate, then
+    // margin-left:auto pushes the cup line into the blue, and the P1 chip
+    // ends at the 42px right padding with 24px between them. Stacking the
+    // cup line under the title left most of the blue empty. The chip's
+    // yellow is part of header.png, so only its letters draw here.
+    text(1, "SELECT YOUR RACER", 42, 17, 600, 50, 46, navy,
+         TextAlignment::Left, "ArchivoMockBoldItalic", "kart_title",
+         tracking(-1.f));
+    text(2, "Grand Prix · Mushroom Cup", 768, 29, 400, 27, 25, white,
+         TextAlignment::Right, "ArchivoMock", "kart_subtitle");
+    text(3, "P1", 1192, 21, 46, 43, 26, chip_ink, TextAlignment::Center,
+         "ArchivoMockBold", "kart_player");
+
+    auto portrait = [&](int id, size_t index, float x, float y) {
       const float source_x = static_cast<float>(index % 4) * 230.f;
       const float source_y = static_cast<float>(index / 4) * 250.f;
       sprite(context, mk(root.ent(), id), portraits_texture,
              {source_x, source_y, 230.f, 250.f},
-             box(scale, x, y, width, height).with_ignore_pointer_events()
-                 .with_on_draw_fg([index](RectangleType r) { draw_portrait_detail(r, index); }));
-    };
-    auto kart_thumb = [&](int id, size_t index, float x, float y) {
-      portrait(id + 300, selected_character, x + 47, y + 14, 30, 32.61f);
-      sprite(context, mk(root.ent(), id), karts_texture,
-             {static_cast<float>(index) * 240, 60, 240, 90},
-             box(scale, x + 10, y + 37.5f, 100, 37.5f).with_ignore_pointer_events());
+             box(scale, x, y, 115, 125)
+                 .with_ignore_pointer_events()
+                 .with_on_draw_fg([index](RectangleType r) {
+                   draw_portrait_detail(r, index);
+                 }));
     };
 
     for (size_t i = 0; i < characters.size(); ++i) {
       const float x = 40.f + static_cast<float>(i % 4) * 148.f;
       const float base_y = 117.f + static_cast<float>(i / 4) * 164.f;
       const bool selected = selected_character == i;
-      const float y = base_y;
+      // The lift moves the widget itself rather than just its paint, the
+      // way the mock's translateY does. The hit rectangle and the focus
+      // ring travel with the visible card, and the rest of the grid stays
+      // exactly where it was.
+      const float y = base_y - (selected ? 2.f : 0.f);
       auto card =
           button(context, mk(root.ent(), 20 + static_cast<int>(i)),
                  box(scale, x, y, 139.f, 155.f)
+                     .with_corner_radius(4.f * scale)
+                     .with_custom_hover_bg(hover_wash)
                      .with_click_activation(ClickActivationMode::Release)
                      .with_on_draw_bg([selected, scale](RectangleType r) {
                        draw_driver_card(r, selected, scale);
                      })
+                     .with_accessible_name(characters[i].name)
+                     .with_accessible_value(selected ? "Selected" : "")
                      .with_debug_name("kart_driver_" + std::to_string(i)));
-      portrait(40 + static_cast<int>(i), i, x + 28.1f, y + 30, 82.8f, 90);
+      // The sheet's 230x250 cell is the mock's 115x125 portrait box at
+      // 2x, transparent margins included, so the bust runs edge to edge
+      // and the name strip crops it.
+      portrait(40 + static_cast<int>(i), i, x + 12, y + 3);
+      const float border = selected ? 5.f : 3.f;
       div(context, mk(root.ent(), 60 + static_cast<int>(i)),
-          box(scale, x + 3.f, y + 119.f, 133.f, 33.f)
-              .with_custom_background(afterhours::Color{217, 242, 250, 238})
-              .with_rounded_corners(RoundedCorners().all_sharp())
-              .with_corner_radius(0.f)
+          box(scale, x + border, y + 128, 139 - 2 * border, 24)
+              .with_custom_background(name_strip)
               .with_ignore_pointer_events());
-      text(80 + static_cast<int>(i), characters[i].name, x + 3.f, y + 120.f,
-           133.f, 30.f, 24.f, navy, TextAlignment::Center);
+      text(80 + static_cast<int>(i), characters[i].name, x + border, y + 128,
+           139 - 2 * border, 24, 20, card_ink, TextAlignment::Center);
       if (selected)
         div(context, mk(root.ent(), 100 + static_cast<int>(i)),
-            box(scale, x + 7.f, y + 5.f, 32.f, 32.f)
+            box(scale, x - 8, y - 14, 32, 32)
                 .with_label("P1")
-                .with_font("ArchivoMockBold", pixels(22.f * scale))
-                .with_custom_background(yellow)
-                .with_border(navy, 2.f * scale)
-                .with_custom_text_color(afterhours::Color{38, 60, 85, 255})
+                .with_font("ArchivoMockBold", pixels(20.f * scale))
+                .with_custom_background(active_yellow)
+                .with_border(white, 2.f * scale)
+                .with_custom_text_color(badge_ink)
                 .with_alignment(TextAlignment::Center)
                 .with_text_inset(0.f, 0.f)
                 .with_ignore_pointer_events()
@@ -351,26 +447,37 @@ struct KartSelectScreen : ScreenSystem<UIContext<InputAction>> {
       }
     }
 
-    text(120, "CHOOSE YOUR VEHICLE", 40.f, 450.f, 430.f, 35.f, 26.f, white);
+    // The mock's margins around the label, 22px above and 10px below its
+    // line box, put the 110px vehicle cards at 489 rather than stretching
+    // them to fill the column.
+    text(120, "CHOOSE YOUR VEHICLE", 40, 457, 400, 22, 20, white,
+         TextAlignment::Left, "ArchivoMock", "kart_vehicle_label",
+         tracking(2.f));
     for (size_t i = 0; i < kart_names.size(); ++i) {
       const float x = 40.f + static_cast<float>(i) * 148.f;
       const bool selected = selected_kart == i;
       auto card =
           button(context, mk(root.ent(), 130 + static_cast<int>(i)),
-                 box(scale, x, 491.f, 139.f, 117.f)
+                 box(scale, x, 489, 139, 110)
+                     .with_corner_radius(3.f * scale)
+                     .with_custom_hover_bg(hover_wash)
                      .with_click_activation(ClickActivationMode::Release)
                      .with_on_draw_bg([selected, scale](RectangleType r) {
                        draw_vehicle_card(r, selected, scale);
                      })
+                     .with_accessible_name(kart_names[i])
+                     .with_accessible_value(selected ? "Selected" : "")
                      .with_debug_name("kart_vehicle_" + std::to_string(i)));
-      kart_thumb(140 + static_cast<int>(i), i, x + 10.f, 501.f);
-      text(150 + static_cast<int>(i), kart_names[i], x + 3.f, 578.f, 133.f,
-           27.f, 22.f, navy, TextAlignment::Center);
-      if (selected)
-        div(context, mk(root.ent(), 160 + static_cast<int>(i)), box(scale, x + 5, 496, 87, 21)
-            .with_label("SELECTED").with_font("ArchivoMockBold", pixels(15 * scale))
-            .with_custom_background(navy).with_custom_text_color(white).with_ignore_pointer_events()
-            .with_alignment(TextAlignment::Center).with_text_inset(0, 0).with_debug_name("kart_vehicle_selected"));
+      // The mock's own kart, driver seated in it, in the first four
+      // colours. It takes the CSS 120x75 box whole; the sprite fits the
+      // height and centres the rest, which is what the browser does with
+      // the viewBox. There's no pasted-on portrait and no SELECTED chip,
+      // since the fill, the ring and the bold name already say it.
+      picture(140 + static_cast<int>(i), kart_textures[i], x + 10, 496, 120, 75,
+              "kart_vehicle_art_" + std::to_string(i));
+      text(150 + static_cast<int>(i), kart_names[i], x + 3, 571, 133, 20, 19,
+           vehicle_ink, TextAlignment::Center,
+           selected ? "ArchivoMockBold" : "ArchivoMock");
       if (card) {
         selected_kart = i;
         ready = false;
@@ -378,103 +485,161 @@ struct KartSelectScreen : ScreenSystem<UIContext<InputAction>> {
       }
     }
 
-    text(169, "Selected racer and vehicle", 648, 98, 592, 32, 25, white, TextAlignment::Center);
-    div(context, mk(root.ent(), 170), box(scale, 648, 398, 592, 34)
-        .with_on_draw_bg([scale](RectangleType r) {
-          const float cx = r.x + r.width * .5f;
-          afterhours::draw_ellipse(static_cast<int>(cx), static_cast<int>(r.y + 21 * scale),
-              258 * scale, 13 * scale, afterhours::Color{24, 105, 153, 255});
-          afterhours::draw_ellipse(static_cast<int>(cx), static_cast<int>(r.y + 13 * scale),
-              258 * scale, 13 * scale, afterhours::Color{223, 247, 255, 255});
-        }).with_ignore_pointer_events().with_debug_name("kart_platform"));
-    portrait(173, selected_character, 855, 133, 150, 163.04f);
-    sprite(context, mk(root.ent(), 171), big_karts_texture,
-           {static_cast<float>(selected_kart) * 1184, 240, 1184, 342},
-           box(scale, 648, 253, 592, 171).with_ignore_pointer_events().with_debug_name("kart_preview"));
-    text(172, characters[selected_character].name + " / " + kart_names[selected_kart],
-         648, 431, 592, 39, 32, white, TextAlignment::Center, "ArchivoMockBold", "kart_preview_identity");
-    div(context, mk(root.ent()), box(scale, 662, 477, 578, 166)
-        .with_custom_background(afterhours::Color{0, 47, 86, 230})
+    // The platform first, at the mock's 552px ellipse plus the shadows
+    // that give it thickness, then the kart over it. The kart is the
+    // whole 430x300 art in the driver's colour, rotated -4deg in the
+    // 291px box the CSS gives it: the driver comes seated in it, so
+    // nothing gets pasted on and changing vehicle doesn't recolour it,
+    // exactly as driverMarkup behaves. The tinted copy 10px lower is the
+    // drop shadow, without the blur.
+    picture(170, platform_texture, 648, 366, 592, 112, "kart_platform");
+    auto kart_shadow_sprite = sprite(
+        context, mk(root.ent(), 173), kart_textures[selected_character],
+        box(scale, 648, 126, 592, 291)
+            .with_image_tint(kart_shadow)
+            .with_ignore_pointer_events());
+    kart_shadow_sprite.ent().addComponentIfMissing<HasUIModifiers>().rotation =
+        -4.f;
+    auto preview = sprite(
+        context, mk(root.ent(), 171), kart_textures[selected_character],
+        box(scale, 648, 116, 592, 291)
+            .with_ignore_pointer_events()
+            .with_accessible_name(characters[selected_character].name +
+                                  " in a kart")
+            .with_debug_name("kart_preview"));
+    preview.ent().addComponentIfMissing<HasUIModifiers>().rotation = -4.f;
+    // Fredoka has no italic face in resources/fonts/, so the name keeps
+    // the mock's size and hard shadow and loses the slant.
+    text(172, characters[selected_character].name, 648, 424, 592, 53, 49,
+         white, TextAlignment::Center, "FredokaMockBold",
+         "kart_preview_identity", 0.f, true);
+
+    // 62px margins inside the preview, 15/24 padding, and a translucent
+    // fill between two cyan rules. No header, no "/10" column and no
+    // footnote about mass; the values live on the bars themselves, where
+    // a screen reader can reach them.
+    div(context, mk(root.ent(), 180), box(scale, 710, 489, 468, 147)
+        .with_custom_background(stats_fill)
+        .with_border_top(stats_border, pixels(2.f * scale))
+        .with_border_bottom(stats_border, pixels(2.f * scale))
+        .with_ignore_pointer_events()
         .with_debug_name("kart_stats"));
-    text(181, "Driver ratings / 0-10", 680, 482, 542, 27, 22, white);
-    const auto &selected = characters[selected_character];
+    const auto &racer = characters[selected_character];
     const std::array<std::string, 4> stat_names{"Speed", "Acceleration", "Handling", "Weight"};
-    const std::array<float, 4> stat_values{selected.speed, selected.acceleration, selected.handling, selected.weight};
+    const std::array<float, 4> stat_values{racer.speed, racer.acceleration, racer.handling, racer.weight};
     for (size_t i = 0; i < stat_names.size(); ++i) {
-      const float y = 511 + static_cast<float>(i) * 27;
-      text(190 + static_cast<int>(i), stat_names[i], 680, y, 146, 26, 22, white);
-      div(context, mk(root.ent(), 200 + static_cast<int>(i)), box(scale, 843, y + 8, 276, 12)
-          .with_on_draw_bg([value = stat_values[i], scale](RectangleType r) { draw_stat_bar(r, value, scale); })
-          .with_debug_name("kart_stat_" + std::to_string(i)));
-      text(210 + static_cast<int>(i), std::to_string(std::lround(stat_values[i] * 10)) + "/10",
-           1135, y, 84, 26, 22, white, TextAlignment::Right, "ArchivoMockBold",
-           "kart_stat_value_" + std::to_string(i));
+      const float y = 506 + static_cast<float>(i) * 30.6f;
+      text(190 + static_cast<int>(i), stat_names[i], 734, y, 94, 22, 20,
+           white, TextAlignment::Left, "ArchivoMock");
+      div(context, mk(root.ent(), 200 + static_cast<int>(i)),
+          box(scale, 828, y + 5, 326, 12)
+              .with_on_draw_bg([value = stat_values[i], scale](RectangleType r) {
+                draw_stat_bar(r, value, scale);
+              })
+              .with_ignore_pointer_events()
+              .with_accessible(AccessibleRole::ProgressBar, stat_names[i])
+              .with_accessible_value(
+                  std::to_string(std::lround(stat_values[i] * 10)) + " of 10")
+              .with_debug_name("kart_stat_" + std::to_string(i)));
     }
-    text(220, "Weight reflects mass. Vehicle styles are cosmetic.", 680, 616, 542, 22, 17, cyan_line);
+
+    // One footer line with 26px gaps, not two lines of hints plus a
+    // caption for the yellow button. The buttons keep fixed rectangles,
+    // sized from the mock's padding around its labels, and their words
+    // and chevrons centre inside from a measurement; READY! becoming
+    // CONFIRMED just spends some of its own padding, so nothing moves.
+    const auto button_label = [&](int text_id, int chevron_id,
+                                  const std::string &label, float x, float y,
+                                  float width, float height, float size,
+                                  afterhours::Color color, const char *font,
+                                  bool points_left) {
+      const float word = measured(font, label, size);
+      const float start = x + (width - word - 18) / 2;
+      div(context, mk(root.ent(), chevron_id),
+          box(scale, points_left ? start : start + word + 8,
+              y + (height - 14) / 2, 10, 14)
+              .with_on_draw_fg([points_left, color](RectangleType r) {
+                draw_chevron(r, points_left, color);
+              })
+              .with_ignore_pointer_events());
+      text(text_id, label, points_left ? start + 18 : start, y, word + 6,
+           height, size, color, TextAlignment::Left, font);
+    };
 
     auto back =
-        button(context, mk(root.ent(), 230),
-               box(scale, 37.f, 666.f, 156.f, 47.f)
-                   .with_on_draw_bg(
-                       [scale, arrow_color = afterhours::Color{255, 255, 255,
-                                                               255}](
-                           RectangleType r) {
-                     draw_skew_plate(r, 7.f * scale,
-                                     afterhours::Color{19, 104, 157, 255});
-                     const float x = r.x + 25.f * scale;
-                     const float cy = r.y + r.height * .5f;
-                     afterhours::draw_line_ex(
-                         {x + 6.f * scale, cy - 7.f * scale}, {x, cy},
-                         2.5f * scale, arrow_color);
-                     afterhours::draw_line_ex(
-                         {x, cy}, {x + 6.f * scale, cy + 7.f * scale},
-                         2.5f * scale, arrow_color);
-                       })
+        button(context, mk(root.ent(), 230), box(scale, 40, 666, 96, 47)
+                   .with_custom_hover_bg(hover_wash)
+                   .with_on_draw_bg([scale](RectangleType r) {
+                     draw_skew_plate(r, 7.f * scale, back_blue);
+                   })
+                   .with_accessible_name("Back")
                    .with_debug_name("kart_back"));
-    text(231, "Back / Esc", 71.f, 666.f, 110.f, 47.f, 23.f, white,
-         TextAlignment::Center);
+    button_label(231, 238, "Back", 40, 666, 96, 47, 25, white, "ArchivoMock",
+                 true);
     if (back || context.pressed(InputAction::MenuBack)) {
       ready = false;
       status = "Back selected";
     }
 
-    text(232, "Left / Right: Racer", 219, 663, 252, 27, 22, navy);
-    text(233, "Up / Down: Vehicle", 219, 691, 252, 27, 22, navy);
-    text(234, "Tab / Enter: Activate", 490, 675, 314, 32, 22, navy);
-    text(235, "Confirm lineup", 842, 676, 188, 24, 19, navy, TextAlignment::Right);
+    // The circled letters aren't in the atlas either, so each prompt is a
+    // drawn ring with the letter centred in the same box 12px after the
+    // words before it, which is near enough the mock's non-breaking
+    // spaces. Arrows, Enter and Esc still do what they did.
+    float hint_x = 162;
+    const auto hint_text = [&](int id, const char *label,
+                               const std::string &debug_name) {
+      const float word = measured("ArchivoMock", label, 20);
+      text(id, label, hint_x, 678, word + 6, 22, 20, footer_ink,
+           TextAlignment::Left, "ArchivoMock", debug_name);
+      hint_x += word;
+    };
+    const auto prompt = [&](int id, const char *letter) {
+      hint_x += 12;
+      div(context, mk(root.ent(), id),
+          box(scale, hint_x, 679, 20, 20)
+              .with_label(letter)
+              .with_on_draw_bg([](RectangleType r) {
+                afterhours::draw_ring(r.x + r.width * .5f, r.y + r.height * .5f,
+                                      r.width * .40f, r.width * .48f, 32,
+                                      footer_ink);
+              })
+              .with_font("ArchivoMockBold", pixels(13.f * scale))
+              .with_custom_text_color(footer_ink)
+              .with_alignment(TextAlignment::Center)
+              .with_text_inset(0.f, 0.f)
+              .with_ignore_pointer_events());
+      hint_x += 26;
+    };
+    hint_text(232, "Arrows to choose", "kart_hint_arrows");
+    prompt(233, "A");
+    hint_text(234, "Confirm", "kart_hint_confirm");
+    prompt(235, "b");
+    hint_text(236, "Back", "kart_hint_back");
 
     auto ready_button =
-        button(context, mk(root.ent(), 240),
-               box(scale, 1048.f, 662.f, 195.f, 56.f)
+        button(context, mk(root.ent(), 240), box(scale, 1082, 663, 158, 53)
+                   .with_custom_hover_bg(hover_wash)
                    .with_on_draw_bg([scale](RectangleType r) {
-                     draw_skew_plate(r, 7.f * scale,
-                                     afterhours::Color{255, 224, 59, 255});
-                     afterhours::draw_rectangle(
-                         {r.x, r.y + r.height - 3.f * scale, r.width,
-                          3.f * scale},
-                         afterhours::Color{205, 158, 9, 255});
-                     const afterhours::Color arrow{30, 63, 84, 255};
-                     const float x = r.x + 177.f * scale;
-                     const float cy = r.y + r.height * .5f;
-                     afterhours::draw_line_ex(
-                         {x - 6.f * scale, cy - 7.f * scale}, {x, cy},
-                         2.5f * scale, arrow);
-                     afterhours::draw_line_ex(
-                         {x, cy}, {x - 6.f * scale, cy + 7.f * scale},
-                         2.5f * scale, arrow);
+                     draw_skew_plate(
+                         {r.x, r.y + 3.f * scale, r.width, r.height},
+                         7.f * scale, ready_shadow);
+                     draw_skew_plate(r, 7.f * scale, ready_yellow);
                    })
+                   .with_accessible_name(ready ? "Confirmed" : "Ready")
                    .with_debug_name("kart_ready"));
-    text(241, ready ? "CONFIRMED" : "READY!", 1060.f, 662.f, 148.f, 56.f,
-         26.f, afterhours::Color{30, 63, 84, 255}, TextAlignment::Center);
+    button_label(241, 242, ready ? "CONFIRMED" : "READY!", 1082, 663, 158, 53,
+                 29, ready_ink, "ArchivoMockBold", false);
     if (ready_button) {
       ready = true;
       status = "Ready to race: " + characters[selected_character].name +
                " + " + kart_names[selected_kart];
     }
 
+    // Transient feedback under the vehicles, empty until something
+    // changes, so the resting screen is the mock's.
     if (!status.empty())
-      text(250, status, 40.f, 614.f, 588.f, 32.f, 20.f,
-           white, TextAlignment::Left);
+      text(250, status, 40, 612, 583, 28, 20, white, TextAlignment::Left,
+           "ArchivoMock", "kart_status");
   }
 };
 

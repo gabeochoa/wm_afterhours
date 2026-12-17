@@ -1,53 +1,69 @@
+# The mock's copy and composition, and the state behind them. The stat
+# values aren't printed any more, so their bars carry them instead; the
+# selected vehicle reads from its fill, its ring and its bold name.
 goto_screen kart_select
 resize 1280 720
 wait 0.4
 expect_text "SELECT YOUR RACER"
-expect_text "Selected racer and vehicle"
-expect_text "Drift / Standard"
-expect_text "Driver ratings / 0-10"
-expect_text "Weight reflects mass. Vehicle styles are cosmetic."
-expect_text "SELECTED"
-expect_text "Left / Right: Racer"
-expect_text "Up / Down: Vehicle"
-expect_text "Tab / Enter: Activate"
-expect_text "Back / Esc"
-expect_text "Confirm lineup"
+expect_text "Grand Prix · Mushroom Cup"
+expect_text "CHOOSE YOUR VEHICLE"
+expect_text "Arrows to choose"
+expect_text "Confirm"
+expect_text "Back"
 expect_text "READY!"
+expect_no_text "Selected racer and vehicle"
+expect_no_text "Drift / Standard"
+expect_no_text "Driver ratings / 0-10"
+expect_no_text "Weight reflects mass. Vehicle styles are cosmetic."
+expect_no_text "SELECTED"
+expect_no_text "Left / Right: Racer"
+expect_no_text "Up / Down: Vehicle"
+expect_no_text "Tab / Enter: Activate"
+expect_no_text "Back / Esc"
+expect_no_text "Confirm lineup"
+expect_no_text "6/10"
 assert_ui kart_root x=0 y=0 w=1280 h=720
-assert_ui kart_selected_badge x=343 y=122 w=32 h=32
-assert_ui kart_player x=1024 y=27 w=32 h=32
-assert_ui kart_stat_value_0 text=6/10
-assert_ui kart_stat_value_1 text=6/10
-assert_ui kart_stat_value_2 text=9/10
-assert_ui kart_stat_value_3 text=4/10
-assert_ui kart_preview x=648 y=253 w=592 h=171
-assert_ui kart_stats x=662 y=477 w=578 h=166
+assert_ui kart_selected_badge x=328 y=101 w=32 h=32
+assert_ui kart_player x=1192 y=21 w=46 h=43
+assert_ui kart_preview_identity x=648 y=424 w=592 h=53 text="Drift"
+assert_ui kart_stat_0 accessible_value="6 of 10"
+assert_ui kart_stat_1 x=828 y=542 w=326 h=12 accessible_value="6 of 10"
+assert_ui kart_stat_2 x=828 y=572 w=326 h=12 accessible_value="9 of 10"
+assert_ui kart_stat_3 accessible_value="4 of 10"
+assert_ui kart_vehicle_0 accessible_value="Selected"
+assert_ui kart_preview x=648 y=116 w=592 h=291
+assert_ui kart_stats x=710 y=489 w=468 h=147
 assert_within_parents
 screenshot kart_select_design
 click_ui kart_vehicle_3
 wait 0.2
 expect_text "Selected Classic"
-expect_text "Drift / Classic"
-assert_ui kart_stat_value_0 text=6/10
-assert_ui kart_vehicle_selected x=489 y=496 w=87 h=21
+assert_ui kart_preview_identity text="Drift"
+assert_ui kart_preview accessible_name="Drift in a kart"
+assert_ui kart_stat_0 accessible_value="6 of 10"
+assert_ui kart_vehicle_3 x=484 y=489 w=139 h=110 accessible_value="Selected"
 screenshot kart_select_classic
 click_ui kart_driver_3
 wait 0.2
-expect_text "Tank / Classic"
-assert_ui kart_stat_value_0 text=4/10
-assert_ui kart_stat_value_3 text=10/10
+assert_ui kart_preview_identity text="Tank"
+assert_ui kart_preview accessible_name="Tank in a kart"
+assert_ui kart_stat_0 accessible_value="4 of 10"
+assert_ui kart_stat_3 accessible_value="10 of 10"
+assert_ui kart_vehicle_3 accessible_value="Selected"
 focus_element kart_driver_7
 key ENTER
 wait 0.2
-expect_text "Pebble / Classic"
-assert_ui kart_stat_value_2 text=10/10
-assert_ui kart_stat_value_3 text=5/10
+assert_ui kart_preview_identity text="Pebble"
+assert_ui kart_stat_2 accessible_value="10 of 10"
+assert_ui kart_stat_3 accessible_value="5 of 10"
 key RIGHT
 wait 0.2
-expect_text "Turbo / Classic"
+assert_ui kart_preview_identity text="Turbo"
+assert_ui kart_vehicle_3 accessible_value="Selected"
 key DOWN
 wait 0.2
-expect_text "Turbo / Standard"
+assert_ui kart_preview_identity text="Turbo"
+assert_ui kart_vehicle_0 accessible_value="Selected"
 focus_element kart_ready
 key ENTER
 wait 0.2
@@ -61,11 +77,17 @@ expect_text "READY!"
 expect_text "Back selected"
 key LEFT
 wait 0.2
-expect_text "Pebble / Standard"
+assert_ui kart_preview_identity text="Pebble"
+assert_ui kart_vehicle_0 accessible_value="Selected"
 key UP
 wait 0.2
-expect_text "Pebble / Classic"
+assert_ui kart_preview_identity text="Pebble"
+assert_ui kart_vehicle_3 accessible_value="Selected"
 click_ui kart_driver_2
+wait 0.2
+click_ui kart_driver_2
+wait 0.2
+click_ui kart_vehicle_0
 wait 0.2
 click_ui kart_vehicle_0
 wait 0.2
@@ -73,8 +95,8 @@ resize 1920 1080
 wait 0.3
 assert_ui kart_root x=0 y=0 w=1920 h=1080
 assert_ui kart_content x=0 y=0 w=1920 h=1080
-assert_ui kart_selected_badge x=515 y=183 w=48 h=48
-assert_ui kart_stats x=993 y=716 w=867 h=249
+assert_ui kart_selected_badge x=492 y=152 w=48 h=48
+assert_ui kart_stats x=1065 y=734 w=702 h=221
 assert_within_parents
 screenshot kart_select_design_1080
 resize 1024 768
@@ -82,8 +104,8 @@ wait 0.3
 assert_ui kart_root x=0 y=0 w=1024 h=768
 assert_ui kart_content x=0 y=96 w=1024 h=576
 assert_ui kart_driver_0 x=32 y=190 w=111 h=124
-assert_ui kart_preview x=518 y=298 w=474 h=137
-assert_ui kart_stats x=530 y=478 w=462 h=133
+assert_ui kart_preview x=518 y=189 w=474 h=233
+assert_ui kart_stats x=568 y=487 w=374 h=118
 assert_within_parents
 screenshot kart_select_design_narrow
 resize 1280 720

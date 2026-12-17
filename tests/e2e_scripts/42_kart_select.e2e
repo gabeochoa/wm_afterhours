@@ -24,26 +24,41 @@ expect_text "Standard"
 expect_text "Speedster"
 expect_text "Off-Road"
 expect_text "Classic"
+expect_text "Arrows to choose"
+expect_text "Confirm"
 expect_text "READY!"
+expect_no_text "SELECTED"
+expect_no_text "Selected racer and vehicle"
+assert_ui kart_preview_identity text="Drift"
+assert_ui kart_preview accessible_name="Drift in a kart"
+assert_ui kart_driver_2 accessible_value="Selected"
+assert_ui kart_vehicle_0 accessible_value="Selected"
 assert_no_overflow
 assert_within_parents
 screenshot kart_select_initial
 
-# Character and vehicle cards work by pointer and keyboard.
+# Character and vehicle cards work by pointer and keyboard. The preview
+# follows the driver rather than the vehicle, as it does in the mock, so
+# picking a vehicle leaves the racer's kart alone.
 click_ui kart_driver_0
 wait 0.2
 expect_text "Selected Turbo"
+assert_ui kart_preview_identity text="Turbo"
 focus_ui kart_driver_1
 key ENTER
 wait 0.2
 expect_text "Selected Blaze"
+assert_ui kart_preview accessible_name="Blaze in a kart"
 click_ui kart_vehicle_1
 wait 0.2
 expect_text "Selected Speedster"
+assert_ui kart_preview_identity text="Blaze"
+assert_ui kart_vehicle_1 accessible_value="Selected"
 focus_ui kart_vehicle_2
 key ENTER
 wait 0.2
 expect_text "Selected Off-Road"
+assert_ui kart_vehicle_2 accessible_value="Selected"
 
 # Ready and Back are live actions.
 focus_ui kart_ready
@@ -54,6 +69,7 @@ expect_text "Ready to race: Blaze + Off-Road"
 click_ui kart_back
 wait 0.2
 expect_text "Back selected"
+expect_text "READY!"
 screenshot kart_select_final
 
 # Restore the mock's defaults and clear transient feedback for repeat runs.

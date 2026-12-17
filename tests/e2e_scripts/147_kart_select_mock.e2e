@@ -1,4 +1,6 @@
 # Approved Kart Select geometry, assets, hotkeys, and responsive scaling.
+# Rectangles are the mock's: the card grid didn't move, and Drift sits 2px
+# high because the active card's lift moves the widget itself.
 
 goto_screen kart_select
 resize 1280 720
@@ -10,32 +12,48 @@ expect_text "Drift"
 expect_text "CHOOSE YOUR VEHICLE"
 expect_text "READY!"
 assert_ui kart_root x=0 y=0 w=1280 h=720
-assert_ui kart_player x=1024 y=27 w=32 h=32
+assert_ui kart_title x=42 y=17 w=600 h=50
+assert_ui kart_subtitle x=768 y=29 w=400 h=27 text="Grand Prix · Mushroom Cup"
+assert_ui kart_player x=1192 y=21 w=46 h=43
 assert_ui kart_driver_0 x=40 y=117 w=139 h=155
-assert_ui kart_driver_2 x=336 y=117 w=139 h=155
-assert_ui kart_selected_badge x=343 y=122 w=32 h=32
+assert_ui kart_driver_2 x=336 y=115 w=139 h=155
+assert_ui kart_selected_badge x=328 y=101 w=32 h=32
 assert_ui kart_driver_7 x=484 y=281 w=139 h=155
-assert_ui kart_vehicle_0 x=40 y=491 w=139 h=117
-assert_ui kart_vehicle_3 x=484 y=491 w=139 h=117
-assert_ui kart_platform x=648 y=398 w=592 h=34
-assert_ui kart_preview x=648 y=253 w=592 h=171
-assert_ui kart_stats x=662 y=477 w=578 h=166
-assert_ui kart_back x=37 y=666 w=156 h=47
-assert_ui kart_ready x=1048 y=662 w=195 h=56
+assert_ui kart_vehicle_label x=40 y=457 w=400 h=22
+assert_ui kart_vehicle_0 x=40 y=489 w=139 h=110
+assert_ui kart_vehicle_art_0 x=50 y=496 w=120 h=75
+assert_ui kart_vehicle_3 x=484 y=489 w=139 h=110
+assert_ui kart_platform x=648 y=366 w=592 h=112
+assert_ui kart_preview x=648 y=116 w=592 h=291
+assert_ui kart_preview_identity x=648 y=424 w=592 h=53 text="Drift"
+assert_ui kart_stats x=710 y=489 w=468 h=147
+assert_ui kart_stat_0 x=828 y=511 w=326 h=12 accessible_value="6 of 10"
+assert_ui kart_stat_3 x=828 y=603 w=326 h=12 accessible_value="4 of 10"
+assert_ui kart_back x=40 y=666 w=96 h=47
+assert_ui kart_hint_arrows x=162 y=678 h=22 text="Arrows to choose"
+assert_ui kart_ready x=1082 y=663 w=158 h=53
 assert_no_overflow
 assert_within_parents
 screenshot kart_select_mock_default
 
-# Arrow input changes both selection axes.
+# Arrow input changes both selection axes. The lift and the badge travel
+# with the racer, and the card it left drops back into the grid.
 key RIGHT
 wait 0.2
 expect_text "Selected Tank"
+assert_ui kart_driver_3 x=484 y=115 w=139 h=155
+assert_ui kart_driver_2 x=336 y=117 w=139 h=155
+assert_ui kart_selected_badge x=476 y=101 w=32 h=32
+assert_ui kart_preview accessible_name="Tank in a kart"
 key LEFT
 wait 0.2
 expect_text "Selected Drift"
+assert_ui kart_driver_2 x=336 y=115 w=139 h=155
 key DOWN
 wait 0.2
 expect_text "Selected Speedster"
+assert_ui kart_vehicle_1 accessible_value="Selected"
+assert_ui kart_preview_identity text="Drift"
 key UP
 wait 0.2
 expect_text "Selected Standard"
@@ -44,13 +62,17 @@ expect_text "Selected Standard"
 click_ui kart_driver_7
 wait 0.2
 expect_text "Selected Pebble"
+assert_ui kart_driver_7 x=484 y=279 w=139 h=155
+assert_ui kart_selected_badge x=476 y=265 w=32 h=32
 click_ui kart_vehicle_3
 wait 0.2
 expect_text "Selected Classic"
+assert_ui kart_vehicle_3 accessible_value="Selected"
 click_ui kart_ready
 wait 0.2
 expect_text "CONFIRMED"
 expect_text "Ready to race: Pebble + Classic"
+assert_ui kart_ready x=1082 y=663 w=158 h=53
 screenshot kart_select_mock_ready
 
 # Restore default state before the resolution check.
@@ -66,11 +88,11 @@ wait 0.1
 resize 1920 1080
 wait 0.3
 assert_ui kart_root x=0 y=0 w=1920 h=1080
-assert_ui kart_driver_2 x=504 y=176 w=209 h=233
-assert_ui kart_vehicle_0 x=60 y=737 w=209 h=176
-assert_ui kart_platform x=972 y=597 w=888 h=51
-assert_ui kart_preview x=972 y=380 w=888 h=257
-assert_ui kart_stats x=993 y=716 w=867 h=249
-assert_ui kart_ready x=1572 y=993 w=293 h=84
+assert_ui kart_driver_2 x=504 y=173 w=209 h=233
+assert_ui kart_vehicle_0 x=60 y=734 w=209 h=165
+assert_ui kart_platform x=972 y=549 w=888 h=168
+assert_ui kart_preview x=972 y=174 w=888 h=437
+assert_ui kart_stats x=1065 y=734 w=702 h=221
+assert_ui kart_ready x=1623 y=995 w=237 h=80
 assert_no_overflow
 assert_within_parents
