@@ -13,7 +13,7 @@ expect_no_text "Profile customization"
 assert_ui kirby_canvas w=1280 h=720
 assert_ui kirby_root x=0 y=0 w=1280 h=720
 assert_ui kirby_name x=585 y=175 w=423 h=105
-assert_ui kirby_profile_name x=754 y=204 w=240 h=48 text=Poppy
+assert_ui kirby_profile_name x=754 y=199 w=240 h=58 text=Poppy
 assert_ui kirby_data x=1082 y=170 w=102 h=95
 assert_ui kirby_previous_tab x=375 y=63 w=25 h=26
 assert_ui kirby_next_tab x=1144 y=63 w=25 h=26

@@ -247,9 +247,7 @@ struct KirbyOptionsScreen : ScreenSystem<UIContext<InputAction>> {
       choose_tab((selected_tab + 5) % 6);
     if (key_cap(21, "R", 1144, "kirby_next_tab", "Next tab"))
       choose_tab((selected_tab + 1) % 6);
-    // Label sizes pass through the lambda's 1.25 multiplier, so 30.4 here
-    // renders the mock's 38px name.
-    label(23, profile.name, 754, 204, 240, 48, 30.4f, ink, "kirby_profile_name",
+    label(23, profile.name, 754, 199, 240, 58, 36.f, ink, "kirby_profile_name",
           "FredokaMockBold", TextAlignment::Left);
     div(context, mk(root.ent()), box(scale, 1082, 170, 102, 95)
         .with_custom_background({255, 254, 250, 255})
@@ -271,7 +269,7 @@ struct KirbyOptionsScreen : ScreenSystem<UIContext<InputAction>> {
     label(24, "Delete Data", 1082, 233, 102, 22, 11.2f, ink, "kirby_delete_label");
     div(context, mk(root.ent()), box(scale, 412, 303, 102, 24)
         .with_custom_background({112, 102, 84, 255}));
-    label(25, "Common", 412, 303, 102, 24, 14.4f, raylib::WHITE, "kirby_common", "AtkinsonMock@bold");
+    label(25, "Common", 412, 303, 102, 24, 18.f, raylib::WHITE, "kirby_common", "AtkinsonMock@bold");
     if (action(26, "", 585, 175, 423, 105, "kirby_name", false, 22, help[1], 52, "Edit profile name")) open(Detail::Name);
     if (action(27, "", 1082, 170, 102, 95, "kirby_data", false, 22, help[7], 0, "Delete Data")) open(Detail::Data);
     // The notebook's green oval, wherever the +3 degree tilt puts it.
@@ -299,12 +297,12 @@ struct KirbyOptionsScreen : ScreenSystem<UIContext<InputAction>> {
         decoration(8 + i, -4.f, "kirby_option_icon_" + std::to_string(i));
         const auto &c = cells[i];
         if (i < 3)
-          label(30 + static_cast<int>(i), names[i], c[0] + 8, 460, c[2] - 16, 36,
-                20.8f, ink, "kirby_option_label_" + std::to_string(i));
+          label(30 + static_cast<int>(i), names[i], c[0] + 8, 454, c[2] - 16, 48,
+                28.f, ink, "kirby_option_label_" + std::to_string(i));
         else
           // The bottom row puts the badge left of the label on one line.
-          label(30 + static_cast<int>(i), names[i], art[8 + i].x + 85, 574, 130, 36,
-                20.8f, ink, "kirby_option_label_" + std::to_string(i),
+          label(30 + static_cast<int>(i), names[i], art[8 + i].x + 85, 568, 160, 48,
+                28.f, ink, "kirby_option_label_" + std::to_string(i),
                 "FredokaMockBold", TextAlignment::Left);
       }
       div(context, mk(root.ent()), box(scale, 412, 349, 768, 310)
