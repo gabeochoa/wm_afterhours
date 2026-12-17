@@ -1,0 +1,29 @@
+goto_screen folded_log_lab
+resize 1280 720
+wait 0.5
+assert_ui log_list w=1166 h=484
+expect_text "11 rows   /   10000 checks"
+expect_text "Show 7996 passing checks"
+assert_ui check_8000 h=44
+assert_ui check_8002 h=44
+click_ui check_4
+wait 0.3
+expect_text "8006 rows   /   10000 checks"
+assert_ui check_5 h=44
+focus_ui log_next
+key ENTER
+wait 0.4
+expect_text "Selected failure: 8002"
+assert_ui check_8002 h=44
+click_ui log_expand
+wait 0.4
+expect_text "10000 rows   /   10000 checks"
+assert_ui check_8003 h=44
+click_ui log_collapse
+wait 0.4
+expect_text "11 rows   /   10000 checks"
+assert_ui check_8002 h=44
+resize 1024 768
+wait 0.4
+assert_ui log_list w=933 h=387
+assert_no_overflow
