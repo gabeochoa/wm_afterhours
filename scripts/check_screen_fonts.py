@@ -10,7 +10,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("screens", nargs="+", type=Path)
 args = parser.parse_args()
 registered = set(re.findall(r'^\s*\{"([^\"]+)",',
-                            (root / "src/font_config.h").read_text(), re.MULTILINE))
+                            (root / "src/plugins/font_registry/font_config.h").read_text(), re.MULTILINE))
 failed = False
 for path in args.screens:
     text = path.read_text()
