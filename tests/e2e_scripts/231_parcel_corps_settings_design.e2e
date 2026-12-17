@@ -10,31 +10,35 @@ expect_no_text "LANGUAGE & TEXT"
 expect_no_text "Changes apply locally"
 expect_text "Text Language"
 expect_text "King's English"
-expect_text "Fullscreen"
+expect_text "Full Screen"
 expect_text "MSAA"
-expect_text "V-sync"
-expect_text "2560 × 1440"
-expect_text "mph"
+expect_text "VSync"
+expect_text "2560 x 1440"
+expect_text "009"
+expect_text "M/h"
+expect_no_text "DISPLAY"
+expect_no_text "AUDIO"
+expect_no_text "Saved locally"
 assert_ui parcel_canvas w=1280 h=720
 assert_ui parcel_root x=0 y=0 w=1280 h=720
-assert_ui parcel_phone x=40 y=26 w=440 h=674
-assert_ui parcel_language_row x=68 y=174 w=384 h=38
-assert_ui parcel_language_value x=276 y=179 w=164 h=28
-assert_ui parcel_msaa_row x=68 y=364 w=384 h=46
-assert_ui parcel_msaa_prev x=284 y=368 w=32 h=32
-assert_ui parcel_msaa_value x=318 y=368 w=88 h=32 text=2x
-assert_ui parcel_msaa_next x=408 y=368 w=32 h=32
-assert_ui parcel_audio_value text=85%
-assert_ui parcel_music_value text=75%
-assert_ui parcel_audio_slider x=280 y=569 w=100 h=30
-assert_ui parcel_music_slider x=280 y=613 w=100 h=30
-assert_ui parcel_quest x=520 y=34 w=400 h=108
-assert_ui parcel_chat x=944 y=34 w=288 h=212
-assert_ui parcel_speed x=1104 y=592 w=128 h=96
+assert_ui parcel_phone x=61 y=49 w=349 h=615
+assert_ui parcel_language_row x=63 y=195 w=325 h=40
+assert_ui parcel_language_value x=259 y=195 w=112 h=28
+assert_ui parcel_msaa_row x=75 y=370 w=325 h=40
+assert_ui parcel_msaa_prev x=260 y=371 w=26 h=32
+assert_ui parcel_msaa_value x=286 y=370 w=76 h=28 text=2x
+assert_ui parcel_msaa_next x=362 y=364 w=26 h=32
+expect_slider parcel_audio_slider 0.85
+expect_slider parcel_music_slider 0.75
+assert_ui parcel_audio_slider x=274 y=542 w=126 h=32
+assert_ui parcel_music_slider x=277 y=582 w=126 h=32
+assert_ui parcel_quest x=479 y=36 w=326 h=82
+assert_ui parcel_chat x=1004 y=17 w=247 h=104
+assert_ui parcel_speed x=1125 y=593 w=108 h=91
 assert_no_overflow
 assert_within_parents
 screenshot parcel_corps_settings_design
-click_ui parcel_language_row
+click_ui parcel_language_next
 wait 0.2
 expect_text "English US"
 click_ui parcel_fullscreen_toggle
@@ -58,19 +62,18 @@ wait 0.2
 assert_ui parcel_texture_value text=Low
 set_slider parcel_audio_slider 0.5
 wait 0.2
-assert_ui parcel_audio_value text=50%
+expect_slider parcel_audio_slider 0.50
 focus_ui parcel_audio_slider
 key RIGHT
 wait 0.2
-assert_ui parcel_audio_value text=51%
-assert_ui parcel_audio_value text=51%
+expect_slider parcel_audio_slider 0.51
 set_slider parcel_music_slider 0.25
 wait 0.2
-assert_ui parcel_music_value text=25%
+expect_slider parcel_music_slider 0.25
 focus_ui parcel_music_slider
 key LEFT
 wait 0.2
-assert_ui parcel_music_value text=24%
+expect_slider parcel_music_slider 0.24
 key ESCAPE
 wait 0.3
 expect_text "Open settings"
@@ -79,13 +82,13 @@ screenshot parcel_corps_settings_design_closed
 click_ui parcel_reopen
 wait 0.3
 expect_text "Text Language"
-assert_ui parcel_audio_value text=51%
+expect_slider parcel_audio_slider 0.51
 resize 1920 1080
 wait 0.3
 assert_ui parcel_root x=0 y=0 w=1920 h=1080
-assert_ui parcel_phone x=60 y=39 w=660 h=1011
-assert_ui parcel_language_row x=102 y=261 w=576 h=57
-assert_ui parcel_audio_slider x=420 y=854 w=150 h=45
+assert_ui parcel_phone x=92 y=74 w=524 h=923
+assert_ui parcel_language_row x=95 y=293 w=488 h=60
+assert_ui parcel_audio_slider x=411 y=814 w=189 h=48
 assert_no_overflow
 assert_within_parents
 screenshot parcel_corps_settings_design_1080
@@ -93,8 +96,8 @@ resize 1024 768
 wait 0.3
 assert_ui parcel_canvas w=1024 h=768
 assert_ui parcel_root x=0 y=96 w=1024 h=576
-assert_ui parcel_phone x=32 y=117 w=352 h=539
-assert_ui parcel_audio_slider x=224 y=551 w=80 h=24
+assert_ui parcel_phone x=49 y=135 w=279 h=492
+assert_ui parcel_audio_slider x=219 y=530 w=101 h=26
 assert_no_overflow
 assert_within_parents
 screenshot parcel_corps_settings_design_narrow

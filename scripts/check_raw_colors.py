@@ -94,7 +94,7 @@ ALLOWLIST = {
     "MultiLineTextLab.h": (5, "grandfathered raw colours in this screen; shrink, do not grow"),
     "OffsiteBackupApp.h": (43, "intentional product-mockup colour, outside the WM theme; shrink, do not grow"),
     "PaginationShowcase.h": (5, "hand-tuned lab chrome that bypasses theme tokens; shrink, do not grow"),
-    "ParcelCorpsSettings.h": (28, "intentional game-art colour in a faithful inspiration remake; move it only with the reference"),
+    "ParcelCorpsSettings.h": (21, "intentional game-art colour in a faithful inspiration remake; move it only with the reference"),
     "PinchZoomLab.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
     "PodcastLibrary.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
     "PotionCrafting.h": (3, "grandfathered raw colours in this screen; shrink, do not grow"),
