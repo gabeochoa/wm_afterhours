@@ -1,0 +1,77 @@
+# SpatialGrid2D: the lab runs the real query every frame, so moving,
+# growing, switching to a radius and clicking the canvas must each return
+# the boxes the fixed layout says they should. Box 6 only touches the
+# first query's left edge at x=16, and it still counts.
+goto_screen spatial_grid_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Spatial grid lab"
+expect_text "hits: 5 of 16"
+expect_text "hit ids: 2, 3, 6, 7, 8"
+expect_text "mode: query_aabb"
+expect_text "query: x 16 to 40, z 8 to 24"
+expect_text "inserted: 16 | cells visited: 12"
+assert_ui sgl_canvas w=800 h=480
+assert_ui sgl_panel w=376 h=480
+assert_ui sgl_query w=240 h=160
+assert_ui sgl_box_13 w=140 h=80
+assert_ui sgl_right w=79 h=44
+assert_no_overflow
+assert_within_parents
+screenshot spatial_grid_lab
+
+click_ui sgl_right
+wait 0.3
+expect_text "hits: 4 of 16"
+expect_text "hit ids: 2, 3, 7, 8"
+expect_text "query: x 24 to 48, z 8 to 24"
+
+click_ui sgl_down
+wait 0.3
+expect_text "hit ids: 7, 8, 12, 13"
+expect_text "query: x 24 to 48, z 16 to 32"
+
+click_ui sgl_grow
+wait 0.3
+expect_text "hits: 5 of 16"
+expect_text "hit ids: 7, 8, 9, 12, 13"
+expect_text "inserted: 16 | cells visited: 20"
+assert_ui sgl_query w=320 h=240
+
+# A radius query is the square around the centre, corners included.
+click_ui sgl_mode
+wait 0.3
+expect_text "mode: query_radius r=16"
+expect_text "hits: 8 of 16"
+expect_text "hit ids: 2, 3, 7, 8, 9, 12, 13, 15"
+expect_text "inserted: 16 | cells visited: 25"
+assert_ui sgl_query w=320 h=320
+assert_ui sgl_circle w=320 h=320
+screenshot spatial_grid_lab_radius
+
+click_ui sgl_reset
+wait 0.3
+expect_text "mode: query_aabb"
+expect_text "hit ids: 2, 3, 6, 7, 8"
+
+# Canvas origin is 40,97 on screen (24,88 plus root padding) at 10px per
+# unit, so this click centres the query on world 60,32.
+click 640 417
+wait 0.3
+expect_text "query: x 48 to 72, z 24 to 40"
+expect_text "hit ids: 9, 10, 13, 14"
+
+click_ui sgl_reinsert
+wait 0.3
+expect_text "rebuilds: 2"
+expect_text "hit ids: 9, 10, 13, 14"
+
+resize 1920 1080
+wait 0.3
+assert_ui sgl_canvas w=1200 h=720
+assert_ui sgl_query w=360 h=240
+assert_no_overflow
+resize 1280 720
+wait 0.3
+expect_text "hits: 4 of 16"
