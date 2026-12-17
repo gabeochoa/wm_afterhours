@@ -6,6 +6,7 @@
 #include <afterhours/ah.h>
 #include <afterhours/src/plugins/files.h>
 #include <afterhours/src/plugins/modal.h>
+#include <algorithm>
 #include <array>
 #include <string>
 
@@ -22,8 +23,9 @@ struct CasualSettingsScreen : ScreenSystem<UIContext<InputAction>> {
   size_t language = 0, pending_language = 0;
   int help_topic = 0;
   Progress progress{12, 1000}, saved_progress{8, 650};
-  std::string status;
-  std::array<raylib::Texture2D, 10> art{};
+  std::string status, shown_status;
+  float status_time = 0;
+  std::array<raylib::Texture2D, 11> art{};
   bool loaded = false;
   static constexpr std::array<const char *, 3> languages{"English", "Spanish", "French"};
   const afterhours::Color cream{255, 248, 230, 255};
@@ -32,12 +34,13 @@ struct CasualSettingsScreen : ScreenSystem<UIContext<InputAction>> {
 
   void load() {
     if (loaded) return;
-    constexpr std::array<const char *, 10> names{
+    constexpr std::array<const char *, 11> names{
         "forest", "board", "pill_blue", "music_on", "music_off",
-        "sound_on", "sound_off", "vibration_on", "vibration_off", "close"};
+        "sound_on", "sound_off", "vibration_on", "vibration_off", "close",
+        "wifi"};
     for (size_t i = 0; i < names.size(); ++i) {
       art[i] = afterhours::load_texture(afterhours::files::get_resource_path(
-          "images", std::string(i >= 2 && i <= 8 ? "casual_settings/" : "mobile_settings/") + names[i] + ".png").string().c_str());
+          "images", std::string(i == 2 ? "casual_settings/" : "mobile_settings/") + names[i] + ".png").string().c_str());
       afterhours::set_texture_filter(art[i], raylib::TEXTURE_FILTER_BILINEAR);
     }
     loaded = true;
@@ -65,7 +68,7 @@ struct CasualSettingsScreen : ScreenSystem<UIContext<InputAction>> {
   }
 
   void for_each_with(afterhours::Entity &entity,
-                     UIContext<InputAction> &context, float) override {
+                     UIContext<InputAction> &context, float dt) override {
     load();
     const float scale = std::min(context.screen_height / 720.f, context.screen_width / 1280.f);
     Theme theme;
@@ -85,6 +88,8 @@ struct CasualSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     if (!dialog_open && context.pressed(InputAction::MenuBack))
       settings_open = !settings_open;
 
+    if (status != shown_status) { shown_status = status; status_time = 2.f; }
+    status_time = std::max(0.f, status_time - dt);
     auto canvas = div(context, mk(entity, 0), ComponentConfig{}
         .with_size({pixels(context.screen_width), pixels(context.screen_height)})
         .with_corner_radius(0).with_debug_name("casual_canvas")
@@ -108,27 +113,68 @@ struct CasualSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     };
     auto action = [&](afterhours::Entity &parent, int id, const std::string &text,
                       float x, float y, float w, float h, const std::string &name,
-                      float size = 29.f, int texture_index = 2, bool dimOff = false) {
+                      float size = 23.2f, int texture_index = 2,
+                      const std::string &accessible = "", const std::string &state = "") {
       const auto texture = art[static_cast<size_t>(texture_index)];
       const float base_w = texture_index == 2 ? 400.f : texture_index == 9 ? 74.f : 119.f;
       const float base_h = texture_index == 2 ? 77.f : texture_index == 9 ? 74.f : 82.f;
       const float image_w = texture.width / 2.f, image_h = texture.height / 2.f;
-      return button(context, mk(parent, id), box(scale, x, y, w, h)
+      auto config = box(scale, x, y, w, h)
           .with_label(text).with_font("FredokaMockBold", pixels(size * 1.25f * scale))
           .with_custom_text_color(cream).with_alignment(TextAlignment::Center)
           .with_text_inset(4 * scale, 2 * scale).with_corner_radius(35 * scale)
           .with_text_shadow({67, 128, 144, 255}, 0, 1.5f * scale)
           .with_click_activation(ClickActivationMode::Release)
-          .with_on_draw_bg([texture, base_w, base_h, image_w, image_h, dimOff](RectangleType r) {
+          .with_on_draw_bg([texture, base_w, base_h, image_w, image_h](RectangleType r) {
             const float sx = r.width / base_w, sy = r.height / base_h;
-            const RectangleType plate{r.x - 8 * sx, r.y - 8 * sy, image_w * sx, image_h * sy};
-            paint(texture, plate);
-            if (dimOff) afterhours::draw_rectangle_rounded(plate, 1.f, 24,
-                {44, 34, 24, 115}, RoundedCorners().all_round());
-          }).with_debug_name(name));
+            paint(texture, {r.x - 8 * sx, r.y - 8 * sy, image_w * sx, image_h * sy});
+          }).with_debug_name(name);
+      if (!accessible.empty()) {
+        // Icon-only controls carry their name and state here, since the
+        // reference doesn't caption them.
+        config.with_accessible_name(accessible)
+            .with_accessible_value(state)
+            .with_tooltip(state.empty() ? accessible : accessible + ": " + state, .8f);
+      }
+      return button(context, mk(parent, id), config);
     };
 
+    // Behind-board status pills. While settings are open they sit under
+    // the shade at 30% opacity, as the mock has them; closed, they read
+    // at full strength over the forest.
+    const auto behind_status = [&](bool dimmed) {
+      auto hud = div(context, mk(root.ent()), box(scale, 0, 0, 1280, 720)
+          .with_opacity(dimmed ? .3f : 1.f).with_ignore_pointer_events());
+      const unsigned char alpha = dimmed ? 77 : 255;
+      div(context, mk(hud.ent()), box(scale, 872, 32, 204, 52)
+          .with_custom_background({255, 240, 207, 255}).with_corner_radius(26 * scale)
+          .with_ignore_pointer_events()
+          .with_on_draw_fg([scale, alpha](RectangleType r) {
+            const float s = scale, cx = r.x + 34 * s, cy = r.y + r.height / 2;
+            const afterhours::Color heart{230, 60, 80, alpha};
+            afterhours::draw_circle_v({cx - 7 * s, cy - 4 * s}, 8 * s, heart);
+            afterhours::draw_circle_v({cx + 7 * s, cy - 4 * s}, 8 * s, heart);
+            afterhours::draw_triangle({cx - 14 * s, cy - 1 * s},
+                                      {cx + 14 * s, cy - 1 * s},
+                                      {cx, cy + 15 * s}, heart);
+          }));
+      label(hud.ent(), 3, 924, 36, 144, 44, "Unlimited", 23.2f, brown);
+      div(context, mk(hud.ent()), box(scale, 1100, 32, 146, 52)
+          .with_custom_background({255, 240, 207, 255}).with_corner_radius(26 * scale)
+          .with_ignore_pointer_events()
+          .with_on_draw_fg([scale, alpha](RectangleType r) {
+            const raylib::Vector2 center{r.x + 27 * scale, r.y + r.height / 2};
+            afterhours::draw_circle_v(center, 14 * scale, {244, 187, 50, alpha});
+            afterhours::draw_circle_lines_v(center, 11 * scale, {165, 108, 31, alpha});
+            afterhours::draw_line_ex({center.x, center.y - 7 * scale},
+                                     {center.x, center.y + 7 * scale},
+                                     3 * scale, {255, 231, 132, alpha});
+          }));
+      label(hud.ent(), 2, 1144, 36, 98, 44, std::to_string(progress.coins) + " +",
+            23.2f, brown, "casual_coins");
+    };
     if (settings_open) {
+      behind_status(true);
       div(context, mk(root.ent()), box(scale, 0, 0, 1280, 720)
           .with_custom_background({6, 22, 12, 194}).with_ignore_pointer_events());
       auto board = div(context, mk(root.ent()), box(scale, 170, 46, 940, 627)
@@ -136,83 +182,63 @@ struct CasualSettingsScreen : ScreenSystem<UIContext<InputAction>> {
           .with_on_draw_bg([texture = art[1], scale](RectangleType r) {
             paint(texture, {r.x - scale, r.y - scale, 942 * scale, 640 * scale});
           }));
-      label(board.ent(), 1, 0, 18, 940, 80, "SETTINGS", 57.5f, cream, "casual_title", true);
-      label(board.ent(), 2, 61, 106, 396, 25, "AUDIO", 18, brown);
+      // Label and action sizes pass through a 1.25 multiplier, so the
+      // values below are the mock's sizes divided by it.
+      label(board.ent(), 1, 0, 13, 940, 80, "SETTINGS", 44, cream, "casual_title", true);
+      // The mock's grid: 400px columns, 77px pills, rows at 176/284/387/490
+      // on screen. The cream below the last row stays empty.
       const std::array<bool *, 3> values{&music_on, &sound_on, &vibrate_on};
       constexpr std::array<const char *, 3> names{"Music", "Sound", "Vibration"};
-      constexpr std::array<const char *, 3> captions{"MUSIC", "SOUND EFFECTS", "VIBRATION"};
       constexpr std::array<const char *, 3> ids{"casual_music", "casual_sound", "casual_vibration"};
       for (size_t i = 0; i < values.size(); ++i) {
-        const float x = 74 + 132.f * i;
-        if (action(board.ent(), 10 + static_cast<int>(i), "", x, 139, 102, 70, ids[i],
-                   20, 3 + static_cast<int>(i) * 2 + (*values[i] ? 0 : 1), !*values[i])) {
+        if (action(board.ent(), 10 + static_cast<int>(i), "", 56 + 138.f * i, 130,
+                   119, 82, ids[i], 20,
+                   3 + static_cast<int>(i) * 2 + (*values[i] ? 0 : 1),
+                   names[i], *values[i] ? "On" : "Off")) {
           *values[i] = !*values[i];
           status = std::string(names[i]) + (*values[i] ? " on" : " off");
         }
-        label(board.ent(), 60 + static_cast<int>(i), x - 27, 216, 156, 25, captions[i], 14.5f, brown);
-        label(board.ent(), 65 + static_cast<int>(i), x - 13, 240, 128, 22,
-              *values[i] ? "ON" : "OFF", 16, brown, std::string(ids[i]) + "_state");
       }
-      if (action(board.ent(), 20, "", 484, 137, 396, 77, "casual_progress", 26)) open(Dialog::Progress);
-      label(board.ent(), 40, 494, 143, 306, 35, "PROGRESS SAVE", 26, cream);
-      label(board.ent(), 42, 494, 178, 306, 26, "Save or restore this session", 15.5f, cream);
-      div(context, mk(board.ent(), 41), box(scale, 812, 153, 44, 44)
-          .with_ignore_pointer_events().with_on_draw_bg([scale](RectangleType r) {
-            afterhours::draw_rectangle_rounded(r, .12f, 8, {255, 248, 230, 255});
-            afterhours::draw_rectangle({r.x + 10 * scale, r.y, 24 * scale, 17 * scale}, {34, 161, 215, 255});
-            afterhours::draw_rectangle({r.x + 14 * scale, r.y + 3 * scale, 6 * scale, 11 * scale}, {255, 248, 230, 255});
-            afterhours::draw_rectangle({r.x + 9 * scale, r.y + 25 * scale, 26 * scale, 19 * scale}, {34, 161, 215, 255});
+      if (action(board.ent(), 20, "", 484, 132.5f, 400, 77, "casual_progress", 23.2f, 2,
+                 "Save/Load Progress")) open(Dialog::Progress);
+      label(board.ent(), 40, 548, 139, 196, 64, "SAVE/LOAD\nPROGRESS", 23.2f, cream);
+      div(context, mk(board.ent(), 41), box(scale, 771, 146, 51, 51)
+          .with_ignore_pointer_events().with_debug_name("casual_progress_badge")
+          .with_on_draw_bg([texture = art[10]](RectangleType r) {
+            paint(texture, {r.x - 8 * r.width / 51, r.y - 8 * r.height / 51,
+                            r.width * 67 / 51, r.height * 75 / 51});
           }));
-      label(board.ent(), 43, 484, 220, 396, 28,
-            "Saved slot: level " + std::to_string(saved_progress.level) + " / " + std::to_string(saved_progress.coins) + " coins",
-            17, brown, "casual_saved_slot");
-      if (action(board.ent(), 21, "", 61, 286, 396, 66, "casual_notifications", 24)) {
+      if (action(board.ent(), 21,
+                 notifications_on ? "NOTIFICATIONS: ON" : "NOTIFICATIONS: OFF",
+                 56, 238, 400, 77, "casual_notifications", 20.8f)) {
         notifications_on = !notifications_on;
         status = notifications_on ? "Notifications enabled" : "Notifications disabled";
       }
-      label(board.ent(), 44, 77, 290, 270, 32, "NOTIFICATIONS", 23, cream, "", false, TextAlignment::Left);
-      label(board.ent(), 45, 77, 320, 270, 23, notifications_on ? "ON" : "OFF", 16, cream, "casual_notifications_state", false, TextAlignment::Left);
-      div(context, mk(board.ent()), box(scale, 367, 305, 64, 30)
-          .with_custom_background(notifications_on ? afterhours::Color{91, 176, 45, 255} : afterhours::Color{35, 112, 145, 255})
-          .with_corner_radius(15 * scale).with_border({255, 248, 230, 220}, scale).with_ignore_pointer_events()
-          .with_on_draw_fg([scale, enabled = notifications_on](RectangleType r) {
-            afterhours::draw_circle_v({r.x + (enabled ? 49 : 15) * scale, r.y + r.height / 2}, 11 * scale,
-                                {255, 248, 230, 255});
-          }));
-      if (action(board.ent(), 23, "", 61, 369, 396, 66, "casual_language")) open(Dialog::Language);
-      label(board.ent(), 47, 61, 371, 396, 32, "LANGUAGE", 24, cream);
-      label(board.ent(), 48, 61, 403, 396, 24, languages[language], 18, cream, "casual_language_value");
-      label(board.ent(), 49, 484, 267, 396, 27, "HELP & ABOUT", 18, brown);
-      if (action(board.ent(), 22, "CREDITS", 484, 305, 190, 57, "casual_credits", 24)) open(Dialog::Credits);
-      if (action(board.ent(), 24, "SUPPORT", 690, 305, 190, 57, "casual_support", 24)) open(Dialog::Support);
-      if (button(context, mk(board.ent()), box(scale, 484, 387, 396, 44)
-          .with_label("TERMS & PRIVACY").with_font("FredokaMockBold", pixels(25 * scale))
-          .with_custom_text_color(brown).with_alignment(TextAlignment::Center)
-          .with_custom_hover_bg({255, 237, 199, 255}).with_corner_radius(10 * scale)
-          .with_click_activation(ClickActivationMode::Release).with_debug_name("casual_terms"))) open(Dialog::Terms);
-      div(context, mk(board.ent()), box(scale, 569, 425, 226, 1)
-          .with_custom_background({137, 85, 62, 120}).with_ignore_pointer_events());
-      if (button(context, mk(board.ent()), box(scale, 61, 453, 819, 126)
+      if (action(board.ent(), 22, "CREDITS", 484, 238, 400, 77, "casual_credits"))
+        open(Dialog::Credits);
+      if (action(board.ent(), 23, "LANGUAGE", 56, 341, 400, 77, "casual_language"))
+        open(Dialog::Language);
+      if (action(board.ent(), 24, "SUPPORT", 484, 341, 400, 77, "casual_support"))
+        open(Dialog::Support);
+      if (button(context, mk(board.ent()), box(scale, 56, 444, 400, 77)
           .with_custom_hover_bg({255, 237, 199, 70}).with_corner_radius(12 * scale)
-          .with_click_activation(ClickActivationMode::Release).with_debug_name("casual_about"))) open(Dialog::About);
-      div(context, mk(board.ent()), box(scale, 77, 458, 750, 25).with_label("ABOUT  /  OPEN DETAILS")
-          .with_font("FredokaMockBold", pixels(18 * scale)).with_custom_text_color(brown)
-          .with_alignment(TextAlignment::Left).with_ignore_pointer_events());
-      constexpr std::array<const char *, 3> metadata_labels{"Build", "Version", "Player ID"};
-      constexpr std::array<const char *, 3> metadata_values{"15555-1-114203-20-10200-01", "1.11.0.12346", "281 676 956 389"};
-      for (int i = 0; i < 3; ++i) {
-        div(context, mk(board.ent(), 70 + i), box(scale, 77, 493 + i * 27.f, 104, 27)
-            .with_label(metadata_labels[i]).with_font("FredokaMockBold", pixels(19 * scale))
-            .with_custom_text_color(brown).with_alignment(TextAlignment::Left).with_ignore_pointer_events());
-        div(context, mk(board.ent(), 75 + i), box(scale, 190, 493 + i * 27.f, 638, 27)
-            .with_label(metadata_values[i]).with_font("FredokaMockBold", pixels(24 * scale))
-            .with_custom_text_color(brown).with_alignment(TextAlignment::Left).with_ignore_pointer_events()
-            .with_debug_name("casual_metadata_" + std::to_string(i)));
-      }
-      label(board.ent(), 30, 70, 568, 800, 26,
-            status.empty() ? "Preferences apply immediately. Kept for this session." : status,
-            16.5f, brown, "casual_status");
-      if (action(root.ent(), 50, "", 1022, 104, 62, 62, "casual_close", 20, 9)) settings_open = false;
+          .with_click_activation(ClickActivationMode::Release)
+          .with_accessible_name("About this build")
+          .with_debug_name("casual_about"))) open(Dialog::About);
+      constexpr std::array<const char *, 3> metadata{
+          "15555-1-114203-20-10200-01", "Version 1.11.0.12346",
+          "Player ID: 281676956389"};
+      for (int i = 0; i < 3; ++i)
+        label(board.ent(), 70 + i, 56, 445 + i * 25.f, 400, 25, metadata[i],
+              14.4f, muted, "casual_metadata_" + std::to_string(i));
+      if (action(board.ent(), 25, "TERMS AND PRIVACY", 484, 444, 400, 77, "casual_terms"))
+        open(Dialog::Terms);
+      // Feedback appears in the empty cream for a couple of seconds
+      // instead of living on the board permanently.
+      if (!status.empty() && status_time > 0)
+        label(board.ent(), 30, 170, 548, 600, 30, status, 16, brown, "casual_status");
+      if (action(root.ent(), 50, "", 1051, 105, 74, 74, "casual_close", 20, 9,
+                 "Close settings")) settings_open = false;
     } else {
       label(root.ent(), 60, 340, 230, 600, 70, "Ready for another adventure?", 36, cream);
       label(root.ent(), 61, 340, 315, 600, 50,
@@ -220,18 +246,11 @@ struct CasualSettingsScreen : ScreenSystem<UIContext<InputAction>> {
             28, cream, "casual_progress_summary");
       if (action(root.ent(), 62, "SETTINGS", 440, 414, 400, 77, "casual_reopen"))
         settings_open = true;
+      behind_status(false);
     }
-    div(context, mk(root.ent()), box(scale, 1068, 28, 184, 52)
-        .with_custom_background({255, 240, 207, 255}).with_corner_radius(26 * scale)
-        .with_border({240, 205, 140, 255}, 3 * scale).with_ignore_pointer_events()
-        .with_on_draw_fg([scale](RectangleType r) {
-          const raylib::Vector2 center{r.x + 27 * scale, r.y + r.height / 2};
-          afterhours::draw_circle_v(center, 14 * scale, {244, 187, 50, 255});
-          afterhours::draw_circle_lines_v(center, 11 * scale, {165, 108, 31, 255});
-          afterhours::draw_line_ex({center.x, center.y - 7 * scale}, {center.x, center.y + 7 * scale},
-                             3 * scale, {255, 231, 132, 255});
-        }));
-    label(root.ent(), 2, 1115, 31, 130, 44, std::to_string(progress.coins) + " +", 24, brown, "casual_coins");
+    div(context, mk(root.ent()), box(scale, 210, 698, 860, 4)
+        .with_custom_background({255, 255, 255, 161}).with_corner_radius(2 * scale)
+        .with_ignore_pointer_events().with_debug_name("casual_home_indicator"));
 
     constexpr std::array<const char *, 6> titles{
         "About", "Language", "Credits", "Support", "Terms and privacy", "Save / load progress"};
@@ -286,7 +305,7 @@ struct CasualSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     } else if (dialog == Dialog::Support) {
       constexpr std::array<const char *, 3> help{
           "How can we help? Choose a topic below.",
-          "Audio: open Settings and choose the music or speaker button. Green means on; blue means off. The labels show the current state.",
+          "Audio: open Settings and choose the music or speaker button. Green means on; gray means off. Hover a button to see its name and state.",
           "Progress: Save Progress stores your current level and coins. Load Progress restores the last saved slot."};
       body(11, help[static_cast<size_t>(help_topic)], 83, 132);
       if (modal_action(20, "AUDIO HELP", 35, 234, 280, "casual_help_audio")) help_topic = 1;

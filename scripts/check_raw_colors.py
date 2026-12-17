@@ -31,7 +31,7 @@ ALLOWLIST = {
     "BlendModeLab.h": (6, "grandfathered raw colours in this screen; shrink, do not grow"),
     "Buttons.h": (3, "grandfathered raw colours in this screen; shrink, do not grow"),
     "Cards.h": (2, "grandfathered raw colours in this screen; shrink, do not grow"),
-    "CasualSettings.h": (4, "grandfathered raw colours in this screen; shrink, do not grow"),
+    "CasualSettings.h": (2, "grandfathered raw colours in this screen; shrink, do not grow"),
     "ChartLab.h": (4, "grandfathered raw colours in this screen; shrink, do not grow"),
     "CheckboxShowcase.h": (6, "hand-tuned lab chrome that bypasses theme tokens; shrink, do not grow"),
     "CommandPickerDemo.h": (3, "grandfathered raw colours in this screen; shrink, do not grow"),
