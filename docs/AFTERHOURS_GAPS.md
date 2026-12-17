@@ -2930,3 +2930,45 @@ Still AH-blocked from the pluginization list (unchanged): runtime
 log-level/`log_once_per` parity for the WM log shim, and native
 gradient-background + notification-badge primitives to replace the frozen
 `src/ui_workarounds/` files (F5 covers the gradient half).
+
+## Reference pass and new-widget labs, 2026-12-17
+
+Filed while matching the 26 referenced screens to their mocks and building
+labs for the rating, segmented-control, alert and gradient widgets plus the
+runtime plugins. Each item is a library footgun a WM screen hit, not a WM
+preference.
+
+- **Rotated subtrees don't rotate everything.** The batched renderer shifts
+  a custom draw's rect but doesn't turn the drawing, borders don't turn at
+  all, and the slider maps raw mouse x against its unrotated rect.
+  ParcelCorpsSettings draws its bezel as fills, turns custom draws about
+  their own centre, and unturns the pointer before mapping; DeadSpace's
+  plates rotate themselves to stay aligned with their text. F2 covers the
+  transform ask, and this is fresh evidence for it.
+- **Rating and segmented control hide keyboard focus.** Every star and
+  segment is its own Tab stop, but the ring climbs to the whole widget, so
+  nothing says which child has focus. Left and Right don't move focus,
+  selection doesn't follow it, rating has no hover preview, read-only mode
+  or star colour, and segmented_control doesn't clear `config.label`, so
+  naming one that way paints text behind the segments.
+- **Alert doesn't scale or wrap.** Its rows are unscaled leaves, so a titled
+  alert is always 124px and a message-only one 74px, with a 28px icon and
+  32px close target that don't scale either. The close target is a clickable
+  div with no accessible name, the caller font never reaches the title or
+  message, and long messages clip instead of wrapping.
+- **Gradients ignore the box they fill.** Two stops and an axis bool only,
+  and the fill ignores rounded corners and hover; each widget also gets one
+  line, so a cross takes two. There's still no rounded-gradient or clip
+  primitive, which Offsite, Guess Who and Secure Tunnel band around by hand.
+- **Text effects stop short.** No blurred text shadow, horizontal squeeze,
+  gradient fill or chromatic pair, so Flight's bloom is a translucent stroke,
+  Islands uses letter spacing for the mock's 84%, and DeadSpace keeps one
+  cyan shadow. Large display type also trips the overflow indicator unless
+  its box is much taller than the CSS line box.
+- **Plugin surfaces don't reach screens.** `CommandRegistry` only matters
+  when a host registers it before the unknown-command handler, and screens
+  never see the `SystemManager`, so a screen can't offer a real command; the
+  lambda lab likewise owns a genuine `SystemBase` but must call `once(dt)`
+  itself. `AssetPack` can't list its keys, look decisions have no
+  serialization or unregister, and clearing the deterministic seed falls
+  back to 1337 rather than to no seed.
