@@ -462,7 +462,7 @@ struct AIMChatDemo : ScreenSystem<UIContext<InputAction>> {
         scroll.horizontal_enabled = dialog == Dialog::None;
         scroll.vertical_enabled = false;
       }
-      div(c, mk(pasted.ent(), 0), box(4, 0, 900, 23)
+      div(c, mk(pasted.ent(), 0), box(4, 0, 1350, 23)
           .with_label("14:02:11 GET /index.html 200 | 14:02:12 GET /style.css 200 | 14:02:14 POST /api/send 500")
           .with_font("DGOneMock", h720(11)).with_custom_text_color(ink)
           .with_alignment(TextAlignment::Left).with_ignore_pointer_events()
