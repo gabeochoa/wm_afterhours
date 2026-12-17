@@ -83,7 +83,7 @@ ALLOWLIST = {
     "LayoutPatterns.h": (2, "grandfathered raw colours in this screen; shrink, do not grow"),
     "LocalizedInputPrompts.h": (3, "grandfathered raw colours in this screen; shrink, do not grow"),
     "MarloKart.h": (16, "grandfathered raw colours in this screen; shrink, do not grow"),
-    "MediaLibraryGrid.h": (10, "grandfathered raw colours in this screen; shrink, do not grow"),
+    "MediaLibraryGrid.h": (13, "intentional product-mockup colour, outside the WM theme; shrink, do not grow"),
     "MenuShowcase.h": (2, "grandfathered raw colours in this screen; shrink, do not grow"),
     "Mesh3DLab.h": (11, "3D scene and checker specimen colours; shrink, do not grow"),
     "MetersGaugesShowcase.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),

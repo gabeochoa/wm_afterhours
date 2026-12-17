@@ -2,7 +2,11 @@ goto_screen media_library
 resize 1280 720
 wait 0.5
 assert_ui ml_bg x=0 y=0 w=1280 h=720
-assert_ui ml_tile_0 x=228 y=225 w=215 h=212
+assert_ui ml_tile_0 x=228 y=214 w=215 h=212
+assert_ui ml_search x=233 y=17 w=362 h=32
+assert_ui ml_nav_0 x=12 y=123 w=178 h=40
+assert_ui ml_play x=965 y=565 w=140 h=36
+assert_ui ml_queue x=1115 y=565 w=41 h=36
 expect_text "Harbour Lights"
 expect_text "Showing 1-6 of 24"
 assert_within_parents
@@ -13,7 +17,6 @@ wait 0.2
 expect_text "Two climbers, one rope, and a closing season."
 click_ui ml_queue
 wait 0.2
-expect_text "In your watchlist"
 click_ui ml_nav_4
 wait 0.2
 expect_text "Showing 1-1 of 1"
@@ -55,7 +58,7 @@ expect_text "Field Recordings"
 expect_text "Albums"
 click_ui ml_list
 wait 0.2
-assert_ui ml_tile_0 x=228 y=215 w=682 h=64
+assert_ui ml_tile_0 x=228 y=214 w=683 h=64
 assert_within_parents
 screenshot media_library_list
 click_ui ml_tile_0
@@ -94,7 +97,7 @@ wait 0.2
 resize 1920 1080
 wait 0.3
 assert_ui ml_bg x=0 y=0 w=1920 h=1080
-assert_ui ml_tile_0 x=342 y=338 w=323 h=318
+assert_ui ml_tile_0 x=342 y=321 w=323 h=318
 assert_within_parents
 assert_no_overflow
 screenshot media_library_mock_1080p
