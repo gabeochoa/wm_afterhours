@@ -1,0 +1,81 @@
+# Gradient and line lab: direction, gradient over background, endpoints,
+# thickness, rotation, and default line sizing.
+# The bg checks are worth reading carefully. #2b7e57 is theme success, and
+# the playground keeps it in HasColor even while the gradient is the only
+# fill painted, which is exactly the precedence rule the lab demonstrates.
+
+goto_screen gradient_line_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Gradient and line lab"
+expect_text "Fill: horizontal gradient over a success background"
+expect_text "Line: corner to corner, down, 4px, straight"
+expect_text "Text picks its own colour"
+assert_ui gradient_playground w=420 h=160 bg=#2b7e57
+assert_ui gradient_flat w=106 h=80 bg=#2b7e57
+assert_ui gradient_horizontal w=106 h=80 bg=#2b7e57
+assert_ui gradient_vertical w=106 h=80
+assert_ui gradient_auto_text w=344 h=48
+assert_ui line_diagonal_panel w=378 h=144
+assert_ui line_default_diagonal w=378 h=144
+assert_ui line_default_rule w=378 h=3
+assert_ui line_default_vertical w=3 h=144
+assert_within_parents
+screenshot gradient_line_lab
+
+# Pointer: endpoints, then thickness, then rotation. The readout is the
+# observable state, since a geometry dump can't say where a line points.
+click_ui gradient_next_line
+wait 0.2
+expect_text "Line: corner to corner, up, 4px, straight"
+click_ui gradient_next_thickness
+wait 0.2
+expect_text "Line: corner to corner, up, 9px, straight"
+click_ui gradient_toggle_rotation
+wait 0.2
+expect_text "Line: corner to corner, up, 9px, rotated 6 degrees"
+assert_ui gradient_playground w=420 h=160
+
+# Keyboard: Enter flips the direction, Tab reaches the fill toggle, and
+# Down moves on to the line control without selecting anything on the way.
+focus_ui gradient_flip_direction
+wait 0.2
+expect_focused gradient_flip_direction
+key ENTER
+wait 0.2
+expect_text "Fill: vertical gradient over a success background"
+tab
+wait 0.2
+expect_focused gradient_toggle_fill
+key ENTER
+wait 0.2
+expect_text "Fill: the success background on its own"
+assert_ui gradient_playground bg=#2b7e57
+key DOWN
+wait 0.2
+expect_focused gradient_next_line
+key ENTER
+wait 0.2
+expect_text "Line: shallow rise, 9px, rotated 6 degrees"
+
+# Put the gradient back before resizing, so the larger screen shows the
+# same specimen the script started with, only turned and thicker.
+click_ui gradient_toggle_fill
+wait 0.2
+expect_text "Fill: vertical gradient over a success background"
+
+# Everything here is an explicit box or a percentage of one, so the whole
+# screen scales by 1.5, including the 3px default rules.
+resize 1920 1080
+wait 0.3
+assert_ui gradient_playground w=630 h=240
+assert_ui line_default_diagonal w=567 h=216
+assert_ui line_default_rule w=567 h=4.5
+assert_ui line_default_vertical w=4.5 h=216
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Fill: vertical gradient over a success background"
