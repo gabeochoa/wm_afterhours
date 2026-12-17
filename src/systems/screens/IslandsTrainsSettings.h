@@ -135,9 +135,12 @@ struct IslandsTrainsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     div(context, mk(parent, id), box(scale, 456, y, 367, 26)
         .with_custom_background(row).with_corner_radius(6 * scale)
         .with_debug_name(debug_base + "_row"));
-    div(context, mk(parent, id + 1), box(scale, 472, y, 185, 26)
+    // The mock squeezes its 22px labels to about 84% horizontally; tight
+    // letter spacing is the closest native equivalent, and it keeps the
+    // camera rows clear of their arrows.
+    div(context, mk(parent, id + 1), box(scale, 472, y, 205, 26)
         .with_label(label).with_font("GaeguMock", pixels(22 * scale))
-        .with_letter_spacing(-.4f * scale).with_ignore_pointer_events()
+        .with_letter_spacing(-1.6f * scale).with_ignore_pointer_events()
         .with_custom_text_color(text).with_alignment(TextAlignment::Left));
   }
 
