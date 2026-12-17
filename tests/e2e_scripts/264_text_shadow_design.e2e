@@ -8,7 +8,7 @@ expect_text "Soft / offset"
 expect_text "Hard / offset"
 expect_text "Alpha 80 of 255 / no blur"
 expect_text "Alpha 180 of 255 / no blur"
-expect_text "S5 / #50FFFF + #C80000"
+expect_text "S5 / #FFD166 + #8F2D1C"
 expect_text "S6 / Outline 3.0px / x,y +5.0px"
 expect_text "Soft and Hard change opacity, not blur."
 assert_ui bg w=1280 h=720

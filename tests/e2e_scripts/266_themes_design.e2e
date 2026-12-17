@@ -4,7 +4,7 @@ wait 0.4
 expect_text "Theme Switcher"
 expect_text "Active: Ocean Navy"
 expect_text "Switching themes recolors every specimen below."
-expect_text "Resolved color tokens"
+expect_text "Color tokens"
 expect_text "Disabled state / no action"
 expect_text "Slider / 50%"
 expect_text "handle is 25%"

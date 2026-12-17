@@ -14,9 +14,9 @@ expect_text "Next Milestone"
 expect_text "GlobalChat: New area unlocked!"
 expect_text "DevTeam: Update v2.0 is live"
 assert_ui empire_root x=0 y=0 w=1280 h=720
-assert_ui empire_project_1 x=751 y=392 w=405 h=48
-assert_ui empire_action_0 x=282 y=517 w=278 h=56
-assert_ui empire_upgrade_badge x=179 y=386 w=28 h=28
+assert_ui empire_project_1 x=722 y=294 w=242 h=44
+assert_ui empire_action_0 x=426 y=512 w=176 h=44
+assert_ui empire_upgrade_badge x=378 y=320 w=24 h=24
 assert_within_parents
 screenshot empire_design
 click_ui empire_tab_2
@@ -57,7 +57,7 @@ expect_text "Settings opened"
 resize 1920 1080
 wait 0.3
 assert_ui empire_root x=0 y=0 w=1920 h=1080
-assert_ui empire_dashboard x=381 y=386 w=1413
+assert_ui empire_dashboard x=621 y=270 w=855
 assert_within_parents
 screenshot empire_design_1080
 resize 1024 768

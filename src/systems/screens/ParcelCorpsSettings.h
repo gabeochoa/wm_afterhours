@@ -562,9 +562,9 @@ struct ParcelCorpsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                                      afterhours::Color{240, 240, 240, 255});
           afterhours::draw_rectangle({r.x, r.y + 5 * s, r.width, 5 * s},
                                      afterhours::Color{240, 240, 240, 255});
-          afterhours::draw_rectangle({r.x + 9.5f * s, r.y, 2.5 * s, r.height},
+          afterhours::draw_rectangle({r.x + 9.5f * s, r.y, 2.5f * s, r.height},
                                      afterhours::Color{200, 40, 60, 255});
-          afterhours::draw_rectangle({r.x, r.y + 6.5f * s, r.width, 2.5 * s},
+          afterhours::draw_rectangle({r.x, r.y + 6.5f * s, r.width, 2.5f * s},
                                      afterhours::Color{200, 40, 60, 255});
         }));
     // Chevron at the row's right edge, as the reference invites a tap.

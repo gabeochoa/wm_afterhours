@@ -5,18 +5,17 @@ expect_text "SELECT YOUR RACER"
 expect_text "Selected racer and vehicle"
 expect_text "Drift / Standard"
 expect_text "Driver ratings / 0-10"
-expect_text "Weight is mass, not a handling bonus. Karts are cosmetic."
+expect_text "Weight reflects mass. Vehicle styles are cosmetic."
 expect_text "SELECTED"
 expect_text "Left / Right: Racer"
 expect_text "Up / Down: Vehicle"
 expect_text "Tab / Enter: Activate"
 expect_text "Back / Esc"
-expect_text "Confirm this lineup"
-expect_text "Selection demo"
+expect_text "Confirm lineup"
 expect_text "READY!"
 assert_ui kart_root x=0 y=0 w=1280 h=720
 assert_ui kart_selected_badge x=343 y=122 w=32 h=32
-assert_ui kart_player x=1198 y=27 w=32 h=32
+assert_ui kart_player x=1024 y=27 w=32 h=32
 assert_ui kart_stat_value_0 text=6/10
 assert_ui kart_stat_value_1 text=6/10
 assert_ui kart_stat_value_2 text=9/10

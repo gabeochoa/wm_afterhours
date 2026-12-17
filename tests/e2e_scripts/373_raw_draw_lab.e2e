@@ -1,0 +1,18 @@
+goto_screen raw_draw_lab
+resize 1280 720
+wait 0.4
+expect_text "Raw draw lab"
+expect_text "rect rec"
+expect_text "splines: linear"
+expect_text "ScopedScissor clip"
+assert_ui rdl_panel_10 w=380 h=170
+assert_ui rdl_panel_20 w=380 h=170
+assert_ui rdl_panel_30 w=360 h=170
+assert_ui rdl_panel_40 w=560 h=170
+assert_ui rdl_panel_50 w=600 h=170
+screenshot raw_draw_lab
+resize 1920 1080
+wait 0.3
+assert_ui rdl_panel_10 w=570 h=255
+resize 1280 720
+wait 0.3

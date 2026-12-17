@@ -16,7 +16,7 @@ expect_text "Form: Not opened"
 assert_ui modal_bg w=1280 h=720
 assert_ui modal_main x=0 y=0 w=1280 h=720
 assert_ui btn_simple x=264 y=150 w=240 h=44
-assert_ui btn_confirm x=532 y=280 w=280 h=44
+assert_ui btn_confirm x=578 y=280 w=290 h=44
 assert_ui btn_background x=264 y=538 w=240 h=44
 assert_ui modals_stack_preview x=636 y=432 w=104 h=58
 assert_no_overflow

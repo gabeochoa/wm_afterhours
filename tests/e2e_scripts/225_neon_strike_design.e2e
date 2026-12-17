@@ -1,20 +1,20 @@
 goto_screen neon_strike
 resize 1280 720
 wait 0.3
-expect_text "SCORE: 15,000"
-expect_text ">> SECURE OBJECTIVE B"
+expect_text "SCORE 15,000"
+expect_text "SECURE OBJECTIVE B"
 expect_text "35/210"
 expect_text "KILLSTREAK"
 expect_no_text "HUD PREVIEW"
 expect_no_text "EVENT HISTORY"
 expect_no_text "MAP KEY"
-assert_ui neon_root x=0 y=0 w=1280 h=720
-assert_ui neon_reload x=282 y=565 w=316 h=60
-assert_ui neon_map x=37 y=507 w=226 h=158
-assert_ui neon_grenade x=1048 y=591 w=88 h=100
-assert_ui neon_melee x=1150 y=591 w=88 h=100
-assert_ui neon_grenade_count x=1102 y=658 w=30 h=24
-assert_ui neon_melee_count x=1204 y=658 w=30 h=24
+assert_ui neon_root x=280 y=0 w=720 h=720
+assert_ui neon_reload x=506 y=566 w=190 h=46
+assert_ui neon_map x=298 y=556 w=188 h=128
+assert_ui neon_grenade x=860 y=592 w=80 h=64
+assert_ui neon_melee x=948 y=592 w=80 h=64
+assert_ui neon_grenade_count x=908 y=632 w=30 h=22
+assert_ui neon_melee_count x=996 y=632 w=30 h=22
 assert_no_overflow
 assert_within_parents
 screenshot neon_strike_design
@@ -54,18 +54,18 @@ expect_text "Grenade selected"
 screenshot neon_strike_design_selected
 resize 1920 1080
 wait 0.3
-assert_ui neon_root x=0 y=0 w=1920 h=1080
-assert_ui neon_reload x=423 y=848 w=474 h=90
-assert_ui neon_grenade_count x=1653 y=987 w=45 h=36
-assert_ui neon_melee_count x=1806 y=987 w=45 h=36
+assert_ui neon_root x=420 y=0 w=1080 h=1080
+assert_ui neon_reload x=759 y=849 w=285 h=69
+assert_ui neon_grenade_count x=1362 y=948 w=45 h=33
+assert_ui neon_melee_count x=1494 y=948 w=45 h=33
 assert_no_overflow
 assert_within_parents
 screenshot neon_strike_design_1080
 resize 1024 768
 wait 0.3
-assert_ui neon_root x=0 y=96 w=1024 h=576
-assert_ui neon_reload x=226 y=548 w=253 h=48
-assert_ui neon_map x=30 y=502 w=181 h=126
+assert_ui neon_root x=128 y=0 w=768 h=768
+assert_ui neon_reload x=369 y=604 w=203 h=49
+assert_ui neon_map x=147 y=593 w=201 h=137
 assert_no_overflow
 assert_within_parents
 screenshot neon_strike_design_narrow

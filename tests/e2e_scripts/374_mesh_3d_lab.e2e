@@ -1,0 +1,13 @@
+goto_screen mesh_3d_lab
+resize 1280 720
+wait 0.4
+expect_text "Mesh 3D lab"
+expect_text "ray picking"
+expect_text "get_ray_collision_"
+assert_ui m3l_viewport w=900 h=520
+screenshot mesh_3d_lab
+resize 1920 1080
+wait 0.3
+assert_ui m3l_viewport w=1350 h=780
+resize 1280 720
+wait 0.3

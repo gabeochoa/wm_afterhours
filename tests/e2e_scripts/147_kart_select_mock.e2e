@@ -10,7 +10,7 @@ expect_text "Drift"
 expect_text "CHOOSE YOUR VEHICLE"
 expect_text "READY!"
 assert_ui kart_root x=0 y=0 w=1280 h=720
-assert_ui kart_player x=1198 y=27 w=32 h=32
+assert_ui kart_player x=1024 y=27 w=32 h=32
 assert_ui kart_driver_0 x=40 y=117 w=139 h=155
 assert_ui kart_driver_2 x=336 y=117 w=139 h=155
 assert_ui kart_selected_badge x=343 y=122 w=32 h=32

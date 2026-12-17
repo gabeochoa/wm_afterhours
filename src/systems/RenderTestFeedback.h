@@ -80,7 +80,7 @@ struct RenderTestFeedback
 
       afterhours::draw_rectangle(
           RectangleType{static_cast<float>(rect_x),
-                        static_cast<int>(toast_y) - rect_height,
+                        static_cast<float>(static_cast<int>(toast_y) - rect_height),
                         static_cast<float>(rect_width),
                         static_cast<float>(rect_height)},
           {bg_color.r, bg_color.g, bg_color.b, bg_color.a});

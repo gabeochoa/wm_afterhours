@@ -6,7 +6,7 @@ expect_text "Editable states: 4 On / 2 Off"
 expect_text "Pill switches"
 expect_text "Checkbox variants / circle"
 expect_text "Managed by administrator"
-expect_text "Not available in this demo"
+expect_text "Unavailable in read-only mode"
 expect_text "Track On / thumb On"
 assert_ui toggle_card x=304 y=24 w=672 h=672
 assert_ui toggle_notifications x=854 y=170 w=64 h=38

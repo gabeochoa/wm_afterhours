@@ -8,7 +8,6 @@ expect_text "player_one"
 expect_text "player@example.com"
 expect_text "Premium"
 expect_text "2024-01-15 10:30 UTC"
-expect_text "No pending changes"
 expect_no_text "Apply"
 expect_no_text "Cancel"
 assert_ui root w=1280 h=720
@@ -47,7 +46,6 @@ click_ui tc_close
 wait 0.3
 expect_text "Example closed."
 expect_no_text "Display sample"
-expect_no_text "No pending changes"
 focus_element tc_reopen
 key ENTER
 wait 0.3

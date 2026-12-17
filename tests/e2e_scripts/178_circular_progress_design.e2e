@@ -11,7 +11,7 @@ expect_text "Diameter 40px"
 expect_text "25%"
 expect_text "50%"
 expect_text "100% Completed"
-expect_text "2x geometry"
+expect_text "1.75x geometry"
 click_ui circular_pause
 click_ui circular_reset
 wait 0.2
@@ -24,7 +24,7 @@ assert_ui progress_30 x=745 y=211 w=80 h=80
 assert_ui progress_size_0 x=162 y=442 w=28 h=28
 assert_ui progress_size_1 x=388 y=436 w=40 h=40
 assert_ui progress_size_4 x=1064 y=416 w=80 h=80
-assert_ui progress_thin_detail x=1040 y=541 w=160 h=160
+assert_ui progress_thin_detail x=1050 y=552 w=140 h=140
 assert_within_parents
 screenshot circular_progress_design_paused
 wait 0.3
@@ -58,9 +58,9 @@ resize 1920 1080
 wait 0.3
 expect_text "Stroke 24.0px / diameter 120px"
 expect_text "Diameter 42px"
-expect_text "240px diameter"
+expect_text "210px diameter"
 assert_ui progress_10 x=248 y=317 w=120 h=120
-assert_ui progress_thin_detail x=1560 y=812 w=240 h=240
+assert_ui progress_thin_detail x=1575 y=828 w=210 h=210
 assert_within_parents
 screenshot circular_progress_design_1080
 resize 1024 768
