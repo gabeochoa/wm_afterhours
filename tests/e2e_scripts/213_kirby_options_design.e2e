@@ -12,21 +12,21 @@ expect_no_text "Controls & visibility"
 expect_no_text "Profile customization"
 assert_ui kirby_canvas w=1280 h=720
 assert_ui kirby_root x=0 y=0 w=1280 h=720
-assert_ui kirby_name x=556 y=198 w=426 h=96
-assert_ui kirby_profile_name x=635 y=222 w=326 h=46 text=Poppy
-assert_ui kirby_data x=1052 y=198 w=132 h=94
-assert_ui kirby_previous_tab x=350 y=83 w=32 h=32
-assert_ui kirby_next_tab x=1152 y=83 w=32 h=32
-assert_ui kirby_tab_0 x=396 y=56 w=112 h=88
-assert_ui kirby_tab_5 x=1026 y=40 w=112 h=104
-assert_ui kirby_banner x=1026 y=144 w=112 h=34
-assert_ui kirby_option_0 x=414 y=340 w=258 h=130
-assert_ui kirby_option_1 x=672 y=340 w=258 h=130
-assert_ui kirby_option_2 x=930 y=340 w=258 h=130
-assert_ui kirby_option_3 x=414 y=500 w=387 h=130
-assert_ui kirby_option_4 x=801 y=500 w=387 h=130
-assert_ui kirby_message x=414 y=646 w=774 h=36
-assert_ui kirby_footer_rule x=414 y=687 w=774 h=2
+assert_ui kirby_name x=585 y=175 w=423 h=105
+assert_ui kirby_profile_name x=754 y=204 w=240 h=48 text=Poppy
+assert_ui kirby_data x=1082 y=170 w=102 h=95
+assert_ui kirby_previous_tab x=375 y=63 w=25 h=26
+assert_ui kirby_next_tab x=1144 y=63 w=25 h=26
+assert_ui kirby_tab_0 x=400 y=54 w=115 h=72
+assert_ui kirby_tab_5 x=1025 y=37 w=115 h=93
+assert_ui kirby_banner x=931 y=123 w=199 h=37
+assert_ui kirby_option_0 x=412 y=349 w=256 h=175
+assert_ui kirby_option_1 x=668 y=349 w=256 h=175
+assert_ui kirby_option_2 x=924 y=349 w=256 h=175
+assert_ui kirby_option_3 x=412 y=524 w=384 h=135
+assert_ui kirby_option_4 x=796 y=524 w=384 h=135
+assert_ui kirby_message x=398 y=668 w=816 h=36
+assert_ui kirby_footer_rule x=398 y=704 w=816 h=6
 assert_no_overflow
 assert_within_parents
 screenshot kirby_options_design
@@ -80,10 +80,10 @@ wait 0.2
 assert_ui kirby_profile_name text=Nova
 resize 1920 1080
 wait 0.3
-assert_ui kirby_name x=834 y=297 w=639 h=144
-assert_ui kirby_option_0 x=621 y=510 w=387 h=195
-assert_ui kirby_message x=621 y=969 w=1161 h=54
-assert_ui kirby_footer_rule x=621 y=1031 w=1161 h=3
+assert_ui kirby_name x=878 y=263 w=635 h=158
+assert_ui kirby_option_0 x=618 y=524 w=384 h=263
+assert_ui kirby_message x=597 y=1002 w=1224 h=54
+assert_ui kirby_footer_rule x=597 y=1056 w=1224 h=9
 assert_no_overflow
 assert_within_parents
 screenshot kirby_options_design_1080
@@ -91,10 +91,10 @@ resize 1024 768
 wait 0.3
 assert_ui kirby_canvas w=1024 h=768
 assert_ui kirby_root x=0 y=96 w=1024 h=576
-assert_ui kirby_name x=445 y=254 w=341 h=77
-assert_ui kirby_option_0 x=331 y=368 w=206 h=104
-assert_ui kirby_message x=331 y=613 w=619 h=29
-assert_ui kirby_footer_rule x=331 y=646 w=619 h=2
+assert_ui kirby_name x=468 y=236 w=338 h=84
+assert_ui kirby_option_0 x=330 y=375 w=205 h=140
+assert_ui kirby_message x=318 y=630 w=653 h=29
+assert_ui kirby_footer_rule x=318 y=659 w=653 h=5
 assert_no_overflow
 assert_within_parents
 screenshot kirby_options_design_narrow

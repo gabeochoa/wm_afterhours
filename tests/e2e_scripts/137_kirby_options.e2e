@@ -13,8 +13,8 @@ expect_no_text "Controls & visibility"
 expect_no_text "Sound & connection"
 expect_no_text "Profile customization"
 assert_ui kirby_root x=0 y=0 w=1280 h=720
-assert_ui kirby_name x=556 y=198 w=426 h=96
-assert_ui kirby_option_0 x=414 y=340 w=258 h=130
+assert_ui kirby_name x=585 y=175 w=423 h=105
+assert_ui kirby_option_0 x=412 y=349 w=256 h=175
 assert_no_overflow
 assert_within_parents
 screenshot kirby_options_initial
@@ -137,8 +137,8 @@ wait 0.2
 resize 1920 1080
 wait 0.3
 assert_ui kirby_root x=0 y=0 w=1920 h=1080
-assert_ui kirby_name x=834 y=297 w=639 h=144
-assert_ui kirby_option_0 x=621 y=510 w=387 h=195
+assert_ui kirby_name x=878 y=263 w=635 h=158
+assert_ui kirby_option_0 x=618 y=524 w=384 h=263
 assert_no_overflow
 assert_within_parents
 screenshot kirby_options_1080p

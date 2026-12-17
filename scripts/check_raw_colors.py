@@ -76,7 +76,7 @@ ALLOWLIST = {
     "HoverLab.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
     "IslandsTrainsSettings.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
     "KartSelect.h": (33, "grandfathered raw colours in this screen; shrink, do not grow"),
-    "KirbyOptions.h": (8, "intentional game-art colour in a faithful inspiration remake; move it only with the reference"),
+    "KirbyOptions.h": (5, "intentional game-art colour in a faithful inspiration remake; move it only with the reference"),
     "LanguageDemo.h": (4, "hand-tuned lab chrome that bypasses theme tokens; shrink, do not grow"),
     "LayoutAcidTest.h": (5, "grandfathered raw colours in this screen; shrink, do not grow"),
     "LayoutBugRepros.h": (4, "grandfathered raw colours in this screen; shrink, do not grow"),
