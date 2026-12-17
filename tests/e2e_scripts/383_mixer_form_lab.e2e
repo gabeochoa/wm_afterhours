@@ -1,0 +1,38 @@
+goto_screen mixer_form_lab
+resize 1280 720
+wait 0.5
+assert_ui channel_0_trim w=336 h=56
+expect_text "+5 dB   /   80%   /   Live"
+expect_text "-4 dB   /   60%   /   Live"
+click_ui setting_row_toggle under=mix_limit
+wait 0.3
+expect_text "+2 dB   /   80%   /   Live"
+expect_text "-2 dB   /   60%   /   Live"
+click_ui stepper_left under=channel_0_trim
+click_ui setting_row_toggle under=channel_2_mute
+wait 0.3
+expect_text "+1 dB   /   80%   /   Live"
+expect_text "+0 dB   /   45%   /   Live"
+expect_text "Unapplied changes"
+focus_ui mix_apply
+key ENTER
+wait 0.2
+expect_text "Mix applied"
+click_ui mix_defaults
+wait 0.2
+expect_text "+5 dB   /   80%   /   Live"
+expect_text "+0 dB   /   45%   /   Muted"
+click_ui mix_revert
+wait 0.3
+expect_text "+1 dB   /   80%   /   Live"
+expect_text "+0 dB   /   45%   /   Live"
+resize 1024 768
+wait 0.4
+assert_ui channel_0_trim w=269 h=45
+assert_no_overflow
+assert_within_parents
+resize 854 480
+wait 0.4
+assert_ui channel_0_level w=237 h=44
+assert_within_parents
+assert_no_overflow
