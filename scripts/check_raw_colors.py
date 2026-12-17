@@ -20,7 +20,7 @@ ALLOWLIST = {
     "AbsolutePositioningShowcase.h": (5, "grandfathered raw colours in this screen; shrink, do not grow"),
     "AdaptiveScalingDemo.h": (4, "grandfathered raw colours in this screen; shrink, do not grow"),
     "AlphaBlendRepro.h": (5, "grandfathered raw colours in this screen; shrink, do not grow"),
-    "AngryBirdsSettings.h": (29, "intentional game-art colour in a faithful inspiration remake; move it only with the reference"),
+    "AngryBirdsSettings.h": (25, "intentional game-art colour in a faithful inspiration remake; move it only with the reference"),
     "AnimationBasicDemo.h": (4, "grandfathered raw colours in this screen; shrink, do not grow"),
     "AnimationDeclarativeDemo.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
     "AnimationLoopingDemo.h": (2, "grandfathered raw colours in this screen; shrink, do not grow"),

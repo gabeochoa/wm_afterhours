@@ -2,26 +2,33 @@ goto_screen angry_birds_settings
 resize 1280 720
 wait 0.3
 expect_text "SETTINGS"
-expect_text "SAVE/LOAD PROGRESS"
-expect_text "NOTIFICATIONS: OFF"
-expect_no_text "SAVE & CLOSE"
-expect_no_text "APPLY"
-assert_ui ab_board x=170 y=60 w=940 h=600
-assert_ui ab_music x=220 y=185 w=126 h=72
+expect_text "AUDIO"
+expect_text "SAVE & CLOSE"
+expect_text "APPLY"
+expect_no_text "SAVE/LOAD PROGRESS"
+assert_ui ab_board x=170 y=46 w=940 h=627
+assert_ui ab_music x=349 y=295 w=148 h=107
+assert_ui ab_sound x=566 y=295 w=148 h=107
+assert_ui ab_vibration x=783 y=295 w=148 h=107
+assert_ui ab_home_indicator x=210 y=698 w=860 h=4
 assert_within_parents
 screenshot angry_birds_design
 click_ui ab_vibration
 wait 0.2
-expect_text "Vibration disabled"
+expect_text "Vibration enabled"
 click_ui ab_vibration
 wait 0.2
-expect_text "Vibration enabled"
+expect_text "Vibration disabled"
 click_ui ab_music
 wait 0.2
 expect_text "Music disabled"
 click_ui ab_music
 wait 0.2
 expect_text "Music enabled"
+click_ui ab_tab_general
+wait 0.2
+expect_text "NOTIFICATIONS: OFF"
+screenshot angry_birds_design_general
 click_ui ab_language
 wait 0.2
 click_ui ab_language_german
@@ -36,9 +43,19 @@ wait 0.2
 expect_text "CURRENT LANGUAGE: ESPAÑOL"
 click_ui ab_detail_back
 wait 0.2
+click_ui ab_tab_info
+wait 0.2
+screenshot angry_birds_design_info
 resize 1920 1080
 wait 0.3
-assert_ui ab_board x=255 y=90 w=1410 h=900
+assert_ui ab_board x=255 y=69 w=1410 h=941
+assert_ui ab_close x=1577 y=158 w=111 h=111
 assert_within_parents
 screenshot angry_birds_design_1080
+resize 1024 768
+wait 0.3
+assert_ui ab_board x=136 y=133 w=752 h=502
+assert_no_overflow
+assert_within_parents
+screenshot angry_birds_design_narrow
 resize 1280 720

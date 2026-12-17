@@ -5,6 +5,7 @@
 #include "../ExampleScreenRegistry.h"
 #include <afterhours/ah.h>
 #include <afterhours/src/plugins/files.h>
+#include <algorithm>
 #include <array>
 #include <string>
 
@@ -18,7 +19,7 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
   size_t active_tab = 0;
   bool music_on = true;
   bool sound_on = true;
-  bool vibration_on = true;
+  bool vibration_on = false;
   bool notifications_off = true;
   bool settings_open = true;
   DetailPanel detail_panel = DetailPanel::None;
@@ -29,7 +30,7 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
 
   bool saved_music_on = true;
   bool saved_sound_on = true;
-  bool saved_vibration_on = true;
+  bool saved_vibration_on = false;
   bool saved_notifications_off = true;
   std::string status_message;
 
@@ -87,7 +88,7 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     for (size_t i = 0; i < names.size(); ++i) {
       const std::string path =
           afterhours::files::get_resource_path(
-              "images", std::string(i == Forest || i == Close || i == Wifi
+              "images", std::string(i <= Board || i >= MusicOn
                                         ? "mobile_settings/" : "angry_settings/") + names[i] + ".png")
               .string();
       art[i] = afterhours::load_texture(path.c_str());
@@ -117,8 +118,8 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                             const std::string &label, float x, float y, float w,
                             float h, bool selected, const std::string &name,
                             float font_size = 24.f, bool disabled = false) {
-    const bool footer_plate = h == 55.f && w <= 176.f;
-    const bool tab_plate = w == 262.f && h == 55.f;
+    const bool footer_plate = h == 55.f;
+    const bool tab_plate = h == 57.f;
     const auto texture =
         art[footer_plate ? (selected ? PillFooterGreen : PillFooterBlue)
             : tab_plate  ? (selected ? PillTabGreen : PillTabBlue)
@@ -177,6 +178,10 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                       .with_background(Theme::Usage::None)
                       .with_corner_radius(36.f * layout_scale)
                       .with_click_activation(ClickActivationMode::Release)
+                      .with_accessible_name(icon == AudioIcon::Music ? "Music"
+                                            : icon == AudioIcon::Sound ? "Sound"
+                                                                       : "Vibration")
+                      .with_accessible_value(enabled ? "On" : "Off")
                       .with_on_draw_bg([texture](RectangleType r) {
                         paint_plate(texture, r, 119.f, 82.f);
                       })
@@ -191,8 +196,8 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                         (status_message.empty() ? "" : "\n" + status_message))
             .with_size(ComponentSize{pixels(300.f * layout_scale),
                                      pixels(55.f * layout_scale)})
-            .with_absolute_position(pixels(64.f * layout_scale),
-                                    pixels(484.f * layout_scale))
+            .with_absolute_position(pixels(58.f * layout_scale),
+                                    pixels(480.f * layout_scale))
             .with_background(Theme::Usage::None)
             .with_custom_text_color(brown_muted)
             .with_font("FredokaMockBold", pixels(20.f * layout_scale))
@@ -224,22 +229,25 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     status_message = "Changes restored";
   }
 
+  // The mock's tabbed variant, on the shared 940x627 board: 57px tabs
+  // over a 286px page, with the footer below. Casual keeps the faithful
+  // single board, so the two screens stop being copies of each other.
+  // Pill sizes pass through a 1.2 multiplier, so they read a little
+  // smaller here than they render.
   void render_tabs(UIContext<InputAction> &context, afterhours::Entity &board) {
-    constexpr std::array<const char *, 3> labels{"AUDIO", "GENERAL", "ABOUT"};
+    constexpr std::array<const char *, 3> labels{"AUDIO", "GENERAL", "INFO"};
     constexpr std::array<const char *, 3> names{
         "ab_tab_audio", "ab_tab_general", "ab_tab_info"};
+    constexpr std::array<float, 3> xs{58.f, 337.f, 617.f};
+    constexpr std::array<float, 3> ws{265.f, 266.f, 265.f};
     for (int i = 0; i < 3; i++) {
-      if (pill_button(context, board, 10 + i, labels[(size_t)i],
-                      61.f + static_cast<float>(i) * 277.f, 120.f, 262.f, 55.f,
-                      active_tab == static_cast<size_t>(i), names[(size_t)i])) {
+      if (pill_button(context, board, 10 + i, labels[(size_t)i], xs[(size_t)i],
+                      116.f, ws[(size_t)i], 57.f,
+                      active_tab == static_cast<size_t>(i), names[(size_t)i], 20.f)) {
         active_tab = static_cast<size_t>(i);
+        detail_panel = DetailPanel::None;
         status_message.clear();
       }
-      if (active_tab != static_cast<size_t>(i)) continue;
-      div(context, mk(board, 13 + i), ComponentConfig{}
-          .with_size({pixels(42.f * layout_scale), pixels(3.f * layout_scale)})
-          .with_absolute_position(pixels((171.f + i * 277.f) * layout_scale), pixels(166.f * layout_scale))
-          .with_custom_background(cream).with_corner_radius(0).with_ignore_pointer_events());
     }
   }
 
@@ -247,19 +255,20 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                     afterhours::Entity &board) {
     div(context, mk(board),
         ComponentConfig{}
-            .with_label("Tap an icon to toggle. Your changes apply when saved.")
-            .with_size(ComponentSize{pixels(700.f * layout_scale),
-                                     pixels(30.f * layout_scale)})
-            .with_absolute_position(pixels(120.f * layout_scale),
-                                    pixels(183.f * layout_scale))
+            .with_label("A little more music. A little more mayhem.")
+            .with_size(ComponentSize{pixels(824.f * layout_scale),
+                                     pixels(26.f * layout_scale)})
+            .with_absolute_position(pixels(58.f * layout_scale),
+                                    pixels(203.f * layout_scale))
             .with_background(Theme::Usage::None)
-            .with_custom_text_color(brown_muted)
-            .with_font("FredokaMockBold", pixels(22.f * layout_scale))
+            .with_custom_text_color(afterhours::Color{153, 97, 75, 255})
+            .with_font("Fredoka", pixels(20.f * layout_scale))
             .with_alignment(TextAlignment::Center)
+            .with_ignore_pointer_events()
             .with_debug_name("ab_audio_hint"));
 
-    const std::array<float, 3> xs{179.f, 396.f, 614.f};
-    const std::array<const char *, 3> labels{"MUSIC", "SOUND EFFECTS", "VIBRATION"};
+    const std::array<float, 3> xs{179.f, 396.f, 613.f};
+    const std::array<const char *, 3> labels{"MUSIC", "SOUND", "VIBRATION"};
     const std::array<const char *, 3> names{"ab_music", "ab_sound",
                                             "ab_vibration"};
     const std::array<AudioIcon, 3> icons{AudioIcon::Music, AudioIcon::Sound,
@@ -268,72 +277,84 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
 
     for (int i = 0; i < 3; i++) {
       const bool enabled = *values[(size_t)i];
-      const auto toggle = [&] {
+      if (audio_button(context, board, 30 + i, icons[(size_t)i], enabled,
+                       xs[(size_t)i], names[(size_t)i], 249.f, 148.f, 107.f)) {
         *values[(size_t)i] = !enabled;
         const char *display = i == 0 ? "Music" : i == 1 ? "Sound" : "Vibration";
         status_message = std::string(display) + (!enabled ? " enabled" : " disabled");
-      };
-      if (audio_button(context, board, 30 + i, icons[(size_t)i], enabled,
-                       xs[(size_t)i], names[(size_t)i])) toggle();
-
+      }
       div(context, mk(board, 40 + i),
           ComponentConfig{}
               .with_label(labels[(size_t)i])
-              .with_size(ComponentSize{pixels(216.f * layout_scale),
-                                       pixels(34.f * layout_scale)})
-              .with_absolute_position(pixels((xs[(size_t)i] - 34.f) * layout_scale),
-                                      pixels(354.f * layout_scale))
+              .with_size(ComponentSize{pixels(200.f * layout_scale),
+                                       pixels(30.f * layout_scale)})
+              .with_absolute_position(pixels((xs[(size_t)i] - 26.f) * layout_scale),
+                                      pixels(369.f * layout_scale))
               .with_background(Theme::Usage::None)
-              .with_custom_text_color(brown)
-              .with_font("FredokaMockBold", pixels(27.f * layout_scale))
-              .with_alignment(TextAlignment::Center));
+              .with_custom_text_color(afterhours::Color{137, 85, 62, 255})
+              .with_font("FredokaMockBold", pixels(24.f * layout_scale))
+              .with_alignment(TextAlignment::Center)
+              .with_ignore_pointer_events());
       div(context, mk(board, 50 + i),
           ComponentConfig{}
               .with_label(enabled ? "ON" : "OFF")
-              .with_size(ComponentSize{pixels(74.f * layout_scale),
-                                       pixels(29.f * layout_scale)})
-              .with_absolute_position(pixels((xs[(size_t)i] + 64.f) * layout_scale),
-                                      pixels(395.f * layout_scale))
+              .with_size(ComponentSize{pixels(148.f * layout_scale),
+                                       pixels(20.f * layout_scale)})
+              .with_absolute_position(pixels(xs[(size_t)i] * layout_scale),
+                                      pixels(401.f * layout_scale))
               .with_background(Theme::Usage::None)
-              .with_custom_text_color(brown_muted)
-              .with_font("FredokaMockBold", pixels(24.f * layout_scale))
+              .with_custom_text_color(afterhours::Color{161, 115, 88, 255})
+              .with_font("FredokaMockBold", pixels(15.f * layout_scale))
               .with_alignment(TextAlignment::Center)
+              .with_ignore_pointer_events()
               .with_debug_name(std::string(names[(size_t)i]) + "_state"));
-      if (button(context, mk(board, 60 + i), ComponentConfig{}
-          .with_size({pixels(148.f * layout_scale), pixels(32.f * layout_scale)})
-          .with_absolute_position(pixels(xs[(size_t)i] * layout_scale), pixels(394.f * layout_scale))
-          .with_background(Theme::Usage::None).with_corner_radius(16.f * layout_scale)
-          .with_click_activation(ClickActivationMode::Release)
-          .with_debug_name(std::string(names[(size_t)i]) + "_toggle")
-          .with_on_draw_bg([enabled, scale = layout_scale](RectangleType r) {
-            r = {r.x + 18.f * scale, r.y + 4.f * scale, 46.f * scale, 24.f * scale};
-            afterhours::draw_rectangle_rounded(r, 1.f, 20,
-                enabled ? afterhours::Color{68, 137, 22, 255} : afterhours::Color{123, 101, 74, 255},
-                RoundedCorners().all_round());
-            afterhours::draw_circle_v({r.x + (enabled ? 34.f : 12.f) * scale, r.y + r.height / 2},
-                               9.f * scale, {255, 248, 225, 255});
-          }))) toggle();
     }
   }
 
   void render_general(UIContext<InputAction> &context,
                       afterhours::Entity &board) {
-    if (pill_button(context, board, 20, "SAVE/LOAD PROGRESS", 61.f, 226.f,
-                    817.f, 75.f, false, "ab_save_progress", 27.f)) {
+    if (pill_button(context, board, 20, "", 58.f, 235.f, 824.f, 75.f, false,
+                    "ab_save_progress", 20.f)) {
       detail_panel = DetailPanel::Progress;
       status_message.clear();
     }
-
-    const std::string notification_label =
-        notifications_off ? "NOTIFICATIONS: OFF" : "NOTIFICATIONS: ON";
-    if (pill_button(context, board, 21, notification_label, 61.f, 322.f, 400.f,
-                    65.f, false, "ab_notifications", 23.f)) {
+    div(context, mk(board, 26),
+        ComponentConfig{}
+            .with_label("SAVE/LOAD PROGRESS")
+            .with_size(ComponentSize{pixels(360.f * layout_scale),
+                                     pixels(75.f * layout_scale)})
+            .with_absolute_position(pixels(258.f * layout_scale),
+                                    pixels(235.f * layout_scale))
+            .with_background(Theme::Usage::None)
+            .with_custom_text_color(cream)
+            .with_font("FredokaMockBold", pixels(24.f * layout_scale))
+            .with_text_shadow(afterhours::Color{67, 128, 144, 255}, 0.f,
+                              1.5f * layout_scale)
+            .with_alignment(TextAlignment::Center)
+            .with_ignore_pointer_events());
+    const auto wifi = art[Wifi];
+    div(context, mk(board, 27),
+        ComponentConfig{}
+            .with_size(ComponentSize{pixels(51.f * layout_scale),
+                                     pixels(51.f * layout_scale)})
+            .with_absolute_position(pixels(645.f * layout_scale),
+                                    pixels(247.f * layout_scale))
+            .with_background(Theme::Usage::None)
+            .with_ignore_pointer_events()
+            .with_debug_name("ab_progress_badge")
+            .with_on_draw_bg([wifi](RectangleType r) {
+              paint(wifi, {r.x - 8.f * r.width / 51.f, r.y - 8.f * r.height / 51.f,
+                           r.width * 67.f / 51.f, r.height * 75.f / 51.f});
+            }));
+    if (pill_button(context, board, 21,
+                    notifications_off ? "NOTIFICATIONS: OFF" : "NOTIFICATIONS: ON",
+                    58.f, 328.f, 403.f, 65.f, false, "ab_notifications", 20.f)) {
       notifications_off = !notifications_off;
       status_message = notifications_off ? "Notifications disabled"
                                          : "Notifications enabled";
     }
-    if (pill_button(context, board, 22, "LANGUAGE", 479.f, 322.f, 399.f, 65.f,
-                    false, "ab_language", 24.f)) {
+    if (pill_button(context, board, 22, "LANGUAGE", 479.f, 328.f, 403.f, 65.f,
+                    false, "ab_language", 20.f)) {
       detail_panel = DetailPanel::Language;
       status_message.clear();
     }
@@ -348,25 +369,25 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
         DetailPanel::Credits, DetailPanel::Support, DetailPanel::Terms};
     for (int i = 0; i < 3; i++) {
       if (pill_button(context, board, 20 + i, labels[(size_t)i],
-                      61.f + static_cast<float>(i) * 273.f, 238.f, 260.f, 65.f,
-                      false, names[(size_t)i], 22.f)) {
+                      58.f + static_cast<float>(i) * 279.f, 211.f, 266.f, 77.f,
+                      false, names[(size_t)i], 19.2f)) {
         detail_panel = panels[(size_t)i];
         status_message.clear();
       }
     }
-
     div(context, mk(board, 30),
         ComponentConfig{}
             .with_label("Version 1.11.0.12346\nBuild 15555.1.114203\nPlayer "
                         "#281-676-956")
             .with_size(ComponentSize{pixels(440.f * layout_scale),
-                                     pixels(90.f * layout_scale)})
+                                     pixels(76.f * layout_scale)})
             .with_absolute_position(pixels(250.f * layout_scale),
-                                    pixels(333.f * layout_scale))
+                                    pixels(320.f * layout_scale))
             .with_background(Theme::Usage::None)
-            .with_custom_text_color(brown_muted)
-            .with_font("FredokaMockBold", pixels(22.f * layout_scale))
+            .with_custom_text_color(afterhours::Color{163, 104, 77, 255})
+            .with_font("FredokaMockBold", pixels(18.f * layout_scale))
             .with_alignment(TextAlignment::Center)
+            .with_ignore_pointer_events()
             .with_debug_name("ab_build_info"));
   }
 
@@ -391,52 +412,14 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
   }
 
 
-  void render_single(UIContext<InputAction> &context, afterhours::Entity &board) {
-    // Left: 3 icon toggles
-    const std::array<float, 3> xs{50.f, 188.f, 326.f};
-    const std::array<const char *, 3> names{"ab_music", "ab_sound", "ab_vibration"};
-    const std::array<AudioIcon, 3> icons{AudioIcon::Music, AudioIcon::Sound, AudioIcon::Vibration};
-    std::array<bool *, 3> values{&music_on, &sound_on, &vibration_on};
-    for (int i = 0; i < 3; i++) {
-      const bool enabled = *values[(size_t)i];
-      if (audio_button(context, board, 30 + i, icons[(size_t)i], enabled, xs[(size_t)i], names[(size_t)i])) {
-        *values[(size_t)i] = !enabled;
-        const char *display = i == 0 ? "Music" : i == 1 ? "Sound" : "Vibration";
-        status_message = std::string(display) + (!enabled ? " enabled" : " disabled");
-        save_settings(status_message);
-      }
-      // gray/muted overlay when off is handled by *_off texture; add debug state node
-      div(context, mk(board, 50 + i), ComponentConfig{}.with_size({pixels(10.f*layout_scale),pixels(10.f*layout_scale)}).with_absolute_position(pixels((xs[(size_t)i]+58.f)*layout_scale), pixels(205.f*layout_scale)).with_background(Theme::Usage::None).with_ignore_pointer_events().with_debug_name(std::string(names[(size_t)i]) + "_state"));
-    }
-    // Left pills
-    const std::string notification_label = notifications_off ? "NOTIFICATIONS: OFF" : "NOTIFICATIONS: ON";
-    if (pill_button(context, board, 21, notification_label, 50.f, 215.f, 402.f, 64.f, false, "ab_notifications", 22.f)) {
-      notifications_off = !notifications_off;
-      status_message = notifications_off ? "Notifications disabled" : "Notifications enabled";
-      save_settings(status_message);
-    }
-    div(context, mk(board, 71), ComponentConfig{}.with_size({pixels(34.f*layout_scale),pixels(34.f*layout_scale)}).with_absolute_position(pixels(66.f*layout_scale), pixels(230.f*layout_scale)).with_on_draw_bg([=](RectangleType r){ afterhours::draw_circle_lines((int)(r.x+r.width/2),(int)(r.y+r.height/2), r.width/2-2.f*layout_scale, afterhours::Color{220,60,50,255}); afterhours::draw_line_ex({r.x+7.f*layout_scale,r.y+7.f*layout_scale},{r.x+r.width-7.f*layout_scale,r.y+r.height-7.f*layout_scale}, 3.f*layout_scale, afterhours::Color{220,60,50,255}); }).with_ignore_pointer_events());
-    if (pill_button(context, board, 22, "LANGUAGE", 50.f, 295.f, 402.f, 64.f, false, "ab_language", 24.f)) { detail_panel = DetailPanel::Language; status_message.clear(); }
-    div(context, mk(board, 72), ComponentConfig{}.with_label("15555-1-114203-20-10200-01\nVERSION 1.11.0.12346\nPLAYER ID: 281676956389").with_size({pixels(402.f*layout_scale),pixels(84.f*layout_scale)}).with_absolute_position(pixels(50.f*layout_scale), pixels(385.f*layout_scale)).with_background(Theme::Usage::None).with_custom_text_color(brown).with_font("FredokaMockBold", pixels(20.f*layout_scale)).with_alignment(TextAlignment::Center).with_debug_name("ab_version"));
-    // Right pills
-    if (pill_button(context, board, 20, "SAVE/LOAD PROGRESS", 495.f, 125.f, 395.f, 72.f, false, "ab_save_progress", 23.f)) { detail_panel = DetailPanel::Progress; status_message.clear(); }
-    div(context, mk(board, 73), ComponentConfig{}.with_size({pixels(36.f*layout_scale),pixels(36.f*layout_scale)}).with_absolute_position(pixels(838.f*layout_scale), pixels(143.f*layout_scale)).with_on_draw_bg([](RectangleType r){ afterhours::draw_circle((int)(r.x+r.width/2),(int)(r.y+r.height/2), r.width/2, afterhours::Color{75,213,6,255}); }).with_on_draw_bg([=](RectangleType r){ afterhours::draw_circle((int)(r.x+r.width/2),(int)(r.y+r.height/2), r.width/2, afterhours::Color{75,213,6,255}); float cx=r.x+r.width/2, cy=r.y+r.height*0.62f; afterhours::draw_circle((int)cx,(int)cy, 3.f*layout_scale, cream); afterhours::draw_line_ex({cx-6.f*layout_scale,cy-6.f*layout_scale},{cx+6.f*layout_scale,cy-6.f*layout_scale}, 2.5f*layout_scale, cream); afterhours::draw_line_ex({cx-10.f*layout_scale,cy-12.f*layout_scale},{cx+10.f*layout_scale,cy-12.f*layout_scale}, 2.5f*layout_scale, cream); afterhours::draw_line_ex({cx-13.f*layout_scale,cy-18.f*layout_scale},{cx+13.f*layout_scale,cy-18.f*layout_scale}, 2.5f*layout_scale, cream); }).with_ignore_pointer_events());
-    if (pill_button(context, board, 23, "CREDITS", 495.f, 215.f, 395.f, 64.f, false, "ab_credits", 24.f)) { detail_panel = DetailPanel::Credits; status_message.clear(); }
-    if (pill_button(context, board, 24, "SUPPORT", 495.f, 295.f, 395.f, 64.f, false, "ab_support", 24.f)) { detail_panel = DetailPanel::Support; status_message.clear(); }
-    if (pill_button(context, board, 25, "TERMS AND PRIVACY", 495.f, 375.f, 395.f, 64.f, false, "ab_terms", 22.f)) { detail_panel = DetailPanel::Terms; status_message.clear(); }
-    if (!status_message.empty()) {
-      div(context, mk(board, 74), ComponentConfig{}.with_label(status_message).with_size({pixels(840.f*layout_scale),pixels(28.f*layout_scale)}).with_absolute_position(pixels(50.f*layout_scale), pixels(505.f*layout_scale)).with_background(Theme::Usage::None).with_custom_text_color(brown_muted).with_font("FredokaMockBold", pixels(18.f*layout_scale)).with_alignment(TextAlignment::Center).with_debug_name("ab_status"));
-    }
-  }
-
   void render_detail(UIContext<InputAction> &context,
                      afterhours::Entity &board) {
     div(context, mk(board),
         ComponentConfig{}
-            .with_size(ComponentSize{pixels(786.f * layout_scale),
-                                     pixels(390.f * layout_scale)})
-            .with_absolute_position(pixels(77.f * layout_scale),
-                                    pixels(130.f * layout_scale))
+            .with_size(ComponentSize{pixels(824.f * layout_scale),
+                                     pixels(262.f * layout_scale)})
+            .with_absolute_position(pixels(58.f * layout_scale),
+                                    pixels(187.f * layout_scale))
             .with_background(Theme::Usage::None)
             .with_on_draw_bg([scale = layout_scale](RectangleType r) {
               afterhours::draw_rectangle_rounded(
@@ -486,29 +469,29 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       return;
     }
 
-    detail_text(context, board, 101, title, 120.f, 156.f, 700.f, 45.f, 30.f,
+    detail_text(context, board, 101, title, 120.f, 200.f, 700.f, 42.f, 26.f,
                 "ab_detail_title", brown);
 
     if (detail_panel == DetailPanel::Progress) {
-      detail_text(context, board, 102, body, 145.f, 218.f, 650.f, 62.f, 20.f,
+      detail_text(context, board, 102, body, 145.f, 250.f, 650.f, 58.f, 18.f,
                   "ab_progress_state", brown_muted);
-      if (pill_button(context, board, 103, "PLAY NEXT", 112.f, 307.f, 218.f,
-                      61.f, false, "ab_progress_next", 20.f)) {
+      if (pill_button(context, board, 103, "PLAY NEXT", 112.f, 322.f, 218.f,
+                      56.f, false, "ab_progress_next", 20.f)) {
         current_level = current_level == 30 ? 1 : current_level + 1;
         status_message = "Current campaign advanced";
       }
-      if (pill_button(context, board, 104, "SAVE CURRENT", 361.f, 307.f, 218.f,
-                      61.f, true, "ab_progress_save", 20.f)) {
+      if (pill_button(context, board, 104, "SAVE CURRENT", 361.f, 322.f, 218.f,
+                      56.f, true, "ab_progress_save", 20.f)) {
         saved_level = current_level;
         status_message = "Progress saved to local slot";
       }
-      if (pill_button(context, board, 105, "LOAD SAVED", 610.f, 307.f, 218.f,
-                      61.f, false, "ab_progress_load", 20.f)) {
+      if (pill_button(context, board, 105, "LOAD SAVED", 610.f, 322.f, 218.f,
+                      56.f, false, "ab_progress_load", 20.f)) {
         current_level = saved_level;
         status_message = "Saved progress loaded";
       }
     } else if (detail_panel == DetailPanel::Language) {
-      detail_text(context, board, 102, body, 145.f, 224.f, 650.f, 35.f, 20.f,
+      detail_text(context, board, 102, body, 145.f, 256.f, 650.f, 35.f, 18.f,
                   "ab_language_state", brown_muted);
       constexpr std::array<const char *, 3> labels{"ENGLISH", "ESPAÑOL",
                                                    "DEUTSCH"};
@@ -516,8 +499,8 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
           "ab_language_english", "ab_language_spanish", "ab_language_german"};
       for (int i = 0; i < 3; i++) {
         if (pill_button(context, board, 103 + i, labels[(size_t)i],
-                        112.f + static_cast<float>(i) * 249.f, 292.f, 218.f,
-                        61.f, language == static_cast<size_t>(i),
+                        112.f + static_cast<float>(i) * 249.f, 322.f, 218.f,
+                        56.f, language == static_cast<size_t>(i),
                         names[(size_t)i], 20.f)) {
           language = static_cast<size_t>(i);
           status_message =
@@ -527,16 +510,13 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
         }
       }
     } else {
-      detail_text(context, board, 102, body, 145.f, 222.f, 650.f, 130.f, 20.f,
+      detail_text(context, board, 102, body, 145.f, 258.f, 650.f, 110.f, 18.f,
                   "ab_detail_body", brown_muted);
     }
 
-    if (!status_message.empty()) {
-      detail_text(context, board, 107, status_message, 195.f, 382.f, 550.f,
-                  28.f, 16.f, "ab_detail_status", brown_muted);
-    }
-    if (pill_button(context, board, 108, "BACK", 335.f, 427.f, 270.f, 55.f,
-                    false, "ab_detail_back", 22.f)) {
+    // Status lives in the footer, so the panel only needs its back pill.
+    if (pill_button(context, board, 108, "BACK", 335.f, 398.f, 270.f, 44.f,
+                    false, "ab_detail_back", 19.f)) {
       detail_panel = DetailPanel::None;
       status_message.clear();
     }
@@ -546,24 +526,24 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                      afterhours::Entity &board) {
     div(context, mk(board, 80),
         ComponentConfig{}
-            .with_size(ComponentSize{pixels(817.f * layout_scale),
+            .with_size(ComponentSize{pixels(824.f * layout_scale),
                                      pixels(2.f * layout_scale)})
-            .with_absolute_position(pixels(61.f * layout_scale),
-                                    pixels(461.f * layout_scale))
+            .with_absolute_position(pixels(58.f * layout_scale),
+                                    pixels(459.f * layout_scale))
             .with_custom_background(afterhours::Color{168, 112, 73, 210})
             .with_debug_name("ab_footer_rule"));
 
-    if (pill_button(context, board, 81, "SAVE & CLOSE", 704.f, 484.f, 176.f, 55.f, true,
-                    "ab_ok", 19.f)) {
+    if (pill_button(context, board, 81, "SAVE & CLOSE", 704.f, 480.f, 178.f, 55.f, true,
+                    "ab_ok", 18.f)) {
       save_settings("Settings saved");
       settings_open = false;
     }
-    if (pill_button(context, board, 82, "CANCEL", 382.f, 484.f, 144.f, 55.f,
-                    false, "ab_cancel", 23.f)) {
+    if (pill_button(context, board, 82, "CANCEL", 382.f, 480.f, 144.f, 55.f,
+                    false, "ab_cancel", 19.2f)) {
       restore_settings();
     }
-    if (pill_button(context, board, 83, "APPLY", 543.f, 484.f, 144.f, 55.f,
-                    false, "ab_apply", 23.f, !has_changes())) {
+    if (pill_button(context, board, 83, "APPLY", 543.f, 480.f, 144.f, 55.f,
+                    false, "ab_apply", 19.2f, !has_changes())) {
       save_settings("Settings applied");
     }
     action_label(context, board);
@@ -572,8 +552,7 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
     load_art();
-    const float s =
-        context.screen_height > 0.f ? context.screen_height / 720.f : 1.f;
+    const float s = std::min(context.screen_width / 1280.f, context.screen_height / 720.f);
     layout_scale = s;
     UIStylingDefaults::get().set_default_font("FredokaMockBold",
                                               pixels(22.f * s));
@@ -590,7 +569,8 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     theme.roundness = 0.75f;
     theme.segments = 20;
     context.set_theme(theme);
-    context.scaling_mode = ScalingMode::Adaptive;
+    context.scaling_mode = ScalingMode::Proportional;
+    UIStylingDefaults::get().set_grid_snapping(false);
 
     if (context.pressed(InputAction::MenuBack)) {
       if (detail_panel != DetailPanel::None) {
@@ -616,16 +596,28 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                    })
                    .with_debug_name("ab_root"));
 
-    div(context, mk(root.ent()), ComponentConfig{}.with_size({pixels(150.f*s),pixels(44.f*s)}).with_absolute_position(pixels(935.f*s),pixels(12.f*s)).with_custom_background(afterhours::Color{214,64,54,255}).with_corner_radius(22.f*s).with_label("UNLIMITED").with_font("FredokaMockBold", pixels(20.f*s)).with_custom_text_color(cream).with_alignment(TextAlignment::Center).with_ignore_pointer_events().with_debug_name("ab_lives_badge"));
-    div(context, mk(root.ent()), ComponentConfig{}.with_size({pixels(150.f*s),pixels(44.f*s)}).with_absolute_position(pixels(1112.f*s),pixels(12.f*s)).with_custom_background(afterhours::Color{238,184,52,255}).with_corner_radius(22.f*s).with_label("1000 +").with_font("FredokaMockBold", pixels(22.f*s)).with_custom_text_color(brown).with_alignment(TextAlignment::Center).with_ignore_pointer_events().with_debug_name("ab_coins_badge"));
-    // Top-left player icons (inspiration: bird + trophy circles)
-    div(context, mk(root.ent()), ComponentConfig{}.with_size({pixels(56.f*s),pixels(56.f*s)}).with_absolute_position(pixels(18.f*s),pixels(12.f*s)).with_background(Theme::Usage::None).with_on_draw_bg([=](RectangleType r){ afterhours::draw_circle((int)(r.x+r.width/2),(int)(r.y+r.height/2), r.width/2, afterhours::Color{255,248,225,255}); afterhours::draw_circle((int)(r.x+r.width/2),(int)(r.y+r.height/2), r.width/2-4.f*s, afterhours::Color{34,120,180,255}); afterhours::draw_circle((int)(r.x+r.width/2),(int)(r.y+r.height/2), r.width/5, afterhours::Color{214,64,54,255}); afterhours::draw_circle((int)(r.x+r.width/2+6.f*s),(int)(r.y+r.height/2-6.f*s), 4.f*s, cream); }).with_ignore_pointer_events().with_debug_name("ab_player_icon"));
-    div(context, mk(root.ent()), ComponentConfig{}.with_size({pixels(56.f*s),pixels(56.f*s)}).with_absolute_position(pixels(86.f*s),pixels(12.f*s)).with_background(Theme::Usage::None).with_on_draw_bg([=](RectangleType r){ afterhours::draw_circle((int)(r.x+r.width/2),(int)(r.y+r.height/2), r.width/2, afterhours::Color{255,248,225,255}); afterhours::draw_circle((int)(r.x+r.width/2),(int)(r.y+r.height/2), r.width/2-4.f*s, afterhours::Color{34,161,215,255}); afterhours::draw_rectangle({r.x+16.f*s,r.y+14.f*s,24.f*s,18.f*s}, cream); afterhours::draw_rectangle({r.x+24.f*s,r.y+32.f*s,8.f*s,8.f*s}, cream); afterhours::draw_rectangle({r.x+18.f*s,r.y+40.f*s,20.f*s,4.f*s}, cream); }).with_ignore_pointer_events().with_debug_name("ab_trophy_icon"));
-    div(context, mk(root.ent()), ComponentConfig{}.with_size({pixels(72.f*s),pixels(72.f*s)}).with_absolute_position(pixels(1120.f*s),pixels(612.f*s)).with_background(Theme::Usage::None).with_on_draw_bg([=](RectangleType r){ afterhours::draw_triangle({r.x+r.width/2,r.y},{r.x,r.y+r.height},{r.x+r.width,r.y+r.height}, green); }).with_label("4").with_font("FredokaMockBold", pixels(36.f*s)).with_custom_text_color(cream).with_alignment(TextAlignment::Center).with_ignore_pointer_events().with_debug_name("ab_level_badge"));
-    div(context, mk(root.ent()), ComponentConfig{}.with_size({pixels(56.f*s),pixels(56.f*s)}).with_absolute_position(pixels(28.f*s),pixels(636.f*s)).with_custom_background(blue).with_corner_radius(28.f*s).with_label("*").with_font("FredokaMockBold", pixels(30.f*s)).with_custom_text_color(cream).with_alignment(TextAlignment::Center).with_ignore_pointer_events());
+    auto stage = div(context, mk(root.ent()),
+        ComponentConfig{}.with_size({pixels(1280.f*s),pixels(720.f*s)})
+            .with_absolute_position((context.screen_width - 1280.f*s)/2,
+                                    (context.screen_height - 720.f*s)/2)
+            .with_background(Theme::Usage::None).with_corner_radius(0.f)
+            .with_debug_name("ab_stage"));
+    // Behind-board status pills, dimmed under the shade while settings
+    // are open. The crude bird, trophy, level and gear badges are gone.
+    const auto behind_status = [&](bool dimmed) {
+      auto hud = div(context, mk(stage.ent()),
+          ComponentConfig{}.with_size({pixels(1280.f*s),pixels(720.f*s)})
+              .with_absolute_position(pixels(0.f),pixels(0.f))
+              .with_opacity(dimmed ? .3f : 1.f).with_ignore_pointer_events());
+      const unsigned char alpha = dimmed ? 77 : 255;
+      div(context, mk(hud.ent()), ComponentConfig{}.with_size({pixels(204.f*s),pixels(52.f*s)}).with_absolute_position(pixels(872.f*s),pixels(32.f*s)).with_custom_background(afterhours::Color{255,240,207,255}).with_corner_radius(26.f*s).with_ignore_pointer_events().with_debug_name("ab_lives_badge").with_on_draw_fg([s,alpha](RectangleType r){ const float cx=r.x+34.f*s, cy=r.y+r.height/2; const afterhours::Color heart{230,60,80,alpha}; afterhours::draw_circle_v({cx-7.f*s,cy-4.f*s},8.f*s,heart); afterhours::draw_circle_v({cx+7.f*s,cy-4.f*s},8.f*s,heart); afterhours::draw_triangle({cx-14.f*s,cy-1.f*s},{cx+14.f*s,cy-1.f*s},{cx,cy+15.f*s},heart); }));
+      div(context, mk(hud.ent()), ComponentConfig{}.with_size({pixels(144.f*s),pixels(44.f*s)}).with_absolute_position(pixels(924.f*s),pixels(36.f*s)).with_background(Theme::Usage::None).with_label("Unlimited").with_font("FredokaMockBold", pixels(29.f*s)).with_custom_text_color(brown).with_alignment(TextAlignment::Center).with_ignore_pointer_events());
+      div(context, mk(hud.ent()), ComponentConfig{}.with_size({pixels(146.f*s),pixels(52.f*s)}).with_absolute_position(pixels(1100.f*s),pixels(32.f*s)).with_custom_background(afterhours::Color{255,240,207,255}).with_corner_radius(26.f*s).with_ignore_pointer_events().with_debug_name("ab_coins_badge").with_on_draw_fg([s,alpha](RectangleType r){ const raylib::Vector2 c{r.x+27.f*s,r.y+r.height/2}; afterhours::draw_circle_v(c,14.f*s,{244,187,50,alpha}); afterhours::draw_circle_lines_v(c,11.f*s,{165,108,31,alpha}); afterhours::draw_line_ex({c.x,c.y-7.f*s},{c.x,c.y+7.f*s},3.f*s,{255,231,132,alpha}); }));
+      div(context, mk(hud.ent()), ComponentConfig{}.with_size({pixels(98.f*s),pixels(44.f*s)}).with_absolute_position(pixels(1144.f*s),pixels(36.f*s)).with_background(Theme::Usage::None).with_label("1000 +").with_font("FredokaMockBold", pixels(29.f*s)).with_custom_text_color(brown).with_alignment(TextAlignment::Center).with_ignore_pointer_events());
+    };
 
     if (!settings_open) {
-      div(context, mk(root.ent()),
+      div(context, mk(stage.ent()),
           ComponentConfig{}
               .with_label("SETTINGS CLOSED")
               .with_size(ComponentSize{pixels(440.f * s), pixels(55.f * s)})
@@ -636,64 +628,75 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
               .with_alignment(TextAlignment::Center)
               .with_text_stroke(afterhours::Color{61, 71, 54, 255}, 2.f * s)
               .with_debug_name("ab_closed_state"));
-      if (pill_button(context, root.ent(), 21, "OPEN SETTINGS", 474.f, 326.f,
-                      332.f, 68.f, true, "ab_reopen", 24.f)) {
+      if (pill_button(context, stage.ent(), 21, "OPEN SETTINGS", 474.f, 326.f,
+                      332.f, 68.f, true, "ab_reopen", 20.f)) {
         settings_open = true;
         status_message.clear();
       }
+      behind_status(false);
+      div(context, mk(stage.ent()), ComponentConfig{}.with_size({pixels(860.f*s),pixels(4.f*s)}).with_absolute_position(pixels(210.f*s),pixels(698.f*s)).with_custom_background(afterhours::Color{255,255,255,161}).with_corner_radius(2.f*s).with_ignore_pointer_events().with_debug_name("ab_home_indicator"));
       return;
     }
 
-    div(context, mk(root.ent()),
+    behind_status(true);
+    div(context, mk(stage.ent()),
         ComponentConfig{}
-            .with_size(ComponentSize{screen_pct(1.f), screen_pct(1.f)})
+            .with_size(ComponentSize{pixels(1280.f*s), pixels(720.f*s)})
             .with_absolute_position(pixels(0.f), pixels(0.f))
-            .with_custom_background(afterhours::Color{6, 22, 12, 90})
+            .with_custom_background(afterhours::Color{6, 22, 12, 194})
             .with_ignore_pointer_events()
             .with_debug_name("ab_shade"));
 
     const auto board_texture = art[Board];
     auto board = div(
-        context, mk(root.ent()),
+        context, mk(stage.ent()),
         ComponentConfig{}
-            .with_size(ComponentSize{pixels(940.f * s), pixels(600.f * s)})
-            .with_absolute_position(pixels(170.f * s), pixels(60.f * s))
+            .with_size(ComponentSize{pixels(940.f * s), pixels(627.f * s)})
+            .with_absolute_position(pixels(170.f * s), pixels(46.f * s))
             .with_background(Theme::Usage::None)
             .with_on_draw_bg([board_texture, s](RectangleType r) {
-              paint(board_texture, {r.x - s, r.y - s, 942.f * s, 612.f * s});
+              paint(board_texture, {r.x - s, r.y - s, 942.f * s, 640.f * s});
             })
             .with_debug_name("ab_board"));
 
     div(context, mk(board.ent()),
         ComponentConfig{}
             .with_label("SETTINGS")
-            .with_size(ComponentSize{pixels(450.f * s), pixels(72.f * s)})
-            .with_absolute_position(pixels(245.f * s), pixels(18.f * s))
+            .with_size(ComponentSize{pixels(940.f * s), pixels(80.f * s)})
+            .with_absolute_position(pixels(0.f), pixels(13.f * s))
             .with_background(Theme::Usage::None)
             .with_custom_text_color(cream)
-            .with_font("FredokaMockBold", pixels(66.f * s))
+            .with_font("FredokaMockBold", pixels(55.f * s))
             .with_alignment(TextAlignment::Center)
-            .with_letter_spacing(2.f)
+            .with_letter_spacing(2.f * s)
             .with_text_stroke(afterhours::Color{133, 86, 54, 255}, 2.f * s)
             .with_text_shadow(afterhours::Color{166, 103, 59, 255}, 0.f,
                               3.f * s)
+            .with_ignore_pointer_events()
             .with_debug_name("ab_title"));
 
-    if (detail_panel == DetailPanel::None) {
-      render_single(context, board.ent());
-    } else {
+    render_tabs(context, board.ent());
+    if (detail_panel != DetailPanel::None) {
       render_detail(context, board.ent());
+    } else if (active_tab == 0) {
+      render_audio(context, board.ent());
+    } else if (active_tab == 1) {
+      render_general(context, board.ent());
+    } else {
+      render_info(context, board.ent());
     }
+    render_footer(context, board.ent());
 
     const auto close_texture = art[Close];
     if (button(
-            context, mk(root.ent()),
+            context, mk(stage.ent()),
             ComponentConfig{}
-                .with_size(ComponentSize{pixels(64.f * s), pixels(64.f * s)})
-                .with_absolute_position(pixels(1068.f * s), pixels(88.f * s))
+                .with_size(ComponentSize{pixels(74.f * s), pixels(74.f * s)})
+                .with_absolute_position(pixels(1051.f * s), pixels(105.f * s))
                 .with_overlay(2).with_roundness(1.f)
                 .with_background(Theme::Usage::None)
                 .with_click_activation(ClickActivationMode::Release)
+                .with_accessible_name("Close settings")
                 .with_on_draw_bg([close_texture](RectangleType r) {
                   paint_plate(close_texture, r, 74.f, 74.f);
                 })
@@ -702,8 +705,7 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       detail_panel = DetailPanel::None;
       status_message.clear();
     }
-
-
+    div(context, mk(stage.ent()), ComponentConfig{}.with_size({pixels(860.f*s),pixels(4.f*s)}).with_absolute_position(pixels(210.f*s),pixels(698.f*s)).with_custom_background(afterhours::Color{255,255,255,161}).with_corner_radius(2.f*s).with_ignore_pointer_events().with_debug_name("ab_home_indicator"));
   }
 };
 
