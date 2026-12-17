@@ -16,13 +16,13 @@ expect_text "PLAY TUTORIAL"
 expect_text "RESET TO DEFAULTS"
 
 assert_ui it_root x=0 y=0 w=1280 h=720
-assert_ui it_paper x=420 y=0 w=440 h=720
-assert_ui it_close x=1206 y=16 w=56 h=56
-assert_ui it_mode_row x=448 y=134 w=384 h=38
-assert_ui it_resolution_row x=448 y=180 w=384 h=38
-assert_ui it_pan_row x=448 y=266 w=384 h=38
-assert_ui it_music_row x=448 y=486 w=384 h=38
-assert_ui it_reset x=448 y=672 w=384 h=36
+assert_ui it_paper x=416 y=0 w=447 h=720
+assert_ui it_close x=1212 y=12 w=47 h=48
+assert_ui it_mode_row x=456 y=112 w=367 h=26
+assert_ui it_resolution_row x=456 y=144 w=367 h=26
+assert_ui it_pan_row x=456 y=214 w=367 h=26
+assert_ui it_music_row x=456 y=390 w=367 h=26
+assert_ui it_reset x=456 y=686 w=367 h=29
 
 click_ui it_mode_next
 wait 0.2
@@ -116,10 +116,10 @@ screenshot islands_trains_settings_review
 resize 1920 1080
 wait 0.3
 assert_ui it_root x=0 y=0 w=1920 h=1080
-assert_ui it_paper x=630 y=0 w=660 h=1080
-assert_ui it_close x=1809 y=24 w=84 h=84
-assert_ui it_mode_row x=672 y=201 w=576 h=57
-assert_ui it_reset x=672 y=1008 w=576 h=54
+assert_ui it_paper x=624 y=0 w=671 h=1080
+assert_ui it_close x=1818 y=18 w=71 h=72
+assert_ui it_mode_row x=684 y=168 w=551 h=39
+assert_ui it_reset x=684 y=1029 w=551 h=44
 click_ui it_keyboard
 wait 0.2
 assert_within_parents

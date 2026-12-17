@@ -13,22 +13,22 @@ expect_text "Effects Volume"
 expect_text "Music Volume"
 expect_text "2560x1440"
 assert_ui it_root x=0 y=0 w=1280 h=720
-assert_ui it_paper x=420 y=0 w=440 h=720
-assert_ui it_close x=1206 y=16 w=56 h=56
-assert_ui it_title x=450 y=18 w=380 h=48
-assert_ui it_mode_row x=448 y=134 w=384 h=38
-assert_ui it_resolution_row x=448 y=180 w=384 h=38
-assert_ui it_mode_prev x=652 y=136 w=32 h=34
-assert_ui it_mode_next x=792 y=136 w=32 h=34
-assert_ui it_pan_row x=448 y=266 w=384 h=38
-assert_ui it_rotate_row x=448 y=312 w=384 h=38
-assert_ui it_pan_segment_1 x=688 y=266 w=10 h=38
-assert_ui it_pan_segment_10 x=778 y=266 w=10 h=38
-assert_ui it_keyboard x=448 y=358 w=384 h=36
-assert_ui it_effects_row x=448 y=440 w=384 h=38
-assert_ui it_music_row x=448 y=486 w=384 h=38
-assert_ui it_play_tutorial x=448 y=578 w=384 h=36
-assert_ui it_reset x=448 y=672 w=384 h=36
+assert_ui it_paper x=416 y=0 w=447 h=720
+assert_ui it_close x=1212 y=12 w=47 h=48
+assert_ui it_title x=456 y=21 w=367 h=36
+assert_ui it_mode_row x=456 y=112 w=367 h=26
+assert_ui it_resolution_row x=456 y=144 w=367 h=26
+assert_ui it_mode_prev x=647 y=112 w=32 h=26
+assert_ui it_mode_next x=789 y=112 w=32 h=26
+assert_ui it_pan_row x=456 y=214 w=367 h=26
+assert_ui it_rotate_row x=456 y=248 w=367 h=26
+assert_ui it_pan_segment_1 x=683 y=220 w=7 h=14
+assert_ui it_pan_segment_10 x=782 y=220 w=7 h=14
+assert_ui it_keyboard x=456 y=280 w=367 h=26
+assert_ui it_effects_row x=456 y=356 w=367 h=26
+assert_ui it_music_row x=456 y=390 w=367 h=26
+assert_ui it_play_tutorial x=456 y=466 w=367 h=26
+assert_ui it_reset x=456 y=686 w=367 h=29
 assert_no_overflow
 assert_within_parents
 screenshot islands_trains_settings_design
@@ -42,7 +42,7 @@ click_ui it_resolution_next
 click_ui it_resolution_next
 wait 0.2
 expect_text "3840x2160"
-click 770 286
+click 770 227
 wait 0.2
 click_ui it_pan_next
 click_ui it_pan_next
@@ -108,10 +108,10 @@ wait 0.2
 expect_text "SETTINGS"
 resize 1920 1080
 wait 0.3
-assert_ui it_paper x=630 y=0 w=660 h=1080
-assert_ui it_close x=1809 y=24 w=84 h=84
-assert_ui it_pan_row x=672 y=399 w=576 h=57
-assert_ui it_reset x=672 y=1008 w=576 h=54
+assert_ui it_paper x=624 y=0 w=671 h=1080
+assert_ui it_close x=1818 y=18 w=71 h=72
+assert_ui it_pan_row x=684 y=321 w=551 h=39
+assert_ui it_reset x=684 y=1029 w=551 h=44
 assert_no_overflow
 assert_within_parents
 screenshot islands_trains_settings_design_1080
@@ -119,10 +119,10 @@ resize 1024 768
 wait 0.3
 assert_ui it_canvas w=1024 h=768
 assert_ui it_root x=0 y=96 w=1024 h=576
-assert_ui it_paper x=336 y=96 w=352 h=576
-assert_ui it_close x=965 y=109 w=45 h=45
-assert_ui it_pan_row x=358 y=309 w=307 h=30
-assert_ui it_reset x=358 y=634 w=307 h=29
+assert_ui it_paper x=333 y=96 w=358 h=576
+assert_ui it_close x=970 y=106 w=38 h=38
+assert_ui it_pan_row x=365 y=267 w=294 h=21
+assert_ui it_reset x=365 y=645 w=294 h=23
 assert_no_overflow
 assert_within_parents
 screenshot islands_trains_settings_design_narrow

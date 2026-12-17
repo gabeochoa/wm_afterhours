@@ -28,11 +28,11 @@ struct IslandsTrainsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
   const afterhours::Color bg{137, 150, 130, 255};
   const afterhours::Color bg_dark{104, 119, 110, 255};
   const afterhours::Color paper{249, 245, 208, 255};
-  const afterhours::Color row{218, 225, 200, 255};
+  const afterhours::Color row{224, 231, 203, 255};
   const afterhours::Color text{80, 86, 57, 255};
   const afterhours::Color heading{61, 121, 106, 255};
-  const afterhours::Color filled{77, 145, 125, 255};
-  const afterhours::Color empty{205, 194, 164, 255};
+  const afterhours::Color filled{140, 185, 168, 255};
+  const afterhours::Color empty{200, 193, 167, 255};
 
   std::array<std::string, 3> modes = {"Borderless", "Windowed", "Fullscreen"};
   std::array<std::string, 3> resolutions = {"1920x1080", "2560x1440", "3840x2160"};
@@ -73,9 +73,18 @@ struct IslandsTrainsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
   }
 
   static void draw_close_shape(RectangleType r) {
-    afterhours::draw_poly({r.x + r.width * .5f, r.y + r.height * .5f}, 12,
-                          r.width * .48f, 15.f,
-                          afterhours::Color{245, 242, 205, 255});
+    // Torn-paper outline from the mock's clip-path, fanned from the centre.
+    constexpr std::array<std::array<float, 2>, 11> points{{
+        {18, 6}, {47, 0}, {80, 8}, {97, 31}, {100, 63}, {84, 87},
+        {52, 99}, {24, 93}, {4, 73}, {0, 43}, {6, 22}}};
+    const auto fill = afterhours::Color{245, 242, 205, 255};
+    const auto at = [&](size_t i) {
+      return afterhours::Vector2Type{r.x + r.width * points[i][0] / 100,
+                                      r.y + r.height * points[i][1] / 100};
+    };
+    for (size_t i = 0; i < points.size(); ++i)
+      afterhours::draw_triangle({r.x + r.width / 2, r.y + r.height / 2}, at(i),
+                                at((i + 1) % points.size()), fill);
   }
 
   void reset_defaults() {
@@ -94,70 +103,80 @@ struct IslandsTrainsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
 
   void render_section(UIContext<InputAction> &context, afterhours::Entity &parent,
                       float scale, int id, const std::string &label, float y) {
-    div(context, mk(parent, id), box(scale, 452, y, 376, 26).with_label(label)
+    div(context, mk(parent, id), box(scale, 456, y, 367, 24).with_label(label)
         .with_font("Gaegu-Bold", pixels(20 * scale)).with_custom_text_color(heading)
+        .with_letter_spacing(-1.f * scale).with_ignore_pointer_events()
         .with_alignment(TextAlignment::Left));
   }
 
+  // The reference paints a bare heavy glyph; the 32px hit area around it is
+  // invisible until hover, and the focus ring still marks the whole target.
   ElementResult arrow(UIContext<InputAction> &context, afterhours::Entity &parent,
                        float scale, int id, float x, float y, bool next,
-                       const std::string &name) {
-    return button(context, mk(parent, id), box(scale, x, y, 32, 34)
-        .with_custom_background({198, 213, 184, 255}).with_corner_radius(5 * scale)
-        .with_border({115, 144, 112, 255}, scale)
+                       const std::string &name, const std::string &accessible) {
+    return button(context, mk(parent, id), box(scale, x, y, 32, 26)
+        .with_transparent_bg().with_custom_hover_bg({205, 217, 189, 255})
+        .with_corner_radius(4 * scale)
         .with_on_draw_fg([=](RectangleType r) {
           const float cx = r.x + r.width / 2;
           const float cy = r.y + r.height / 2;
           const float direction = next ? 1.f : -1.f;
           const raylib::Color color{74, 89, 60, 255};
-          afterhours::draw_line_ex({cx - direction * 4 * scale, cy - 7 * scale},
-                             {cx + direction * 4 * scale, cy}, 3 * scale, color);
-          afterhours::draw_line_ex({cx + direction * 4 * scale, cy},
-                             {cx - direction * 4 * scale, cy + 7 * scale}, 3 * scale, color);
-        }).with_debug_name(name));
+          afterhours::draw_line_ex({cx - direction * 4 * scale, cy - 8 * scale},
+                             {cx + direction * 5 * scale, cy}, 3.5f * scale, color);
+          afterhours::draw_line_ex({cx + direction * 5 * scale, cy},
+                             {cx - direction * 4 * scale, cy + 8 * scale}, 3.5f * scale, color);
+        }).with_accessible_name(accessible).with_debug_name(name));
+  }
+
+  void render_row_label(UIContext<InputAction> &context, afterhours::Entity &parent,
+                        float scale, int id, const std::string &label,
+                        float y, const std::string &debug_base) {
+    div(context, mk(parent, id), box(scale, 456, y, 367, 26)
+        .with_custom_background(row).with_corner_radius(6 * scale)
+        .with_debug_name(debug_base + "_row"));
+    div(context, mk(parent, id + 1), box(scale, 472, y, 185, 26)
+        .with_label(label).with_font("GaeguMock", pixels(22 * scale))
+        .with_letter_spacing(-.4f * scale).with_ignore_pointer_events()
+        .with_custom_text_color(text).with_alignment(TextAlignment::Left));
   }
 
   void render_cycle_row(UIContext<InputAction> &context, afterhours::Entity &parent,
                         float scale, int id, const std::string &label,
                         int &value, const std::array<std::string, 3> &values,
                         float y, const std::string &debug_base) {
-    div(context, mk(parent, id), box(scale, 448, y, 384, 38)
-        .with_custom_background(row).with_corner_radius(6 * scale)
-        .with_debug_name(debug_base + "_row"));
-    div(context, mk(parent, id + 1), box(scale, 460, y + 3, 188, 32)
-        .with_label(label).with_font("GaeguMock", pixels(19 * scale))
-        .with_custom_text_color(text).with_alignment(TextAlignment::Left));
-    if (arrow(context, parent, scale, id + 2, 652, y + 2, false, debug_base + "_prev"))
+    render_row_label(context, parent, scale, id, label, y, debug_base);
+    // Cycle is 160px ending at the row's 9px right padding: 18px glyphs
+    // around a 124px value.
+    if (arrow(context, parent, scale, id + 2, 647, y, false, debug_base + "_prev",
+              "Previous " + label))
       cycle_value(value, -1, static_cast<int>(values.size()));
-    if (arrow(context, parent, scale, id + 4, 792, y + 2, true, debug_base + "_next"))
+    if (arrow(context, parent, scale, id + 4, 789, y, true, debug_base + "_next",
+              "Next " + label))
       cycle_value(value, 1, static_cast<int>(values.size()));
-    div(context, mk(parent, id + 3), box(scale, 684, y + 3, 108, 32)
+    div(context, mk(parent, id + 3), box(scale, 672, y, 124, 26)
         .with_label(values[static_cast<size_t>(value)])
-        .with_font("Gaegu-Bold", pixels(19 * scale)).with_custom_text_color(text)
+        .with_font("Gaegu-Bold", pixels(21 * scale)).with_custom_text_color(text)
+        .with_ignore_pointer_events()
         .with_alignment(TextAlignment::Center).with_debug_name(debug_base + "_value"));
   }
 
   void render_step_row(UIContext<InputAction> &context, afterhours::Entity &parent,
                        float scale, int id, const std::string &label, int &value,
-                       float y, const std::string &debug_base, bool percentage = false) {
-    (void)percentage;
-    div(context, mk(parent, id), box(scale, 448, y, 384, 38)
-        .with_custom_background(row).with_corner_radius(6 * scale)
-        .with_debug_name(debug_base + "_row"));
-    div(context, mk(parent, id + 1), box(scale, 460, y + 3, 188, 32)
-        .with_label(label).with_font("GaeguMock", pixels(19 * scale))
-        .with_custom_text_color(text).with_alignment(TextAlignment::Left));
-    if (arrow(context, parent, scale, id + 2, 652, y + 2, false, debug_base + "_prev"))
+                       float y, const std::string &debug_base) {
+    render_row_label(context, parent, scale, id, label, y, debug_base);
+    // Ten 7x14 ticks on an 11px pitch from x=683, glyphs 7px clear of them.
+    if (arrow(context, parent, scale, id + 2, 651, y, false, debug_base + "_prev",
+              "Decrease " + label))
       value = std::max(0, value - 1);
-    if (arrow(context, parent, scale, id + 22, 792, y + 2, true, debug_base + "_next"))
+    if (arrow(context, parent, scale, id + 22, 789, y, true, debug_base + "_next",
+              "Increase " + label))
       value = std::min(10, value + 1);
     for (int i = 0; i < 10; ++i) {
-      const auto color = i < value ? filled : empty;
       div(context, mk(parent, id + 10 + i),
-          box(scale, 688 + static_cast<float>(i) * 10, y, 10, 38)
-              .with_on_draw_fg([=](RectangleType r) {
-                afterhours::draw_rectangle(r, color);
-              }).with_ignore_pointer_events()
+          box(scale, 683 + static_cast<float>(i) * 11, y + 6, 7, 14)
+              .with_custom_background(i < value ? filled : empty)
+              .with_corner_radius(scale).with_ignore_pointer_events()
               .with_debug_name(debug_base + "_segment_" + std::to_string(i + 1)));
     }
   }
@@ -208,25 +227,25 @@ struct IslandsTrainsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     }
 
     div(context, mk(root.ent()),
-        box(scale, 420, 0, 440, 720)
+        box(scale, 416, 0, 447, 720)
             .with_on_draw_bg([](RectangleType r) { draw_paper(r); })
             .with_debug_name("it_paper"));
 
     if (button(context, mk(root.ent()),
-               box(scale, 1206, 16, 56, 56)
+               box(scale, 1212, 12, 47, 48)
                    .with_label("")
                    .with_on_draw_bg([](RectangleType r) { draw_close_shape(r); })
                    .with_on_draw_fg([this, scale](RectangleType r) {
                      const float cx = r.x + r.width / 2, cy = r.y + r.height / 2;
-                     afterhours::draw_line_ex({cx - 12 * scale, cy - 12 * scale},
-                                              {cx + 12 * scale, cy + 12 * scale}, 6 * scale, text);
-                     afterhours::draw_line_ex({cx - 12 * scale, cy + 12 * scale},
-                                              {cx + 12 * scale, cy - 12 * scale}, 6 * scale, text);
+                     afterhours::draw_line_ex({cx - 10 * scale, cy - 10 * scale},
+                                              {cx + 10 * scale, cy + 10 * scale}, 5 * scale, text);
+                     afterhours::draw_line_ex({cx - 10 * scale, cy + 10 * scale},
+                                              {cx + 10 * scale, cy - 10 * scale}, 5 * scale, text);
                    })
                    .with_font("GaeguMock", pixels((44.f) * scale))
                    .with_custom_text_color(text)
                    .with_alignment(TextAlignment::Center)
-                   .with_debug_name("it_close"))) {
+                   .with_accessible_name("Close settings").with_debug_name("it_close"))) {
       view = View::Closed;
     }
 
@@ -235,53 +254,50 @@ struct IslandsTrainsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       return;
     }
 
-    div(context, mk(root.ent()), box(scale, 450, 18, 380, 48)
+    // Mock geometry throughout: the short list ends at y=492 and the paper
+    // below it stays blank down to the reset pinned 5px from the bottom.
+    div(context, mk(root.ent()), box(scale, 456, 21, 367, 36)
         .with_label("SETTINGS").with_font("Gaegu-Bold", pixels(32 * scale))
+        .with_letter_spacing(-1.f * scale)
         .with_custom_text_color(text).with_alignment(TextAlignment::Center)
         .with_debug_name("it_title"));
-    render_section(context, root.ent(), scale, 20, "DISPLAY", 106);
+    const auto wide = [&](int id, const char *label, float y, const char *name) {
+      return button(context, mk(root.ent(), id), box(scale, 456, y, 367, 26)
+          .with_label(label).with_custom_background({216, 222, 195, 255})
+          .with_custom_hover_bg({205, 213, 182, 255})
+          .with_corner_radius(5 * scale).with_font("Gaegu-Bold", pixels(21 * scale))
+          .with_letter_spacing(-1.f * scale)
+          .with_custom_text_color(text).with_alignment(TextAlignment::Center)
+          .with_debug_name(name));
+    };
+    render_section(context, root.ent(), scale, 20, "DISPLAY", 82);
     render_cycle_row(context, root.ent(), scale, 30, "Mode", display_mode, modes,
-                     134, "it_mode");
+                     112, "it_mode");
     render_cycle_row(context, root.ent(), scale, 40, "Resolution", resolution,
-                     resolutions, 180, "it_resolution");
-    render_section(context, root.ent(), scale, 60, "CONTROLS", 238);
+                     resolutions, 144, "it_resolution");
+    render_section(context, root.ent(), scale, 60, "CONTROLS", 182);
     render_step_row(context, root.ent(), scale, 70, "Cam panning speed", cam_pan_speed,
-                    266, "it_pan");
+                    214, "it_pan");
     render_step_row(context, root.ent(), scale, 100, "Cam rotating speed", cam_rotate_speed,
-                    312, "it_rotate");
-    if (button(context, mk(root.ent()), box(scale, 448, 358, 384, 36)
-        .with_label("KEYBOARD").with_custom_background({207, 219, 190, 255})
-        .with_border({144, 153, 103, 255}, scale).with_corner_radius(6 * scale).with_font("Gaegu-Bold", pixels(20 * scale))
-        .with_custom_text_color(text).with_alignment(TextAlignment::Center)
-        .with_on_draw_fg([this, scale](RectangleType r) {
-          const float x = r.x + r.width - 27 * scale, y = r.y + r.height / 2;
-          afterhours::draw_line_ex({x - 5 * scale, y - 7 * scale}, {x + 3 * scale, y}, 3 * scale, text);
-          afterhours::draw_line_ex({x + 3 * scale, y}, {x - 5 * scale, y + 7 * scale}, 3 * scale, text);
-        }).with_debug_name("it_keyboard"))) view = View::Keyboard;
-    render_section(context, root.ent(), scale, 140, "AUDIO", 412);
+                    248, "it_rotate");
+    if (wide(130, "KEYBOARD", 280, "it_keyboard")) view = View::Keyboard;
+    render_section(context, root.ent(), scale, 140, "AUDIO", 324);
     render_step_row(context, root.ent(), scale, 150, "Effects Volume", effects_volume,
-                    440, "it_effects", true);
+                    356, "it_effects");
     render_step_row(context, root.ent(), scale, 180, "Music Volume", music_volume,
-                    486, "it_music", true);
-    render_section(context, root.ent(), scale, 210, "TUTORIAL", 530);
-    if (button(context, mk(root.ent()), box(scale, 448, 578, 384, 36)
-        .with_label("PLAY TUTORIAL").with_font("Gaegu-Bold", pixels(20 * scale))
-        .with_custom_text_color(text).with_custom_background({231, 230, 184, 255})
-        .with_border({144, 153, 103, 255}, scale).with_corner_radius(6 * scale)
-        .with_alignment(TextAlignment::Center).with_on_draw_fg([this, scale](RectangleType r) {
-          const float x = r.x + r.width / 2 - 88 * scale, y = r.y + r.height / 2;
-          afterhours::draw_triangle({x - 5 * scale, y - 8 * scale},
-                                    {x - 5 * scale, y + 8 * scale},
-                                    {x + 8 * scale, y}, text);
-        }).with_debug_name("it_play_tutorial"))) {
+                    390, "it_music");
+    render_section(context, root.ent(), scale, 210, "TUTORIAL", 434);
+    if (wide(220, "PLAY TUTORIAL", 466, "it_play_tutorial")) {
       view = View::Tutorial;
       tutorial_step = 0; camera_offset = 0; track_placed = false;
       train_running = false; train_progress = 0;
     }
-    if (button(context, mk(root.ent()), box(scale, 448, 672, 384, 36)
-        .with_label("RESET TO DEFAULTS").with_font("Gaegu-Bold", pixels(20 * scale))
-        .with_custom_text_color(text).with_border({139, 151, 111, 255}, scale)
-        .with_corner_radius(6 * scale).with_alignment(TextAlignment::Center)
+    if (button(context, mk(root.ent()), box(scale, 456, 686, 367, 29)
+        .with_label("RESET TO DEFAULTS").with_font("Gaegu-Bold", pixels(25 * scale))
+        .with_letter_spacing(-1.f * scale).with_transparent_bg()
+        .with_custom_hover_bg({232, 229, 190, 255})
+        .with_custom_text_color(text).with_corner_radius(4 * scale)
+        .with_alignment(TextAlignment::Center)
         .with_debug_name("it_reset"))) reset_defaults();
   }
 
