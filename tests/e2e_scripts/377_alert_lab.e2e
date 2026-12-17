@@ -1,0 +1,85 @@
+# Alert lab: four levels, dismissal and restore, pinned, disabled.
+# Inner debug names repeat in every alert, so clicks scope them with
+# under=<alert>. Heights come from the widget itself: 50px label rows
+# inside 24px of padding, which makes a titled alert 124px tall and a
+# message-only one 74px, at any screen size.
+
+goto_screen alert_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Alert lab"
+expect_text "Showing 4 of 4 levels. Nothing dismissed yet."
+expect_text "Changes saved"
+expect_text "Upload complete"
+expect_text "Storage almost full"
+expect_text "Couldn't send"
+expect_text "Pinned notice"
+expect_text "A message on its own, with no title."
+assert_ui alert_info w=560 h=124 role=text accessible_name="Changes saved"
+assert_ui alert_success w=560 h=124
+assert_ui alert_warning w=560 h=124
+assert_ui alert_error w=560 h=124
+assert_ui alert_icon w=28 h=28 under=alert_info
+assert_ui alert_close w=32 h=32 under=alert_info
+assert_ui alert_title h=50 under=alert_info
+assert_ui alert_message h=50 under=alert_info
+assert_ui alert_pinned w=560 h=124
+assert_ui alert_message_only w=560 h=74
+assert_ui alert_disabled w=560 h=74
+assert_ui alert_close w=32 h=32 under=alert_disabled
+assert_within_parents
+screenshot alert_lab
+
+# Pointer: the caller owns visibility, so dismissing the error alert
+# leaves a placeholder that can bring it back.
+click_ui alert_close under=alert_error
+wait 0.2
+expect_text "Error alert dismissed"
+expect_text "Showing 3 of 4 levels. Dismissed the error alert."
+expect_no_text "Couldn't send"
+click_ui alert_error_restore
+wait 0.2
+expect_text "Couldn't send"
+expect_text "Showing 4 of 4 levels. Restored the error alert."
+
+# Keyboard: the close target is a clickable div rather than a button, but
+# Tab still reaches it and Enter still dismisses the alert.
+focus_ui alert_close under=alert_info
+wait 0.2
+expect_focused alert_close under=alert_info
+tab
+wait 0.2
+expect_focused alert_close under=alert_success
+key ENTER
+wait 0.2
+expect_text "Success alert dismissed"
+expect_text "Showing 3 of 4 levels. Dismissed the success alert."
+
+# Bulk controls, then the disabled alert, whose x is drawn without a
+# click listener behind it.
+click_ui alert_dismiss_all
+wait 0.2
+expect_text "Showing 0 of 4 levels. Dismissed all four alerts."
+click_ui alert_restore_all
+wait 0.2
+expect_text "Showing 4 of 4 levels. Restored all four alerts."
+click_ui alert_close under=alert_disabled
+wait 0.2
+expect_text "Disabled, so the x does nothing."
+expect_text "Pinned notice"
+
+# Widths scale by 1.5. The widget's own icon, padding, and label rows
+# don't, so the heights are the same numbers as they were at 720p.
+resize 1920 1080
+wait 0.3
+assert_ui alert_info w=840 h=124
+assert_ui alert_icon w=28 h=28 under=alert_info
+assert_ui alert_close w=32 h=32 under=alert_info
+assert_ui alert_message_only w=840 h=74
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Showing 4 of 4 levels. Restored all four alerts."
