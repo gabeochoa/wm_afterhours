@@ -1,51 +1,77 @@
+# Totals are exact label checks here, not expect_text. The purchase
+# button says "Purchase goods" now, and a substring search for "180 G"
+# or "0 G" would match the item table whether or not the basket is right.
+# Rectangles follow scale = min(w/1280, h/720) with a centred root, so
+# 1024x768 is scale 0.8 under a 96px offset, and assert_ui rounds .5 up.
 goto_screen shop_interface
 resize 1280 720
 wait 0.4
 expect_text "General Store"
-expect_text "3,750 G"
-expect_text "5 items"
-expect_text "Price per item: 50 G"
-expect_text "Add to basket"
-expect_text "Line total"
-expect_text "Purchase / 180 G"
+expect_text "WILLOWBROOK · MARKET DISTRICT"
+expect_text "“Welcome, adventurer! Browse my finest wares.”"
+assert_ui shop_gold text="3,750"
+assert_ui shop_cart_count text="5 items"
+assert_ui shop_detail_category text=CONSUMABLE
+assert_ui shop_detail_price text="50 G"
+assert_ui shop_add_cart text="+ Add to cart"
+assert_ui shop_purchase text="Purchase goods"
+assert_ui shop_total text="180 G"
+assert_ui shop_cart_item_1 text="Health Potion × 3"
+assert_ui shop_cart_item_5 text="Torch × 2"
 expect_text "Gold remaining: 3,570 G"
-expect_text "Low stock"
+assert_ui shop_stock_4 text="3 left"
+assert_ui shop_stock_7 text="2 left"
+expect_no_text "Low stock"
+expect_no_text "Line total"
+expect_no_text "5 items in your basket"
 assert_ui shop_root x=0 y=0 w=1280 h=720
+assert_ui shop_nav x=42 y=167 w=742 h=54
 assert_ui shop_item_1 x=53 y=301 w=720 h=46
-assert_ui shop_detail x=812 y=163 w=430 h=209
-assert_ui shop_basket x=812 y=386 w=430 h=277
-assert_ui shop_add_cart x=831 y=319 w=392 h=38
-assert_ui shop_purchase x=838 y=619 w=378 h=30
+assert_ui shop_detail x=812 y=163 w=430 h=230
+assert_ui shop_detail_art x=827 y=195 w=116 h=124
+assert_ui shop_basket x=812 y=411 w=430 h=252
+assert_ui shop_basket_rows x=834 y=472 w=386 h=70
+assert_ui shop_add_cart x=827 y=336 w=400 h=42
+assert_ui shop_purchase x=834 y=610 w=386 h=36
 assert_no_overflow
 assert_within_parents
 screenshot shop_design
 click_ui shop_plus_1
 wait 0.2
-expect_text "6 items"
-expect_text "Purchase / 230 G"
+assert_ui shop_cart_count text="6 items"
+assert_ui shop_cart_item_1 text="Health Potion × 4"
+assert_ui shop_total text="230 G"
 click_ui shop_minus_1
 wait 0.2
-expect_text "5 items"
-expect_text "Purchase / 180 G"
+assert_ui shop_cart_count text="5 items"
+assert_ui shop_cart_item_1 text="Health Potion × 3"
+assert_ui shop_total text="180 G"
 click_ui shop_remove_5
 wait 0.2
-expect_text "3 items"
-expect_text "Purchase / 150 G"
+assert_ui shop_cart_count text="3 items"
+assert_ui shop_total text="150 G"
 expect_text "Removed Torch"
 click_ui shop_item_4
 wait 0.2
 expect_text "Casts Fireball. Deals 25 damage."
+assert_ui shop_detail_category text=MAGIC
 click_ui shop_add_cart
 wait 0.2
-expect_text "4 items"
-expect_text "Purchase / 470 G"
+assert_ui shop_cart_count text="4 items"
+assert_ui shop_total text="470 G"
+assert_ui shop_stock_4 text="2 left"
 click_ui shop_item_0
 click_ui shop_add_cart
 wait 0.2
+assert_ui shop_detail_category text=WEAPON
+assert_ui shop_total text="720 G"
 click_ui shop_item_2
 click_ui shop_add_cart
 wait 0.2
-mouse_move 1010 504
+assert_ui shop_cart_count text="6 items"
+assert_ui shop_total text="795 G"
+# Four 34px rows in a 70px basket, so aim the wheel at its centre.
+mouse_move 1027 507
 scroll_wheel 0 -10
 wait 0.3
 expect_text "Mana Potion"
@@ -53,29 +79,39 @@ assert_no_overflow
 screenshot shop_design_basket_scroll
 click_ui shop_purchase
 wait 0.2
-expect_text "2,955 G"
+assert_ui shop_gold text="2,955"
+assert_ui shop_total text="0 G"
 expect_text "Thank you, adventurer!"
-expect_text "0 items"
-expect_text "Basket empty"
+assert_ui shop_cart_count text="0 items"
+assert_ui shop_purchase text="Basket empty"
+expect_text "Your basket is empty."
 click_ui shop_tab_1
 wait 0.2
 expect_text "Selling is closed for now."
-expect_text "Sell selected"
+assert_ui shop_add_cart text="Sell selected"
 click_ui shop_add_cart
 wait 0.2
-expect_text "0 items"
+assert_ui shop_cart_count text="0 items"
+assert_ui shop_total text="0 G"
 click_ui shop_tab_0
 click_ui shop_item_1
 key X
 wait 0.2
-expect_text "1 items"
+assert_ui shop_cart_count text="1 items"
+assert_ui shop_total text="50 G"
+assert_ui shop_purchase text="Purchase goods"
 key Y
 wait 0.2
-expect_text "0 items"
+assert_ui shop_cart_count text="0 items"
+assert_ui shop_total text="0 G"
 resize 1920 1080
 wait 0.3
 assert_ui shop_root x=0 y=0 w=1920 h=1080
-assert_ui shop_basket x=1218 y=579 w=645 h=416
+assert_ui shop_nav x=63 y=251 w=1113 h=81
+assert_ui shop_detail x=1218 y=245 w=645 h=345
+assert_ui shop_add_cart x=1241 y=504 w=600 h=63
+assert_ui shop_basket x=1218 y=617 w=645 h=378
+assert_ui shop_purchase x=1251 y=915 w=579 h=54
 assert_no_overflow
 assert_within_parents
 screenshot shop_design_1080
@@ -83,6 +119,10 @@ resize 1024 768
 wait 0.3
 assert_ui shop_root x=0 y=96 w=1024 h=576
 assert_ui shop_wares x=30 y=226 w=600 h=400
+assert_ui shop_detail x=650 y=226 w=344 h=184
+assert_ui shop_add_cart x=662 y=365 w=320 h=34
+assert_ui shop_basket x=650 y=425 w=344 h=202
+assert_ui shop_purchase x=667 y=584 w=309 h=29
 assert_no_overflow
 assert_within_parents
 screenshot shop_design_narrow

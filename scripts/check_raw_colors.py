@@ -111,7 +111,6 @@ ALLOWLIST = {
     "ScrollViewShowcase.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
     "ScrollbarStyleLab.h": (3, "grandfathered raw colours in this screen; shrink, do not grow"),
     "SecureTunnelMockup.h": (67, "intentional product-mockup colour, outside the WM theme; shrink, do not grow"),
-    "ShopInterface.h": (32, "grandfathered raw colours in this screen; shrink, do not grow"),
     "SplitPaneLab.h": (6, "grandfathered raw colours in this screen; shrink, do not grow"),
     "SportsSettings.h": (22, "grandfathered raw colours in this screen; shrink, do not grow"),
     "StepperShowcase.h": (6, "grandfathered raw colours in this screen; shrink, do not grow"),
