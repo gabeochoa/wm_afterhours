@@ -66,7 +66,7 @@ ALLOWLIST = {
     "ExampleTextStroke.h": (4, "grandfathered raw colours in this screen; shrink, do not grow"),
     "FighterMenu.h": (26, "intentional game-art colour in a faithful inspiration remake; move it only with the reference"),
     "FitContentLab.h": (4, "grandfathered raw colours in this screen; shrink, do not grow"),
-    "FlightOptions.h": (24, "intentional game-art colour in a faithful inspiration remake; move it only with the reference"),
+    "FlightOptions.h": (22, "intentional game-art colour in a faithful inspiration remake; move it only with the reference"),
     "FontWeightShowcase.h": (2, "grandfathered raw colours in this screen; shrink, do not grow"),
     "Forms.h": (7, "grandfathered raw colours in this screen; shrink, do not grow"),
     "GridLab.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),

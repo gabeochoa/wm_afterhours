@@ -65,6 +65,9 @@ struct FlightOptionsScreen : ScreenSystem<UIContext<InputAction>> {
   const afterhours::Color bright{228, 249, 255, 255};
   const afterhours::Color gold{255, 244, 192, 255};
   const afterhours::Color muted{154, 184, 205, 255};
+  // No blurred text shadow in afterhours, so the original's bloom is a
+  // translucent cyan text stroke (#3d9ced in the mock).
+  const afterhours::Color bloom{61, 156, 237, 60};
 
   void load() {
     if (loaded) return;
@@ -155,14 +158,16 @@ struct FlightOptionsScreen : ScreenSystem<UIContext<InputAction>> {
         .with_debug_name("flight_root")
         .with_on_draw_bg([texture = airspace, scale](RectangleType r) {
           paint(texture, r);
-          afterhours::draw_rectangle(r, afterhours::Color{1, 5, 14, 125});
+          afterhours::draw_rectangle(r, afterhours::Color{1, 5, 14, 40});
           const auto glow = [=](float cx, float cy, float radius, afterhours::Color inner) {
             afterhours::draw_circle_gradient(
                 static_cast<int>(r.x + r.width * cx), static_cast<int>(r.y + r.height * cy),
                 radius * scale, inner, afterhours::Color{inner.r, inner.g, inner.b, 0});
           };
-          glow(.26f, .34f, 430, afterhours::Color{54, 106, 156, 34});
-          glow(.16f, .72f, 320, afterhours::Color{44, 92, 140, 28});
+          // The mock's two radial washes: #133966 at 4%/30%, #0a2349 at
+          // 45%/70%, kept translucent so the airspace texture still reads.
+          glow(.04f, .30f, 470, afterhours::Color{19, 57, 102, 150});
+          glow(.45f, .70f, 400, afterhours::Color{10, 35, 73, 100});
           glow(.84f, .28f, 460, afterhours::Color{42, 82, 138, 30});
           glow(.72f, .12f, 280, afterhours::Color{52, 96, 146, 22});
           glow(.55f, .88f, 380, afterhours::Color{36, 74, 124, 22});
@@ -171,30 +176,59 @@ struct FlightOptionsScreen : ScreenSystem<UIContext<InputAction>> {
           glow(.58f, .18f, 70, afterhours::Color{90, 140, 190, 17});
           glow(.92f, .44f, 56, afterhours::Color{90, 140, 190, 17});
           const auto dark = afterhours::Color{0, 2, 8, 0};
-          const auto shade = afterhours::Color{0, 2, 8, 110};
+          const auto shade = afterhours::Color{0, 2, 8, 70};
           afterhours::draw_rectangle_gradient_v({r.x, r.y, r.width, r.height * .16f}, shade, dark);
           afterhours::draw_rectangle_gradient_v({r.x, r.y + r.height * .84f, r.width, r.height * .16f}, dark, shade);
-          afterhours::draw_rectangle_gradient_h({r.x, r.y, r.width * .14f, r.height}, shade, dark);
           afterhours::draw_rectangle_gradient_h({r.x + r.width * .86f, r.y, r.width * .14f, r.height}, dark, shade);
-          afterhours::draw_line_ex({r.x + r.width * .06f, r.y}, {r.x + r.width * .22f, r.y + r.height},
-                                   1.f, afterhours::Color{140, 190, 225, 58});
-          afterhours::draw_line_ex({r.x, r.y + r.height * .18f}, {r.x + r.width * .38f, r.y + r.height * .30f},
-                                   1.f, afterhours::Color{140, 190, 225, 46});
-          afterhours::draw_line_ex({r.x + r.width * .9f, r.y + r.height * .06f}, {r.x + r.width * .62f, r.y + r.height * .42f},
-                                   1.f, afterhours::Color{120, 170, 210, 30});
-          afterhours::draw_line_ex({r.x + r.width * .06f, r.y + r.height * .94f}, {r.x + r.width * .5f, r.y + r.height * .58f},
-                                   1.f, afterhours::Color{120, 170, 210, 26});
         }));
     auto content = div(context, mk(root.ent()), ComponentConfig{}
         .with_size({pixels(1280 * scale), pixels(720 * scale)})
         .with_absolute_position((context.screen_width - 1280 * scale) / 2,
                                 (context.screen_height - 720 * scale) / 2)
-        .with_background(Theme::Usage::None).with_corner_radius(0));
+        .with_background(Theme::Usage::None).with_corner_radius(0)
+        .with_on_draw_bg([scale](RectangleType r) {
+          // The mock's dot grid, faint 136px rules, and wire paths, in
+          // design pixels so they stay aligned with the menu when the
+          // content letterboxes. The paired nav verticals live on the
+          // flight_navigation div instead.
+          const auto point = [&](float x, float y) {
+            return Vector2Type{r.x + x * scale, r.y + y * scale};
+          };
+          const afterhours::Color grid{66, 128, 160, 12};
+          for (float x = 136; x < 1280; x += 136)
+            afterhours::draw_line_ex(point(x, 0), point(x, 720), 1.f, grid);
+          for (float y = 136; y < 720; y += 136)
+            afterhours::draw_line_ex(point(0, y), point(1280, y), 1.f, grid);
+          for (float x = 0; x <= 1280; x += 68)
+            for (float y = 0; y <= 720; y += 68)
+              afterhours::draw_circle_v(point(x, y), 1.f * scale,
+                                        afterhours::Color{135, 198, 240, 30});
+          const auto wires = [&](const float (*segments)[4], size_t count,
+                                 afterhours::Color color) {
+            for (size_t i = 0; i < count; ++i)
+              afterhours::draw_line_ex(point(segments[i][0], segments[i][1]),
+                                       point(segments[i][2], segments[i][3]),
+                                       std::max(1.f, .7f * scale), color);
+          };
+          static const float strong[][4] = {
+              {125, 0, 380, 181},   {0, 110, 333, 236},  {0, 162, 500, 162},
+              {234, 94, 234, 625},  {234, 625, 90, 720}, {234, 200, 334, 245},
+              {334, 245, 334, 288}, {334, 288, 382, 302}, {0, 612, 216, 525},
+              {216, 525, 216, 202}, {270, 221, 270, 278}, {270, 278, 319, 291},
+              {1280, 295, 835, 295}, {835, 295, 835, 428}, {835, 428, 937, 428}};
+          static const float faint[][4] = {{233, 360, 748, 360},
+                                           {102, 704, 300, 545}};
+          wires(strong, sizeof(strong) / sizeof(strong[0]),
+                afterhours::Color{127, 208, 250, 153});
+          wires(faint, sizeof(faint) / sizeof(faint[0]),
+                afterhours::Color{127, 208, 250, 61});
+        }));
     const auto label = [&](int id, const std::string &text, float x, float y, float w, float h,
                            float size, afterhours::Color color, const std::string &name = "", bool bold = false) {
       return div(context, mk(content.ent(), id), box(scale, x, y, w, h).with_label(text)
           .with_font(bold ? "ArchivoMockBold" : "ArchivoMock", pixels(size * scale))
-          .with_custom_text_color(color).with_alignment(TextAlignment::Left).with_text_inset(0, 0)
+          .with_custom_text_color(color).with_text_stroke(bloom, 1.5f * scale)
+          .with_alignment(TextAlignment::Left).with_text_inset(0, 0)
           .with_text_overflow(TextOverflow::Wrap).with_ignore_pointer_events().with_debug_name(name));
     };
     const auto action = [&](int id, const std::string &text, float x, float y, float w, float h,
@@ -202,44 +236,58 @@ struct FlightOptionsScreen : ScreenSystem<UIContext<InputAction>> {
                             afterhours::Color color = afterhours::Color{155, 223, 255, 255}) {
       return button(context, mk(content.ent(), id), box(scale, x, y, w, h).with_label(text)
           .with_font("ArchivoMock", pixels(size * scale)).with_custom_text_color(color)
+          .with_text_stroke(bloom, 1.5f * scale)
           .with_alignment(TextAlignment::Left).with_text_inset(0, 0)
           .with_disabled(disabled).with_click_activation(ClickActivationMode::Release).with_debug_name(name));
     };
-    label(1, "OPTIONS", 136, 48, 380, 40, 32, cyan, "flight_title", true);
+    label(1, "OPTIONS", 135, 63, 380, 32, 27, cyan, "flight_title");
     if (!options_open) {
-      label(2, "OPTIONS CLOSED", 136, 180, 590, 38, 28, bright);
-      label(3, status, 136, 230, 590, 36, 20, cyan, "flight_status");
-      if (action(4, "RETURN TO OPTIONS", 136, 280, 260, 38, 22, "flight_reopen")) {
+      label(2, "OPTIONS CLOSED", 153, 180, 590, 32, 24, bright);
+      label(3, status, 153, 226, 590, 24, 18, cyan, "flight_status");
+      if (action(4, "RETURN TO OPTIONS", 153, 272, 260, 30, 20, "flight_reopen")) {
         options_open = true;
         editing = false;
         status.clear();
       }
       return;
     }
-    div(context, mk(content.ent()), box(scale, 118, 0, 2, 720)
-        .with_custom_background({140, 190, 225, 110}).with_ignore_pointer_events()
+    div(context, mk(content.ent()), box(scale, 125, 0, 6, 720)
+        .with_on_draw_bg([scale](RectangleType r) {
+          const afterhours::Color wire{127, 208, 250, 153};
+          const float thickness = std::max(1.f, .7f * scale);
+          afterhours::draw_rectangle({r.x, r.y, thickness, r.height}, wire);
+          afterhours::draw_rectangle({r.x + 5 * scale, r.y, thickness, r.height}, wire);
+        }).with_ignore_pointer_events()
         .with_debug_name("flight_navigation"));
     const auto category_y = [](size_t i) {
-      return 140.f + static_cast<float>(i) * 30;
+      return 143.f + static_cast<float>(i) * 27;
     };
     const float glow_y = category_y(active_tab);
-    div(context, mk(content.ent()), box(scale, 118, glow_y, 640, 28)
+    // Active state is only the mock's fading gradient and 4x13 marker:
+    // #d7b77c55 through #c5a77018 to transparent across the 320px nav.
+    div(context, mk(content.ent()), box(scale, 128, glow_y, 320, 27)
         .with_on_draw_bg([scale](RectangleType glow) {
+          const afterhours::Color middle{197, 167, 112, 24};
           afterhours::draw_rectangle_gradient_h(
-              glow, afterhours::Color{255, 196, 96, 64}, afterhours::Color{255, 196, 96, 0});
-          afterhours::draw_rectangle({glow.x, glow.y + glow.height * .46f, glow.width * .9f, 2.f * scale},
-                                     afterhours::Color{255, 224, 150, 150});
-          afterhours::draw_circle_gradient(static_cast<int>(glow.x), static_cast<int>(glow.y + glow.height * .5f),
-                                           10.f * scale, afterhours::Color{255, 230, 170, 200},
-                                           afterhours::Color{255, 230, 170, 0});
+              {glow.x, glow.y, glow.width / 2, glow.height},
+              afterhours::Color{215, 183, 124, 85}, middle);
+          afterhours::draw_rectangle_gradient_h(
+              {glow.x + glow.width / 2, glow.y, glow.width / 2, glow.height},
+              middle, afterhours::Color{197, 167, 112, 0});
+          afterhours::draw_circle_gradient(
+              static_cast<int>(glow.x + 2 * scale),
+              static_cast<int>(glow.y + glow.height * .5f), 14.f * scale,
+              afterhours::Color{221, 179, 107, 153},
+              afterhours::Color{221, 179, 107, 0});
         }).with_ignore_pointer_events());
-    div(context, mk(content.ent()), box(scale, 118, glow_y + 2, 4, 20)
-        .with_custom_background(gold).with_ignore_pointer_events());
+    div(context, mk(content.ent()), box(scale, 128, glow_y + 7, 4, 13)
+        .with_custom_background(afterhours::Color{255, 242, 185, 255})
+        .with_ignore_pointer_events());
     for (size_t i = 0; i < categories.size(); ++i) {
       auto category = action(20 + static_cast<int>(i), categories[i].name,
-          136, category_y(i), 240, 28, 18, "flight_category_" + std::to_string(i),
+          128, category_y(i), 192, 27, 20, "flight_category_" + std::to_string(i),
           false, active_tab == i ? bright : cyan);
-      category.ent().get<HasLabel>().text_x_offset = 8 * scale;
+      category.ent().get<HasLabel>().text_x_offset = 25 * scale;
       if (category) choose_category(i);
       if (focus_category == static_cast<int>(i)) {
         context.set_focus(category.ent().id);
@@ -247,22 +295,19 @@ struct FlightOptionsScreen : ScreenSystem<UIContext<InputAction>> {
       }
     }
     auto &rows = categories[active_tab].options;
-    label(15, categories[active_tab].name, 400, 140, 400, 24, 16, muted, "flight_subheading");
+    // Small labels in the nav's shadow, as in the mock. The 26px pitch
+    // keeps a usable hit area around 13px text, and selection only turns
+    // the label gold. The value column stays because the controls work.
     for (size_t i = 0; i < rows.size(); ++i) {
-      const float y = 168 + static_cast<float>(i) * 36;
+      const float y = 226 + static_cast<float>(i) * 26;
       const bool selected = selected_option == i;
-      if (selected)
-        div(context, mk(content.ent(), 100 + static_cast<int>(i)), box(scale, 400, y, 400, 30)
-            .with_custom_background(afterhours::Color{31, 61, 83, 120})
-            .with_ignore_pointer_events());
-      auto option = action(40 + static_cast<int>(i), "", 400, y, 400, 30, 19,
+      auto option = action(40 + static_cast<int>(i), "", 329, y, 264, 26, 13,
           "flight_option_" + std::to_string(i), rows[i].unavailable);
       if (rows[i].unavailable) option.ent().removeComponent<HasClickListener>();
-      label(110 + static_cast<int>(i), rows[i].name + (rows[i].unavailable ? " (Unavailable)" : ""),
-            408, y + 3, 250, 26, 19, rows[i].unavailable ? muted : selected ? gold : cyan);
-      auto value_label = label(120 + static_cast<int>(i), rows[i].values.empty() ? "Restore" : rows[i].values[rows[i].value],
-            662, y + 3, 126, 26, 19, rows[i].unavailable ? muted : bright, "flight_row_value_" + std::to_string(i));
-      value_label.ent().get<HasLabel>().alignment = TextAlignment::Right;
+      label(110 + static_cast<int>(i), rows[i].name,
+            333, y, 164, 26, 13, rows[i].unavailable ? muted : selected ? gold : cyan);
+      label(120 + static_cast<int>(i), rows[i].values.empty() ? "Restore" : rows[i].values[rows[i].value],
+            500, y, 93, 26, 13, muted, "flight_row_value_" + std::to_string(i));
       if (option && !rows[i].unavailable) {
         selected_option = i;
         if (rows[i].values.empty()) {
@@ -278,36 +323,45 @@ struct FlightOptionsScreen : ScreenSystem<UIContext<InputAction>> {
       }
     }
     const auto &option = rows[selected_option];
-    if (active_tab <= 1)
-      label(130, "Vibration requires a compatible controller.", 400, 312, 420, 20, 15, muted);
-    const float detail_y = 168.f + static_cast<float>(rows.size()) * 36.f + 24.f;
-    label(60, editing ? "EDIT PREFERENCE" : "CURRENT SELECTION", 400, detail_y, 260, 22, 15, muted);
-    label(70, option.name, 400, detail_y + 22, 200, 26, 18, bright, "flight_edit_name");
-    label(71, option.values.empty() ? "Restore" : option.values[option.value], 604, detail_y + 22, 196, 26, 18, gold, "flight_value");
-    label(76, option.values.empty() ? "" : "Saved: " + option.values[option.saved], 400, detail_y + 48, 200, 22, 16, cyan, "flight_saved_value");
-    label(77, option.value == option.saved ? "Matches saved preference" : "Unapplied change", 604, detail_y + 48, 196, 22, 16,
-          option.value == option.saved ? muted : gold, "flight_pending");
+    // Edit-only detail: the reference has no standing selection block, so
+    // the initial state stays sparse and every control returns on edit.
     if (editing) {
-      if (action(72, "<", 400, detail_y + 74, 40, 30, 20, "flight_previous")) step(-1);
-      if (action(73, ">", 448, detail_y + 74, 40, 30, 20, "flight_next")) step(1);
-      if (action(74, "APPLY", 496, detail_y + 74, 90, 30, 18, "flight_apply")) save();
-      if (action(75, "CANCEL CHANGES", 594, detail_y + 74, 150, 30, 18, "flight_cancel")) {
+      label(60, "EDIT PREFERENCE", 329, 360, 220, 20, 15, muted);
+      label(70, option.name, 329, 384, 168, 22, 16, bright, "flight_edit_name");
+      label(71, option.values.empty() ? "Restore" : option.values[option.value], 500, 384, 140, 22, 16, gold, "flight_value");
+      label(76, option.values.empty() ? "" : "Saved: " + option.values[option.saved], 329, 408, 168, 20, 15, cyan, "flight_saved_value");
+      label(77, option.value == option.saved ? "Matches saved preference" : "Unapplied change", 500, 408, 190, 20, 15,
+            option.value == option.saved ? muted : gold, "flight_pending");
+      if (active_tab <= 1)
+        label(130, "Vibration requires a compatible controller.", 329, 432, 360, 20, 15, muted);
+      if (action(72, "<", 329, 460, 32, 28, 16, "flight_previous")) step(-1);
+      if (action(73, ">", 365, 460, 32, 28, 16, "flight_next")) step(1);
+      if (action(74, "APPLY", 405, 460, 70, 28, 15, "flight_apply")) save();
+      if (action(75, "CANCEL CHANGES", 483, 460, 140, 28, 15, "flight_cancel")) {
         restore();
         editing = false;
       }
-    } else label(78, "Select a setting to edit. Left / right changes its value.", 400, detail_y + 74, 400, 24, 16, cyan);
-    label(80, option.help, 136, 500, 520, 40, 18, cyan, "flight_help");
-    if (!status.empty()) label(81, status, 136, 540, 560, 26, 16, gold, "flight_status");
+    }
+    std::string browsing_help = "Select the in-flight system.";
+    if (active_tab != 0) {
+      std::string name = categories[active_tab].name;
+      for (char &c : name)
+        if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+      browsing_help = "Configure " + name + " settings.";
+    }
+    label(80, editing ? option.help : browsing_help, 153, 531, 560, 24, 18, cyan, "flight_help");
+    if (!status.empty()) label(81, status, 153, 497, 560, 22, 16, gold, "flight_status");
     const auto keycap = [&](int id, const std::string &key, float x, float width) {
-      div(context, mk(content.ent(), id), box(scale, x, 620, width, 28).with_label(key)
-          .with_font("ArchivoMockBold", pixels(16 * scale)).with_custom_text_color(bright)
+      div(context, mk(content.ent(), id), box(scale, x, 659, width, 26).with_label(key)
+          .with_font("ArchivoMock", pixels(11 * scale)).with_custom_text_color(bright)
           .with_alignment(TextAlignment::Center).with_border({165, 206, 251, 255}, scale)
           .with_corner_radius(3 * scale).with_ignore_pointer_events());
     };
-    keycap(90, "Enter", 136, 52);
-    keycap(91, "Esc", 272, 44);
-    if (button(context, mk(content.ent(), 94), box(scale, 196, 620, 56, 28).with_label("OK")
+    keycap(90, "Enter", 149, 36);
+    keycap(91, "Esc", 240, 26);
+    if (button(context, mk(content.ent(), 94), box(scale, 191, 659, 34, 26).with_label("OK")
           .with_font("ArchivoMock", pixels(19 * scale)).with_custom_text_color(bright)
+          .with_text_stroke(bloom, 1.5f * scale)
           .with_alignment(TextAlignment::Left).with_text_inset(0, 0)
           .with_click_activation(ClickActivationMode::Release)
           .with_debug_name("flight_ok"))) {
@@ -315,8 +369,9 @@ struct FlightOptionsScreen : ScreenSystem<UIContext<InputAction>> {
       editing = false;
       options_open = false;
     }
-    if (button(context, mk(content.ent(), 95), box(scale, 324, 620, 60, 28).with_label("BACK")
+    if (button(context, mk(content.ent(), 95), box(scale, 272, 659, 56, 26).with_label("BACK")
           .with_font("ArchivoMock", pixels(19 * scale)).with_custom_text_color(bright)
+          .with_text_stroke(bloom, 1.5f * scale)
           .with_alignment(TextAlignment::Left).with_text_inset(0, 0)
           .with_click_activation(ClickActivationMode::Release)
           .with_debug_name("flight_back"))) {
