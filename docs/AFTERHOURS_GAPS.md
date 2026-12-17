@@ -2599,6 +2599,8 @@ Raylib UI_WHITE is #F5F5F5, not #FFFFFF. Against #737373 its fallbacks yield 4.3
 
 The headless screenshot runner crashes on the second resolution in `invalidate_entity_slot_if_any`; separate invocations work. Repro: `--headless-screenshots --screen example_borders --resolution 720p,1080p`. Ownership between WM reset and library lifetime is unresolved; this is unrelated to cascade deletion.
 
+Reproduced on Afterhours `4f72c1ca` with all six screens in the mixer and folded-log pass, including four existing game menus. Run `nice -n 10 ./output/ui_tester.exe --headless-screenshots /tmp/wm-res --screen folded_log_lab --resolution 480p,1080p --capture-frames 15`. The first PNG succeeds. On the second resolution, `reset_screen_state` calls `EntityHelper::cleanup` → `merge_entity_arrays` → `invalidate_entity_slot_if_any` (`entity_collection.h:405`, out-of-range slot 30). The same run with `mixer_form_lab` reports slot 75. Check collection ownership across shutdown and singleton registration before changing the assertion. Close when both PNGs match separate-process captures in either order.
+
 ### Absolute horizontal positions resolve against screen height
 
 At the reviewed pin, `component_init.h` resolves both translate axes with screen height: w1280(1047) becomes 589px at 1280×720. WM uses explicitly scaled pixels. Verify axis/unit semantics at multiple aspect ratios before changing them.
@@ -2972,3 +2974,32 @@ preference.
   itself. `AssetPack` can't list its keys, look decisions have no
   serialization or unregister, and clearing the deterministic seed falls
   back to 1337 rather than to no seed.
+
+## Mixer form stress test (Afterhours `4f72c1ca`)
+
+### `form::slider` can exceed the row width; labels keep a fixed height
+
+Run `nice -n 10 ./output/ui_tester.exe -w 854 -h 480 --layout-summary mixer_form_lab`.
+To reproduce without the WM accommodation, use `inset = 20.f` and `min_height = 0.f`
+in `src/systems/screens/MixerFormLab.h`. Each Level row measured 224 px wide.
+The label took 33 px and the slider took 200 px, putting the right edge 9 px
+outside the row. At 1920×1080 the row grew to 504 px and the slider was still
+200 px. The Trim stepper stayed 128×36 and labels stayed 44 px tall even in
+a 37 px row. `setting_row.h` assigns these sizes in pixels. The `form` helpers
+accept a row `ComponentConfig` but don't expose `SettingRowConfig` slot sizes.
+
+WM now gives the rows more space at 480p and reserves 44 px for labels.
+`tests/e2e_scripts/383_mixer_form_lab.e2e` checks containment after resizing.
+Let controls shrink to the space after the label or expose slot sizing through
+`form`. Verify the original 224 px case without the WM accommodation, including
+pointer hit bounds and the stepper arrows.
+
+### `form::integer` enumerates the entire range and can overflow (source review)
+
+`ui/form.h` builds a fresh string vector every frame, one element per integer.
+The inclusive loop increments an `int` after emitting `max_value`, so even the
+single-value range `[INT_MAX, INT_MAX]` overflows. `value - min_value` can also
+overflow for a wide signed range. The mixer uses small bounds and cannot trip
+this. Test the singleton endpoint under UBSan with a timeout. Step the numeric
+value directly or reject unsupported spans before allocating. Check reversed
+bounds, negative values and a limit narrowed while editing (covered by the mixer).

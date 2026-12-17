@@ -3,6 +3,12 @@
 Remaining library work and external checks follow.
 See [gaps](docs/AFTERHOURS_GAPS.md) for evidence and [history](docs/history.md) for completed work.
 
+## Finding a screen in the gallery
+
+- [ ] Split `System Demos` by what a developer is debugging. Start with **Lists & scrolling** (virtual lists, folded log, sync scroll), **Input & focus** (pointer parity, focus rings, keyboard), and **Rendering** (blend modes, shaders, raw draw). Keep screen IDs and `goto_screen` stable.
+- [ ] Keep each screen in one group. Index API names and symptoms in navigator search so `FoldedRows` and `lost selection` can both find `folded_log_lab`. Show the matching term beside the result.
+- [ ] Link each basic demo to its stress case and E2E script. Try `setting_row_showcase` → `mixer_form_lab` and `virtual_list_lab` → `folded_log_lab` before applying the pattern gallery-wide.
+
 ## Screen polish & duplicate consolidation (intern handoff)
 
 Full per-screen recommendations (all 156 screens × 5 items): [SCREEN_POLISH_AUDIT.md](docs/SCREEN_POLISH_AUDIT.md).
