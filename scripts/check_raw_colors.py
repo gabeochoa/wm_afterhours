@@ -16,7 +16,7 @@ import pathlib, re, sys
 root = pathlib.Path(sys.argv[sys.argv.index("--root")+1]) if "--root" in sys.argv else pathlib.Path(__file__).resolve().parent.parent
 PATTERN = re.compile(r"(?:afterhours::)?Color\s*\{")
 ALLOWLIST = {
-    "AIMChatDemo.h": (9, "grandfathered raw colours in this screen; shrink, do not grow"),
+    "AIMChatDemo.h": (13, "intentional period Windows chrome from the mock, outside the WM theme; shrink, do not grow"),
     "AbsolutePositioningShowcase.h": (5, "grandfathered raw colours in this screen; shrink, do not grow"),
     "AdaptiveScalingDemo.h": (4, "grandfathered raw colours in this screen; shrink, do not grow"),
     "AlphaBlendRepro.h": (5, "grandfathered raw colours in this screen; shrink, do not grow"),

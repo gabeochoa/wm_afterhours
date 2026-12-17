@@ -1,19 +1,31 @@
 goto_screen aim_chat
 resize 1280 720
 wait 0.3
-expect_text "Buddies  3/8 online"
-expect_text "Offline  0/12 online"
-expect_no_text "GET /index.html"
-assert_within_parents
-click_ui aim_demo_log
-wait 0.3
-expect_text "Developer log sample"
+expect_text "Buddies (3/8)"
+expect_text "Offline (12)"
+expect_text "Chat"
 expect_text "GET /index.html"
+expect_text "Last message received at 2:02 PM."
+assert_ui chat_area x=505 y=211 w=612 h=215
+assert_ui message_input x=505 y=475 w=612 h=79
+assert_ui warn_btn x=889 y=560 w=70 h=39
+assert_ui block_btn x=967 y=560 w=70 h=39
+assert_ui aim_send x=1045 y=560 w=70 h=39
+assert_ui aim_availability x=162 y=519 w=273 h=30
 assert_within_parents
 screenshot aim_chat_developer_log
+click_ui aim_menu_0
+wait 0.2
+expect_text "Hide chat log"
 click_ui aim_demo_log
 wait 0.2
 expect_no_text "GET /index.html"
+click_ui aim_menu_0
+wait 0.2
+click_ui aim_demo_log
+wait 0.2
+expect_text "GET /index.html"
+assert_within_parents
 click_ui aim_group_0
 wait 0.2
 expect_no_text "sk8ergirl88"
@@ -45,11 +57,12 @@ expect_text "SmarterChild - Instant Message"
 click_ui aim_buddy_0
 wait 0.2
 expect_no_text "Hello room"
+expect_text "GET /index.html"
 resize 1920 1080
 wait 0.3
-assert_within_parents
-click_ui aim_demo_log
-wait 0.3
+assert_ui message_input x=758 y=713 w=918 h=119
+assert_ui warn_btn x=1334 y=840 w=105 h=59
+assert_ui aim_availability x=243 y=779 w=410 h=45
 assert_within_parents
 screenshot aim_chat_developer_log_1080
 resize 1280 720
