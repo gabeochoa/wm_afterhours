@@ -1,0 +1,101 @@
+# Segmented control lab: option counts, live selection, keyboard, disabled.
+# Segment debug names repeat in every control, so clicks scope them with
+# under=<control>. Geometry comes from SegmentedControlLab.h plus the
+# library's 3px track padding: a 666px track leaves 660px for three
+# segments, and a 44px track leaves them 38px tall.
+
+goto_screen segmented_control_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Segmented control lab"
+expect_text "Selected view: Week, index 1"
+expect_text "Daily activity for this week."
+expect_text "Widget changes: 0"
+assert_ui segmented_main w=666 h=44 role=tab accessible_value=Week
+assert_ui segmented_control_segment_0 w=220 h=38 under=segmented_main
+assert_ui segmented_control_segment_2 w=220 h=38 under=segmented_main
+assert_ui segmented_two w=326 h=40
+assert_ui segmented_control_segment_0 w=160 h=34 under=segmented_two
+assert_ui segmented_four w=486 h=40
+assert_ui segmented_control_segment_3 w=120 h=34 under=segmented_four
+assert_ui segmented_five w=506 h=40
+assert_ui segmented_control_segment_4 w=100 h=34 under=segmented_five
+assert_ui segmented_long w=306 h=40
+assert_ui segmented_disabled w=366 h=40 accessible_value=Manual
+assert_ui segmented_default w=360 h=40
+assert_ui segmented_control_segment_0 w=177 h=34 under=segmented_default
+assert_within_parents
+screenshot segmented_control_lab
+
+# Pointer: Month changes the preview, clicking Month again is a no-op, and
+# Day changes it back.
+click_ui segmented_control_segment_2 under=segmented_main
+wait 0.2
+expect_text "Selected view: Month, index 2"
+expect_text "Activity across the month, in seven buckets."
+expect_text "Widget changes: 1"
+click_ui segmented_control_segment_2 under=segmented_main
+wait 0.2
+expect_text "Selected view: Month, index 2"
+expect_text "Widget changes: 1"
+click_ui segmented_control_segment_0 under=segmented_main
+wait 0.2
+expect_text "Selected view: Day, index 0"
+expect_text "Widget changes: 2"
+
+# Keyboard: Tab, Up, and Down move between segments without selecting
+# anything. Enter is what picks the focused segment.
+focus_ui segmented_control_segment_0 under=segmented_main
+wait 0.2
+tab
+wait 0.2
+expect_focused segmented_control_segment_1 under=segmented_main
+expect_text "Focused main segment: Week"
+expect_text "Selected view: Day, index 0"
+key UP
+wait 0.2
+expect_focused segmented_control_segment_0 under=segmented_main
+key DOWN
+wait 0.2
+expect_focused segmented_control_segment_1 under=segmented_main
+key ENTER
+wait 0.2
+expect_text "Selected view: Week, index 1"
+expect_text "Widget changes: 3"
+
+# Specimens keep their own indices, and the disabled control won't move.
+click_ui segmented_control_segment_4 under=segmented_five
+wait 0.2
+expect_text "5 options: Fri"
+click_ui segmented_control_segment_2 under=segmented_disabled
+wait 0.2
+expect_text "Disabled: Manual, and it won't move"
+assert_ui segmented_disabled accessible_value=Manual
+
+# Writing the index from a button syncs the pill without a widget change.
+# Reset puts every specimen back where it started.
+click_ui segmented_set_month
+wait 0.2
+expect_text "Selected view: Month, index 2"
+expect_text "Widget changes: 3"
+click_ui segmented_reset
+wait 0.2
+expect_text "Selected view: Week, index 1"
+expect_text "Widget changes: 0"
+expect_text "5 options: Wed"
+
+# The track scales, but its 3px padding doesn't, so segments get 331px
+# rather than 330. The default-sized control fills its scaled slot while
+# keeping the library's 40px height.
+resize 1920 1080
+wait 0.3
+assert_ui segmented_main w=999 h=66
+assert_ui segmented_control_segment_0 w=331 h=60 under=segmented_main
+assert_ui segmented_default w=540 h=40
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Selected view: Week, index 1"
