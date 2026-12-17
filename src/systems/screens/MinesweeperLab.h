@@ -28,11 +28,12 @@ struct MinesweeperLab : ScreenSystem<UIContext<InputAction>> {
   bool minimized = false;
   bool maximized = false;
   bool start_menu_open = false;
+  bool cell_pressed = false;
   Phase phase = Phase::Playing;
   int flags_left = kMines;
   float elapsed_seconds = 0.f;
   std::string status_message =
-      "Left: reveal. Right: place or remove a flag.";
+      "Left click to reveal. Right click to mark a mine.";
 
   const afterhours::Color desktop_teal{0, 128, 128, 255};
   const afterhours::Color win_gray{192, 192, 192, 255};
@@ -50,12 +51,13 @@ struct MinesweeperLab : ScreenSystem<UIContext<InputAction>> {
         .with_background(Theme::Usage::None).with_corner_radius(0).with_skip_grid_snap(true);
   }
 
+  // The mock mixes three shadow colours: black on the window and Start,
+  // #333 on the title buttons, and #808080 everywhere inside the game.
   static void draw_bevel(RectangleType r, afterhours::Color fill, bool raised,
-                         float thickness) {
-    const auto top_left = raised ? afterhours::Color{255, 255, 255, 255}
-                                 : afterhours::Color{128, 128, 128, 255};
-    const auto bottom_right = raised ? afterhours::Color{65, 65, 65, 255}
-                                     : afterhours::Color{255, 255, 255, 255};
+                         float thickness,
+                         afterhours::Color dark = {128, 128, 128, 255}) {
+    const auto top_left = raised ? afterhours::Color{255, 255, 255, 255} : dark;
+    const auto bottom_right = raised ? dark : afterhours::Color{255, 255, 255, 255};
     afterhours::draw_rectangle(r, fill);
     afterhours::draw_rectangle({r.x, r.y, r.width, thickness}, top_left);
     afterhours::draw_rectangle({r.x, r.y, thickness, r.height}, top_left);
@@ -102,22 +104,36 @@ struct MinesweeperLab : ScreenSystem<UIContext<InputAction>> {
                              2.f * scale, afterhours::Color{0, 0, 0, 255});
   }
 
-  static void draw_smiley(RectangleType r) {
+  static void draw_smiley(RectangleType r, Phase phase, bool pressing) {
     const float s = std::min(r.width, r.height) / 44.f;
     const float cx = r.x + r.width * 0.5f;
     const float cy = r.y + r.height * 0.5f;
+    const afterhours::Color ink{0, 0, 0, 255};
     afterhours::draw_circle(static_cast<int>(cx), static_cast<int>(cy),
-                            13.f * s, afterhours::Color{255, 255, 0, 255});
-    afterhours::draw_circle_lines(static_cast<int>(cx), static_cast<int>(cy),
-                                  13.f * s, afterhours::Color{0, 0, 0, 255});
-    afterhours::draw_rectangle({cx - 6.f * s, cy - 5.f * s, 2.f * s, 5.f * s},
-                               afterhours::Color{0, 0, 0, 255});
-    afterhours::draw_rectangle({cx + 4.f * s, cy - 5.f * s, 2.f * s, 5.f * s},
-                               afterhours::Color{0, 0, 0, 255});
-    afterhours::draw_line_ex({cx - 7.f * s, cy + 3.f * s}, {cx, cy + 8.f * s},
-                             2.f * s, afterhours::Color{0, 0, 0, 255});
-    afterhours::draw_line_ex({cx, cy + 8.f * s}, {cx + 7.f * s, cy + 3.f * s},
-                             2.f * s, afterhours::Color{0, 0, 0, 255});
+                            16.f * s, afterhours::Color{255, 255, 0, 255});
+    afterhours::draw_ring(cx, cy, 15.f * s, 16.5f * s, 40, ink);
+    if (phase == Phase::Won) {
+      afterhours::draw_rectangle({cx - 13 * s, cy - 8 * s, 26 * s, 7 * s}, ink);
+      afterhours::draw_line_ex({cx - 7 * s, cy + 5 * s}, {cx, cy + 10 * s}, 2 * s, ink);
+      afterhours::draw_line_ex({cx, cy + 10 * s}, {cx + 7 * s, cy + 5 * s}, 2 * s, ink);
+      return;
+    }
+    if (phase == Phase::Lost) {
+      for (float ex : {-6.f, 6.f}) {
+        afterhours::draw_line_ex({cx + (ex - 3) * s, cy - 8 * s}, {cx + (ex + 3) * s, cy - 2 * s}, 2 * s, ink);
+        afterhours::draw_line_ex({cx + (ex + 3) * s, cy - 8 * s}, {cx + (ex - 3) * s, cy - 2 * s}, 2 * s, ink);
+      }
+      afterhours::draw_line_ex({cx - 7 * s, cy + 10 * s}, {cx, cy + 5 * s}, 2 * s, ink);
+      afterhours::draw_line_ex({cx, cy + 5 * s}, {cx + 7 * s, cy + 10 * s}, 2 * s, ink);
+      return;
+    }
+    afterhours::draw_rectangle({cx - 7 * s, cy - 7 * s, 3 * s, 6 * s}, ink);
+    afterhours::draw_rectangle({cx + 4 * s, cy - 7 * s, 3 * s, 6 * s}, ink);
+    if (pressing) {
+      afterhours::draw_ring(cx, cy + 7 * s, 3.5f * s, 5.5f * s, 28, ink);
+      return;
+    }
+    afterhours::draw_ring_segment(cx, cy + 1 * s, 8 * s, 10 * s, 20, 160, 28, ink);
   }
 
   static void draw_monitor(RectangleType r) {
@@ -139,8 +155,8 @@ struct MinesweeperLab : ScreenSystem<UIContext<InputAction>> {
     const float s = std::min(r.width, r.height) / 16.f;
     const float x = r.x + (r.width - 13.f * s) * 0.5f;
     const float y = r.y + (r.height - 13.f * s) * 0.5f;
-    const afterhours::Color dark{0, 96, 96, 255};
-    const afterhours::Color bright{0, 160, 128, 255};
+    const afterhours::Color dark{0, 105, 50, 255};
+    const afterhours::Color bright{0, 150, 72, 255};
     afterhours::draw_rectangle({x, y, 6.f * s, 6.f * s}, bright);
     afterhours::draw_rectangle({x + 7.f * s, y, 6.f * s, 6.f * s}, dark);
     afterhours::draw_rectangle({x, y + 7.f * s, 6.f * s, 6.f * s}, dark);
@@ -207,7 +223,7 @@ struct MinesweeperLab : ScreenSystem<UIContext<InputAction>> {
           --flags_left;
           ++flagged_count;
         }
-    status_message = "Left: reveal. Right: place or remove a flag.";
+    status_message = "Left click to reveal. Right click to mark a mine.";
   }
 
   void reveal(int row, int col) {
@@ -216,7 +232,7 @@ struct MinesweeperLab : ScreenSystem<UIContext<InputAction>> {
     if (mine[row][col]) {
       revealed[row][col] = true;
       phase = Phase::Lost;
-      status_message = "BOOM! Click the smiley face for a new game.";
+      status_message = "Game over. Click the smile to try again.";
       return;
     }
 
@@ -314,13 +330,13 @@ struct MinesweeperLab : ScreenSystem<UIContext<InputAction>> {
                 .with_debug_name("ms_root"));
 
     div(context, mk(root.ent()),
-        box(scale, 68.f, 26.f, 64.f, 60.f)
+        box(scale, 48.f, 25.f, 48.f, 44.f)
             .with_on_draw_bg([](RectangleType r) { draw_monitor(r); })
             .with_debug_name("ms_desktop_icon"));
     div(context, mk(root.ent()),
-        box(scale, 24.f, 94.f, 152.f, 25.f)
+        box(scale, 24.f, 74.f, 95.f, 16.f)
             .with_label("My Computer")
-            .with_font("AtkinsonMock", pixels(18.f * scale))
+            .with_font("AtkinsonMock", pixels(13.f * scale))
             .with_custom_text_color(win_light)
             .with_alignment(TextAlignment::Center)
             .with_debug_name("ms_desktop_label"));
@@ -328,35 +344,17 @@ struct MinesweeperLab : ScreenSystem<UIContext<InputAction>> {
     const float window_x = maximized ? 0.f : 406.f;
     const float window_y = maximized ? 0.f : 23.f;
     const float window_w = maximized ? 1280.f : 468.f;
-    const float window_h = maximized ? 681.f : 652.f;
-    const float board_x = (window_w - 422.f) / 2;
-    int safe_remaining = 0;
-    for (int row = 0; row < kSize; ++row)
-      for (int col = 0; col < kSize; ++col)
-        if (!mine[row][col] && !revealed[row][col]) ++safe_remaining;
-    const auto caption = [&](int id, const std::string &text, float x, float y, float width, float height, float size, bool bold = false) {
-      return div(context, mk(root.ent(), id), box(scale, x, y, width, height).with_label(text)
-          .with_font(bold ? "AtkinsonMockBold" : "AtkinsonMock", pixels(size * scale))
-          .with_custom_text_color(win_light).with_alignment(TextAlignment::Left)
-          .with_ignore_pointer_events());
-    };
-    caption(60, "MINESWEEPER LAB", 906, 250, 332, 35, 27, true);
-    caption(61, "Intermediate / 16 x 16", 906, 298, 332, 29, 23, true);
-    caption(62, "40 mines / 216 safe cells", 906, 334, 332, 27, 20);
-    caption(63, phase == Phase::Won ? "Board complete" : phase == Phase::Lost ? "Mine revealed" :
-        started ? "Game in progress" : "Prepared sample", 906, 382, 332, 30, 23, true);
-    caption(64, fmt::format("{} safe cells remaining", safe_remaining), 906, 420, 332, 28, 21);
-    caption(65, "New game restores the same sample:", 906, 468, 332, 26, 18);
-    caption(66, "an open safe area and two placed flags.", 906, 497, 332, 26, 18);
-    caption(67, "The clock starts with your first move.", 906, 526, 332, 26, 18);
-    caption(68, "Flags are notes, not confirmed mines.", 906, 565, 332, 26, 18);
-
+    const float window_h = maximized ? 681.f : 629.f;
+    const float game_x = maximized ? (window_w - 456.f) / 2 : 6.f;
+    const float board_x = game_x + 15.f;
     if (window_open && !minimized) {
       auto window =
           div(context, mk(root.ent()),
               box(scale, window_x, window_y, window_w, window_h)
                   .with_on_draw_bg([color = win_gray, scale](RectangleType r) {
-                    draw_bevel(r, color, true, 2.f * scale);
+                    afterhours::draw_rectangle({r.x + 2 * scale, r.y + 2 * scale, r.width, r.height},
+                                               {0, 0, 0, 102});
+                    draw_bevel(r, color, true, 2.f * scale, {0, 0, 0, 255});
                   })
                   .with_debug_name("ms_window"));
 
@@ -369,15 +367,14 @@ struct MinesweeperLab : ScreenSystem<UIContext<InputAction>> {
       div(context, mk(window.ent()),
           box(scale, 8.f, 9.f, 21.f, 21.f)
               .with_on_draw_bg([scale](RectangleType r) {
-                draw_bevel(r, afterhours::Color{192, 192, 192, 255}, true,
-                           1.f * scale);
+                afterhours::draw_rectangle(r, afterhours::Color{192, 192, 192, 255});
                 draw_bomb(r, afterhours::Color{0, 0, 0, 255});
               })
               .with_debug_name("ms_title_icon"));
       div(context, mk(window.ent()),
-          box(scale, 32.f, 7.f, window_w - 120.f, 26.f)
+          box(scale, 35.f, 8.f, window_w - 120.f, 24.f)
               .with_label("Minesweeper")
-              .with_font("AtkinsonMockBold", pixels(20.f * scale))
+              .with_font("AtkinsonMockBold", pixels(16.f * scale))
               .with_custom_text_color(win_light)
               .with_alignment(TextAlignment::Left)
               .with_debug_name("ms_title"));
@@ -391,7 +388,7 @@ struct MinesweeperLab : ScreenSystem<UIContext<InputAction>> {
                 .with_alignment(TextAlignment::Center)
                 .with_click_activation(ClickActivationMode::Release)
                 .with_on_draw_bg([color = win_gray, scale](RectangleType r) {
-                  draw_bevel(r, color, true, 2.f * scale);
+                  draw_bevel(r, color, true, 2.f * scale, {51, 51, 51, 255});
                 })
                 .with_on_draw_fg([id, scale](RectangleType r) {
                   const auto glyph_ink = afterhours::Color{0, 0, 0, 255};
@@ -410,104 +407,93 @@ struct MinesweeperLab : ScreenSystem<UIContext<InputAction>> {
                 .with_debug_name(name));
       };
 
-      if (title_button(3, window_w - 82.f, "ms_minimize"))
+      if (title_button(3, window_w - 79.f, "ms_minimize"))
         minimized = true;
-      if (title_button(4, window_w - 56.f, "ms_maximize")) {
+      if (title_button(4, window_w - 55.f, "ms_maximize")) {
         maximized = !maximized;
         status_message = maximized ? "Window maximized." : "Window restored.";
       }
-      if (title_button(5, window_w - 30.f, "ms_close")) {
+      if (title_button(5, window_w - 31.f, "ms_close")) {
         window_open = false;
         minimized = false;
       }
 
-      if (button(context, mk(window.ent()),
-                 box(scale, 8.f, 36.f, 104.f, 24.f)
-                     .with_label("New game")
-                     .with_font("AtkinsonMock", pixels(19.f * scale))
-                     .with_custom_text_color(black)
-                     .with_alignment(TextAlignment::Center)
-                     .with_click_activation(ClickActivationMode::Release)
-                     .with_debug_name("ms_game_menu"))) {
-        reset();
-      }
-      if (button(context, mk(window.ent()),
-                 box(scale, 120.f, 36.f, 64.f, 24.f)
-                     .with_label("Help")
-                     .with_font("AtkinsonMock", pixels(19.f * scale))
-                     .with_custom_text_color(black)
-                     .with_alignment(TextAlignment::Center)
-                     .with_click_activation(ClickActivationMode::Release)
-                     .with_debug_name("ms_help"))) {
-        status_message =
-            "Clear all safe cells. Flags are your notes.";
-      }
+      const auto menu_button = [&](int id, const std::string &text, float x, float w,
+                                   const std::string &name, const std::string &tip) {
+        auto result = button(context, mk(window.ent(), id), box(scale, x, 36.f, w, 24.f)
+            .with_label(text).with_font("AtkinsonMock", pixels(16 * scale))
+            .with_custom_text_color(black).with_alignment(TextAlignment::Left)
+            .with_tooltip(tip).with_click_activation(ClickActivationMode::Release)
+            .with_on_draw_fg([scale](RectangleType r) {
+              afterhours::draw_rectangle({r.x + 5 * scale, r.y + 19 * scale, 10 * scale, scale},
+                                         {0, 0, 0, 255});
+            })
+            .with_debug_name(name));
+        result.ent().get<HasLabel>().text_x_offset = 5 * scale;
+        if (context.was_hot(result.ent().id)) {
+          result.ent().addComponentIfMissing<afterhours::HasColor>(title_blue).set(title_blue);
+          result.ent().get<HasLabel>().explicit_text_color = win_light;
+        }
+        return result;
+      };
+      if (menu_button(10, "Game", 10, 54, "ms_game_menu", "New game")) reset();
+      if (menu_button(11, "Help", 74, 46, "ms_help", "Help"))
+        status_message = "Reveal a square. Right-click to flag a mine. Clear every safe square.";
 
       div(context, mk(window.ent()),
-          box(scale, 6.f, 64.f, window_w - 12.f, 554.f)
-              .with_custom_background(win_gray)
+          box(scale, game_x, 63.f, 456.f, 532.f)
+              .with_on_draw_bg([color = win_gray, scale](RectangleType r) {
+                draw_bevel(r, color, true, 3 * scale);
+              })
               .with_debug_name("ms_game"));
       div(context, mk(window.ent()),
-          box(scale, board_x, 78.f, 422.f, 92.f)
+          box(scale, board_x, 78.f, 426.f, 68.f)
               .with_on_draw_bg([color = win_gray, scale](RectangleType r) {
                 draw_bevel(r, color, false, 3.f * scale);
               })
               .with_debug_name("ms_score"));
 
-      div(context, mk(window.ent()),
-          box(scale, board_x + 11.f, 112.f, 126.f, 44.f)
-              .with_label(fmt::format("{:03d}", flags_left))
-              .with_font("AtkinsonMock", pixels(34.f * scale)).with_letter_spacing(3.f * scale)
-              .with_custom_text_color(afterhours::Color{255, 0, 0, 255})
-              .with_custom_background(black)
-              .with_alignment(TextAlignment::Center)
-              .with_debug_name("ms_mines"));
-
-      if (button(
-              context, mk(window.ent()),
-              box(scale, board_x + 189.f, 112.f, 44.f, 44.f)
-                  .with_background(Theme::Usage::None)
-                  .with_click_activation(ClickActivationMode::Release)
-                  .with_on_draw_bg([color = win_gray, scale](RectangleType r) {
-                    draw_bevel(r, color, true, 3.f * scale);
-                  })
-                  .with_on_draw_fg([](RectangleType r) { draw_smiley(r); })
-                  .with_debug_name("ms_reset"))) {
-        reset();
-      }
-
-      div(context, mk(window.ent()),
-          box(scale, board_x + 285.f, 112.f, 126.f, 44.f)
-              .with_label(
-                  fmt::format("{:03d}", static_cast<int>(elapsed_seconds)))
-              .with_font("AtkinsonMock", pixels(34.f * scale)).with_letter_spacing(3.f * scale)
-              .with_custom_text_color(afterhours::Color{255, 0, 0, 255})
-              .with_custom_background(black)
-              .with_alignment(TextAlignment::Center)
-              .with_debug_name("ms_timer"));
-
-      const auto score_label = [&](int id, const std::string &value, float x, float y, float w) {
-        div(context, mk(window.ent(), id), box(scale, x, y, w, 22).with_label(value)
-            .with_font("AtkinsonMock", pixels(16 * scale)).with_custom_text_color(black)
-            .with_alignment(TextAlignment::Center).with_ignore_pointer_events());
+      const auto counter = [&](int id, int value, float x, const std::string &name) {
+        div(context, mk(window.ent(), id), box(scale, x, 88.f, 140.f, 48.f)
+            .with_label(fmt::format("{:03d}", value))
+            .with_font("DGOneMock", pixels(42 * scale)).with_letter_spacing(2 * scale)
+            .with_custom_text_color(afterhours::Color{255, 0, 0, 255})
+            .with_alignment(TextAlignment::Center).with_text_inset(0, 0)
+            .with_on_draw_bg([scale](RectangleType r) {
+              draw_bevel(r, {0, 0, 0, 255}, false, scale, {119, 119, 119, 255});
+            })
+            .with_debug_name(name));
       };
-      score_label(70, "Mines remaining", board_x + 3, 83, 146);
-      score_label(71, "Time / seconds", board_x + 277, 83, 142);
-      score_label(72, "New game", board_x + 151, 83, 120);
+      counter(20, flags_left, board_x + 10, "ms_mines");
+      {
+        auto face = button(context, mk(window.ent()),
+                           box(scale, board_x + 191.f, 90.f, 44.f, 44.f)
+                               .with_background(Theme::Usage::None)
+                               .with_tooltip("New game").with_accessible_name("New game")
+                               .with_click_activation(ClickActivationMode::Release)
+                               .with_debug_name("ms_reset"));
+        const bool pressed = context.was_active(face.ent().id);
+        face.ent().addComponentIfMissing<HasOnDraw>().bg =
+            [color = win_gray, scale, pressed](RectangleType r) {
+              draw_bevel(r, color, !pressed, 3 * scale);
+            };
+        face.ent().get<HasOnDraw>().fg =
+            [phase = phase, pressing = cell_pressed](RectangleType r) {
+              draw_smiley(r, phase, pressing);
+            };
+        if (face) reset();
+      }
+      counter(21, static_cast<int>(elapsed_seconds), board_x + 276, "ms_timer");
+
       auto board =
           div(context, mk(window.ent()),
-              box(scale, board_x, 195.f, 422.f, 422.f)
+              box(scale, board_x, 158.f, 422.f, 422.f)
                   .with_on_draw_bg([color = win_gray, scale](RectangleType r) {
                     draw_bevel(r, color, false, 3.f * scale);
                   })
                   .with_debug_name("ms_board"));
 
-      for (int i = 0; i < kSize; ++i) {
-        score_label(80 + i, std::string(1, static_cast<char>('A' + i)), board_x + 3 + i * 26.f, 172, 26);
-        div(context, mk(window.ent(), 100 + i), box(scale, board_x - 23, 198 + i * 26.f, 23, 26)
-            .with_label(std::to_string(i + 1)).with_font("AtkinsonMock", pixels(12 * scale))
-            .with_custom_text_color(black).with_alignment(TextAlignment::Center).with_ignore_pointer_events());
-      }
+      cell_pressed = false;
       for (int row = 0; row < kSize; ++row) {
         for (int col = 0; col < kSize; ++col) {
           const bool open = revealed[row][col];
@@ -523,27 +509,25 @@ struct MinesweeperLab : ScreenSystem<UIContext<InputAction>> {
               box(scale, 3.f + static_cast<float>(col) * 26.f,
                   3.f + static_cast<float>(row) * 26.f, 26.f, 26.f)
                   .with_label(face)
-                  .with_font("AtkinsonMockBold", pixels(24.f * scale))
+                  .with_font("AtkinsonMockBold", pixels(23.f * scale))
                   .with_custom_text_color(count_color(nearby))
                   .with_alignment(TextAlignment::Center)
                   .with_click_activation(ClickActivationMode::Release)
                   .with_skip_tabbing(true)
-                  .with_on_draw_bg([open, lost_mine, color = win_gray,
-                                    scale](RectangleType r) {
+                  .with_on_draw_bg([open, lost_mine, exploded = open && mine[row][col],
+                                    color = win_gray, scale](RectangleType r) {
                     if (open || lost_mine) {
                       afterhours::draw_rectangle(
-                          r, lost_mine ? afterhours::Color{255, 0, 0, 255}
-                                       : afterhours::Color{207, 207, 207, 255});
+                          r, exploded ? afterhours::Color{255, 0, 0, 255}
+                                       : afterhours::Color{192, 192, 192, 255});
                       afterhours::draw_rectangle(
                           {r.x + r.width - scale, r.y, scale, r.height},
-                          afterhours::Color{128, 128, 128, 255});
+                          afterhours::Color{136, 136, 136, 255});
                       afterhours::draw_rectangle(
                           {r.x, r.y + r.height - scale, r.width, scale},
-                          afterhours::Color{128, 128, 128, 255});
+                          afterhours::Color{136, 136, 136, 255});
                     } else {
-                      draw_bevel(r, color, true, 2.f * scale);
-                      afterhours::draw_rectangle({r.x, r.y, r.width, 2 * scale}, {230, 230, 230, 255});
-                      afterhours::draw_rectangle({r.x, r.y, 2 * scale, r.height}, {230, 230, 230, 255});
+                      draw_bevel(r, color, true, 3.f * scale);
                     }
                   })
                   .with_on_draw_fg(
@@ -553,8 +537,17 @@ struct MinesweeperLab : ScreenSystem<UIContext<InputAction>> {
                         if (lost_mine)
                           draw_bomb(r, afterhours::Color{0, 0, 0, 255});
                       })
+                  .with_accessible_name(fmt::format(
+                      "Row {}, column {}: {}", row + 1, col + 1,
+                      has_flag ? "flagged"
+                      : open ? fmt::format("{} nearby mines", nearby) : "hidden"))
                   .with_debug_name(fmt::format("ms_{}_{}", row, col)));
-
+          if (phase == Phase::Playing && !open && context.was_active(cell.ent().id)) {
+            cell_pressed = true;
+            cell.ent().get<HasOnDraw>().bg = [color = win_gray, scale](RectangleType r) {
+              draw_bevel(r, color, false, 3 * scale);
+            };
+          }
           if (phase != Phase::Playing)
             continue;
           if (cell && !revealed[row][col] && !flagged[row][col]) {
@@ -577,11 +570,11 @@ struct MinesweeperLab : ScreenSystem<UIContext<InputAction>> {
       }
 
       div(context, mk(window.ent()),
-          box(scale, 6.f, 622.f, window_w - 12.f, 25.f)
+          box(scale, 6.f, 599.f, window_w - 12.f, 24.f)
               .with_label(status_message)
-              .with_font("AtkinsonMock", pixels(17.f * scale))
+              .with_font("AtkinsonMock", pixels(13.f * scale))
               .with_custom_text_color(black)
-              .with_alignment(TextAlignment::Left)
+              .with_alignment(TextAlignment::Left).with_text_offset(5 * scale, 0)
               .with_on_draw_bg([color = win_gray, scale](RectangleType r) {
                 draw_bevel(r, color, false, 1.f * scale);
               })
@@ -591,27 +584,28 @@ struct MinesweeperLab : ScreenSystem<UIContext<InputAction>> {
     div(context, mk(root.ent()),
         box(scale, 0.f, 681.f, 1280.f, 39.f)
             .with_on_draw_bg([color = win_gray, scale](RectangleType r) {
-              draw_bevel(r, color, true, 2.f * scale);
+              afterhours::draw_rectangle(r, color);
+              afterhours::draw_rectangle({r.x, r.y, r.width, 2 * scale}, {255, 255, 255, 255});
             })
             .with_debug_name("ms_taskbar"));
 
     auto start_button =
         button(context, mk(root.ent()),
-               box(scale, 3.f, 687.f, 76.f, 30.f)
+               box(scale, 3.f, 686.f, 82.f, 30.f)
                    .with_click_activation(ClickActivationMode::Release)
                    .with_on_draw_bg([color = win_gray, scale](RectangleType r) {
-                     draw_bevel(r, color, true, 2.f * scale);
+                     draw_bevel(r, color, true, 2.f * scale, {0, 0, 0, 255});
                    })
                    .with_on_draw_fg([scale](RectangleType r) {
                      draw_windows_mark(
-                         {r.x + 8.f * scale, r.y + 6.f * scale,
-                          18.f * scale, 18.f * scale});
+                         {r.x + 6.f * scale, r.y + 4.f * scale,
+                          22.f * scale, 22.f * scale});
                    })
                    .with_debug_name("ms_start"));
     div(context, mk(root.ent()),
-        box(scale, 34.f, 687.f, 43.f, 30.f)
+        box(scale, 38.f, 686.f, 43.f, 30.f)
             .with_label("Start")
-            .with_font("AtkinsonMockBold", pixels(16.f * scale))
+            .with_font("AtkinsonMockBold", pixels(14.f * scale))
             .with_custom_text_color(black)
             .with_alignment(TextAlignment::Center)
             .with_text_inset(0.f, 0.f)
@@ -622,21 +616,21 @@ struct MinesweeperLab : ScreenSystem<UIContext<InputAction>> {
 
     auto task_button =
         button(context, mk(root.ent()),
-               box(scale, 88.f, 687.f, 170.f, 30.f)
+               box(scale, 94.f, 686.f, 190.f, 30.f)
                    .with_click_activation(ClickActivationMode::Release)
                    .with_on_draw_bg(
                        [color = win_gray, scale,
                         active = window_open && !minimized](RectangleType r) {
-                         draw_bevel(r, color, !active, 2.f * scale);
+                         draw_bevel(r, active ? afterhours::Color{221, 221, 221, 255} : color, !active, 2.f * scale);
                          draw_bomb({r.x + 5.f * scale, r.y + 4.f * scale,
                                     22.f * scale, 22.f * scale},
                                    afterhours::Color{0, 0, 0, 255});
                        })
                    .with_debug_name("ms_task"));
     div(context, mk(root.ent()),
-        box(scale, 124.f, 687.f, 128.f, 30.f)
+        box(scale, 128.f, 686.f, 150.f, 30.f)
             .with_label("Minesweeper")
-            .with_font("AtkinsonMockBold", pixels(16.f * scale))
+            .with_font("AtkinsonMockBold", pixels(14.f * scale))
             .with_custom_text_color(black)
             .with_alignment(TextAlignment::Left)
             .with_text_inset(0.f, 0.f)
@@ -654,9 +648,9 @@ struct MinesweeperLab : ScreenSystem<UIContext<InputAction>> {
     }
 
     div(context, mk(root.ent()),
-        box(scale, 1191.f, 687.f, 86.f, 30.f)
+        box(scale, 1173.f, 688.f, 104.f, 26.f)
             .with_label("12:00 PM")
-            .with_font("AtkinsonMock", pixels(16.f * scale))
+            .with_font("AtkinsonMock", pixels(14.f * scale))
             .with_custom_text_color(black)
             .with_alignment(TextAlignment::Center)
             .with_on_draw_bg([color = win_gray, scale](RectangleType r) {
@@ -675,7 +669,7 @@ struct MinesweeperLab : ScreenSystem<UIContext<InputAction>> {
                  box(scale, 11.f, 615.f, 194.f, 52.f)
                      .with_label(window_open ? "New Minesweeper"
                                              : "Open Minesweeper")
-                     .with_font("AtkinsonMock", pixels(19.f * scale))
+                     .with_font("AtkinsonMock", pixels(16.f * scale))
                      .with_custom_text_color(black)
                      .with_alignment(TextAlignment::Center)
                      .with_click_activation(ClickActivationMode::Release)

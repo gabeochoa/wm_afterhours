@@ -87,7 +87,7 @@ ALLOWLIST = {
     "MenuShowcase.h": (2, "grandfathered raw colours in this screen; shrink, do not grow"),
     "Mesh3DLab.h": (11, "3D scene and checker specimen colours; shrink, do not grow"),
     "MetersGaugesShowcase.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
-    "MinesweeperLab.h": (30, "grandfathered raw colours in this screen; shrink, do not grow"),
+    "MinesweeperLab.h": (23, "intentional period Windows chrome from the mock, outside the WM theme; shrink, do not grow"),
     "MiniMotorwaysSettings.h": (18, "intentional game-art colour in a faithful inspiration remake; move it only with the reference"),
     "ModalAdvanced.h": (6, "grandfathered raw colours in this screen; shrink, do not grow"),
     "ModalShowcase.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
