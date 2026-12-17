@@ -2,33 +2,39 @@ goto_screen secure_tunnel
 resize 1280 720
 wait 0.4
 expect_text "Secure Tunnel"
-expect_text "Disconnected"
-expect_text "Guest"
-expect_text "Connect selected server"
-expect_text "Connect to Lisbon"
-expect_text "Lowest latency: Reykjavik / 14 ms"
-expect_text "6 locations"
-expect_text "Selected"
-expect_text "Change protocol"
-expect_text "VPN locations"
-expect_text "Account"
+expect_text "Not connected"
+expect_no_text "Guest"
+expect_text "Quick connect"
+expect_text "Fastest available server · Lisbon"
+expect_text "ALL LOCATIONS"
+assert_ui tn_locations_count text=6
+expect_text "Protocol"
+expect_text "WireGuard"
+expect_text "Privacy, wherever you go."
+expect_text "Connect to keep your internet traffic private."
+expect_text "Portugal · pt-04 · 27 ms"
 expect_text "Not hidden"
-expect_text "Waiting for a connection"
+expect_text "No route"
+expect_no_text "Lowest latency"
+expect_no_text "Waiting for a connection"
 assert_ui tn_root x=0 y=0 w=1280 h=720
 assert_ui tn_connect x=93 y=157 w=306 h=44
 assert_ui tn_server_1 x=93 y=356 w=306 h=46
-assert_ui tn_protocol x=242 y=603 w=157 h=38
+assert_ui tn_protocol x=242 y=590 w=157 h=38
+assert_ui tn_location_card x=722 y=290 w=262 h=62
+assert_ui tn_connection_card x=599 y=508 w=505 h=101
+assert_ui tn_account x=1221 y=23 w=32 h=32
 assert_no_overflow
 assert_within_parents
 screenshot secure_tunnel_design
 click_ui tn_server_2
 wait 0.2
-expect_text "Selected server - Montreal"
-expect_text "Canada / ca-02 / 41 ms"
+expect_text "Selected server · Montreal"
+expect_text "Canada · ca-02 · 41 ms"
 focus_ui tn_search
 type "lis"
 wait 0.2
-expect_text "1 locations"
+assert_ui tn_locations_count text=1
 key CTRL+A
 type "not a city"
 wait 0.2
@@ -36,12 +42,12 @@ expect_text "No locations found"
 key CTRL+A
 key BACKSPACE
 wait 0.2
-expect_text "6 locations"
+assert_ui tn_locations_count text=6
 focus_ui tn_protocol
 key ENTER
 wait 0.2
 expect_text "OpenVPN"
-expect_text "Disconnected"
+expect_text "Not connected"
 focus_ui tn_connect
 key ENTER
 wait 0.3
@@ -49,22 +55,24 @@ expect_text "Negotiating"
 expect_text "Connecting..."
 wait 1.2
 expect_text "Tunnel up"
-expect_text "Encrypted tunnel active"
-expect_text "198.51.100.42"
-expect_text "Montreal - ca-02"
+expect_text "You're connected securely."
+expect_text "Traffic is encrypted through Montreal."
+expect_text "185.23.18.42"
+expect_text "ca-02"
 screenshot secure_tunnel_design_connected
 click_ui tn_diagnostics
 wait 0.3
 expect_text "Connection diagnostics"
 expect_text "Selected route: Montreal - ca-02"
 expect_text "Protocol: OpenVPN"
+expect_text "Lowest latency: Reykjavik / 14 ms"
 assert_no_overflow
 screenshot secure_tunnel_design_diagnostics
 key ESCAPE
 wait 0.3
 click_ui tn_connect
 wait 0.2
-expect_text "Disconnected"
+expect_text "Not connected"
 click_ui tn_account
 wait 0.3
 expect_text "Account"
@@ -75,6 +83,8 @@ resize 1920 1080
 wait 0.3
 assert_ui tn_root x=0 y=0 w=1920 h=1080
 assert_ui tn_connect x=140 y=236 w=459 h=66
+assert_ui tn_protocol x=363 y=885 w=236 h=57
+assert_ui tn_connection_card x=898 y=762 w=758 h=152
 assert_no_overflow
 assert_within_parents
 screenshot secure_tunnel_design_1080
@@ -82,6 +92,7 @@ resize 1024 768
 wait 0.3
 assert_ui tn_root x=0 y=96 w=1024 h=576
 assert_ui tn_connect x=74 y=222 w=245 h=35
+assert_ui tn_connection_card x=479 y=502 w=404 h=81
 assert_no_overflow
 assert_within_parents
 screenshot secure_tunnel_design_narrow
