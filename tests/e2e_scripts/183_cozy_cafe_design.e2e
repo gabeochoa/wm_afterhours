@@ -15,12 +15,15 @@ expect_text "Promote Special"
 expect_text "Serve Next"
 expect_text "Music: 70%"
 assert_ui paper_board x=290 y=15 w=700 h=690
-assert_ui special_0 x=336 y=215 w=261 h=57
-assert_ui promote_special x=336 y=410 w=261 h=46
-assert_ui customer_row_0 x=666 y=219 w=279 h=88
-assert_ui customer_row_1 x=666 y=314 w=279 h=88
-assert_ui prog_bg_0 w=167 h=12
-assert_ui music_slider x=426 y=537 w=249 h=36
+assert_ui flower_icon x=306 y=40 w=38 h=38
+assert_ui special_0 x=346 y=224 w=241 h=52
+assert_ui promote_special x=346 y=428 w=241 h=47
+assert_ui customer_row_0 x=678 y=220 w=258 h=78
+assert_ui customer_row_1 x=678 y=312 w=258 h=78
+assert_ui prog_bg_0 x=728 w=170 h=8
+assert_ui music_slider x=318 y=534 w=332 h=36
+assert_ui tool_Inventory x=744 y=584 w=64 h=62
+assert_ui tool_Crafting x=916 y=584 w=64 h=62
 assert_no_overflow
 assert_within_parents
 screenshot cozy_cafe_design

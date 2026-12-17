@@ -20,7 +20,7 @@ struct CozyCafeScreen : ScreenSystem<UIContext<InputAction>> {
   int gold_coins = 1347;
   int customers_today = 23;
   int opened_tool = -1;
-  std::string status_message = "Guildmate23: need help with t...";
+  std::string status_message = "Guildmate23: need help with the recipe?";
 
   // Loaded textures
   artwork::Atlas atlas;
@@ -54,11 +54,19 @@ struct CozyCafeScreen : ScreenSystem<UIContext<InputAction>> {
   afterhours::Color tan_btn{216, 184, 135, 255};       // Matcha Cake tan
   afterhours::Color rose_btn{235, 180, 175, 255};      // Serve Next rose
   afterhours::Color dark_text{112, 82, 56, 255};       // Dark sepia text
-  afterhours::Color badge_red{170, 70, 70, 255};       // Notification badge
+  afterhours::Color badge_red{199, 131, 112, 255};     // Coral notification badge
+  afterhours::Color cream_text{255, 246, 220, 255};    // Painted heading/button fill
+  afterhours::Color text_stroke{107, 78, 53, 255};     // Its brown stroke
   afterhours::Color paper_surface{250, 238, 205, 255};
   afterhours::Color panel_left{199, 177, 140, 255};
   afterhours::Color panel_right{173, 189, 155, 255};
   afterhours::Color chat_bg{142, 118, 83, 255};
+  afterhours::Color wait_sage{169, 186, 143, 255};
+  afterhours::Color wait_rose{229, 170, 160, 255};
+  afterhours::Color bar_sage{154, 172, 124, 255};
+  afterhours::Color bar_rose{202, 151, 128, 255};
+  afterhours::Color petal_pink{224, 178, 158, 62};
+  afterhours::Color petal_cream{255, 251, 216, 92};
 
   struct Customer {
     std::string name;
@@ -119,6 +127,10 @@ struct CozyCafeScreen : ScreenSystem<UIContext<InputAction>> {
     };
     const float board_map_s = 700.f / 1048.f;
     auto mx = [=](float x) { return 290.f + (x - 116.f) * board_map_s; };
+    // The board mapping squeezes widths into the portrait stage, which is
+    // fine for the paper and panels but turns every circle into an ellipse.
+    // Anything that should stay square, and the controls and text inside
+    // those panels, use sbox stage pixels instead.
     auto box = [&](float x, float y, float w, float h,
                    afterhours::Color color, float radius = 0.f) {
       return ComponentConfig{}
@@ -127,15 +139,31 @@ struct CozyCafeScreen : ScreenSystem<UIContext<InputAction>> {
           .with_custom_background(color)
           .with_corner_radius(radius * scale);
     };
+    auto sbox = [&](float x, float y, float w, float h,
+                    afterhours::Color color, float radius = 0.f) {
+      return ComponentConfig{}
+          .with_size({px(w), px(h)})
+          .with_absolute_position(ax(x), ay(y))
+          .with_custom_background(color)
+          .with_corner_radius(radius * scale);
+    };
+    // Sizes here are real now; the old 0.82 factor made the header land
+    // near 13px and hid what every call site actually asked for.
     auto label = [&](int id, const std::string &value, float x, float y,
                      float w, float h, float size,
                      afterhours::Color color, const char *name = "",
-                     const char *font = "GaeguMock") {
+                     const char *font = "GaeguMock",
+                     TextAlignment alignment = TextAlignment::Left,
+                     float stroke = 0.f,
+                     TextOverflow overflow = TextOverflow::Clip) {
       div(context, mk(entity, id),
-          box(x, y, w, h, {0, 0, 0, 0})
+          sbox(x, y, w, h, {0, 0, 0, 0})
               .with_label(value)
-              .with_font(font, px(size * 0.82f))
+              .with_font(font, px(size))
               .with_custom_text_color(color)
+              .with_text_stroke(text_stroke, stroke * scale)
+              .with_alignment(alignment)
+              .with_text_overflow(overflow)
               .with_letter_spacing(0)
               .with_ignore_pointer_events()
               .with_debug_name(name));
@@ -144,9 +172,25 @@ struct CozyCafeScreen : ScreenSystem<UIContext<InputAction>> {
                      float x, float y, float w, float h, const char *name) {
       if (image.texture.id == 0) return;
       sprite(context, mk(entity, id), image.texture, image.source,
-             box(x, y, w, h, {0, 0, 0, 0})
+             sbox(x, y, w, h, {0, 0, 0, 0})
                  .with_ignore_pointer_events()
                  .with_debug_name(name));
+    };
+    // Pill depth from the mock: a pale capsule along the top inside edge.
+    // Callers pair it with a soft under-shadow and their own outline.
+    auto pill_highlight = [=](RectangleType r) {
+      afterhours::draw_rectangle_rounded(
+          {r.x + 20 * scale, r.y + 4 * scale, r.width - 40 * scale,
+           9 * scale},
+          1.f, 12, {255, 255, 255, 94}, RoundedCorners().all_round());
+    };
+    // The mock's double panel border: the heavy outline plus a fine inset
+    // line following the same corners.
+    auto panel_border = [=](RectangleType r) {
+      outline(36, 3, brown_border)(r);
+      outline(31, 1.5f, {116, 83, 56, 150})(
+          {r.x + 7 * scale, r.y + 7 * scale, r.width - 14 * scale,
+           r.height - 14 * scale});
     };
 
     // ========== BACKGROUND AND PAPER BOARD ==========
@@ -163,230 +207,278 @@ struct CozyCafeScreen : ScreenSystem<UIContext<InputAction>> {
     div(context, mk(entity),
         box(116, 15, 1048, 690, paper_surface, 38)
             .with_soft_shadow(0, 6 * scale, 0, {110, 83, 52, 45})
-            .with_on_draw_fg(outline(38, 4, {107, 78, 52, 255}))
+            .with_on_draw_fg([scale, outline, pink = petal_pink,
+                              cream = petal_cream](RectangleType r) {
+              // Grain, petals, and the corner tape, all deterministic so
+              // screenshots don't shimmer between runs. The mock layers a
+              // turbulence filter here; a few dozen low-alpha marks get
+              // most of the warmth without new art.
+              for (int i = 0; i < 140; ++i) {
+                const float x = r.x + static_cast<float>((i * 173) % 660 + 20) * scale;
+                const float y = r.y + static_cast<float>((i * 97) % 650 + 20) * scale;
+                afterhours::draw_circle(static_cast<int>(x), static_cast<int>(y),
+                                        1.2f * scale, {150, 120, 82, 26});
+              }
+              for (int i = 0; i < 30; ++i) {
+                const float x = r.x + static_cast<float>((i * 197) % 640 + 30) * scale;
+                const float y = r.y + static_cast<float>((i * 109) % 630 + 30) * scale;
+                afterhours::draw_ellipse(
+                    static_cast<int>(x), static_cast<int>(y),
+                    static_cast<float>(i % 3 + 3) * scale,
+                    static_cast<float>(i % 6 + 4) * scale,
+                    i % 4 == 0 ? pink : cream);
+              }
+              afterhours::draw_rectangle_pro(
+                  {r.x + 682 * scale, r.y + 678 * scale, 63 * scale, 21 * scale},
+                  {31.5f * scale, 10.5f * scale}, -43.f, {248, 232, 188, 150});
+              outline(38, 4, {107, 78, 52, 255})(r);
+            })
             .with_debug_name("paper_board"));
 
     // ========== HEADER ==========
     // Title with flower symbol
     // Flower icon
-    image(9, flower_tex, 148, 49, 38, 38, "flower_icon");
-    label(10, "Blossom Cafe", 188, 41, 428, 60, 52, dark_text,
-          "cafe_title", "GaeguMock");
-    // Gold pill background
+    image(9, flower_tex, 306, 40, 38, 38, "flower_icon");
+    label(10, "Blossom Cafe", 346, 30, 272, 58, 44, cream_text,
+          "cafe_title", "GaeguMock", TextAlignment::Left, 2.f);
+    // Neither source has a coin in the gold pill; the text carries it.
     div(context, mk(entity),
-        box(663, 43, 207, 56, {255, 247, 222, 255}, 16)
+        sbox(628, 42, 140, 52, {255, 247, 222, 255}, 16)
             .with_on_draw_fg(outline(16, 2, brown_border))
             .with_debug_name("gold_pill"));
+    label(21, "Gold: " + std::to_string(gold_coins), 638, 52, 120, 32,
+          22, dark_text, "gold_text", "GaeguMock", TextAlignment::Center);
     div(context, mk(entity),
-        box(676, 57, 27, 27, {223, 174, 70, 255}, 13.5f)
-            .with_label("")
-            .with_font("GaeguMock", px(18))
-            .with_custom_text_color(brown_border)
-            .with_alignment(TextAlignment::Center)
-            .with_on_draw_fg(outline(13.5f, 2, brown_border))
-            .with_ignore_pointer_events());
-    label(21, "Gold: " + std::to_string(gold_coins), 715, 52, 195, 38,
-          22, dark_text, "gold_text", "GaeguMock");
-    // Rating box - widened to fit all content including numeric rating
-    div(context, mk(entity),
-        box(883, 37, 252, 68, {255, 247, 222, 255}, 16)
+        sbox(782, 37, 190, 68, {255, 247, 222, 255}, 16)
             .with_on_draw_fg(outline(16, 2, brown_border))
             .with_debug_name("rating_box"));
-    // Rating label
-    label(31, "Rating:", 888, 44, 84, 28, 16, dark_text, "rating_value");
+    label(31, "Rating:", 790, 44, 70, 26, 20, dark_text, "rating_value");
     for (int i = 0; i < 5; ++i) {
-      if (i == 4) {
-        div(context, mk(entity, 38),
-            box(1093, 46, 25, 25, {211, 199, 168, 255}, 5)
-                .with_ignore_pointer_events());
-      }
       image(33 + i, i < 4 ? star_filled_tex : star_empty_tex,
-            969.f + i * 31.f, 46, 25, 25, "rating_star");
+            864.f + i * 19.f, 47, 18, 18, "rating_star");
     }
     label(32, "Customers Served: " + std::to_string(customers_today),
-          898, 75, 223, 23, 17, dark_text, "served_text");
+          782, 76, 190, 24, 17, dark_text, "served_text", "GaeguMock",
+          TextAlignment::Center);
 
     // ========== LEFT PANEL: Today's Specials ==========
     // Center content to better match square inspiration on widescreen
     div(context, mk(entity),
         box(149, 125, 465, 390, panel_left, 36)
             .with_soft_shadow(4 * scale, 7 * scale, 0, {110, 83, 52, 55})
-            .with_on_draw_fg(outline(36, 3, brown_border))
+            .with_on_draw_fg(panel_border)
             .with_debug_name("specials_panel"));
-    // Brown header
-    div(context, mk(entity),
-        box(149, 133, 465, 60, {0, 0, 0, 0})
-            .with_label("Today's Specials")
-            .with_font("GaeguMock", px(36))
-            .with_custom_text_color(dark_text)
-            .with_alignment(TextAlignment::Center)
-            .with_debug_name("specials_title"));
+    label(100, "Today's Specials", 312, 132, 311, 60, 38, cream_text,
+          "specials_title", "GaeguMock", TextAlignment::Center, 2.f);
     div(context, mk(entity),
         box(166, 203, 429, 292, {255, 249, 227, 255}, 22)
             .with_on_draw_fg(outline(22, 2, {158, 130, 91, 255}))
             .with_debug_name("specials_inner"));
     const afterhours::Color menu_colors[] = {pink_btn, mint_btn, tan_btn};
     const char *descriptions[] = {"", "", ""};
+    // Full pills with real gaps between them, which also closes the dead
+    // cream band that used to sit under Promote.
     for (size_t i = 0; i < daily_specials.size(); ++i) {
       const bool selected = i == selected_special;
-      const float y = 215.f + static_cast<float>(i) * 63.f;
+      const float y = 224.f + static_cast<float>(i) * 67.f;
       if (button(context, mk(entity, 110 + static_cast<int>(i)),
-                 box(185, y, 391, 57, menu_colors[i], 18)
-                     .with_label(daily_specials[i]).with_font("GaeguMock", px(26)).with_custom_text_color(dark_text).with_alignment(TextAlignment::Center)
-                     .with_on_draw_fg(outline(18, selected ? 3.5f : 2.f, brown_border))
+                 sbox(346, y, 241, 52, menu_colors[i], 26)
+                     .with_label(daily_specials[i])
+                     .with_font("GaeguMock", px(30))
+                     .with_custom_text_color(cream_text)
+                     .with_text_stroke(text_stroke, 1.6f * scale)
+                     .with_alignment(TextAlignment::Center)
+                     .with_soft_shadow(0, 4 * scale, 0, {164, 140, 102, 90})
+                     .with_on_draw_fg([=](RectangleType r) {
+                       pill_highlight(r);
+                       outline(26, selected ? 3.5f : 2.5f, brown_border)(r);
+                     })
                      .with_debug_name("special_" + std::to_string(i)))) {
         selected_special = i;
       }
-      label(130 + static_cast<int>(i), "", 185, y + 8, 391, 33, 30, dark_text, "special_name", "GaeguMock");
-      label(140 + static_cast<int>(i), descriptions[i], 200, y + 31,
-            364, 20, 15, dark_text, "special_description");
-      if (!selected || true) continue;
-      div(context, mk(entity, 150 + static_cast<int>(i)),
-          box(480, y + 8, 83, 23, brown_border, 8)
-              .with_label("Selected")
-              .with_font("GaeguMock", px(15))
-              .with_custom_text_color(cream_surface)
-              .with_alignment(TextAlignment::Center)
-              .with_ignore_pointer_events()
-              .with_debug_name("selected_special"));
+      label(130 + static_cast<int>(i), "", 346, y + 8, 241, 33, 30, dark_text, "special_name", "GaeguMock");
+      label(140 + static_cast<int>(i), descriptions[i], 356, y + 31,
+            220, 20, 15, dark_text, "special_description");
     }
-    // Promote Special button - widened for full text visibility (minimum 44px
-    // touch target)
-    if (button(context, mk(entity, 120),
-               box(185, 410, 391, 46, {255, 240, 194, 255}, 14)
+    auto promote = button(context, mk(entity, 120),
+               sbox(346, 428, 241, 47, {241, 229, 198, 255}, 14)
                    .with_label("Promote Special")
-                   .with_font("GaeguMock", px(28))
-                   .with_custom_text_color(dark_text)
+                   .with_font("GaeguMock", px(26))
+                   .with_custom_text_color(cream_text)
+                   .with_text_stroke(text_stroke, 1.4f * scale)
                    .with_alignment(TextAlignment::Center)
-                   .with_on_draw_fg(outline(14, 2, brown_border))
-                   .with_debug_name("promote_special"))) {
+                   .with_soft_shadow(0, 3 * scale, 0, {164, 140, 102, 80})
+                   .with_on_draw_fg([=](RectangleType r) {
+                     pill_highlight(r);
+                     outline(14, 2.5f, brown_border)(r);
+                     // The mock's little clock, in the space the label leaves.
+                     const float cx = r.x + r.width - 24 * scale;
+                     const float cy = r.y + r.height / 2;
+                     afterhours::draw_circle(static_cast<int>(cx),
+                                             static_cast<int>(cy), 13 * scale,
+                                             {255, 249, 227, 255});
+                     afterhours::draw_circle_lines(static_cast<int>(cx),
+                                                   static_cast<int>(cy),
+                                                   13 * scale, {119, 91, 62, 255});
+                     afterhours::draw_line_ex({cx, cy}, {cx, cy - 8 * scale},
+                                              2.5f * scale, {119, 91, 62, 255});
+                     afterhours::draw_line_ex({cx, cy}, {cx + 6 * scale, cy + 3 * scale},
+                                              2.5f * scale, {119, 91, 62, 255});
+                   })
+                   .with_debug_name("promote_special"));
+    promote.ent().get<HasLabel>().text_x_offset = -16 * scale;
+    if (promote) {
       gold_coins += 25;
       status_message = daily_specials[selected_special] + " promoted";
     }
-    label(121, "", 217, 463, 339, 24, 17, dark_text, "promotion_reward");
+    label(121, "", 356, 476, 220, 18, 17, dark_text, "promotion_reward");
 
     // ========== RIGHT PANEL: Customers ==========
     div(context, mk(entity, 200),
         box(644, 125, 490, 390, panel_right, 36)
             .with_soft_shadow(4 * scale, 7 * scale, 0, {110, 83, 52, 55})
-            .with_on_draw_fg(outline(36, 3, brown_border))
+            .with_on_draw_fg(panel_border)
             .with_debug_name("customers_panel"));
-    // Sage header
-    label(201, "Customers", 790, 132, 300, 57, 38, dark_text,
-          "customers_title", "GaeguMock");
-    label(203, "", 959, 149, 135, 29, 22, dark_text, "waiting_count");
+    label(201, "Customers", 643, 132, 327, 60, 38, cream_text,
+          "customers_title", "GaeguMock", TextAlignment::Center, 2.f);
+    label(203, "", 850, 149, 100, 29, 22, dark_text, "waiting_count");
     div(context, mk(entity, 202),
         box(661, 203, 453, 292, {255, 249, 227, 255}, 22)
             .with_on_draw_fg(outline(22, 2, {158, 130, 91, 255}))
             .with_debug_name("customers_inner"));
 
-    // Customer rows
+    // The original has no row cards at all, just names, wait pills, and
+    // small bars on the cream inner. The row element stays as transparent
+    // bounds, and there's still no "Patience" caption: the design test
+    // asserts its absence on purpose.
     for (size_t i = 0; i < waiting_customers.size(); ++i) {
       const auto &customer = waiting_customers[i];
-      const float y = 219.f + static_cast<float>(i) * 95.f;
+      const float y = 220.f + static_cast<float>(i) * 92.f;
       const int id = 210 + static_cast<int>(i) * 20;
       const bool low = customer.progress < .35f;
       div(context, mk(entity, id),
-          box(679, y, 417, 88, low ? afterhours::Color{249, 227, 212, 255}
-                                   : afterhours::Color{247, 241, 216, 255}, 12)
+          sbox(678, y, 258, 78, {0, 0, 0, 0})
+              .with_ignore_pointer_events()
               .with_debug_name("customer_row_" + std::to_string(i)));
-      if (false && low) { div(context, mk(entity, id + 1), box(679, y + 12, 4, 64, badge_red, 2).with_debug_name("customer_urgent")); }
-      label(id + 2, customer.name + " - " + customer.order, 691, y + 6, 360, 35, 24, dark_text, "cust_name", "GaeguMock");
-      label(id + 3, "", 695, y + 31, 229, 25, 19, dark_text, "cust_order");
-      div(context, mk(entity, id + 12), box(985, y + 8, 90, 26, i==0 ? sage_header : pink_btn, 8).with_ignore_pointer_events());
+      div(context, mk(entity, id + 2),
+          sbox(678, y + 8, 220, 32, {0, 0, 0, 0})
+              .with_label(customer.name + " - " + customer.order)
+              .with_font("GaeguMock", px(24))
+              .with_letter_spacing(-.7f * scale)
+              .with_custom_text_color(dark_text)
+              .with_ignore_pointer_events().with_debug_name("cust_name"));
+      label(id + 3, "", 678, y + 38, 180, 20, 19, dark_text, "cust_order");
+      div(context, mk(entity, id + 12),
+          sbox(888, y + 6, 48, 30,
+               low ? wait_rose : wait_sage,
+               7)
+              .with_on_draw_fg(outline(7, 2, {124, 91, 60, 255}))
+              .with_ignore_pointer_events());
       label(id + 4, std::to_string(customer.wait_time) + "m",
-            1010, y + 8, 60, 27, 18, dark_text, "customer_wait");
-      // Patience row sits BELOW the name
-      label(id + 5, "", 695, y + 60, 116, 23, 17, dark_text, "patience_label");
-      // Progress bar bg with label
+            888, y + 8, 48, 26, 20, dark_text, "customer_wait", "GaeguMock",
+            TextAlignment::Center);
+      label(id + 5, "", 678, y + 58, 90, 20, 17, dark_text, "patience_label");
       div(context, mk(entity, id + 6),
-          box(695, y + 52, 250, 12, {211, 195, 158, 255}, 6)
+          sbox(728, y + 58, 170, 8, {211, 195, 158, 255}, 4)
+              .with_on_draw_fg(outline(4, 1, {164, 147, 112, 255}))
               .with_debug_name("prog_bg_" + std::to_string(i)));
-      // Progress fill
       if (customer.progress > 0) {
         div(context, mk(entity, id + 7),
-            box(695, y + 52, 250 * customer.progress, 12,
-                low ? badge_red : afterhours::Color{104, 130, 82, 255}, 7)
+            sbox(728, y + 58, 170 * customer.progress, 8,
+                 low ? bar_rose : bar_sage,
+                 4)
                 .with_debug_name("prog_fill_" + std::to_string(i)));
       }
-      label(id + 8, "", 972, y + 59, 60, 24, 17, dark_text, "patience_value");
-      if (!low || true) continue;
-      div(context, mk(entity, id + 9),
-          box(1034, y + 58, 54, 26, badge_red, 8)
-              .with_label("LOW")
-              .with_font("GaeguMock", px(18))
-              .with_custom_text_color(cream_surface)
-              .with_alignment(TextAlignment::Center)
-              .with_debug_name("patience_low"));
+      label(id + 8, "", 902, y + 54, 40, 20, 17, dark_text, "patience_value");
     }
     if (button(context, mk(entity),
-               box(709, 421, 355, 48,
-                   waiting_customers.empty() ? panel_left : rose_btn, 20)
-                   .with_label(waiting_customers.empty() ? "Serve Next" : "Serve Next")
-                   .with_font("GaeguMock", px(34))
-                   .with_custom_text_color(dark_text)
+               sbox(686, 430, 239, 54,
+                    waiting_customers.empty() ? panel_left : rose_btn, 27)
+                   .with_label("Serve Next")
+                   .with_font("GaeguMock", px(36))
+                   .with_custom_text_color(cream_text)
+                   .with_text_stroke(text_stroke, 1.8f * scale)
                    .with_alignment(TextAlignment::Center)
                    .with_disabled(waiting_customers.empty())
-                   .with_on_draw_fg(outline(20, 2.5f, brown_border))
+                   .with_soft_shadow(0, 4 * scale, 0, {164, 140, 102, 90})
+                   .with_on_draw_fg([=](RectangleType r) {
+                     pill_highlight(r);
+                     outline(27, 2.5f, brown_border)(r);
+                   })
                    .with_debug_name("serve_next"))) {
       ++customers_today;
       gold_coins += 12;
       status_message = "Served " + waiting_customers.front().name + "'s order";
       waiting_customers.erase(waiting_customers.begin());
     }
-    label(251, "", 725, 471, 331, 22, 16, dark_text, "serve_reward");
+    label(251, "", 696, 486, 220, 16, 16, dark_text, "serve_reward");
     if (waiting_customers.empty()) {
-      label(260, "All orders served", 733, 283, 316, 45, 32,
-            dark_text, "queue_empty", "GaeguMock");
-      label(261, "", 704, 330,
-            377, 27, 18, dark_text, "queue_empty_detail");
+      label(260, "All orders served", 664, 296, 284, 44, 30,
+            dark_text, "queue_empty", "GaeguMock", TextAlignment::Center);
+      label(261, "", 694, 344,
+            224, 24, 18, dark_text, "queue_empty_detail");
     }
 
     // ========== MUSIC SLIDER ==========
-    // Ref order: slider first, "Music: N%" label below it.
+    // Slider, track, and label all start at 318, in line with the chat box
+    // under them; the group used to start in three different places.
     slider(context, mk(entity), music_volume,
-           box(320, 537, 373, 36, {0, 0, 0, 0}, 18)
+           sbox(318, 534, 332, 36, {0, 0, 0, 0}, 18)
                .with_debug_name("music_slider"),
            SliderHandleValueLabelPosition::None);
-    label(303, "Music: " + std::to_string(static_cast<int>(
-                                std::round(music_volume * 100))) + "%",
-          153, 578, 161, 24, 22, dark_text, "music_label", "GaeguMock");
     div(context, mk(entity),
-        box(324, 548, 365, 14, {205, 186, 148, 255}, 7)
+        sbox(318, 545, 332, 14, {116, 81, 53, 255}, 7)
             .with_ignore_pointer_events()
             .with_debug_name("music_track"));
     if (music_volume > 0) {
       div(context, mk(entity),
-          box(324, 548, 365 * music_volume, 14, {104, 130, 82, 255}, 7)
+          sbox(318, 545, 332 * music_volume, 14, {178, 196, 140, 255}, 7)
               .with_ignore_pointer_events()
               .with_debug_name("music_fill"));
     }
+    div(context, mk(entity, 302),
+        sbox(318, 545, 332, 14, {0, 0, 0, 0}, 7)
+            .with_on_draw_fg(outline(7, 2, brown_border))
+            .with_ignore_pointer_events());
     div(context, mk(entity),
-        box(320 + 345 * music_volume, 541, 28, 28, cream_surface, 14)
-            .with_on_draw_fg(outline(14, 2.5f, brown_border))
+        sbox(318 + 332 * music_volume - 14, 538, 28, 28, {187, 203, 149, 255}, 14)
+            .with_on_draw_fg([=](RectangleType r) {
+              afterhours::draw_circle(
+                  static_cast<int>(r.x + 9 * scale),
+                  static_cast<int>(r.y + r.height / 2), 6 * scale,
+                  {218, 224, 173, 255});
+              outline(14, 2.5f, brown_border)(r);
+            })
             .with_ignore_pointer_events()
             .with_debug_name("music_handle"));
+    label(303, "Music: " + std::to_string(static_cast<int>(
+                                std::round(music_volume * 100))) + "%",
+          318, 574, 170, 28, 24, cream_text, "music_label", "GaeguMock",
+          TextAlignment::Left, 1.4f);
 
     // ========== CHAT BOX ==========
-    label(399, "", 154, 575, 250, 27, 24, dark_text,
+    label(399, "", 318, 575, 180, 27, 24, dark_text,
           "guild_chat_title", "GaeguMock");
     div(context, mk(entity),
-        box(152, 605, 543, 78, chat_bg, 12)
+        sbox(314, 605, 363, 78, chat_bg, 12)
             .with_on_draw_fg(outline(12, 2, brown_border))
             .with_debug_name("chat_box"));
-    // Chat messages with avatars - data-driven
+    // Full messages with real ellipsis overflow, rather than strings the
+    // source had already cut off with "...".
     const char *messages[] = {status_message.c_str(),
-                             "DevTeam_Support: Check out the new..."};
+                             "DevTeam_Support: Check out the new update!"};
     for (int i = 0; i < 2; ++i) {
-      const float y = 615.f + static_cast<float>(i) * 30.f;
+      const float y = 616.f + static_cast<float>(i) * 30.f;
       div(context, mk(entity, 405 + i),
-          box(164, y + 3, 23, 23, i == 0 ? mint_btn : pink_btn, 11.5f)
+          sbox(326, y + 2, 23, 23, i == 0 ? mint_btn : pink_btn, 11.5f)
               .with_label(i == 0 ? "G" : "D")
               .with_font("GaeguMock", px(14))
               .with_custom_text_color(dark_text)
-              .with_alignment(TextAlignment::Center));
-      label(401 + i, messages[i], 194, y, 488, 29, 20, cream_surface,
-            i == 0 ? "chat_status" : "chat_support", "GaeguMock");
+              .with_alignment(TextAlignment::Center)
+              .with_ignore_pointer_events());
+      label(401 + i, messages[i], 357, y, 312, 27, 16, cream_surface,
+            i == 0 ? "chat_status" : "chat_support", "ArchivoMock",
+            TextAlignment::Left, 0.f, TextOverflow::Ellipsis);
     }
 
     // ========== BOTTOM RIGHT: Icons with Badges ==========
@@ -404,19 +496,20 @@ struct CozyCafeScreen : ScreenSystem<UIContext<InputAction>> {
                              {520, &icon_crafting_tex, "Crafting", nullptr, "No notices"}};
     for (size_t i = 0; i < 3; ++i) {
       const auto &tool = tools[i];
-      const float x = 795.f + static_cast<float>(i) * 128.f;
+      const float x = 744.f + static_cast<float>(i) * 86.f;
       if (button(context, mk(entity, tool.id),
-                 box(x, 574, 68, 64, {250, 237, 206, 255}, 14)
+                 sbox(x, 584, 64, 62, {250, 237, 206, 255}, 14)
+                     .with_soft_shadow(0, 3 * scale, 0, {164, 140, 102, 70})
                      .with_on_draw_fg(outline(14, 2, brown_border))
                      .with_debug_name(std::string("tool_") + tool.name))) {
         opened_tool = static_cast<int>(i);
         status_message = std::string(tool.name) + " opened";
       }
       if (i != 1) {
-        image(tool.id + 1, *tool.texture, x + 8, 580, 52, 52, "tool_icon");
+        image(tool.id + 1, *tool.texture, x + 6, 589, 52, 52, "tool_icon");
       } else {
         div(context, mk(entity, tool.id + 1),
-            box(x + 13, 585, 42, 42, {0, 0, 0, 0})
+            sbox(x + 8, 591, 48, 48, {0, 0, 0, 0})
                 .with_ignore_pointer_events()
                 .with_on_draw_fg([=](RectangleType r) {
                   afterhours::draw_rectangle_rounded(
@@ -443,23 +536,25 @@ struct CozyCafeScreen : ScreenSystem<UIContext<InputAction>> {
       }
       if (tool.badge) {
         div(context, mk(entity, tool.id + 2),
-            box(x + 50, 565, 29, 29, badge_red, 14.5f)
+            sbox(x + 48, 574, 28, 28, badge_red, 14)
                 .with_label(tool.badge)
                 .with_font("GaeguMock", px(19))
                 .with_custom_text_color(cream_surface)
                 .with_alignment(TextAlignment::Center)
+                .with_on_draw_fg(outline(14, 2, {149, 113, 87, 255}))
                 .with_ignore_pointer_events()
                 .with_debug_name(std::string("notices_") + tool.name));
       }
       div(context, mk(entity, tool.id + 3),
-          box(x - 42, 641, 150, 29, {0, 0, 0, 0})
+          sbox(x - 12, 650, 88, 26, {0, 0, 0, 0})
               .with_label(tool.name)
               .with_font("GaeguMock", px(18))
-              .with_custom_text_color(dark_text)
+              .with_custom_text_color(cream_text)
+              .with_text_stroke(text_stroke, 1.2f * scale)
               .with_alignment(TextAlignment::Center)
               .with_ignore_pointer_events());
       div(context, mk(entity, tool.id + 4),
-          box(x - 23, 669, 114, 21, {0, 0, 0, 0})
+          sbox(x - 6, 678, 76, 18, {0, 0, 0, 0})
               .with_label("")
               .with_font("GaeguMock", px(15))
               .with_custom_text_color(dark_text)

@@ -17,8 +17,9 @@ assert_ui specials_inner x=323 y=203 w=287
 assert_ui customers_panel x=643 y=125 w=327
 assert_ui customers_inner x=654 y=203 w=303
 assert_ui chat_box x=314 y=605 w=363
-assert_ui music_slider x=426 y=537 w=249 h=36
-assert_ui serve_next x=686 y=421 w=237
+assert_ui music_slider x=318 y=534 w=332 h=36
+assert_ui music_handle x=536 y=538 w=28 h=28
+assert_ui serve_next x=686 y=430 w=239 h=54
 click_ui special_1
 wait 0.2
 focus_ui special_2

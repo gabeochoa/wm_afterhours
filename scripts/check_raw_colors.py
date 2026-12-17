@@ -37,7 +37,7 @@ ALLOWLIST = {
     "CommandPickerDemo.h": (3, "grandfathered raw colours in this screen; shrink, do not grow"),
     "ComposerLab.h": (3, "grandfathered raw colours in this screen; shrink, do not grow"),
     "ContextMenuLab.h": (5, "grandfathered raw colours in this screen; shrink, do not grow"),
-    "CozyCafe.h": (4, "grandfathered raw colours in this screen; shrink, do not grow"),
+    "CozyCafe.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
     "CurvedTextLab.h": (3, "grandfathered raw colours in this screen; shrink, do not grow"),
     "CurvedTextStressLab.h": (2, "grandfathered raw colours in this screen; shrink, do not grow"),
     "DeadSpaceSettings.h": (33, "intentional game-art colour in a faithful inspiration remake; move it only with the reference"),
