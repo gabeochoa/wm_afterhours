@@ -251,7 +251,7 @@ struct MiniMotorwaysSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     float tab_y = 133;
     for (size_t i = 0; i < categories.size(); ++i) {
       const bool active = active_tab == i;
-      const float size = active ? 48.f : 42.f;
+      const float size = active ? 60.f : 49.f;
       const float padding = active ? 16.f : 13.f;
       const float tab_h = active ? 62.f : 51.f;
       const float tab_w =
@@ -295,11 +295,9 @@ struct MiniMotorwaysSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     };
 
     auto toggle = [&](int id, const char *label, bool &value, float center_y,
-                      const std::string &debug_name, float size = 37) {
-      // Text ends at x843, 34px before the 65px toggle at x877. The box
-      // runs wider than the mock's column on the left so the overflow
-      // check, which measures without letter spacing, still passes.
-      text(id, label, 460, center_y - 40, 383, 81, size, TextAlignment::Right,
+                      const std::string &debug_name, float size = 47) {
+      // Right-align to keep a 34px gap before the toggle, even for long labels.
+      text(id, label, 406, center_y - 40, 437, 81, size, TextAlignment::Right,
            "AtkinsonMock", -2.2f);
       if (button(context, mk(root.ent(), id + 1),
                  box(scale, 877, center_y - 32.5f, 65, 65)
@@ -325,7 +323,7 @@ struct MiniMotorwaysSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       const float value_x = left_x + 70;
       const float right_x = value_x + value_w + 30;
       if (primary)
-        text(id, label, 507, center_y - 40, 375, 81, 27, TextAlignment::Left,
+        text(id, label, 507, center_y - 40, 375, 81, 32, TextAlignment::Left,
              "AtkinsonMock", -1.9f);
       else
         text(id, label, 460, center_y - 40, 240, 81, 29, TextAlignment::Right,
@@ -345,7 +343,7 @@ struct MiniMotorwaysSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                 .with_debug_name(name));
       };
       if (arrow(id + 1, left_x, false, debug_prefix + "_left")) previous();
-      text(id + 2, value, value_x, center_y - 40, value_w, 81, 33,
+      text(id + 2, value, value_x, center_y - 40, value_w, 81, primary ? 39 : 33,
            TextAlignment::Center, value_font);
       if (arrow(id + 3, right_x, true, debug_prefix + "_right")) next();
     };
@@ -481,7 +479,7 @@ struct MiniMotorwaysSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       text(702, "Wellington, New Zealand", 507.f, 260.f, 570.f, 45.f, 27.f);
     }
 
-    text(800, "Mini Motorways release-10-patch-2 (202207010917)", 20, 669, 650, 29, 24,
+    text(800, "Mini Motorways release-10-patch-2 (202207010917)", 20, 661, 650, 43, 30,
          TextAlignment::Left, "AtkinsonMock", -1.4f);
     auto tutorial = button(context, mk(root.ent()), box(scale, 1022, 636, 223, 51)
         .with_label("Tutorial").with_font("AtkinsonMockBold", pixels(44 * scale))
