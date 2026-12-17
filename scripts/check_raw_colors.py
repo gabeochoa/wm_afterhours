@@ -70,7 +70,7 @@ ALLOWLIST = {
     "FontWeightShowcase.h": (2, "grandfathered raw colours in this screen; shrink, do not grow"),
     "Forms.h": (7, "grandfathered raw colours in this screen; shrink, do not grow"),
     "GridLab.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
-    "GuessWhoLab.h": (18, "grandfathered raw colours in this screen; shrink, do not grow"),
+    "GuessWhoLab.h": (16, "intentional product-mockup colour, outside the WM theme; shrink, do not grow"),
     "GummyShop.h": (9, "intentional product-mockup colour, outside the WM theme; shrink, do not grow"),
     "HStackShowcase.h": (6, "grandfathered raw colours in this screen; shrink, do not grow"),
     "HoverLab.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),

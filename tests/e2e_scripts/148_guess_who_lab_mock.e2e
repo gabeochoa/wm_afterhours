@@ -3,29 +3,29 @@
 goto_screen guess_who_lab
 wait 0.5
 
-expect_text "Player 1 / Your turn"
+expect_text "YOUR TURN"
 expect_text "Find the mystery person"
 expect_text "New game"
-expect_text "Does your person"
+expect_text "DOES YOUR PERSON"
 expect_text "wear glasses?"
 expect_text "Yes"
 expect_text "Ask question"
 expect_text "24 faces left"
-expect_text "Ada"
-expect_text "Yuki"
+expect_text "ADA"
+expect_text "YUKI"
 expect_text "Not sure"
 assert_ui gw_root x=0 y=0 w=1280 h=720
-assert_ui gw_logo x=41 y=8 w=228 h=85
-assert_ui gw_reset x=1066 y=29 w=170 h=42
-assert_ui gw_question x=40 y=94 w=1200 h=76
-assert_ui gw_trait x=58 y=126 w=282 h=36
-assert_ui gw_answer x=364 y=126 w=100 h=36
-assert_ui gw_ask x=488 y=120 w=208 h=44
-assert_ui gw_board x=40 y=198 w=1200 h=484
-assert_ui gw_face_0 x=56 y=210 w=132 h=112
-assert_ui gw_note_0 x=56 y=326 w=132 h=24
-assert_ui gw_face_23 x=1092 y=530 w=132 h=112
-assert_ui gw_note_23 x=1092 y=646 w=132 h=24
+assert_ui gw_logo x=44 y=12 w=265 h=84
+assert_ui gw_reset x=1084 y=31 w=152 h=42
+assert_ui gw_question x=40 y=105 w=1200 h=74
+assert_ui gw_trait x=266 y=121 w=245 h=42
+assert_ui gw_answer x=527 y=121 w=92 h=42
+assert_ui gw_ask x=635 y=120 w=190 h=44
+assert_ui gw_board x=40 y=192 w=1200 h=461
+assert_ui gw_face_0 x=69 y=217 w=128 h=105
+assert_ui gw_note_0 x=69 y=326 w=128 h=22
+assert_ui gw_face_23 x=1083 y=501 w=128 h=105
+assert_ui gw_note_23 x=1083 y=610 w=128 h=22
 assert_no_overflow
 assert_within_parents
 screenshot guess_who_mock_default
@@ -78,11 +78,11 @@ expect_text "Not sure"
 resize 1920 1080
 wait 0.3
 assert_ui gw_root x=0 y=0 w=1920 h=1080
-assert_ui gw_logo x=62 y=12 w=342 h=128
-assert_ui gw_question x=60 y=141 w=1800 h=114
-assert_ui gw_board x=60 y=297 w=1800 h=726
-assert_ui gw_face_0 x=84 y=315 w=198 h=168
-assert_ui gw_note_0 x=84 y=489 w=198 h=36
-assert_ui gw_face_23 x=1638 y=795 w=198 h=168
+assert_ui gw_logo x=66 y=18 w=398 h=126
+assert_ui gw_question x=60 y=158 w=1800 h=111
+assert_ui gw_board x=60 y=288 w=1800 h=692
+assert_ui gw_face_0 x=104 y=326 w=192 h=158
+assert_ui gw_note_0 x=104 y=489 w=192 h=33
+assert_ui gw_face_23 x=1625 y=752 w=192 h=158
 assert_no_overflow
 assert_within_parents
