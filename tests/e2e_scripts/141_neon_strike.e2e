@@ -3,7 +3,8 @@ goto_screen neon_strike
 resize 1280 720
 wait 0.5
 assert_ui neon_root x=280 y=0 w=720 h=720
-assert_ui neon_reload x=506 y=566 w=190 h=46
+assert_ui neon_reload x=520 y=592 w=118 h=42
+assert_ui neon_ability_0 x=316 y=168 w=56 h=58
 expect_text "35/210"
 expect_text "KILLSTREAK"
 assert_no_overflow
@@ -37,7 +38,7 @@ screenshot neon_strike_selected
 resize 1920 1080
 wait 0.3
 assert_ui neon_root x=420 y=0 w=1080 h=1080
-assert_ui neon_reload x=759 y=849 w=285 h=69
+assert_ui neon_reload x=780 y=888 w=177 h=63
 assert_no_overflow
 assert_within_parents
 key R

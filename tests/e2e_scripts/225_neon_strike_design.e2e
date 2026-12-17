@@ -9,12 +9,12 @@ expect_no_text "HUD PREVIEW"
 expect_no_text "EVENT HISTORY"
 expect_no_text "MAP KEY"
 assert_ui neon_root x=280 y=0 w=720 h=720
-assert_ui neon_reload x=506 y=566 w=190 h=46
-assert_ui neon_map x=298 y=556 w=188 h=128
-assert_ui neon_grenade x=860 y=592 w=80 h=64
-assert_ui neon_melee x=948 y=592 w=80 h=64
-assert_ui neon_grenade_count x=908 y=632 w=30 h=22
-assert_ui neon_melee_count x=996 y=632 w=30 h=22
+assert_ui neon_reload x=520 y=592 w=118 h=42
+assert_ui neon_map x=296 y=513 w=212 h=177
+assert_ui neon_grenade x=814 y=607 w=78 h=80
+assert_ui neon_melee x=906 y=607 w=78 h=80
+assert_ui neon_grenade_count x=776 y=656 w=34 h=26
+assert_ui neon_melee_count x=952 y=656 w=30 h=26
 assert_no_overflow
 assert_within_parents
 screenshot neon_strike_design
@@ -55,17 +55,18 @@ screenshot neon_strike_design_selected
 resize 1920 1080
 wait 0.3
 assert_ui neon_root x=420 y=0 w=1080 h=1080
-assert_ui neon_reload x=759 y=849 w=285 h=69
-assert_ui neon_grenade_count x=1362 y=948 w=45 h=33
-assert_ui neon_melee_count x=1494 y=948 w=45 h=33
+assert_ui neon_reload x=780 y=888 w=177 h=63
+assert_ui neon_grenade_count x=1164 y=984 w=51 h=39
+assert_ui neon_melee_count x=1428 y=984 w=45 h=39
 assert_no_overflow
 assert_within_parents
 screenshot neon_strike_design_1080
 resize 1024 768
 wait 0.3
 assert_ui neon_root x=128 y=0 w=768 h=768
-assert_ui neon_reload x=369 y=604 w=203 h=49
-assert_ui neon_map x=147 y=593 w=201 h=137
+# Scale 768/720 with the stage offset 128 across.
+assert_ui neon_reload x=384 y=631 w=126 h=45
+assert_ui neon_map x=145 y=547 w=226 h=189
 assert_no_overflow
 assert_within_parents
 screenshot neon_strike_design_narrow

@@ -8,7 +8,9 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <initializer_list>
 #include <string>
+#include <vector>
 
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
@@ -53,8 +55,9 @@ struct NeonStrikeScreen : ScreenSystem<UIContext<InputAction>> {
         "grenade",    "knife"};
     if (!loaded) {
       loaded = true;
+      // Every icon loads now: the gears, strike, and streak marks were
+      // being skipped while the code drew rougher stand-ins for them.
       for (size_t i = 0; i < names.size(); ++i) {
-        if (i == 4 || i == 6 || i == 8 || i == 10 || i == 11 || i == 12 || i == 13 || i == 15 || i == 16) continue;
         textures[i] = afterhours::load_texture(
             afterhours::files::get_resource_path(
                 "images", std::string("neon_strike/") + names[i] + ".png")
@@ -119,48 +122,89 @@ struct NeonStrikeScreen : ScreenSystem<UIContext<InputAction>> {
     const afterhours::Color muted{152, 164, 142, 255};
     const afterhours::Color edge{81, 92, 76, 255};
     const afterhours::Color gold{194, 155, 77, 255};
+    const afterhours::Color ember_dim{139, 117, 71, 255};
+    const afterhours::Color ember_bright{176, 139, 81, 255};
+    const afterhours::Color pip_on{187, 194, 173, 255};
+    const afterhours::Color pip_off{49, 56, 44, 255};
     div(context, mk(entity), ComponentConfig{}
         .with_size({pixels(context.screen_width), pixels(context.screen_height)})
         .with_custom_background({13, 16, 15, 255}).with_corner_radius(0));
     div(context, mk(entity), box(0, 0, 720, 720)
         .with_custom_background({13, 16, 15, 255}).with_debug_name("neon_root"));
     picture(1, 0, 0, 0, 720, 720);
-    panel(2, 0, 0, 720, 720, {13, 16, 15, 105}, {0, 0, 0, 0});
-    panel(3, 140, 38, 440, 1, {73, 76, 60, 110}, {73, 76, 60, 110});
-    for (int i = 0; i < 44; ++i)
-      panel(10 + i, 140.f + 10.f * i, 32, 1, i % 10 == 0 ? 8 : 4,
-            {92, 100, 86, 150}, {92, 100, 86, 150});
+    // No dimmer over the atmosphere anymore. The mock's own ember strokes
+    // go on top instead, deterministic and faint enough that the HUD's
+    // contrast doesn't move.
+    div(context, mk(entity, 2), box(0, 0, 720, 720)
+        .with_ignore_pointer_events()
+        .with_on_draw_fg([sy, ember_dim, ember_bright](RectangleType r) {
+          for (int i = 0; i < 650; ++i) {
+            const unsigned h = static_cast<unsigned>(i) * 2654435761u;
+            const float x = r.x + static_cast<float>(h % 720) * sy;
+            const float y = r.y + static_cast<float>((h >> 10) % 720) * sy;
+            afterhours::Color ember = i % 3 ? ember_dim : ember_bright;
+            ember.a = static_cast<unsigned char>(60 + (i % 6) * 28);
+            afterhours::draw_line_ex(
+                {x, y},
+                {x + (i % 2 ? -2.f : 3.f) * sy,
+                 y - static_cast<float>(2 + i % 6) * sy},
+                (i % 3 ? .7f : 1.1f) * sy, ember);
+          }
+        }));
+    // A 320px bearing scale keeps the compass centred and leaves the score
+    // its own corner, which the old 440px scale didn't.
+    panel(3, 200, 34, 320, 1, {73, 76, 60, 110}, {73, 76, 60, 110});
+    for (int i = 0; i <= 32; ++i)
+      panel(10 + i, 200.f + 10.f * i, i % 8 == 0 ? 27 : 30, 1,
+            i % 8 == 0 ? 7 : 4, {92, 100, 86, 150}, {92, 100, 86, 150});
     const std::array<const char *, 5> bearings{"300", "330", "N", "030", "060"};
     for (int i = 0; i < 5; ++i)
-      text(60 + i, bearings[i], 134.f + i * 105.f, 8, 44, 24, i == 2 ? 20 : 17, ink);
-    picture(70, 1, 314, 42, 92, 92);
-    text(71, "N", 352, 40, 22, 23, 18, ink);
-    text(72, "S", 352, 112, 22, 23, 17, muted);
-    text(73, "W", 307, 76, 24, 23, 17, muted);
-    text(74, "E", 394, 76, 24, 23, 17, muted);
-    text(80, "SCORE 15,000", 496, 25, 200, 32, 27, ink, "neon_score");
-    panel(82, 490, 67, 220, 38, {28, 30, 21, 220}, {133, 115, 75, 190});
-    text(83, "SECURE OBJECTIVE B", 500, 73, 200, 26, 23, gold, "neon_objective");
-    // Sparse kill feed (ref: small lines under the compass, no panel).
-    const std::array<const char *, 3> actors{"Alpha_Six", "Tsha_Rio", "Alpha_Six"};
-    const std::array<const char *, 3> events{"eliminated Emepine / M4", "eliminated Emepine / SCAR", "radio: requested cover"};
+      text(60 + i, bearings[i], 178.f + i * 80.f, 10, 44, 16,
+           i == 2 ? 14 : 11, i == 2 ? ink : muted, "", true,
+           TextAlignment::Center);
+    picture(70, 1, 314, 38, 92, 92);
+    text(71, "N", 349, 38, 22, 18, 14, ink, "", true, TextAlignment::Center);
+    text(72, "S", 349, 114, 22, 16, 12, muted, "", true, TextAlignment::Center);
+    text(73, "W", 312, 76, 20, 16, 12, muted, "", true, TextAlignment::Center);
+    text(74, "E", 388, 76, 20, 16, 12, muted, "", true, TextAlignment::Center);
+    text(80, "SCORE 15,000", 500, 20, 176, 26, 19, ink, "neon_score");
+    picture(81, 2, 682, 20, 26, 26);
+    // Hairlines and chevrons, not a filled objective box.
+    panel(82, 512, 56, 196, 1, {133, 115, 75, 110}, {133, 115, 75, 110});
+    panel(84, 512, 84, 196, 1, {133, 115, 75, 110}, {133, 115, 75, 110});
+    div(context, mk(entity, 85), box(512, 60, 20, 20)
+        .with_ignore_pointer_events()
+        .with_on_draw_fg([gold, sy](RectangleType r) {
+          for (const float dx : {0.f, 8.f}) {
+            afterhours::draw_line_ex({r.x + dx * sy, r.y + 3 * sy},
+                                     {r.x + (dx + 7) * sy, r.y + 10 * sy},
+                                     2.5f * sy, gold);
+            afterhours::draw_line_ex({r.x + (dx + 7) * sy, r.y + 10 * sy},
+                                     {r.x + dx * sy, r.y + 17 * sy},
+                                     2.5f * sy, gold);
+          }
+        }));
+    text(83, "SECURE OBJECTIVE B", 536, 59, 172, 24, 17, gold, "neon_objective");
+    // Single neutral lines under the compass, as the mock writes them.
+    const std::array<const char *, 3> feed{
+        "Alpha_Six eliminated [Emepine] with M4",
+        "[Tsha_Rio] eliminated [Emepine] with SCAR",
+        "Alpha_Six - Under fire!"};
     for (int i = 0; i < 3; ++i) {
-      text(300 + i * 2, actors[i], 150, 148.f + i * 22, 104, 20, 15, gold);
-      text(301 + i * 2, events[i], 258, 148.f + i * 22, 260, 20, 15, ink, "", false);
+      panel(300 + i * 2, 210, 147.f + i * 20, 8, 8, {40, 46, 40, 255}, muted);
+      text(301 + i * 2, feed[i], 226, 142.f + i * 20, 292, 18, 14, ink, "", false);
     }
-    // Voice line (ref: small, right of center).
-    picture(351, 3, 538, 170, 20, 24);
-    text(352, "Alpha_Six: Under fire!", 566, 168, 150, 24, 17, ink);
-    const auto keycap = [&](int id, const std::string &key, float x, float y, float w = 28.f) {
-      panel(id, x, y, w, 26, {42, 49, 38, 255}, {111, 124, 99, 255});
-      text(id + 1, key, x, y + 1, w, 24, 18, ink, "", true, TextAlignment::Center);
-    };
-    // Left vertical icon rail (ref: small square icons, not wide rows).
+    picture(351, 3, 510, 214, 20, 20);
+    text(352, "Alpha_Six: Under fire!", 538, 212, 170, 22, 16, ink);
+    // The label lives inside its button now. It used to sit below it, where
+    // the next opaque button painted over all but a sliver.
+    panel(105, 120, 168, 1, 268, {66, 75, 59, 160}, {66, 75, 59, 160});
     for (int i = 0; i < 4; ++i) {
-      const float y = 170.f + i * 66.f;
+      const float y = 168.f + i * 70.f;
       const bool selected = selected_ability == i;
-      if (button(context, mk(entity, 110 + i), box(12, y, 56, 56)
-          .with_custom_background({19, 26, 21, 230}).with_debug_name("neon_ability_" + std::to_string(i))
+      picture(120 + i, 4 + i * 2, 10, y + 20, 18, 18);
+      if (button(context, mk(entity, 110 + i), box(36, y, 56, 58)
+          .with_custom_background({19, 26, 21, 150}).with_debug_name("neon_ability_" + std::to_string(i))
           .with_on_draw_fg([selected, edge, gold, sy](RectangleType r) {
             afterhours::draw_rectangle_lines_ex(r, sy, selected ? gold : edge);
             if (selected) afterhours::draw_rectangle({r.x, r.y + r.height - 3 * sy, r.width, 3 * sy}, gold);
@@ -168,96 +212,163 @@ struct NeonStrikeScreen : ScreenSystem<UIContext<InputAction>> {
         selected_ability = i;
         status = std::string(abilities[i]) + " selected";
       }
-      if (i < 3) picture(130 + i, 5 + i * 2, 20, y + 8, 40, 40);
-      else div(context, mk(entity, 133), box(20, y + 8, 40, 40).with_ignore_pointer_events()
-          .with_on_draw_fg([ink](RectangleType r) {
-            const float s = r.width / 40;
-            afterhours::draw_line_ex({r.x + 27 * s, r.y + 7 * s}, {r.x + 10 * s, r.y + 27 * s}, 5 * s, ink);
-            afterhours::draw_line_ex({r.x + 20 * s, r.y + 8 * s}, {r.x + 31 * s, r.y + 17 * s}, 3 * s, ink);
-            afterhours::draw_line_ex({r.x + 9 * s, r.y + 23 * s}, {r.x + 16 * s, r.y + 29 * s}, 3 * s, ink);
-            afterhours::draw_line_ex({r.x + 8 * s, r.y + 32 * s}, {r.x + 30 * s, r.y + 32 * s}, 2 * s, ink);
-            afterhours::draw_line_ex({r.x + 3 * s, r.y + 29 * s}, {r.x + 8 * s, r.y + 23 * s}, 2 * s, ink);
-          }));
+      picture(130 + i, 5 + i * 2, 47.5f, y + 5, 33, 33);
       std::string name = abilities[i];
       std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return std::toupper(c); });
-      text(140 + i, name, 12, y + 58, 56, 18, 13, ink, "", true, TextAlignment::Center);
-      keycap(410 + i * 2, std::to_string(i + 1), 62, y + 15);
+      text(140 + i, name, 36, y + 40, 56, 16, 12, selected ? gold : ink, "", true, TextAlignment::Center);
+      text(410 + i, std::to_string(i + 1), 100, y + 21, 16, 16, 12, muted);
     }
-    panel(160, 344, 344, 8, 1, {177, 192, 171, 118}, {177, 192, 171, 118});
-    panel(161, 368, 344, 8, 1, {177, 192, 171, 118}, {177, 192, 171, 118});
-    panel(162, 359, 329, 1, 8, {177, 192, 171, 118}, {177, 192, 171, 118});
-    panel(163, 359, 353, 1, 8, {177, 192, 171, 118}, {177, 192, 171, 118});
-    panel(164, 359, 344, 2, 2, {213, 217, 198, 118}, {213, 217, 198, 118});
-    // Minimap bottom-left with killstreak header (ref).
-    panel(170, 12, 520, 200, 26, {20, 24, 19, 230}, edge);
-    text(172, "KILLSTREAK", 20, 523, 150, 20, 15, ink);
+    panel(160, 344, 359, 8, 1, {177, 192, 171, 118}, {177, 192, 171, 118});
+    panel(161, 368, 359, 8, 1, {177, 192, 171, 118}, {177, 192, 171, 118});
+    panel(162, 359, 344, 1, 8, {177, 192, 171, 118}, {177, 192, 171, 118});
+    panel(163, 359, 368, 1, 8, {177, 192, 171, 118}, {177, 192, 171, 118});
+    panel(164, 359, 359, 2, 2, {213, 217, 198, 118}, {213, 217, 198, 118});
+    // The mock's map cluster proportions, and its exact miniMap data in
+    // 210x180 coordinates below.
+    panel(170, 16, 482, 212, 25, {20, 24, 19, 180}, edge);
+    picture(171, 12, 22, 486, 17, 17);
+    text(172, "KILLSTREAK", 44, 486, 110, 18, 13, ink);
     for (int i = 0; i < 3; ++i)
-      panel(173 + i, 170.f + i * 16.f, 528, 11, 11, i == 0 ? ink : edge, muted);
-    panel(180, 12, 550, 200, 158, {14, 23, 21, 255}, {101, 112, 93, 255});
-    div(context, mk(entity), box(18, 556, 188, 128).with_ignore_pointer_events()
-        .with_on_draw_fg([gold](RectangleType r) {
-          const float x = r.width / 201.f, y = r.height / 173.f;
+      panel(173 + i, 188.f + i * 13.f, 490, 10, 9,
+            i == 0 ? pip_on : pip_off,
+            muted);
+    div(context, mk(entity), box(16, 513, 212, 177).with_ignore_pointer_events()
+        .with_on_draw_fg([sy](RectangleType outer) {
+          afterhours::draw_rectangle(outer, {14, 23, 21, 255});
+          const RectangleType r{outer.x + 5 * sy, outer.y + 5 * sy,
+                                outer.width - 10 * sy, outer.height - 10 * sy};
+          const float x = r.width / 210.f, y = r.height / 180.f;
+          const auto p = [&](float px, float py) {
+            return Vector2Type{r.x + px * x, r.y + py * y};
+          };
           const auto rect = [&](float px, float py, float w, float h, afterhours::Color color) {
             afterhours::draw_rectangle({r.x + px * x, r.y + py * y, w * x, h * y}, color);
           };
-          const afterhours::Color road{97, 112, 103, 255};
-          rect(0, 0, 201, 173, {34, 52, 46, 255});
-          rect(78, 0, 22, 173, road); rect(0, 61, 100, 18, road);
-          rect(100, 48, 101, 18, road); rect(0, 105, 201, 20, road);
-          rect(123, 111, 20, 62, road);
-          rect(24, 16, 35, 29, {62, 79, 71, 255});
-          rect(24, 89, 35, 15, {62, 79, 71, 255});
-          rect(149, 138, 33, 34, {62, 79, 71, 255});
-          rect(106, 0, 95, 48, {158, 122, 67, 75});
-          const raylib::Vector2 player{r.x + 103 * x, r.y + 119 * y};
-          afterhours::draw_triangle(player, {r.x + 120 * x, r.y + 88 * y},
-                               {r.x + 96 * x, r.y + 86 * y}, {210, 181, 108, 48});
-          afterhours::draw_triangle({player.x, player.y - 8 * y}, {player.x - 6 * x, player.y + 6 * y},
-                               {player.x + 6 * x, player.y + 6 * y}, {19, 35, 31, 255});
-          afterhours::draw_triangle({player.x, player.y - 5 * y}, {player.x - 3 * x, player.y + 4 * y},
-                               {player.x + 3 * x, player.y + 4 * y}, {242, 245, 225, 255});
-          for (const auto &p : std::array<raylib::Vector2, 4>{{{46, 48}, {170, 49}, {163, 66}, {45, 148}}})
-            afterhours::draw_ring(r.x + p.x * x, r.y + p.y * y, 3.1f * x,
-                                  4.6f * x, 24, {99, 210, 218, 255});
-          afterhours::draw_circle_v({r.x + 145 * x, r.y + 28 * y}, 11 * x, gold);
+          const auto polygon = [&](std::initializer_list<Vector2Type> points,
+                                   afterhours::Color color) {
+            const std::vector<Vector2Type> q(points);
+            for (size_t i = 1; i + 1 < q.size(); ++i) {
+              Vector2Type a = q[0], b = q[i], c = q[i + 1];
+              if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0)
+                std::swap(b, c);
+              afterhours::draw_triangle(a, b, c, color);
+            }
+          };
+          const afterhours::Color road{116, 130, 124, 255};
+          const afterhours::Color block{70, 81, 75, 255};
+          rect(0, 0, 210, 180, {37, 53, 49, 255});
+          // The SVG road paths, decomposed into their rectangles.
+          rect(82, 0, 24, 103, road);
+          rect(0, 60, 113, 19, road);
+          rect(0, 79, 21, 101, road);
+          rect(113, 79, 22, 101, road);
+          rect(106, 103, 104, 22, road);
+          rect(141, 0, 18, 81, road);
+          rect(141, 61, 69, 20, road);
+          rect(30, 12, 39, 35, block);
+          rect(29, 92, 64, 30, block);
+          rect(34, 138, 56, 35, block);
+          rect(113, 7, 15, 83, block);
+          rect(163, 139, 42, 31, block);
+          polygon({p(110, 0), p(210, 0), p(210, 64), p(152, 68), p(114, 32)},
+                  {148, 100, 76, 189});
+          const std::array<Vector2Type, 5> route{
+              p(160, 0), p(160, 27), p(130, 27), p(130, 44), p(205, 44)};
+          for (size_t i = 0; i + 1 < route.size(); ++i)
+            afterhours::draw_line_ex(route[i], route[i + 1], 2 * sy,
+                                     {194, 146, 93, 255});
+          for (int i = 0; i <= 210; i += 20)
+            afterhours::draw_line_ex(p(static_cast<float>(i), 0),
+                                     p(static_cast<float>(i), 180), sy,
+                                     {132, 148, 145, 51});
+          for (int i = 0; i <= 180; i += 20)
+            afterhours::draw_line_ex(p(0, static_cast<float>(i)),
+                                     p(210, static_cast<float>(i)), sy,
+                                     {132, 148, 145, 51});
+          for (const auto &c : std::array<Vector2Type, 4>{
+                   p(50, 51), p(83, 152), p(173, 70), p(184, 53)}) {
+            afterhours::draw_circle_v(c, 5 * x, {40, 61, 57, 255});
+            afterhours::draw_ring(c.x, c.y, 3.4f * x, 5.4f * x, 24,
+                                  {107, 192, 193, 255});
+          }
+          afterhours::draw_circle_v(p(159, 29), 7 * x, {186, 140, 87, 255});
+          polygon({p(104, 127), p(104, 96), p(121, 69), p(126, 93)},
+                  {222, 180, 119, 102});
+          polygon({p(108, 108), p(102, 123), p(114, 123)},
+                  {228, 231, 215, 255});
+          afterhours::draw_rectangle_lines_ex(outer, sy, {101, 112, 93, 255});
         }).with_debug_name("neon_map"));
-    text(182, "B", 160, 564, 30, 28, 20, {22, 35, 29, 255});
-    text(183, "SECTOR 7B / GRID 042", 18, 684, 188, 20, 14, ink);
-    // Ammo + health bottom center (ref: "35/210" combined).
-    text(191, std::to_string(ammo_clip) + "/" + std::to_string(ammo_reserve), 226, 596, 110, 40, 34, ink, "neon_ammo");
-    text(193, "M4 / AUTOMATIC", 226, 640, 150, 22, 15, muted);
-    if (button(context, mk(entity), box(226, 566, 190, 46)
-        .with_custom_background({15, 23, 19, 140}).with_debug_name("neon_reload"))) reload();
-    keycap(430, "R", 380, 576);
-    text(196, "Reload", 414, 577, 64, 24, 16, ink);
-    picture(201, 14, 226, 670, 23, 23);
-    text(202, "HEALTH 80/100", 257, 668, 140, 24, 16, {147, 212, 214, 255});
-    panel(203, 400, 674, 120, 10, {29, 38, 34, 255}, edge);
-    panel(204, 402, 676, 93, 6, {115, 179, 183, 255}, {115, 179, 183, 255});
-    // Equipment squares bottom-right (ref).
+    // B sits on the 7px marker at SVG (159,29); sector text stays inside
+    // the map, where the SVG puts it.
+    text(182, "B", 166, 537, 16, 16, 11, {37, 47, 41, 255}, "", true,
+         TextAlignment::Center);
+    text(183, "SECTOR 7B / GRID 042", 27, 672, 130, 14, 10,
+         {165, 177, 167, 255}, "", false);
+    // One vitals group: the ammo is the reload button, and the bars sit
+    // beside the skull they belong to.
+    if (button(context, mk(entity), box(240, 592, 118, 42)
+        .with_custom_background({15, 23, 19, 70})
+        .with_on_draw_fg([edge, sy](RectangleType r) {
+          afterhours::draw_line_ex({r.x, r.y + r.height},
+                                   {r.x + r.width, r.y + r.height}, sy, edge);
+        })
+        .with_debug_name("neon_reload"))) reload();
+    text(191, std::to_string(ammo_clip) + "/" + std::to_string(ammo_reserve),
+         244, 596, 110, 36, 30, ink, "neon_ammo");
+    panel(430, 366, 603, 20, 20, {20, 26, 21, 200}, edge);
+    text(431, "R", 366, 604, 20, 18, 13, ink, "", true, TextAlignment::Center);
+    text(196, "Reload", 392, 605, 52, 18, 13, muted);
+    panel(200, 240, 640, 46, 50, {20, 26, 19, 220}, edge);
+    picture(201, 14, 245.5f, 647.5f, 35, 35);
+    text(202, "80 HEALTH", 296, 640, 120, 17, 12, {120, 157, 160, 255});
+    panel(203, 296, 660, 176, 9, {29, 38, 34, 255}, edge);
+    panel(204, 297, 661, 139, 7, {115, 179, 183, 255}, {115, 179, 183, 255});
+    panel(205, 296, 673, 148, 7, {29, 38, 34, 255}, edge);
+    panel(206, 297, 674, 66, 5, {121, 167, 167, 255}, {121, 167, 167, 255});
+    text(207, "45% ARMOR", 296, 683, 100, 14, 10, {103, 127, 116, 255});
+    // The mock's 78x80 tiles. The grenade count sits outside to its left,
+    // and nothing shares the tile's bottom edge with the icon.
     for (int i = 0; i < 2; ++i) {
-      const float x = 580.f + i * 88.f;
+      const float x = 534.f + i * 92.f;
       const bool selected = selected_equipment == i;
-      if (button(context, mk(entity, 210 + i), box(x, 592, 80, 64)
-          .with_custom_background({20, 25, 20, 230}).with_debug_name(i == 0 ? "neon_grenade" : "neon_melee")
+      if (button(context, mk(entity, 210 + i), box(x, 607, 78, 80)
+          .with_custom_background({20, 25, 20, 170}).with_debug_name(i == 0 ? "neon_grenade" : "neon_melee")
           .with_on_draw_fg([selected, edge, gold, sy](RectangleType r) {
             afterhours::draw_rectangle_lines_ex(r, sy, selected ? gold : edge);
-            if (selected) afterhours::draw_rectangle({r.x + 1, r.y + r.height - 4 * sy, r.width - 2, 3 * sy}, gold);
+            if (selected)
+              afterhours::draw_rectangle_lines_ex(
+                  {r.x + 3 * sy, r.y + 3 * sy, r.width - 6 * sy,
+                   r.height - 6 * sy},
+                  sy, {123, 95, 45, 90});
           }))) {
         selected_equipment = i;
         status = i == 0 ? "Grenade selected" : "Melee selected";
       }
-      div(context, mk(entity, 220 + i), box(x + 20, 598, 40, 40).with_ignore_pointer_events()
+      div(context, mk(entity, 220 + i), box(x + 10.5f, 618, 57, 57).with_ignore_pointer_events()
           .with_on_draw_fg([i, ink](RectangleType r) {
             const float s = r.width / 40.f;
+            const auto p = [&](float px, float py) {
+              return Vector2Type{r.x + px * s, r.y + py * s};
+            };
             const auto line = [&](float x1, float y1, float x2, float y2, float width = 2.f) {
-              afterhours::draw_line_ex({r.x + x1 * s, r.y + y1 * s}, {r.x + x2 * s, r.y + y2 * s}, width * s, ink);
+              afterhours::draw_line_ex(p(x1, y1), p(x2, y2), width * s, ink);
             };
             if (i == 1) {
+              const std::array<Vector2Type, 4> blade{p(13, 29), p(32, 5),
+                                                     p(32, 18), p(21, 33)};
+              for (size_t k = 1; k + 1 < blade.size(); ++k) {
+                Vector2Type a = blade[0], b = blade[k], c = blade[k + 1];
+                if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0)
+                  std::swap(b, c);
+                afterhours::draw_triangle(a, b, c, {34, 42, 38, 255});
+              }
               line(13, 29, 32, 5); line(32, 5, 32, 18); line(32, 18, 21, 33);
               line(21, 33, 13, 29); line(13, 29, 5, 39, 5); line(9, 25, 25, 37, 3);
               return;
             }
+            afterhours::draw_ellipse(
+                static_cast<int>(r.x + 20 * s), static_cast<int>(r.y + 23 * s),
+                11 * s, 15 * s, {34, 42, 38, 255});
             for (int segment = 0; segment < 32; ++segment) {
               const float a = segment * 6.2831853f / 32.f, b = (segment + 1) * 6.2831853f / 32.f;
               line(20 + 11 * std::cos(a), 23 + 15 * std::sin(a), 20 + 11 * std::cos(b), 23 + 15 * std::sin(b));
@@ -266,13 +377,11 @@ struct NeonStrikeScreen : ScreenSystem<UIContext<InputAction>> {
             line(10, 18, 30, 18); line(9, 27, 31, 27);
             line(13, 4, 26, 4); line(12, 8, 27, 8); line(26, 4, 33, 11);
           }));
-      text(230 + i, i == 0 ? "x2" : "x1", x + 48, 632, 30, 22, 18, ink,
-           i == 0 ? "neon_grenade_count" : "neon_melee_count");
-      text(232 + i, i == 0 ? "GRENADE" : "MELEE", x + 8, 640, 64, 14, 11, ink);
-      keycap(440 + i * 2, i == 0 ? "G" : "V", x + 8, 602, 26);
+      text(440 + i, i == 0 ? "G" : "V", x + 62, 611, 14, 14, 11, muted);
     }
-    if (!status.empty()) text(250, status, 240, 536, 300, 28, 20, gold, "neon_status");
-    text(251, "Streaks: keys 1-4", 240, 694, 300, 20, 14, muted, "", false);
+    text(230, "x2", 496, 656, 34, 26, 21, ink, "neon_grenade_count");
+    text(231, "x1", 672, 656, 30, 26, 21, ink, "neon_melee_count");
+    if (!status.empty()) text(250, status, 240, 552, 280, 22, 16, gold, "neon_status");
   }
 };
 REGISTER_EXAMPLE_SCREEN(neon_strike, "Game Mockups",
