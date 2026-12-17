@@ -8,9 +8,11 @@ expect_text "Esc"
 expect_no_text "INFORMATION"
 expect_no_text "Set difficulty, objectives,"
 assert_ui ds_root x=0 y=0 w=1280 h=720
-assert_ui ds_front_header x=358 y=114 w=425 h=40
-assert_ui ds_category_7 x=358 y=495 w=425 h=44
-assert_ui ds_front_footer x=358 y=586 w=425 h=54
+# Child rects include the layer lean: the library rotates each rect's
+# centre about the layer pivot, so x drifts a few pixels down the list.
+assert_ui ds_front_header x=291 y=135 w=455 h=44
+assert_ui ds_category_7 x=296 y=523 w=455 h=44
+assert_ui ds_front_footer x=297 y=575 w=455 h=46
 assert_within_parents
 screenshot deadspace_design
 click_ui ds_category_3
@@ -37,7 +39,7 @@ expect_text "Colourblind mode"
 click_ui ds_cycle_next_1
 wait 0.2
 expect_text "Deuteranopia"
-assert_ui ds_detail_value_1 x=918 y=372 w=232 h=31
+assert_ui ds_detail_value_1 x=1005 y=333 w=104 h=56
 assert_within_parents
 screenshot deadspace_accessibility
 click_ui ds_detail_back
@@ -59,8 +61,8 @@ expect_text "MORE SETTINGS"
 key ESCAPE
 wait 0.2
 expect_no_text "// SETTINGS"
-assert_ui ds_back_layer x=448 y=188 w=290 h=350
-assert_ui ds_initial_7 x=448 y=487 w=290 h=31
+assert_ui ds_back_layer x=442 y=237 w=395 h=390
+assert_ui ds_initial_7 x=441 y=552 w=395 h=35
 expect_text "More Settings / Enter to return"
 screenshot deadspace_initial_back
 click_ui ds_initial_7
@@ -70,19 +72,19 @@ expect_no_text "Choose voice and text languages,"
 resize 1920 1080
 wait 0.3
 assert_ui ds_root x=0 y=0 w=1920 h=1080
-assert_ui ds_front_header x=537 y=171 w=638 h=60
+assert_ui ds_front_header x=436 y=203 w=683 h=66
 assert_within_parents
 screenshot deadspace_design_1080
 resize 1024 768
 wait 0.3
 assert_ui ds_root x=0 y=0 w=1024 h=768
-assert_ui ds_front_header x=286 y=187 w=340 h=32
-assert_ui ds_front_footer x=286 y=565 w=340 h=43
+assert_ui ds_front_header x=233 y=204 w=364 h=35
+assert_ui ds_front_footer x=238 y=556 w=364 h=37
 assert_within_parents
 click_ui ds_category_5
 wait 0.2
 expect_text "Deuteranopia"
-assert_ui ds_detail_panel x=675 y=227 w=304 h=330
+assert_ui ds_detail_panel x=643 y=247 w=292 h=266
 assert_within_parents
 screenshot deadspace_design_narrow
 resize 1280 720

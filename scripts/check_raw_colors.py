@@ -40,7 +40,7 @@ ALLOWLIST = {
     "CozyCafe.h": (4, "grandfathered raw colours in this screen; shrink, do not grow"),
     "CurvedTextLab.h": (3, "grandfathered raw colours in this screen; shrink, do not grow"),
     "CurvedTextStressLab.h": (2, "grandfathered raw colours in this screen; shrink, do not grow"),
-    "DeadSpaceSettings.h": (29, "intentional game-art colour in a faithful inspiration remake; move it only with the reference"),
+    "DeadSpaceSettings.h": (33, "intentional game-art colour in a faithful inspiration remake; move it only with the reference"),
     "DecorativeFrameShowcase.h": (7, "grandfathered raw colours in this screen; shrink, do not grow"),
     "DecoratorShowcase.h": (7, "grandfathered raw colours in this screen; shrink, do not grow"),
     "DialogBackdrop.h": (8, "grandfathered raw colours in this screen; shrink, do not grow"),
