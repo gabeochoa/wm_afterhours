@@ -1,0 +1,95 @@
+# Rating lab: imm::rating sizes, clear-on-reclick, keyboard, disabled.
+# Star debug names repeat in every rating, so clicks scope them with
+# under=<rating>. Geometry comes from RatingLab.h: each explicit width is
+# max*star + (max-1)*gap, except the narrow box, where (160-32)/5 leaves
+# 25.6px stars in a 44px-tall box.
+
+goto_screen rating_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Rating lab"
+expect_text "Main value: 3 of 5"
+expect_text "Widget changes: 0"
+expect_text "Clearing: allowed"
+assert_ui rating_main w=312 h=56 role=slider accessible_value="3 of 5"
+assert_ui rating_star_0 w=56 h=56 under=rating_main
+assert_ui rating_star_4 w=56 h=56 under=rating_main
+assert_ui rating_small w=156 h=28
+assert_ui rating_default w=196 h=36
+assert_ui rating_star_0 w=36 h=36 under=rating_default
+assert_ui rating_large w=272 h=48
+assert_ui rating_narrow w=160 h=44
+assert_ui rating_star_0 w=26 h=26 under=rating_narrow
+assert_ui rating_ten w=356 h=32
+assert_ui rating_star_9 w=32 h=32 under=rating_ten
+assert_ui rating_disabled w=196 h=36
+assert_ui rating_one w=36 h=36
+assert_within_parents
+screenshot rating_lab
+
+# Pointer: pick 5, click the top star again to clear, then pick 3.
+click_ui rating_star_4 under=rating_main
+wait 0.2
+expect_text "Main value: 5 of 5"
+expect_text "Widget changes: 1"
+click_ui rating_star_4 under=rating_main
+wait 0.2
+expect_text "Main value: 0 of 5"
+expect_text "Widget changes: 2"
+click_ui rating_star_2 under=rating_main
+wait 0.2
+expect_text "Main value: 3 of 5"
+
+# Keyboard: Tab and Down each move one star, Enter presses the focused one.
+# The lab readout matters here because the focus ring covers the whole
+# rating rather than the star that actually has focus.
+focus_ui rating_star_1 under=rating_main
+wait 0.2
+expect_focused rating_star_1 under=rating_main
+tab
+wait 0.2
+expect_focused rating_star_2 under=rating_main
+key DOWN
+wait 0.2
+expect_focused rating_star_3 under=rating_main
+expect_text "Focused main star: 4 of 5"
+key ENTER
+wait 0.2
+expect_text "Main value: 4 of 5"
+expect_text "Widget changes: 4"
+shift_tab
+wait 0.2
+expect_focused rating_star_2 under=rating_main
+
+# With clearing blocked, the top filled star keeps its value. Writing the
+# int from a button syncs the stars without a widget change, and the
+# disabled rating ignores clicks.
+click_ui rating_allow_clear
+wait 0.2
+expect_text "Clearing: blocked"
+click_ui rating_star_3 under=rating_main
+wait 0.2
+expect_text "Main value: 4 of 5"
+expect_text "Widget changes: 4"
+click_ui rating_set_five
+wait 0.2
+expect_text "Main value: 5 of 5"
+expect_text "Widget changes: 4"
+click_ui rating_star_4 under=rating_disabled
+wait 0.2
+expect_text "Still 3 of 5"
+
+# Explicit boxes scale by 1.5. The library default doesn't, which is why
+# the lab labels it as staying at 36px.
+resize 1920 1080
+wait 0.3
+assert_ui rating_main w=468 h=84
+assert_ui rating_star_0 w=84 h=84 under=rating_main
+assert_ui rating_default w=196 h=36
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Main value: 5 of 5"
