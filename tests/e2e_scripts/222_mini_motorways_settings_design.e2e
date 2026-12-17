@@ -7,14 +7,16 @@ expect_text "Mini Motorways release-10-patch-2 (202207010917)"
 assert_ui mm_canvas w=1280 h=720
 assert_ui mm_root x=0 y=0 w=1280 h=720
 assert_ui mm_back x=28 y=24 w=78 h=78
-assert_ui mm_tab_0 x=212 y=138 w=176 h=52
-assert_ui mm_tab_3 x=128 y=309 w=260 h=52
-assert_ui mm_tab_5 x=86 y=423 w=302 h=52
-assert_ui mm_night x=884 y=150 w=58 h=58
-assert_ui mm_sensitivity_left x=884 y=426 w=52 h=52
-assert_ui mm_sensitivity_right x=1110 y=426 w=52 h=52
-assert_ui mm_separator x=500 y=500 w=662 h=2
-assert_ui mm_tutorial x=1042 y=642 w=196 h=52
+# Tab widths come from live text measurement, so the scripts pin the
+# rows and heights and leave the measured widths to the screenshot.
+assert_ui mm_tab_0 y=133 h=62
+assert_ui mm_tab_3 y=336 h=51
+assert_ui mm_tab_5 y=464 h=51
+assert_ui mm_night x=877 y=151 w=65 h=65
+assert_ui mm_sensitivity_left x=847 y=416 w=40 h=45
+assert_ui mm_sensitivity_right x=1107 y=416 w=40 h=45
+assert_ui mm_separator x=507 y=498 w=455 h=3
+assert_ui mm_tutorial x=1022 y=636 w=223 h=51
 assert_no_overflow
 assert_within_parents
 screenshot mini_motorways_settings_design
@@ -60,9 +62,9 @@ expect_no_text "Build Your First Motorway"
 resize 1920 1080
 wait 0.3
 assert_ui mm_root x=0 y=0 w=1920 h=1080
-assert_ui mm_tab_0 x=318 y=207 w=264 h=78
-assert_ui mm_night x=1326 y=225 w=87 h=87
-assert_ui mm_tutorial x=1563 y=963 w=294 h=78
+assert_ui mm_tab_0 y=200 h=93
+assert_ui mm_night x=1316 y=227 w=98 h=98
+assert_ui mm_tutorial x=1533 y=954 w=335 h=77
 assert_no_overflow
 assert_within_parents
 screenshot mini_motorways_settings_design_1080
@@ -70,9 +72,9 @@ resize 1024 768
 wait 0.3
 assert_ui mm_canvas w=1024 h=768
 assert_ui mm_root x=0 y=96 w=1024 h=576
-assert_ui mm_tab_0 x=170 y=206 w=141 h=42
-assert_ui mm_night x=707 y=216 w=46 h=46
-assert_ui mm_tutorial x=834 y=610 w=157 h=42
+assert_ui mm_tab_0 y=202 h=50
+assert_ui mm_night x=702 y=217 w=52 h=52
+assert_ui mm_tutorial x=818 y=605 w=178 h=41
 assert_no_overflow
 assert_within_parents
 screenshot mini_motorways_settings_design_narrow

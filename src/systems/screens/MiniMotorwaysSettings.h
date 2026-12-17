@@ -49,7 +49,7 @@ struct MiniMotorwaysSettingsScreen : ScreenSystem<UIContext<InputAction>> {
   const afterhours::Color night_road{74, 91, 94, 255};
   const afterhours::Color night_grid{109, 135, 140, 20};
   const afterhours::Color night_ink{237, 243, 241, 255};
-  const afterhours::Color yellow{255, 183, 77, 255};
+  const afterhours::Color yellow{255, 208, 102, 255};
   const afterhours::Color teal{142, 187, 188, 255};
   const afterhours::Color pale_teal{152, 194, 199, 128};
 
@@ -76,7 +76,9 @@ struct MiniMotorwaysSettingsScreen : ScreenSystem<UIContext<InputAction>> {
   void draw_backdrop(RectangleType r, float scale) const {
     const auto edge = night_mode ? night_edge : day_edge;
     const auto center = night_mode ? night_center : day_center;
-    const auto road = mix(center, night_mode ? night_road : day_road, .62f);
+    // The mock road is white at .8 opacity over the backdrop.
+    const auto road = night_mode ? mix(center, night_road, .62f)
+                                 : afterhours::Color{255, 255, 255, 204};
     const auto grid = night_mode ? night_grid : day_grid;
     afterhours::draw_rectangle(r, edge);
 
@@ -193,6 +195,7 @@ struct MiniMotorwaysSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     theme.secondary = night_mode ? afterhours::Color{91, 119, 122, 255}
                                  : afterhours::Color{157, 181, 184, 255};
     theme.accent = teal;
+    theme.focus = ink;
     theme.roundness = 0.f;
     theme.segments = 24;
     context.set_theme(theme);
@@ -242,30 +245,45 @@ struct MiniMotorwaysSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       settings_open = false;
       tutorial_open = false;
     }
+    // Tabs hug their text: widths come from the library's own measurement
+    // of Atkinson bold, plus the mock's padding. The active tab takes the
+    // taller 62px box, so later tabs shift with whichever tab is open.
+    float tab_y = 133;
     for (size_t i = 0; i < categories.size(); ++i) {
       const bool active = active_tab == i;
-      const float tab_w = 92.f + static_cast<float>(categories[i].size()) * 21.f;
+      const float size = active ? 48.f : 42.f;
+      const float padding = active ? 16.f : 13.f;
+      const float tab_h = active ? 62.f : 51.f;
+      const float tab_w =
+          afterhours::ui::measure_text_line(categories[i], "AtkinsonMockBold",
+                                            size, -1.f).x +
+          2 * padding;
       auto tab = button(context, mk(root.ent(), 20 + static_cast<int>(i)),
-          box(scale, 388 - tab_w, 138 + static_cast<float>(i) * 57, tab_w, 52)
-              .with_custom_background(active ? yellow : afterhours::Color{168, 200, 203, 255})
+          box(scale, 400 - tab_w, tab_y, tab_w, tab_h)
+              .with_custom_background(active ? yellow : pale_teal)
               .with_click_activation(ClickActivationMode::Release)
               .with_debug_name("mm_tab_" + std::to_string(i)));
       div(context, mk(root.ent(), 60 + static_cast<int>(i)),
-          box(scale, 388 - tab_w, 138 + static_cast<float>(i) * 57, tab_w - 16, 52)
-              .with_label(categories[i]).with_font("AtkinsonMock", pixels(38 * scale))
-              .with_custom_text_color(afterhours::Color{255, 255, 255, 255}).with_alignment(TextAlignment::Right)
-              .with_text_inset(0, 0).with_letter_spacing(0).with_ignore_pointer_events());
+          box(scale, 370 - tab_w, tab_y, tab_w - padding + 30, tab_h)
+              .with_label(categories[i])
+              .with_font("AtkinsonMockBold", pixels(size * scale))
+              .with_custom_text_color(afterhours::Color{255, 255, 255, 255})
+              .with_alignment(TextAlignment::Right)
+              .with_text_inset(0, 0).with_letter_spacing(-2.f * scale)
+              .with_ignore_pointer_events());
       if (tab) {
         active_tab = i;
         tutorial_open = false;
         feedback.clear();
       }
+      tab_y += tab_h + 13;
     }
 
     auto text = [&](int id, const std::string &label, float x, float y,
                     float width, float height, float size,
                     TextAlignment alignment = TextAlignment::Left,
-                    const std::string &font = "AtkinsonMock") {
+                    const std::string &font = "AtkinsonMock",
+                    float letter_spacing = 0) {
       return div(context, mk(root.ent(), id),
                  box(scale, x, y, width, height)
                      .with_label(label)
@@ -273,13 +291,18 @@ struct MiniMotorwaysSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                      .with_custom_text_color(ink)
                      .with_alignment(alignment)
                      .with_text_inset(0.f, 0.f)
-                     .with_letter_spacing(0).with_ignore_pointer_events());
+                     .with_letter_spacing(letter_spacing * scale).with_ignore_pointer_events());
     };
 
-    auto toggle = [&](int id, const char *label, bool &value, float row_y,
-                      const std::string &debug_name) {
-      text(id, label, 500, row_y, 360, 46, 32, TextAlignment::Right);
-      if (button(context, mk(root.ent(), id + 1), box(scale, 884, row_y, 58, 58)
+    auto toggle = [&](int id, const char *label, bool &value, float center_y,
+                      const std::string &debug_name, float size = 37) {
+      // Text ends at x843, 34px before the 65px toggle at x877. The box
+      // runs wider than the mock's column on the left so the overflow
+      // check, which measures without letter spacing, still passes.
+      text(id, label, 460, center_y - 40, 383, 81, size, TextAlignment::Right,
+           "AtkinsonMock", -2.2f);
+      if (button(context, mk(root.ent(), id + 1),
+                 box(scale, 877, center_y - 32.5f, 65, 65)
           .with_click_activation(ClickActivationMode::Release)
           .with_roundness(1.f)
           .with_on_draw_fg([value, ink, canvas](RectangleType r) {
@@ -291,38 +314,49 @@ struct MiniMotorwaysSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     };
 
     auto cycle = [&](int id, const std::string &label, std::string value,
-                     float row_y, const std::string &debug_prefix,
+                     float center_y, const std::string &debug_prefix,
                      auto previous, auto next,
-                     const std::string &value_font = "AtkinsonMock") {
-      text(id, label, 500, row_y + 6, 360, 42, 26, TextAlignment::Right);
-      if (button(context, mk(root.ent(), id + 1),
-                 box(scale, 884, row_y, 52, 52)
-                     .with_click_activation(ClickActivationMode::Release)
-                     .with_on_draw_fg([ink](RectangleType r) {
-                       // solid left triangle
-                       afterhours::draw_triangle({r.x + 14, r.y + 26}, {r.x + 38, r.y + 10}, {r.x + 38, r.y + 42}, ink);
-                     })
-                     .with_debug_name(debug_prefix + "_left")))
-        previous();
-      text(id + 2, value, 948, row_y + 4, 150, 44, 29,
+                     const std::string &value_font = "AtkinsonMockBold",
+                     bool primary = false) {
+      // Sensitivity follows the mock exactly; the other tabs keep a wider
+      // value slot because "2560 x 1440" doesn't fit in 160px of bold.
+      const float left_x = primary ? 847.f : 730.f;
+      const float value_w = primary ? 160.f : 250.f;
+      const float value_x = left_x + 70;
+      const float right_x = value_x + value_w + 30;
+      if (primary)
+        text(id, label, 507, center_y - 40, 375, 81, 27, TextAlignment::Left,
+             "AtkinsonMock", -1.9f);
+      else
+        text(id, label, 460, center_y - 40, 240, 81, 29, TextAlignment::Right,
+             "AtkinsonMock", -1.5f);
+      const auto arrow = [&](int arrow_id, float x, bool points_right,
+                             const std::string &name) {
+        return button(context, mk(root.ent(), arrow_id),
+            box(scale, x, center_y - 22.5f, 40, 45)
+                .with_click_activation(ClickActivationMode::Release)
+                .with_on_draw_fg([ink, points_right, scale](RectangleType r) {
+                  const float cy = r.y + r.height / 2;
+                  const float tip = points_right ? r.x + 39.5f * scale : r.x + .5f * scale;
+                  const float edge = points_right ? r.x + .5f * scale : r.x + 39.5f * scale;
+                  afterhours::draw_triangle({tip, cy}, {edge, cy - 22 * scale},
+                                            {edge, cy + 22 * scale}, ink);
+                })
+                .with_debug_name(name));
+      };
+      if (arrow(id + 1, left_x, false, debug_prefix + "_left")) previous();
+      text(id + 2, value, value_x, center_y - 40, value_w, 81, 33,
            TextAlignment::Center, value_font);
-      if (button(context, mk(root.ent(), id + 3),
-                 box(scale, 1110, row_y, 52, 52)
-                     .with_click_activation(ClickActivationMode::Release)
-                     .with_on_draw_fg([ink](RectangleType r) {
-                       afterhours::draw_triangle({r.x + 38, r.y + 26}, {r.x + 14, r.y + 10}, {r.x + 14, r.y + 42}, ink);
-                     })
-                     .with_debug_name(debug_prefix + "_right")))
-        next();
+      if (arrow(id + 3, right_x, true, debug_prefix + "_right")) next();
     };
 
     if (active_tab == 0) {
-      toggle(100, "Night Mode", night_mode, 150.f, "mm_night");
-      toggle(110, "Vibration", vibration, 242.f, "mm_vibration");
-      toggle(120, "Hold to Draw/Delete", hold_to_draw, 334.f, "mm_hold");
+      toggle(100, "Night Mode", night_mode, 183.5f, "mm_night");
+      toggle(110, "Vibration", vibration, 264.5f, "mm_vibration");
+      toggle(120, "Hold to Draw/Delete", hold_to_draw, 345.5f, "mm_hold");
       cycle(
           130, "Controller Cursor Sensitivity",
-          sensitivity[static_cast<size_t>(sensitivity_level)], 426.f,
+          sensitivity[static_cast<size_t>(sensitivity_level)], 438.5f,
           "mm_sensitivity",
           [&] {
             sensitivity_level =
@@ -337,20 +371,21 @@ struct MiniMotorwaysSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                 static_cast<int>(sensitivity.size());
             feedback = "Sensitivity " +
                        sensitivity[static_cast<size_t>(sensitivity_level)];
-          });
+          },
+          "AtkinsonMockBold", true);
       div(context, mk(root.ent()),
-          box(scale, 500, 500, 662, 2)
+          box(scale, 507, 498, 455, 3)
               .with_custom_background(night_mode
                                           ? afterhours::Color{105, 128, 132, 255}
                                           : afterhours::Color{183, 195, 199, 255})
               .with_debug_name("mm_separator"));
-      toggle(141, "Colorblind Mode", colorblind_mode, 522.f,
+      toggle(141, "Colorblind Mode", colorblind_mode, 554.f,
              "mm_colorblind");
     } else if (active_tab == 1) {
-      toggle(200, "Fullscreen", fullscreen, 151.f, "mm_fullscreen");
+      toggle(200, "Fullscreen", fullscreen, 183.5f, "mm_fullscreen", 29);
       cycle(
           210, "Resolution",
-          resolutions[static_cast<size_t>(resolution_index)], 253.f,
+          resolutions[static_cast<size_t>(resolution_index)], 276.f,
           "mm_resolution",
           [&] {
             resolution_index =
@@ -394,7 +429,7 @@ struct MiniMotorwaysSettingsScreen : ScreenSystem<UIContext<InputAction>> {
           language_index == 3 ? "Sazanami" : "AtkinsonMock";
       cycle(
           400, "Language", languages[static_cast<size_t>(language_index)],
-          184.f, "mm_language",
+          210.f, "mm_language",
           [&] {
             language_index =
                 (language_index + static_cast<int>(languages.size()) - 1) %
@@ -410,9 +445,9 @@ struct MiniMotorwaysSettingsScreen : ScreenSystem<UIContext<InputAction>> {
           },
           font);
     } else if (active_tab == 4) {
-      toggle(500, "Hold to draw or delete", hold_to_draw, 151.f,
-             "mm_controls_hold");
-      toggle(510, "Vibration", vibration, 247.f, "mm_controls_vibration");
+      toggle(500, "Hold to draw or delete", hold_to_draw, 183.5f,
+             "mm_controls_hold", 29);
+      toggle(510, "Vibration", vibration, 276.f, "mm_controls_vibration", 29);
     } else if (active_tab == 5) {
       text(600, "Cross-Save", 507.f, 151.f, 540.f, 65.f, 38.f);
       div(context, mk(root.ent(), 601),
@@ -446,16 +481,19 @@ struct MiniMotorwaysSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       text(702, "Wellington, New Zealand", 507.f, 260.f, 570.f, 45.f, 27.f);
     }
 
-    text(800, "Mini Motorways release-10-patch-2 (202207010917)", 24, 656, 650, 38, 24);
-    auto tutorial = button(context, mk(root.ent()), box(scale, 1042, 642, 196, 52)
-        .with_label("Tutorial").with_font("AtkinsonMock", pixels(31 * scale))
+    text(800, "Mini Motorways release-10-patch-2 (202207010917)", 20, 669, 650, 29, 24,
+         TextAlignment::Left, "AtkinsonMock", -1.4f);
+    auto tutorial = button(context, mk(root.ent()), box(scale, 1022, 636, 223, 51)
+        .with_label("Tutorial").with_font("AtkinsonMockBold", pixels(44 * scale))
         .with_custom_background(teal).with_custom_text_color({255, 255, 255, 255})
-        .with_alignment(TextAlignment::Left).with_text_inset(16 * scale, 0)
+        .with_alignment(TextAlignment::Left).with_text_inset(0, 0)
+        .with_letter_spacing(-2.f * scale)
         .with_on_draw_fg([scale](RectangleType r) {
-          afterhours::draw_triangle({r.x + 168 * scale, r.y + 26 * scale}, {r.x + 150 * scale, r.y + 14 * scale}, {r.x + 150 * scale, r.y + 38 * scale}, {255,255,255,255});
-          afterhours::draw_rectangle({r.x + 138 * scale, r.y + 23 * scale, 16 * scale, 6 * scale}, {255,255,255,255});
+          const float cy = r.y + r.height / 2;
+          afterhours::draw_rectangle({r.x + 184 * scale, cy - 4 * scale, 18 * scale, 8 * scale}, {255,255,255,255});
+          afterhours::draw_triangle({r.x + 214 * scale, cy}, {r.x + 198 * scale, cy - 11 * scale}, {r.x + 198 * scale, cy + 11 * scale}, {255,255,255,255});
         }).with_debug_name("mm_tutorial"));
-    tutorial.ent().get<HasLabel>().text_x_offset = 16 * scale;
+    tutorial.ent().get<HasLabel>().text_x_offset = 12 * scale;
     if (tutorial) {
       tutorial_open = true;
       feedback.clear();
