@@ -1200,3 +1200,131 @@ save/load (G-M12). Those stay in pharmasea even after onboarding.
   vs hub-of-inboxes in the plugin). `--local` e2e exercises the
   former today; after onboarding it must exercise the latter, or the
   fast CI tier proves a transport the game no longer ships.
+
+## Migration Audit Gaps (afterhours 10-plugin sweep)
+
+Found while auditing and onboarding `warn_once`, `crash_handler`,
+`toast`, `timer`, `world_label`, `intro_sequence`, and
+`input_binding_codec`:
+
+- **G-M01 (`plugins/model_library.h`):** Only ships `TextureRegistry`
+  (byte-hash texture deduplication) and `GLTFBounds` (bounds parser).
+  It does not provide a `raylib::Model` mesh/glTF loader, lazy-load
+  registration (`register_lazy_model` / `get_ref_and_load_if_needed`),
+  or fallback cube handling, so it cannot replace
+  `src/libraries/model_library.h` or `src/engine/gltf_loader.cpp` yet.
+- **G-M02 (`plugins/trigger_volume.h`):** `trigger_volume::Volume`
+  tracks `entrants`/`entered`/`exited` and an exponential `presence`
+  float, but lacks linear dwell-time accumulation
+  (`completion_time_passed / completion_time_max`), a separate
+  cooldown timer, a `GateTriggerWhileOccupied` re-entry latch, and
+  network-serializable validation state (`last_validation_result`)
+  required by `IsTriggerArea`.
+- **G-M03 (`plugins/pathfinding.h`):** Specializes
+  `std::hash<Vector2Type>` at global scope (collides if a host
+  already specializes `std::hash<raylib::Vector2>`), and its
+  `CanPathfind` component stores a `std::deque<Vec2>` without
+  `zpp::bits` serialization support, blocking drop-in replacement of
+  pharmasea's `CanPathfind` + `PathRequestManager`.
+- **G-M04 (`plugins/intro_sequence.h`):** `IntroSequence::Step`
+  advances strictly by fixed `fade_in` / `hold` / `fade_out`
+  durations (plus `wait_for_progress`), with no completion-predicate
+  callback for animation-driven steps (e.g. sprite-atlas intro scenes
+  like `LogoIntroScene` / `RaylibIntroScene` that finish on their
+  final frame). Used `IntroSequence` for `LoadingProgress` in
+  `src/preload.cpp`, keeping `IntroRunner` for the animated splash
+  scenes until a `done` predicate is supported.
+- **G-M05 (`plugins/ui` + `window_manager` HiDPI):** On macOS Retina
+  with `graphics::Config::hidpi = false`, `raylib::GetRenderWidth()`
+  stays 1× while `raylib::GetWindowScaleDPI()` reports 2×, so
+  `input_system.h`'s `window_to_content()` divides `GetRenderWidth()`
+  by `dpi` (halving the apparent window size) and doubles mouse
+  coordinates inside the top-left quadrant. Fixed in pharmasea by
+  enabling `cfg.hidpi = true`, but `input_system.h` should guard
+  against `hidpi = false` (e.g. compare `GetRenderWidth()` vs
+  `GetScreenWidth()` instead of unconditionally dividing by DPI).
+- **G-M06 (`plugins/ui` missing keybind-capture widget):**
+  `afterhours::ui` has `text_input`, `slider`, `checkbox`, `dropdown`,
+  and `button`, but no key/gamepad rebinding capture widget
+  (press-any-key-or-button with icon display like pharmasea's
+  `control_input_field`). `SettingsLayer`'s main screen & footer are
+  migrated to `afterhours::ui`, while `draw_column()`'s rebind popup
+  stays on legacy `control_input_field` until upstream adds one.
+- **G-M07 (`plugins/ui` `imm::slider` / `imm::checkbox` / `imm::dropdown`
+  explicit-rect integration):** `afterhours::ui` controls expect
+  flex-layout sizing and default to `HighlightMode::Split` +
+  `has_interacted = false` (hiding the initial focus ring until the
+  first key press). Migrating absolute/SVG-positioned screens required
+  wrapping each widget in `with_absolute_position(x, y)` +
+  `with_size(pixels(w), pixels(h))` and forcing `ctx.has_interacted = true`
+  so keyboard/gamepad focus stays visible on frame 1.
+- **G-M08 (`plugins/ui/imm_containers.h` `imm::dropdown` with empty
+  options):** When `options.empty()` (e.g. `resolution_options()` in
+  headless mode), `imm::dropdown()` returns `{false, entity}` without
+  rendering a disabled box or placeholder, leaving a blank gap in the
+  layout instead of a disabled dropdown stub.
+- **G-M09 (`plugins/ui` `imm::div` horizontal text alignment):**
+  `ComponentConfig::with_alignment(TextAlignment::Left)` on a fixed-size
+  `imm::div` does not consistently flush-left labels of varying lengths
+  in `SettingsLayer` without explicit padding/justify overrides.
+- **G-M10 (`ScopedCollection` hazard during immediate-mode button callbacks):**
+  When hosting `afterhours::ui` in an isolated `EntityCollection` via
+  `EntityHelper::ScopedCollection`, any game callback invoked inside
+  `if (imm::button(...))` runs while the UI collection is the thread's
+  default collection. Calling `Server::start()` / `EntityHelper::delete_all_entities()`
+  directly inside the button `if` deletes the UI collection's own
+  singletons (`ProvidesCurrentResolution`, crashing `RunAutoLayout`).
+  Side-effecting button actions must be deferred until after `run_screen()`
+  exits the `ScopedCollection` scope.
+- **G-M11 (`plugins/ui` `imm::dropdown` closes itself on frame 2 under `FollowsMostRecentInput` / `EndUIContextManager`):**
+  In `vendor/afterhours/src/plugins/ui/imm_containers.h:168-224`, clicking an
+  `imm::dropdown` trigger opens `options_tray` and calls
+  `ctx.set_focus(options_tray.ent().id)`. At the end of that frame,
+  `EndUIContextManager` (`systems.h:705-714`) sees `options_tray` is not yet in
+  `context.focused_ids` (or `FollowsMostRecentInput` re-focuses the hovered
+  trigger) and resets `ctx.focus_id`. On frame 2, `imm::dropdown` checks
+  `if (dropdownState.was_open_last_frame && !ctx.has_focus(options_tray.ent().id)) dropdownState.on = false;`
+  and immediately closes the tray before any option can be clicked. Workaround:
+  replaced `afterhours_ui::dropdown` with an explicit overlay-layer (`render_layer = 60`)
+  `imm::button` list + outside-click / `Escape` dismissal and `"Auto"` stub when empty.
+- **G-M12 (`plugins/json.h` `Json::value(key, const char*)` returns `const char*`, not `std::string`):**
+  `Json::value(std::string_view key, T&& default_value)` returns `std::decay_t<T>`.
+  Passing a string literal (e.g. `contents.value("theme", "default")` in
+  `src/preload.cpp`) deduces `const char*` and calls `at(key).get<const char*>()`,
+  returning a raw pointer into the backing `yyjson_mut_doc` instead of an owning
+  `std::string` (unlike `nlohmann::json`, which has an explicit `const char*` ->
+  `std::string` overload). Storing or returning that value after the `Json` handle
+  is destroyed dangles. Add a `std::string value(std::string_view key, const char* default_value) const`
+  overload in `plugins/json.h`.
+- **G-M13 (`plugins/animation/track.h` & `plugins/timer.h` warnings under `-Wall -Wextra -Wshadow`):**
+  Consumer builds that include `vendor/afterhours` with `-Ivendor -Wall -Wextra -Wshadow`
+  hit two upstream warnings (hard errors under `-Werror`):
+  `src/plugins/animation/track.h:219` (`Track::on_step(float step, ...)` shadows
+  member `Step step{}`) and `src/plugins/timer.h:119` (`trigger.test(delta);` ignores
+  `[[nodiscard]]` return value). Rename the parameter (e.g. `step_size`) and cast
+  `(void)trigger.test(delta);`.
+- **G-M14 (`afterhours-online` `src/online/gns_impl.h` is not thread-safe across concurrent endpoints):**
+  Inspected at `afterhours-online` `57b54f5`. `detail::gns_refcount()`,
+  `detail::gns_iface()`, `detail::gns_listen_registry()`, `detail::gns_conn_registry()`,
+  and each `GnsTransport::Impl`'s `pending` queue / peer maps have no mutex, and
+  `ISteamNetworkingSockets::RunCallbacks()` dispatches `gns_status_callback` for
+  every endpoint in the process. Pharmasea's listen-server currently runs
+  `network::Server` on a background `std::thread` (`src/network/server.cpp:69`)
+  while `network::Client` (`GnsClient`) runs on the main thread when
+  `LOCAL_ONLY == false`, so swapping `GnsTransport` in before moving the server
+  tick onto the main thread (`G-M1`/`G-M5`/`G-M11`) causes data races on init,
+  callback dispatch, and `pending`. Either guard `gns_impl.h`'s process-wide
+  lifecycle/registries and per-endpoint queues with mutexes (matching `LocalHub`),
+  or explicitly document `GnsTransport` as single-thread-only.
+- **G-M15 (`afterhours-online` `src/online/gns_impl.h:165` hardcodes `kMaxPeers = 4`):**
+  `GnsTransport::Impl::kMaxPeers` is a compile-time constant `4` with no
+  constructor parameter or `listen()` option to override it. Fine while
+  Pharmasea stays at <=4 remote players, but any game mode or lobby with >4
+  remote peers (or spectators) gets silently rejected with `kEndReasonCapacity`
+  (`DisconnectReason::Rejected`) at the transport layer before the game
+  handshake runs. Expose `max_peers` as an optional `GnsTransport` constructor
+  argument (defaulting to `4`).
+
+
+
+

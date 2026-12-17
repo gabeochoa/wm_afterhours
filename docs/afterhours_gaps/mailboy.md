@@ -243,6 +243,141 @@ Filed while auditing remaining direct `raylib::` calls in `mailboy` to remove
   actions (`> MenuBack`) from `InputCollector` on modal screens before
   `uiSystems.run()`.
 
+---
+
+# afterhours gaps — mailboy (telemetry, UUID, JSON vendoring)
+
+Filed while adding production telemetry to Mailboy (Cloudflare Worker + D1
+backend, itch.io Web/WASM + desktop builds) and reusing the result as
+local Afterhours plugins.
+
+## 24. `plugins/telemetry.h` cannot talk to a real backend (GET-only, `http://`-only, no web transport, no install id)
+- **Symptom:** Mailboy needed batched `POST` JSON event envelopes
+  (`{game, build, platform, install_id, session_id, events:[...]}`) to an
+  `https://` endpoint from both the itch.io WASM build and desktop. The
+  shipped `telemetry` plugin cannot express any of that:
+  `TelemetryProvider::send_get()` sends one event per GET with string-only
+  query fields, `parse_http_endpoint()` rejects `https://` URLs, the
+  cpp-httplib transport is optional and desktop-only, `detect_platform()`
+  has no Emscripten/web case, and there is no persistent `install_id`,
+  batching, or game/build identity in `Config`.
+- **Local workaround in `mailboy`:** `src/plugins/game_telemetry.h` — a
+  backend-agnostic `PluginCore` plugin split into `TelemetryProvider`
+  (wire format) and `TelemetryHttpTransport` (platform HTTP) layers, with
+  an HTTP JSON provider (nlohmann `dump()`), a web `fetch` transport,
+  desktop log/curl-dev transports, persistent install id
+  (`localStorage` / file), 50-event batches, and an interval flush system.
+  Covered by E2E 56a–d and verified against the prod Worker
+  (`POST /telemetry/e` → `202 {"ok":true,"n":1}`).
+- **Suggested fix:** Promote the local plugin's provider/transport split
+  into `plugins/telemetry.h` (POST JSON provider, HTTPS + Emscripten
+  `fetch` transports, install-id persistence, typed props, batching), or
+  replace the GET provider with it. The local header is written to be
+  copied upstream as-is.
+
+## 25. No UUID generator (only a UI call-site hash and a seedable gameplay RNG)
+- **Symptom:** Telemetry install/session ids (and save-slot/share ids
+  generally) need RFC 9562 UUIDs that are unique across installs and
+  runs. Afterhours offers neither: `UI_UUID` in
+  `plugins/ui/entity_management.h` is a `size_t` FNV hash of a UI call
+  site, and `RandomEngine` is a seedable gameplay RNG — minting install
+  ids from a seeded run would collide across players with the same seed.
+- **Local workaround in `mailboy`:** `src/plugins/uuid_plugin.h` — a
+  `PluginCore` plugin with a `UUID` value type (canonical `to_string`,
+  strict `parse`, `version`, `timestamp_ms`, hash), random v4 generation,
+  monotonic time-ordered v7 generation, entropy `init()` plus
+  `init_seeded()` for deterministic tests, and mutex-guarded RNG state.
+  Mailboy uses v4 for install ids and v7 for session ids. Covered by
+  E2E 57a–d.
+- **Suggested fix:** Add the local plugin upstream as
+  `plugins/uuid_plugin.h` (or `new_uuid()` helpers beside
+  `random_engine.h`), so games stop hand-rolling `mt19937` + `snprintf`
+  UUID formatting.
+
+## 26. `nlohmann/json.hpp` is required by settings/MCP plugins but not vendored (same class as #16)
+- **Symptom:** `plugins/settings.h` (default JSON mode),
+  `plugins/settings_json_preserve.h`, and `plugins/mcp_server.h` all
+  `#include <nlohmann/json.hpp>`, but `vendor/afterhours/vendor/` bundles
+  `magic_enum`, `stb`, `httplib.h`, etc. with no `nlohmann/` directory, so
+  enabling those plugins fails out of the box with
+  `fatal error: 'nlohmann/json.hpp' file not found` unless the consumer
+  installs nlohmann-json system-wide. `ah.h` does not pull those plugins
+  in, which hides the missing dependency until first use.
+- **Local workaround in `mailboy`:** Vendored the nlohmann 3.12.0 single
+  header at `vendor/nlohmann/json.hpp` in the game repo (resolves via the
+  existing `-isystem vendor` include path; MIT license recorded in
+  `docs/third-party-licenses.md`). Mailboy's telemetry JSON writer uses
+  it, and the settings/MCP plugins now build against it too.
+- **Suggested fix:** Vendor the single-header `json.hpp` at
+  `vendor/afterhours/vendor/nlohmann/json.hpp` alongside `magic_enum`, so
+  the default settings JSON path works zero-config on desktop and
+  Emscripten. The `JSON_TYPE` override in `settings.h` remains the escape
+  hatch for games that bring their own JSON type.
+
+---
+
+# afterhours gaps — mailboy (240fps UI & rendering performance)
+
+Filed while hitting the 240fps (4.17ms `work_p95`) frame budget on Apple M4
+(`--perf` tour, commit `5c9effe`).
+
+## 27. Compound UI widgets (`toggle_switch`, `slider`) spawn 4–6 ECS entities per control
+- **Symptom:** On Apple M4 (`-O2`), `afterhours::ui` costs ~35–40µs per UI
+  entity per frame. A modest Options modal with 4 `toggle_switch`es (4 entities
+  each: `row`, `label`, `track`, `knob`) and 1 `slider` (~6 entities) spent
+  `1.71ms` in `uiSystems.run()` alone (pushing the screen over the 4.17ms
+  240fps budget).
+- **Local workaround in `mailboy`:** Replaced the 4 `imm::toggle_switch`es and
+  multi-div rows in `Options`, `Controls`, and `Win` (`src/ui_menus.h`,
+  `src/ui_game.h`) with single-entity `imm::button` / `imm::div` rows using
+  `with_on_draw_fg` to draw labels, tracks, and knobs directly. That cut
+  `options` `hud_ms` from `1.71ms` → `0.58ms` (3×) and `controls` from
+  `0.81ms` → `0.21ms` (4×).
+- **Suggested fix:** Render purely visual sub-parts (`track`, `knob`, `fill`,
+  value label) inside the widget's own draw step in `plugins/ui/imm_controls.h`
+  rather than spawning separate child ECS entities for them.
+
+## 28. `run_systems_on_ui_entities()` runs ~28 passes unconditionally and calls `merge_entity_arrays()` after every pass
+- **Symptom:** `plugins/ui/utilities.h` (`UIPluginPostUpdateBridge` +
+  `run_systems_on_ui_entities`) iterates all UI entities through ~28 systems
+  every frame — including `UpdateDropdownOptions`,
+  `HandleDragGroupsPreLayout/PostLayout`, `HandleScrollbarDrag`,
+  `HandleScrollInput`, `SyncScrollViews`, `MeasureScrollViews`,
+  `CloseDropdownOnClickOutside`, `HandleTrayNavigation`, and
+  `DispatchShortcuts` — even when zero dropdowns, scroll views, drag groups,
+  trays, or shortcuts exist on screen. It also calls
+  `ui_coll.merge_entity_arrays()` after *every* system (~30 times/frame), even
+  when no entities were added.
+- **Suggested fix:** Track a lightweight bitmask of active widget features
+  during the build pass (`has_scroll`, `has_dropdown`, `has_drag_group`,
+  `has_tray`, `has_shortcut`) to skip unused passes, and early-out of
+  `merge_entity_arrays()` when `temp_entities` is empty.
+
+## 29. `ui::register_render_systems` defaults to unbatched `RenderImm`
+- **Symptom:** `ui::register_render_systems` (`plugins/ui/utilities.h:469`)
+  passes `use_batched = false`; apps must discover and opt into
+  `ui::register_batched_render_systems` separately.
+- **Local workaround in `mailboy`:** Switched `src/ui_keymap.h` to
+  `ui::register_batched_render_systems<MailboyAction>(uiSystems)`.
+- **Suggested fix:** Make `RenderBatched` the default in
+  `register_render_systems` (once parity is verified) or document the perf
+  tradeoff prominently next to `setup_with_resolution`.
+
+## 30. Offscreen render textures lack a color-only helper and TBDR clear guidance
+- **Symptom:** `afterhours::load_render_texture(w, h)` always allocates a depth
+  renderbuffer, and drawing a fullscreen post-process quad into an offscreen
+  render texture without calling `clear_background()` forces Apple Silicon TBDR
+  (Metal) to load the previous color + depth buffers from RAM every frame. In
+  Mailboy's 1440×810 VHS pass, omitting the clear cost `0.73ms` avg / `2.65ms`
+  p95; adding `clear_background(BLACK)` dropped it to `0.37ms` avg / `0.40ms`
+  p95 (6.6× faster p95).
+- **Local workaround in `mailboy`:** Added `afterhours::graphics::clear_background(BLACK)`
+  inside `begin_texture_mode(vhsTarget)` in `src/main.cpp`.
+- **Suggested fix:** Provide a color-only render texture helper (no depth
+  attachment) for 2D/post-process passes and/or a
+  `begin_texture_mode(rt, clearColor)` overload so Apple Silicon TBDR uses
+  `MTLLoadActionClear` by default.
+
 
 
 

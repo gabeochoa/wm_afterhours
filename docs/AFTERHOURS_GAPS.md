@@ -20,7 +20,7 @@ itself are not listed.
 - `MyNameChef` — cooking game on the supermarket template, with a battle server.
 - `prime_pressure` — typing warehouse-boxing game in the Cook Serve Delicious mould.
 - `cartographer` — first-person 3D valley: explore, survey, journal, and a museum of found models.
-- `cartographer-rf-footsteps` / `cartographer-rf-swim-sound` — Cartographer forks for footstep and swim-sound work.
+- `plant-the-wasteland` ("Replant") — incremental farming on a 512–1024² field, Sokol/Metal plus web; the one consumer that uses `graphics::run` callbacks with no ECS at all.
 - `armchair_coach` — baseball management: run the team from the dugout and call the plays.
 - `armchair_coach/puzzle` ("Broadcast Operator") — Zachtronics-style broadcast-director node-graph puzzle.
 - `endless-dance-chaos` — Mini Metro-style music-festival management ("tower defense, but the towers are bathrooms").
@@ -152,6 +152,306 @@ What is left, biggest first:
 Below this section is the evidence the ranking came from: the
 per-project collections first, then the defect and UI audits, with
 fixed entries sunk to the end of their sections.
+
+## Collected from sibling projects, 2026-12-14 (fourth collection)
+
+Same rules as before, and a much smaller round: six projects have
+committed anything since December 2, so this is Cartographer's demo
+push and web port, Mailboy's 240fps work, Pharmasea G-M12…G-M15, Pong
+and Tetr after their bumps to main, and one new consumer, Replant
+(`plant-the-wasteland`). Every gap file under `~/p/` was re-copied
+verbatim first (24 files, 26,851 lines, see
+[COLLECTED.md](afterhours_gaps/COLLECTED.md)); sixteen of them hadn't
+moved at all. Claims below were rechecked against `origin/main`
+`5847393e`, which mattered more than usual this round, because
+several fresh-looking items were already shipped, already tracked, or
+half wrong. Those are filed as corrections at the end rather than as
+new asks.
+
+Three clusters are worth reading across projects. The web build is
+broken at the first include for three separate games, and two of them
+now carry a cloned 885-line telemetry plugin because main's is
+GET-only. Startup is the other repeat: Pong wants `graphics::run()`
+rebuilt on `graphics::init(Config)`, Tetr wants a runner and names
+the open game-runner branch, and Replant couldn't use half the
+plugins at all because it has no `SystemManager`. Mailboy's
+performance items are the round's only measured UI cost, and they
+point at entity count during build, not at rendering.
+
+### Shipped or closed since the third collection
+
+- The backend-neutral low-level draw layer, which the third
+  collection called the deepest gap and the thing blocking backend
+  swap first, shipped at the function level. Cartographer's audit
+  now records that all 302 raylib/rlgl/raymath symbols it calls have
+  afterhours equivalents, including VAO/VBO/instancing, framebuffers,
+  blend factors, shader arrays and the full raymath surface; what's
+  left is migrating call sites, plus the imm-level gradient fill and
+  line primitive (PR #256, open) and `with_rotation` layout and hit
+  testing. The matrix, pixel and shader rows in Cartographer's
+  earlier section are covered the same way.
+- JSON is yyjson now (#514), so Mailboy's item 26 and the vendoring
+  half of the third collection are dead. Mailboy, Pharmasea and WM
+  have all migrated, and `fmt` is still the open half. Pharmasea
+  found the first defect in the new plugin, below.
+- Pong's rewrite is a useful audit of its own: installable plugins
+  and stages, enum-keyed input, typed E2E commands, letterboxed
+  present, headless GL with real screenshots, display-scaled fonts
+  and the synth beep all landed, and the smallest example is 433
+  lines with no vendored code.
+
+### Replant — a consumer with no ECS (`plant-the-wasteland/afterhours_gaps.md`)
+
+Replant is Sokol/Metal plus Emscripten WebGL2, and it drives
+`graphics::run` callbacks over plain C++ state, so it's the first
+report from outside the ECS shape every other consumer uses. Two
+blockers come first, because neither needs a design decision.
+
+- G1, blocker: `crash_handler.h:76,94` still calls the 0-arg
+  `emscripten_get_callstack()`, so any translation unit including
+  `ah.h` fails on Emscripten 7. This is Mailboy's item 5 from the
+  third collection, unchanged on main, and Cartographer's web port
+  hit it too; the `tests/web_sim` mock still declares the legacy
+  signature, which is why the test passes. Three games now ship a
+  shim for a two-line fix.
+- G2, blocker: `graphics::take_screenshot` doesn't link on Sokol.
+  `backends/sokol/backend.h:1641` declares `metal_take_screenshot`
+  as implemented in `sokol_impl.mm`, but no definition exists
+  anywhere in the tree, examples included. Replant verified
+  rendering with a CPU-side field dump instead. Ship the definition
+  in `capture_impl.h`, or document that consumers must provide it.
+- G3 and G9, the non-ECS question: toast, modal, settings, UI,
+  input, camera and window manager all require a `SystemManager`,
+  and E2E custom assertions register handlers on one, so Replant
+  hand-rolled toasts, panels with hitboxes, settings inside its own
+  save blob, layout rects, raw keycodes and a `--e2e-m2` scenario.
+  The ask is thin standalone facades next to the plugins, plus a
+  settings serialize-to-string backend for single-blob web saves.
+  This is a decision about what the library is, not a missing
+  function, and Replant is so far the only consumer in this shape.
+- G4, defect: `SoundLibrary` volume is raylib-only. `apply_volume`
+  is `(void)name` off raylib and `load_pool` creates no aliases
+  there, even though Sokol has working `SetSoundVolume` and
+  `LoadSoundAlias`, so bus volumes, per-sound volumes and fades
+  silently do nothing and rapid retriggers cut each other off.
+  Replant shipped master volume, six pentatonic plucks and a rate
+  limiter. Silent no-ops behind a working-looking API are the class
+  this list keeps finding.
+- G5: `compress_data` still emits stored DEFLATE blocks, so the API
+  named compress doesn't shrink a save. The header says so
+  honestly and the inflater handles real streams, but Replant wrote
+  a PackBits pre-pass for `localStorage` quotas. Emit fixed-Huffman,
+  or rename it so nobody finds out from a 5 MB save.
+- G6: streaming textures rebuild everything. A rect update on Sokol
+  merges into a full readback, re-uploads the image and rebuilds
+  the mip chain, and `load_texture_from_pixels` always builds mips,
+  so a 1024² pixel-art field can't ask for one mip level, NEAREST,
+  and dirty-region uploads. Replant hand-built the `sg_image` and
+  sampler, repainting only dirty 64×64 sectors.
+- G8 and G10: binary atomic writes with `.bak` rotation and
+  read-with-fallback next to `write_string_atomic`, and the vendored
+  `sokol_audio` still uses the deprecated `ScriptProcessorNode` on
+  web. G8 is small and every game with a save wants it.
+
+### Cartographer — demo push and the web port (`cartographer/docs/engineering/afterhours_gaps.md`)
+
+Most of the demo-push section was already in the third collection in
+substance (asset pack, horizon occlusion, memory scratch and heap
+trim, look registry, image prefetch, frame recorder), because that
+round read the code before the gap file caught up. What's genuinely
+new is telemetry's second consumer and the web backend work.
+
+- Telemetry and UUID now have two consumers and one clone.
+  Cartographer carries `game_telemetry.h` cloned from Mailboy, plus
+  its own `uuid_plugin.h`, a 399-line E2E command pack and 294 lines
+  of native HTTPS (`NSURLSession` and `WinHTTP`, because desktop
+  builds don't want OpenSSL), about 1,860 lines in all. Main's
+  `telemetry.h` is still GET-only over `http://` with no install id.
+  The clone is the evidence the third collection didn't have, and
+  the local header was written to copy upstream. One fix rides
+  along: the Emscripten keepalive hooks need weak linkage or a
+  single implementation unit, or they'll duplicate-symbol the
+  moment two units include them.
+- Web E2E parity is the biggest new ask. Native headless runs the
+  suite in seconds at fixed dt, while the browser runs real-time
+  `requestAnimationFrame`, background tabs throttle to 1 Hz, and
+  valid tests time out. The pieces are concrete: fixed-dt
+  multi-stepping per rAF callback, one foreground Chrome per worker,
+  script-header parity for `# spawn:` and `# flags:`, capability
+  tags such as `# requires: native` so desktop-only tests skip
+  cleanly, `tests/screenshots` creation in MEMFS, and a
+  `window.__afterhoursE2E` exit hook so harnesses stop scraping
+  console strings. That's a runner project rather than a patch.
+- Raylib WebGL2 parity, five small defects: `load_texture_depth`
+  creates an unsized depth texture WebGL2 rejects, which takes out
+  shadow cascades and world depth; the final canvas blit double-blends
+  translucent UI and leaks destination alpha into the premultiplied
+  canvas, darkening panels by up to 57/255; `HideCursor()` on web
+  freezes mouse tracking entirely, so custom-cursor screens can't
+  draw; the web toolchain needs the `HEAPF32` family of runtime
+  exports or miniaudio throws every audio frame; and a GLSL 330 to
+  ES 300 rewrite hook would remove per-game shader wrappers.
+- Web storage and threading: `files.cpp` writes saves to volatile
+  MEMFS, so settings vanish on reload unless the host mounts IDBFS
+  and syncs around every write. This extends Mailboy's web
+  persistence item rather than replacing it, and the two games want
+  different mechanisms (IDBFS versus a `localStorage` backend),
+  which is worth settling once. Browser download and upload helpers
+  ride along, since players can't reach MEMFS to send a save.
+  Separately, `jobs::Pool` spawns real threads in its constructor,
+  so hosts without COOP/COEP headers have no fallback; Cartographer
+  guards six sites with `std::launch::deferred` and wants that
+  behind one wrapper.
+- Smaller demo-push items: running `.e2e` scripts from the in-game
+  terminal at 1×–10× (300 lines; terminal and e2e_testing don't
+  talk to each other), a world-projected surface material map
+  answering `(x, z) -> material_id` in O(1), polyline and polygon
+  ambient audio emitters so a river isn't a point, demo versus full
+  build feature flags behind one compile-time plus runtime gate, and
+  metric/imperial unit formatting. The feature flags and units are
+  49 and 19 lines, which is usually a sign they belong in the game.
+- `build_font_atlas` on a MEMFS remount, narrowed: main already
+  guards missing bytes and missing glyph data with a logged path, so
+  the remaining hole is invalid bytes reaching raylib's font
+  loaders, where the assertion lives. Validating before the call
+  and naming the path and byte count is the ask that survives.
+
+### Mailboy — 240fps UI and rendering (`mailboy/afterhours_gaps.md`)
+
+Items 24–26 were the third collection; 27–30 come from hitting a
+4.17 ms frame budget on an M4, and they're measured, which makes
+them the strongest performance evidence in this round.
+
+- Item 27: compound widgets cost entities. `toggle_switch` spawns
+  four and `slider` about six, the UI runs 35–40 µs per entity, and
+  a modest Options modal spent 1.71 ms in `uiSystems.run()` alone.
+  Mailboy replaced its toggles and multi-div rows with single-entity
+  rows that draw track and knob in `with_on_draw_fg`, cutting Options
+  to 0.58 ms and Controls from 0.81 to 0.21 ms. The ask is to draw
+  purely visual sub-parts inside the widget instead of spawning
+  children for them. Note where the cost is: it's build and layout
+  over entities, so render-side caching wouldn't have helped this
+  screen.
+- Item 28, half corrected: `run_systems_on_ui_entities()` does run
+  its passes unconditionally, including dropdown, drag-group,
+  scrollbar, tray and shortcut systems on screens that have none of
+  them, and a feature bitmask from the build pass is a reasonable
+  ask. The other half isn't true on main, because
+  `merge_entity_arrays()` already returns immediately when
+  `temp_entities` is empty.
+- Item 29: `register_render_systems` still defaults to unbatched
+  `RenderImm`, so apps have to discover the batched entry point on
+  their own. Making batched the default once parity is verified, or
+  documenting the tradeoff where people set the UI up, are both
+  cheap.
+- Item 30: offscreen targets always allocate depth, and nothing
+  tells you to clear one. On Apple Silicon, omitting the clear in
+  Mailboy's VHS pass cost 2.65 ms at p95 against 0.40 ms with it,
+  because TBDR loads the previous colour and depth from RAM. A
+  colour-only target for 2D and post passes, plus a clear colour on
+  `begin_texture_mode`, is the same attachment-selection ask
+  Cartographer's shadow cascades made from the depth side. PR #308
+  doesn't cover it, despite the third collection's cross-reference;
+  that PR nests texture modes and fixes premultiplied compositing,
+  and attachment choice isn't in its diff.
+
+### Pong and Tetr — startup, after bumping to main (`pong-afterhours/afterhours_gaps.md`, `tetr-afterhours/afterhours_gaps.md`)
+
+Both games updated to current main in December and wrote down what
+was left, which makes these the cleanest first-use reports since
+Puzzle's onboarding. Pong still sets the bar in its own file: three
+or more games would have to use an item, and game rules aren't gaps.
+
+- Startup has two paths and neither is complete. `graphics::run()`
+  owns the loop and `step_dt`, but headless it creates no
+  `HeadlessGL` context or render texture and doesn't present a
+  canvas letterboxed; `graphics::init(Config)` creates those, then
+  leaves every game to hand-write the loop, dt clamping, E2E
+  ticking and the present block, about 45 lines in Pong. Tetr asks
+  for the same thing from the other side, since it repeats width,
+  height and target fps across `init_window` and
+  `WindowManagerPlugin` and hand-writes its loop plus an FPS system,
+  and it names `origin/gap/r184-game-runner` (PR #356, open) as the
+  possible home. Any runner has to be judged against `ui::run()`,
+  which already exists for UI apps and which the README advertises.
+- Headless timing: `graphics::get_fps()` returns 0 under
+  `RaylibHeadless`, because raylib's window never opened, so Pong
+  keeps its own `FrameRateStats`, wall clock and `perf_commands`
+  provider just to make the HUD and `expect_fps_above` work. Also,
+  `E2EApp::tick()` marks consumed commands for cleanup without
+  collecting them, so hosts calling `tick_all()` instead of `run()`
+  get false shadowed-command warnings next frame.
+- Per-player input: `input::is_pressed(Action)` shrank one system to
+  a line, while `ImpulsePaddle` is still 35 lines of collector
+  fetching, casts and filtering by gamepad id or keyboard. A
+  player-scoped `is_held`/`is_pressed`, or an axis helper over two
+  actions, helps every local-multiplayer game.
+- `plugins/camera.h` is still raylib-only, with warn-once stubs
+  elsewhere, even though `graphics::Camera2D` and backend-agnostic
+  `begin_mode_2d` exist. Tetr calls it its last raylib-only
+  dependency, and Replant hand-rolled zoom-to-cursor and follow math
+  for the same reason, so this one has two consumers asking for
+  slightly different halves.
+- Small first-use friction: `presets::shake()` sits in
+  `animation_presets/basic_presets.h`, which includes `ui_motion.h`,
+  so non-UI games copy its keyframes; textures and render targets
+  have RAII wrappers but sounds still need manual `UnloadSound`
+  before shutdown; every raylib project carries its own `rl.h` shim
+  to wrap raylib in a namespace, set `MAGIC_ENUM_RANGE_MAX` and
+  silence third-party warnings; and header warnings under
+  `-Wshadow -Wconversion -Werror` force pragma and `-isystem`
+  workarounds in three projects, all naming the same
+  `Track::on_step(float step)` shadow at `track.h:219`.
+
+### Pharmasea — G-M12…G-M15 (`pharmasea/afterhours_gaps.md`)
+
+- G-M12, defect in the new JSON plugin: `Json::value(key, "default")`
+  deduces `const char*` and returns a raw pointer into the yyjson
+  document, where nlohmann had an overload that gave you an owning
+  `std::string`. Storing that value past the handle's lifetime
+  dangles, and it's exactly the call shape a migrated consumer
+  writes. A `std::string` overload for a `const char*` default
+  closes it.
+- G-M13: the `track.h:219` shadow above, plus an ignored
+  `[[nodiscard]]` result from `trigger.test(delta)` at `timer.h:119`.
+- G-M14 and G-M15 belong to `afterhours-online`, not the library.
+  `gns_impl.h` has no mutex around its process-wide refcount,
+  interface or registries, or around each endpoint's queues, while
+  Pharmasea's listen server runs on a background thread and its
+  client on the main thread, so adopting `GnsTransport` before
+  moving the server tick races on init, callbacks and `pending`.
+  Either guard it the way `LocalHub` is guarded, or document it as
+  single-thread-only. `kMaxPeers = 4` is also a compile-time
+  constant with no override, so spectators or a bigger lobby get
+  rejected at the transport before the handshake runs.
+
+### Corrections and deliberate non-filings
+
+- Replant's G7 asks for scalar noise, and main already has it:
+  `random::hash01` and `random::value_noise` in `random_engine.h`,
+  header-only, backend-free and tested (#484). What's actually
+  missing is fBm and Perlin or simplex over them, so only that
+  remainder stands, plus a discoverability point, since a new
+  consumer looked for `noise.h` and found image generation instead.
+- Cartographer's trackpad pinch already shipped as
+  `src/gestures_macos.h`, opt-in behind
+  `AFTER_HOURS_ENABLE_MACOS_GESTURES`, with `consume_pinch_delta()`
+  and an honest zero elsewhere. Its E2E injection command is the
+  plausible remainder.
+- Gamepad casts are tracked three times over now. Tetr and Pong both
+  report `constexpr int` constants meeting raylib enums in
+  `ValidInputs` and `GamepadAxisWithDir`, and the third collection
+  already filed it under Cartographer's backend remainders; the new
+  information is the consumer count, not the gap.
+- Quiet projects, rechecked rather than assumed: Hanabi,
+  Floatinghotel, Kart, Armchair, Pumpkin, MyNameChef, Wordproc,
+  Voice_ah, Endless Dance Chaos, Break-ross, Webhelper and
+  afterhours-online have no commits since December 2, and their gap
+  files are unchanged. `prime_pressure` bumped to `ef3e135` and
+  adopted `RenderTarget`, raw draw and the wrappers without filing
+  anything, and `pixels` wrote the milestone specs that became
+  Replant. WM's own December work was the yyjson migration and
+  wrapper adoption, with no new library ask in it.
 
 ## Collected from sibling projects, 2026-12-02 (third collection)
 

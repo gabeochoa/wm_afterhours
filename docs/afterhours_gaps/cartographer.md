@@ -110,6 +110,8 @@ Checked against the vendored tree at the same commit, the drawing end can move o
 
 Matrix composition, pixel sampling, and a typed shader wrapper can also be built inside `src` today. That keeps raylib in one file per job while the library requests wait.
 
+Shipped (afterhours f74265a1, adopted in the vendor bump): every raylib, rlgl and raymath endpoint Cartographer calls now has a platform-agnostic afterhours equivalent - the `vector3_*`/`matrix_*`/`quaternion_*` math API, the low-level immediate draw layer (`begin_draw`, matrix stack, clip planes, culling, texture slots), VAO/VBO/instancing and framebuffer helpers, CPU image ops with pixel-format conversion, raw-DEFLATE compression byte-compatible with raylib, shader array uniforms, custom blend factors, and font/codepoint loaders. The matrix, pixel and shader rows above are covered at the function level; what remains is migrating call sites (shadow pass, tree field and map save are done) and the imm-level items (gradient fill, line primitive, with_rotation's layout and hit testing).
+
 - Shader plumbing (57 `GetShaderLocation`, 51 `SetShaderValue`). Locations are fetched at setup in `entity_makers.cpp` and `components.h`, then values are pushed per frame in `systems.cpp`. effects::Effect already resolves locations once and accepts float, vec2 and color uniforms for fragment-only effects. Vec3, matrix and vertex shader support on Effect would cover the game lighting and flare shaders and remove both halves from game code.
 - Matrix composition (141 `Matrix*` calls, 58 of them `MatrixMultiply`). Entity makers and held-tool rendering build scale, rotate, translate chains by hand. A compose helper that takes position, rotation and scale and returns one matrix covers most of these chains.
 - Pixel access (8 `LoadImage`, 23 `GetImageColor`, 22 `UnloadImage`). Heightmap sampling and map saves load an image, read pixels, and unload it at each site. An image helper that returns pixels or sampled heights would remove the manual load and unload pairing.
@@ -733,9 +735,135 @@ Filed upstream in afterhours `todo.md` under "Cartographer gaps (2026-11-23)" (a
 - Today: on Windows, Cartographer resizes the render texture, writes `graphics::render_scale()` directly and reapplies the projection, because the backend's own copy of the scale goes stale (`src/game_loop.cpp:157-186`, `src/window_resize.h:13-16`).
 - Suggested shape: `graphics::set_render_scale(int)` or `resize_render_target(logical_w, logical_h, scale)`, which reallocates the texture and updates both copies.
 
+#### Window sizing, centering, clamping and HiDPI monitor units
+- Problem:
+  - `window_manager` (`vendor/afterhours/src/plugins/window_manager.h`) provides `fetch_maximum_resolution()` and `set_window_size()`, but has no window centering (`SetWindowPosition`), no minimum drag-resize floor (`SetWindowMinSize`), no monitor-bounds clamping, and no literal-pixel resize option.
+  - `window_manager::set_window_size(w, h)` (`:147-162`) treats `w, h` as logical units and multiplies by `GetWindowScaleDPI()` on Windows, so a Settings resolution picker listing literal sizes (`2560x1440` on a 150% display) creates a `3840x2160` window overflowing the monitor.
+  - Because games end up hand-rolling window math on top of raylib, it is easy to mix up raylib's per-OS coordinate spaces: on macOS Retina `GetMonitorWidth/Height`, `SetWindowSize`, and `SetWindowPosition` all use points while `GetRenderWidth/Height` use backing pixels (2x); on Windows HiDPI all of them use device pixels while `GetScreenWidth/Height` lag for the first few frames. Cartographer's `src/window_resize.h` divided macOS `GetMonitorWidth/Height` by DPI scale 2x, clamping `center_window` to `(0, 0)` (top-left of the monitor).
+- Today: Cartographer bypasses `window_manager::set_window_size` with `src/window_resize.h` (`window_unit_scale`, `monitor_unit_scale`, `fit_window_to_monitor`, `window_center_for`, `center_window`, `center_window_actual_size`, `apply_window_size`, `apply_window_min_size`, `apply_pending_window_resize`) and a Windows startup-frame centering workaround in `src/game_loop.cpp:416-421`.
+- Suggested shape: add `window_manager::set_window_size_pixels(w, h)` (or a `SizeUnits::Logical | Pixels` parameter), `window_manager::fit_to_monitor(w, h, min_w, min_h)`, `window_manager::center_on_monitor()`, and `window_manager::set_min_size(w, h)`, with platform-tested unit conversion for macOS points vs Windows device pixels vs Linux so games never touch `GetMonitorWidth` / `SetWindowPosition` / `GetWindowScaleDPI` directly.
+
 #### Small helpers (lower odds)
 - **Stateless hash and value noise:** `random::hash01(x, y, salt)` and `value_noise(x, y)`. Hand-written copies are at `src/rl.h:92`, `src/tree_field.cpp:118,132`, `src/map/map_session_systems.cpp:448,453`, `src/sound_triggers.cpp:312,317` and `src/map/map_loader.cpp:844`; `particles.h:102` has one but keeps it private.
 - **Math:** `smoothstep` (3 copies in Cartographer), exponential `damp` (4 copies), `wrap_angle` / `lerp_angle`.
 - **Relaunch:** `process::relaunch_self(args)` for restart-to-apply (Cartographer's `src/level_launch.h` uses `execv`).
 - **Singleton shorthand:** `singleton<T>()`. `src/cart_system.h:169` has a "TODO: move into afterhours" over a helper with 283 uses.
+
+## Found in the Dec 2026 demo push
+
+Generic infrastructure built in `src/` during the pre-demo push (about 5,000 lines total) that isn't specific to Cartographer and isn't covered by the sections above.
+
+### Telemetry: native HTTPS transport, anonymous UUID, batched POST and E2E plugin
+- Problem: `vendor/afterhours/src/plugins/telemetry.h` only ships a synchronous GET-only `TelemetryProvider` interface (with optional `httplib.h`). Shipping real demo telemetry needed persistent anonymous player UUIDs, batched JSON POST with background flushing, offline retry/spooling, a 3-state consent gate (`Unset` / `Allowed` / `Denied`), native HTTPS without pulling OpenSSL into desktop builds, and E2E verification commands.
+- Today: Cartographer carries `src/plugins/uuid_plugin.h` (286 lines), `src/plugins/game_telemetry.h` (885 lines, cloned from `mailboy`), `src/plugins/game_telemetry_e2e.h` (399 lines), and `src/telemetry_http.h/.cpp` (294 lines: macOS `NSURLSession` and Windows `WinHTTP` async HTTPS POST).
+- Suggested shape: fold `uuid_plugin`, batched JSON POST, 3-state consent, native macOS/Windows HTTPS transport (gated on a compile flag + release/demo guard), and the `game_telemetry_e2e` command pack into `plugins/telemetry.h` so games don't duplicate ~1,860 lines of plumbing.
+
+### Single-file asset pack / VFS overlay
+- Problem: `plugins/files.h` reads loose files from disk. Shipping a demo bundle or single-binary build with thousands of small JSON, PNG and glTF files benefits from packing `resources/` into one `.pak` file (or an overlay appended to the executable) while keeping loose-file reads working in dev checkouts.
+- Today: `src/asset_pack.h/.cpp` (639 lines) mounts an explicit `--pack`, embedded executable overlay, macOS bundle `assets.pak`, or sidecar `assets.pak`, installs raylib file-data/file-text callbacks, and exposes pack-first `exists`, `dir_exists`, `read_bytes`, `read_text`, `list_files`, and `list_subdirs` with transparent filesystem fallback.
+- Suggested shape: a `vfs` / `asset_pack` extension in `plugins/files.h` with pack mounting, a small CLI packer, and backend file-callback registration.
+
+### Async image prefetch queue
+- Problem: decoding large terrain heightmaps, colormaps and masks on the main thread stalls level load even when the game already uses `LoadPlan` / `incremental_loader`.
+- Today: `src/image_prefetch.h` (67 lines) kicks off `std::async` CPU image decodes at the start of level load (`start(path)`) and hands the decoded `Image` back on the main thread when a later step calls `load(path)` or `load_texture(path)`, with `clear()` on teardown.
+- Suggested shape: `prefetch_image(path)` / `take_prefetched_image(path)` in `texture_manager.h` or `jobs.h`, using afterhours' job pool instead of spawning raw `std::async` threads.
+
+### Memory pressure relief and mmap scratch allocator
+- Problem: on macOS (`libmalloc` / `xzone_malloc`), freeing large temporary load-time buffers (`>= 1 MB` heightmaps, scatter vectors, decoded PNGs) leaves dirty pages parked in "Malloc Large (empty)" against `phys_footprint` indefinitely, inflating demo RAM by hundreds of MB.
+- Today: `src/mmap_scratch.h` (63 lines) provides an STL allocator (`mmap_scratch::Allocator<T>`) backed by anonymous `mmap`/`munmap` for allocations `>= 256 KB` so pages return to the OS immediately on `deallocate`, and `src/memory_trim.h` (17 lines) wraps `malloc_zone_pressure_relief(nullptr, 0)` after level load/unload. `src/memory_arena.h/.cpp` (329 lines) adds named bump arenas.
+- Suggested shape: `memory::ScratchAllocator<T>` (using `mmap`/`munmap` on POSIX, `VirtualAlloc`/`VirtualFree` on Windows) and `memory::trim_heap()` (`malloc_zone_pressure_relief` on macOS, `malloc_trim(0)` on glibc) next to `arena.h`.
+
+### Trackpad pinch-to-zoom gesture
+- Problem: `wheel_delta.h` distinguishes mouse wheel ticks from trackpad pan scrolling, but macOS trackpad pinch-to-zoom (`NSEventTypeMagnify`) is invisible to raylib and afterhours input.
+- Today: `src/trackpad_pinch.h/.cpp` installs a macOS `NSEvent` local monitor to capture magnify deltas for the map zoom view.
+- Suggested shape: expose `pinch_delta` (magnification) in `wheel_delta.h` / `input_system.h` with a macOS `NSEvent` hook (and stubs elsewhere) plus an e2e injection command.
+
+### Live A/B/C/D look-decision registry
+- Problem: `tunable.h` covers single numeric values, not named multi-option visual experiments (`a` control, `b`/`c`/`d` treatments) that persist in settings, switch live from the terminal or e2e, bump a cache-invalidation generation counter, and accept CLI (`--look name=c`) or environment (`CARTOGRAPHER_LOOK=all=a`) overrides.
+- Today: `src/look_toggles.h` (211 lines) implements `look::define`, `look::level`, `look::pick`, `look::generation()`, settings serialization, terminal commands, and `set_look`/`expect_look` e2e commands.
+- Suggested shape: an optional `experiments` / `look_toggles` helper alongside `tunable.h` for games doing structured visual A/B reviews.
+
+### Demo vs full build feature flags
+- Problem: shipping a demo build from the same branch as post-demo work needs one compile-time + runtime gate so unfinished features strip out of demo binaries without scattering `#ifdef DEMO_MODE` everywhere.
+- Today: `src/feature_flags.h` (49 lines) pairs `-DCARTOGRAPHER_ENABLE_POST_DEMO=0` with runtime `!DEMO_MODE` behind `features::post_demo_enabled()` and `features::pre_demo_enabled()`.
+- Suggested shape: a tiny `feature_flags.h` helper (or convention in `developer.h`) with compile-time and runtime demo-mode gating.
+
+### Running E2E scripts from the in-game terminal
+- Problem: `plugins/terminal` and `plugins/e2e_testing` don't talk to each other, so developers can't trigger or replay `.e2e` scripts live inside a running window at 1x/2x/5x/10x speed.
+- Today: `src/terminal_test_runner.h` (300 lines) loads a script from `tests/` by name inside the console, handles `# spawn:` level switches, and steps the runner at a configurable speed multiplier.
+- Suggested shape: a `terminal::register_e2e_commands()` bridge when both plugins are enabled.
+
+### CPU heightfield horizon occlusion culling
+- Problem: frustum culling still submits every distant chunk and prop hidden behind a mountain ridge; GPU occlusion queries add latency and readback stalls.
+- Today: `src/horizon_occlusion.h` (546 lines) builds a conservative 128-bin azimuth elevation horizon once per frame from a `Heightfield` callback and tests AABBs on the CPU with zero GPU readback.
+- Suggested shape: `HorizonCuller` next to `frustum.h`, taking a height sampler `(x, z) -> y` and exposing `build(camera)` + `is_occluded(aabb)`.
+
+### World-projected 2D surface material map
+- Problem: footstep audio, decals and movement modifiers often need a fast `(world x, z) -> material_id` lookup across a level without tagging every terrain triangle.
+- Today: `src/ground_map.h/.cpp` (144 lines) loads an 8-bit grayscale PNG + world bounds + string palette from JSON and answers `sample(x, z)` in O(1).
+- Suggested shape: `SurfaceMap` alongside the `Heightfield` / `collision3d` helpers, loading an indexed PNG and returning a material id or name.
+
+### Polyline and polygon spatial ambient emitters
+- Problem: positional audio for rivers, streams and lakeshores isn't a single point — the listener hears the nearest point along a ribbon or shoreline polygon.
+- Today: `src/water_sounds.h/.cpp` (173 lines) stores sampled polylines/polygons, computes the nearest point to the camera each frame, and updates distance falloff and stereo pan on looping emitters.
+- Suggested shape: polyline and polygon emitter shapes on the positional audio plugin (extending the single-point `play_at` gap above).
+
+### Fixed-timestep video frame recorder
+- Problem: the Scene transitions section notes `--record` piping `LoadImageFromScreen` into `ffmpeg` at a fixed 60 fps step.
+- Today: `src/frame_recorder.h` (351 lines) is now a self-contained helper handling rlgl flush, raw RGB frame capture, background pipe writes to `ffmpeg`, and clean shutdown.
+- Suggested shape: a `frame_recorder.h` dev utility (opt-in behind a build flag) paired with `RunConfig::fixed_dt` so any game gets `--record out.mp4` for transition debugging and trailer capture.
+
+### Display unit formatting
+- Problem: games with a Metric / Imperial toggle repeat feet/metres conversion and rounding across HUD, tooltips and e2e assertions.
+- Today: `src/units.h` (19 lines) plus formatting helpers across HUD/map code and `expect_distance_text` in e2e.
+- Suggested shape: a small `units` formatting helper (`format_distance`, `format_speed`) tied to a standard `UnitSystem` enum in settings.
+
+## Web backend and browser E2E testing (Emscripten / WebGL2)
+
+Running the full Cartographer demo and E2E suite on Emscripten 7.0.3 + Raylib 5.5 WebGL2 turned up concrete gaps in `afterhours` and its E2E runner. Fixing these upstream would let every `afterhours` game build for the web and run its entire E2E test suite on the web backend without game-side shims.
+
+### Crash handler: `emscripten_get_callstack` signature mismatch on Emscripten 4+/7.x
+- Problem: `vendor/afterhours/src/crash_handler.h:76` and `:94` call `emscripten_get_callstack()` with zero arguments under `AFTER_HOURS_HAS_EMSCRIPTEN_STACK`. Modern Emscripten (`<emscripten/emscripten.h>`) declares `int emscripten_get_callstack(int flags, char *out, int maxbytes)`, so every translation unit that includes `system.h` fails to compile.
+- Today: Cartographer force-includes `src/web_shims.h` (`-include src/web_shims.h`) to declare a 0-arg C++ overload returning `nullptr`.
+- Suggested shape: call `emscripten_get_callstack(EM_LOG_C_STACK | EM_LOG_JS_STACK, buf, sizeof(buf))` into a stack buffer inside `crash_handler.h`.
+
+### Game telemetry: non-`inline` `EMSCRIPTEN_KEEPALIVE` hooks in header
+- Problem: `src/plugins/game_telemetry.h:874-883` defines `extern "C" EMSCRIPTEN_KEEPALIVE void afterhours_telemetry_{quit,flush,resume}_hook()` directly in a header without `inline` or weak linkage, producing duplicate symbol link errors in `wasm-ld` whenever more than one TU includes it.
+- Today: Cartographer marks the three hooks `inline __attribute__((weak))`.
+- Suggested shape: mark the hooks `inline __attribute__((weak))` or move them into a single `.cpp` / `AFTERHOURS_TELEMETRY_IMPLEMENTATION` block when `game_telemetry.h` moves upstream.
+
+### Font helper: `build_font_atlas` assertion on MEMFS re-init
+- Problem: `vendor/afterhours/src/backends/raylib/font_helper.h:355` triggers `Assertion failed: false` in `build_font_atlas` when `tests/asset_pack_roundtrip.e2e` remounts an asset pack and reloads fonts inside Emscripten's MEMFS.
+- Today: `tests/asset_pack_roundtrip.e2e` aborts on the web backend.
+- Suggested shape: verify the file bytes returned by `LoadFileData` before asserting in `build_font_atlas`, fall back cleanly or log the failing font path + byte count, and ensure font reload handles virtual pack remounts.
+
+### E2E runner: making the full `tests/` suite runnable on the web backend
+- Problem: `tests/*.e2e` runs in seconds on native `--headless` (fixed dt, 500+ simulated fps, no GPU, per-process temp dirs), whereas on web the browser runs real-time 60 fps `requestAnimationFrame` with no headless fast-clock mode. Running multiple browser tabs in parallel also hits Chrome's 1 Hz background-tab rAF throttling, causing valid `wait` / `walk_to` tests to time out at 28 s.
+- Additional gaps hit while running `tests/*.e2e` on web:
+  - **Fast-forward / fixed-dt multi-step mode in browser:** in test mode (`TEST_MODE` on `__EMSCRIPTEN__`), stepping `N` fixed-dt simulation ticks per rAF callback (or running a `setTimeout(0)` batch slice up to ~12 ms per frame when rendering isn't being inspected) would let the ~200-test suite finish in under a minute instead of real-time.
+  - **Per-worker foreground Chrome instances:** the built-in web test runner should launch one headless Chrome window per parallel worker (never multiple tabs in one window) or pass `--disable-background-timer-throttling --disable-renderer-backgrounding` so background workers don't throttle to 1 fps.
+  - **Built-in script header & default-spawn parity:** parse `# spawn:`, `# flags:`, `# timeout:`, and `--spawn=gym` defaults identically to `scripts/run_tests_parallel.py`, and pass them into `Module.arguments` via URL query string (`?args=...`).
+  - **MEMFS `tests/screenshots` directory creation:** `screenshot` / `expect_screenshot` fails on web unless `tests/screenshots` is pre-created; the built-in `screenshot` handler should call `std::filesystem::create_directories` on the parent directory before writing.
+  - **Platform & capability test tags:** support `# requires: native`, `# requires: headless_no_audio`, `# requires: post_demo`, and `# requires: loose_resources` script headers so the web test runner automatically skips desktop-only tests (`asset_pack_dev_off.e2e`, `headless_no_audio_device.e2e`, `fork`/`execv` tests, and non-demo level tests when running against a `--demo` pack) and reports `PASS / SKIP / FAIL` cleanly.
+  - **Deterministic browser E2E exit hook:** expose a standard `window.__afterhoursE2E = { status, passed, failed, errors }` callback from `e2e_runner` on `__EMSCRIPTEN__` so browser harnesses don't scrape `console.log` strings.
+
+### Graphics / Raylib WebGL2 backend parity
+- **Depth texture internal format (`load_texture_depth`):** Raylib 5.5's `rlLoadTextureDepth(w, h, false)` creates an unsized `GL_DEPTH_COMPONENT` + `GL_UNSIGNED_INT` texture on Emscripten, which WebGL2 rejects with `Framebuffer has incomplete attachment` on both shadow cascades and world depth targets. `afterhours::load_texture_depth` should create a sized `GL_DEPTH_COMPONENT24` texture under `__EMSCRIPTEN__` + WebGL2.
+- **Opaque offscreen canvas presentation (`graphics/web.h`):** blitting an offscreen `RenderTexture2D` onto the screen with default `BLEND_ALPHA` double-blends translucent UI against black and leaks `< 1.0` destination alpha into the browser's premultiplied-alpha `<canvas>` compositor (darkening translucent panels by up to 57/255 vs native macOS). `graphics::present` should disable blending and mask alpha (`glColorMask(T, T, T, F)`) during the final blit on web.
+- **GLSL 330 -> GLSL ES 300 shader helper:** a small loader hook in `afterhours` that rewrites `#version 330/410` -> `#version 300 es` (with `precision highp` headers) and strips `noperspective` would remove per-game `#ifdef __EMSCRIPTEN__` shader wrappers.
+- **Emscripten 7.x `miniaudio` runtime exports:** document or emit `-sEXPORTED_RUNTIME_METHODS=HEAPF32,HEAPU8,HEAP16,HEAP32` in the web toolchain template; without `HEAPF32`, Raylib's `miniaudio` `onaudioprocess` throws `Cannot read properties of undefined (reading 'buffer')` every audio frame.
+- **Raylib 5.5 `PLATFORM_WEB` `HideCursor()` freezes mouse tracking:** calling `HideCursor()` on web sets `CORE.Input.Mouse.cursorHidden = true`, which causes `MouseCursorPosCallback()` (`rcore_web.c:1558`) to ignore all `mousemove` events so custom-cursor screens (like the Map drawing sheet) cannot track or draw with the mouse. `graphics::hide_cursor()` on web should toggle CSS `canvas.style.cursor = "none"` without setting `cursorHidden` unless pointer lock is active.
+
+### Single-threaded job pool fallback for COOP/COEP-free web hosting
+- Problem: standard web hosts (itch.io embeds, GitHub Pages, generic static CDNs) often do not serve `Cross-Origin-Opener-Policy` / `Cross-Origin-Embedder-Policy` headers, so `SharedArrayBuffer` / `-pthread` is unavailable and spawning `std::thread` or `std::async(std::launch::async, ...)` throws or aborts.
+- Today: Cartographer guards six sites (`impostor_cards`, `telemetry_http`, `bird_audio`, `screenshot_writer`, `image_prefetch`, `map_loader`) with `#ifdef __EMSCRIPTEN__` -> `std::launch::deferred`.
+- Suggested shape: a tiny `afterhours::jobs::async(fn)` wrapper that uses `std::launch::deferred` (or main-thread budgeted slices) under `__EMSCRIPTEN__` when pthreads are disabled.
+
+### Web persistent storage (IDBFS) and browser file download / upload helpers
+- Problem: `plugins/files.cpp` points web saves at `/save/<app>`, which defaults to volatile Emscripten MEMFS unless the host mounts `IDBFS` and calls `FS.syncfs(true/false)` around startup and every write. Settings and save files silently vanish on page reload without it.
+- Problem 2: desktop features like "open saves folder" (`open_directory`) or writing playtest feedback `.txt` + `.png` files to disk have no equivalent on the web — players cannot reach MEMFS to zip and send feedback or back up a save.
+- Suggested shape:
+  - Mount `IDBFS` at `/save` during web startup (blocking `main()` via `addRunDependency`/`removeRunDependency` until initial `FS.syncfs(true)` completes) and expose `files::sync_persistent_storage()` called automatically by `settings::write_save_file()` and game saves.
+  - Add a tiny `files::download_bytes(filename, bytes, mime)` helper (JS `Blob` + `<a download>`) and an optional HTTPS `POST` binary/JSON helper on `web.h` so any game can export saves, screenshots, or feedback ZIPs from the browser.
+
 
