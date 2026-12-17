@@ -1,0 +1,81 @@
+# look_decisions: switching a level has to change the shoreline's clouds,
+# waves and trees, and the registry readout has to follow. The generation
+# is checked as a delta from entry, since the absolute value belongs to
+# whatever ran earlier in the process.
+goto_screen look_decisions_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Look decisions lab"
+expect_text "scene: sky b | clouds 0 | waves 4 | trees 5 | cabin b"
+expect_text "lab decisions in all(): 4 | generation +0 this visit | at control A: 0"
+expect_text "overrides: wm-lab-sky=b,wm-lab-water=c,wm-lab-trees=c,wm-lab-cabin=b"
+expect_text "shore-c-b.gltf"
+assert_ui ldl_scene w=720 h=440
+assert_ui ldl_controls w=456 h=440
+assert_ui ldl_registry w=1200 h=148
+assert_ui ldl_sky_d w=96 h=40
+expect_drawn triangle min_count=8
+assert_no_overflow
+assert_within_parents
+screenshot look_decisions_lab
+
+click_ui ldl_sky_d
+wait 0.3
+expect_text "scene: sky d | clouds 3 | waves 4 | trees 5 | cabin b"
+expect_text "generation +1 this visit"
+expect_text "shore-c-d.gltf"
+
+click_ui ldl_trees_a
+wait 0.3
+expect_text "trees 2"
+expect_text "generation +2 this visit | at control A: 1"
+
+click_ui ldl_water_d
+wait 0.3
+expect_text "waves 6"
+expect_text "generation +3 this visit"
+expect_text "shore-d-d.gltf"
+screenshot look_decisions_lab_mixed
+
+# Two decisions were already at D, so the preset only moves the other two.
+click_ui ldl_all_d
+wait 0.3
+expect_text "scene: sky d | clouds 3 | waves 6 | trees 7 | cabin d"
+expect_text "generation +5 this visit | at control A: 0"
+expect_text "overrides: wm-lab-sky=d,wm-lab-water=d,wm-lab-trees=d,wm-lab-cabin=d"
+expect_drawn triangle min_count=10
+screenshot look_decisions_lab_d
+
+click_ui ldl_all_a
+wait 0.3
+expect_text "scene: sky a | clouds 0 | waves 0 | trees 2 | cabin a"
+expect_text "generation +9 this visit | at control A: 4"
+expect_text "shore-a-a.gltf"
+screenshot look_decisions_lab_control
+
+click_ui ldl_defaults
+wait 0.3
+expect_text "scene: sky b | clouds 0 | waves 4 | trees 5 | cabin b"
+expect_text "generation +13 this visit"
+
+# Leaving at all D must not hand those levels to the next screen or to a
+# return visit, which is what keeps every baseline in one process honest.
+click_ui ldl_all_d
+wait 0.3
+expect_text "trees 7"
+goto_screen raw_draw_lab
+wait 0.4
+expect_text "Raw draw lab"
+goto_screen look_decisions_lab
+wait 0.5
+expect_text "scene: sky b | clouds 0 | waves 4 | trees 5 | cabin b"
+expect_text "generation +0 this visit | at control A: 0"
+
+resize 1920 1080
+wait 0.3
+assert_ui ldl_scene w=1080 h=660
+assert_no_overflow
+resize 1280 720
+wait 0.3
+expect_text "shore-c-b.gltf"
