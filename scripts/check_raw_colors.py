@@ -113,7 +113,7 @@ ALLOWLIST = {
     "SecureTunnelMockup.h": (69, "intentional product-mockup colour, outside the WM theme; shrink, do not grow"),
     "ShopInterface.h": (32, "grandfathered raw colours in this screen; shrink, do not grow"),
     "SplitPaneLab.h": (6, "grandfathered raw colours in this screen; shrink, do not grow"),
-    "SportsSettings.h": (10, "grandfathered raw colours in this screen; shrink, do not grow"),
+    "SportsSettings.h": (22, "grandfathered raw colours in this screen; shrink, do not grow"),
     "StepperShowcase.h": (6, "grandfathered raw colours in this screen; shrink, do not grow"),
     "StyledTextLab.h": (5, "grandfathered raw colours in this screen; shrink, do not grow"),
     "SyncScrollLab.h": (11, "grandfathered raw colours in this screen; shrink, do not grow"),

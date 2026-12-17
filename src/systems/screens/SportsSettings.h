@@ -44,7 +44,7 @@ struct SportsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       {"Resolution",
        false,
        0,
-       {"1920 × 1080", "2560 × 1440", "3840 × 2160"},
+       {"1,920×1,080", "2,560×1,440", "3,840×2,160"},
        1},
       {"Screen percentage", true, 100, {}, 0},
       {"V Sync", false, 0, {"Disabled", "Enabled"}, 1},
@@ -82,11 +82,11 @@ struct SportsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
 
   const std::array<std::vector<SettingRow>, 4> initial_settings = defaults();
 
-  const afterhours::Color white{223, 237, 245, 255};
+  const afterhours::Color white{217, 233, 241, 255};
   const afterhours::Color dark{25, 44, 56, 230};
-  const afterhours::Color darker{24, 38, 47, 240};
-  const afterhours::Color green{92, 255, 162, 255};
-  const afterhours::Color green_dark{19, 58, 45, 255};
+  const afterhours::Color darker{26, 41, 49, 239};
+  const afterhours::Color green{94, 247, 164, 255};
+  const afterhours::Color green_dark{18, 54, 42, 255};
   const afterhours::Color muted{156, 177, 189, 255};
 
   ComponentConfig box(float scale, float x, float y, float w, float h) const {
@@ -175,6 +175,57 @@ struct SportsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     status = tabs[active_tab] + " defaults restored";
   }
 
+  // The mock's diagonal repeating stripes (tab underline, scroll thumb),
+  // painted as slanted bands clipped to the rect.
+  static void draw_stripes(RectangleType r, bool vertical, float period,
+                           float first, float slant, afterhours::Color a,
+                           afterhours::Color b, float scale) {
+    const auto clip = [](std::vector<Vector2Type> poly, bool is_y, float bound,
+                         bool keep_below) {
+      std::vector<Vector2Type> out;
+      if (poly.empty()) return out;
+      const auto value = [&](Vector2Type p) { return is_y ? p.y : p.x; };
+      const auto inside = [&](Vector2Type p) {
+        return keep_below ? value(p) <= bound : value(p) >= bound;
+      };
+      for (size_t i = 0; i < poly.size(); ++i) {
+        const Vector2Type current = poly[i];
+        const Vector2Type previous = poly[(i + poly.size() - 1) % poly.size()];
+        if (inside(current) != inside(previous)) {
+          const float t = (bound - value(previous)) /
+                          (value(current) - value(previous));
+          out.push_back({previous.x + (current.x - previous.x) * t,
+                         previous.y + (current.y - previous.y) * t});
+        }
+        if (inside(current)) out.push_back(current);
+      }
+      return out;
+    };
+    const float length = (vertical ? r.height : r.width) / scale;
+    for (float at = -period; at < length + period; at += period) {
+      const std::array<std::pair<float, afterhours::Color>, 2> bands{
+          {{at, a}, {at + first, b}}};
+      const std::array<float, 2> widths{first, period - first};
+      for (size_t i = 0; i < 2; ++i) {
+        const float from = bands[i].first * scale;
+        const float to = from + widths[i] * scale;
+        std::vector<Vector2Type> poly;
+        if (vertical)
+          poly = {{r.x, r.y + from + slant * scale}, {r.x + r.width, r.y + from},
+                  {r.x + r.width, r.y + to}, {r.x, r.y + to + slant * scale}};
+        else
+          poly = {{r.x + from + slant * scale, r.y}, {r.x + to + slant * scale, r.y},
+                  {r.x + to, r.y + r.height}, {r.x + from, r.y + r.height}};
+        poly = clip(poly, false, r.x, false);
+        poly = clip(poly, false, r.x + r.width, true);
+        poly = clip(poly, true, r.y, false);
+        poly = clip(poly, true, r.y + r.height, true);
+        for (size_t j = 1; j + 1 < poly.size(); ++j)
+          afterhours::draw_triangle(poly[0], poly[j], poly[j + 1], bands[i].second);
+      }
+    }
+  }
+
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
     const float screen_w =
@@ -230,7 +281,7 @@ struct SportsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     context.set_theme(theme);
     context.scaling_mode = ScalingMode::Proportional;
     UIStylingDefaults::get().set_grid_snapping(false);
-    UIStylingDefaults::get().set_default_font("AtkinsonMock", pixels(21.f * scale));
+    UIStylingDefaults::get().set_default_font("AtkinsonMock", pixels(17.f * scale));
 
     if (!scene_loaded) {
       scene_loaded = true;
@@ -250,8 +301,8 @@ struct SportsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                         scene, {0, 0, (float)scene.width, (float)scene.height},
                         r, {0, 0}, 0, raylib::WHITE);
                   afterhours::draw_rectangle_gradient_h(
-                      r, afterhours::Color{24, 44, 56, 246},
-                      afterhours::Color{27, 53, 71, 125});
+                      r, afterhours::Color{24, 44, 57, 220},
+                      afterhours::Color{27, 53, 71, 185});
                 })
                 .with_debug_name("sports_root"));
     if (afterhours::input::is_key_pressed(raylib::KEY_ESCAPE))
@@ -260,7 +311,7 @@ struct SportsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       div(context, mk(root.ent()),
           box(scale, 390, 250, 500, 70)
               .with_label("Settings closed")
-              .with_font("AtkinsonMock", pixels(34.f * scale))
+              .with_font("AtkinsonMock", pixels(24.f * scale))
               .with_custom_text_color(white)
               .with_alignment(TextAlignment::Center));
       if (button(context, mk(root.ent()),
@@ -268,7 +319,7 @@ struct SportsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                      .with_label("Return to settings")
                      .with_custom_background(green)
                      .with_custom_text_color(green_dark)
-                     .with_font("AtkinsonMock", pixels(25.f * scale))
+                     .with_font("AtkinsonMock", pixels(18.f * scale))
                      .with_alignment(TextAlignment::Center)
                      .with_debug_name("sports_reopen")))
         settings_open = true;
@@ -279,29 +330,29 @@ struct SportsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
         box(scale, 0, 0, 1280, 50)
             .with_custom_background(darker)
             .with_debug_name("sports_tabs"));
-    div(context, mk(root.ent()),
-        box(scale, 32, 14, 32, 22)
-            .with_label("LB")
-            .with_custom_background(white)
-            .with_font("AtkinsonMockBold", pixels(12.f * scale))
-            .with_custom_text_color(green_dark)
-            .with_alignment(TextAlignment::Center));
-    div(context, mk(root.ent()),
-        box(scale, 674, 14, 32, 22)
-            .with_label("RB")
-            .with_custom_background(white)
-            .with_font("AtkinsonMockBold", pixels(12.f * scale))
-            .with_custom_text_color(green_dark)
-            .with_alignment(TextAlignment::Center));
+    const auto bumper = [&](float x, float w, const std::string &key) {
+      div(context, mk(root.ent()), box(scale, x, 18, w, 14)
+          .with_label(key)
+          .with_custom_background(afterhours::Color{232, 241, 243, 255})
+          .with_font("ArchivoMockBold", pixels(9.f * scale))
+          .with_custom_text_color(afterhours::Color{33, 49, 59, 255})
+          .with_alignment(TextAlignment::Center)
+          .with_corner_radius(3 * scale).with_ignore_pointer_events());
+    };
+    bumper(69, 19, "LB");
+    bumper(474, 20, "RB");
+    // Text-hugging tabs with 25px gaps, measured from Archivo bold at 15px.
+    const std::array<float, 4> tab_x{113, 219, 292, 367};
+    const std::array<float, 4> tab_w{81, 48, 50, 82};
     for (size_t i = 0; i < tabs.size(); ++i) {
       const bool active = i == active_tab;
       if (button(context, mk(root.ent(), 20 + static_cast<int>(i)),
-                 box(scale, std::array<float, 4>{96, 252, 390, 524}[i], 0,
-                     std::array<float, 4>{142, 122, 120, 136}[i], 50)
+                 box(scale, tab_x[i], 0, tab_w[i], 50)
                      .with_label(tabs[i])
                      .with_custom_background(afterhours::Color{0, 0, 0, 0})
-                     .with_font("AtkinsonMockBold", pixels(22.f * scale))
-                     .with_custom_text_color(active ? green : muted)
+                     .with_font("ArchivoMockBold", pixels(15.f * scale))
+                     .with_letter_spacing(0)
+                     .with_custom_text_color(active ? afterhours::Color{95, 255, 162, 255} : muted)
                      .with_alignment(TextAlignment::Center)
                      .with_debug_name("sports_tab_" + std::to_string(i)))) {
         active_tab = i;
@@ -310,18 +361,23 @@ struct SportsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       }
       if (active) {
         div(context, mk(root.ent(), 30 + static_cast<int>(i)),
-            box(scale, std::array<float, 4>{96, 252, 390, 524}[i], 46,
-                std::array<float, 4>{142, 122, 120, 136}[i], 4)
-                .with_custom_background(green).with_ignore_pointer_events());
+            box(scale, tab_x[i] - 5, 46, tab_w[i] + 10, 4)
+                .with_on_draw_bg([scale](RectangleType r) {
+                  draw_stripes(r, false, 23, 17, 3,
+                               afterhours::Color{88, 239, 160, 255},
+                               afterhours::Color{61, 162, 126, 255}, scale);
+                })
+                .with_ignore_pointer_events());
       }
     }
 
     div(context, mk(root.ent()),
         box(scale, 34, 128, 572, 510).with_debug_name("sports_settings"));
     div(context, mk(root.ent()),
-        box(scale, 34, 115, 300, 30)
+        box(scale, 34, 128, 300, 20)
             .with_label(heading())
-            .with_font("AtkinsonMockBold", pixels(22.f * scale))
+            .with_font("ArchivoMockBold", pixels(15.f * scale))
+            .with_letter_spacing(0)
             .with_custom_text_color(white)
             .with_debug_name("sports_heading"));
 
@@ -333,26 +389,26 @@ struct SportsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                  box(scale, 34, y, 559, 39)
                      .with_label("")
                      .with_custom_background(
-                         active ? green : afterhours::Color{0, 0, 0, 0})
+                         active ? afterhours::Color{88, 246, 160, 255} : afterhours::Color{0, 0, 0, 0})
                      .with_debug_name("sports_row_" + std::to_string(i)))) {
         selected_row = i;
         status = row.label;
       }
       if (active)
-        div(context, mk(root.ent(), 250 + static_cast<int>(i)), box(scale, 34, y, 244, 39)
-            .with_custom_background(afterhours::Color{66, 197, 127, 255}).with_ignore_pointer_events());
+        div(context, mk(root.ent(), 250 + static_cast<int>(i)), box(scale, 34, y, 246, 39)
+            .with_custom_background(afterhours::Color{73, 193, 129, 255}).with_ignore_pointer_events());
       div(context, mk(root.ent(), 300 + static_cast<int>(i)),
-          box(scale, 46, y + 7, 230, 27)
+          box(scale, 46, y, 239, 39)
               .with_label(row.label)
-              .with_font("AtkinsonMock", pixels(21.f * scale))
+              .with_font("AtkinsonMock", pixels(17.f * scale))
               .with_custom_text_color(active ? green_dark : white)
               .with_alignment(TextAlignment::Left)
               .with_ignore_pointer_events());
       if (row.is_slider) {
         div(context, mk(root.ent(), 400 + static_cast<int>(i)),
-            box(scale, 282, y + 6, 96, 29)
+            box(scale, 285, y, 53, 39)
                 .with_label(value_for(row))
-                .with_font("AtkinsonMock", pixels(21.f * scale))
+                .with_font("AtkinsonMock", pixels(17.f * scale))
                 .with_custom_text_color(active ? green_dark : green)
                 .with_alignment(TextAlignment::Left)
                 .with_debug_name("sports_numeric_" + std::to_string(i)));
@@ -361,7 +417,7 @@ struct SportsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
             slider(context,
                    mk(root.ent(), 500 + static_cast<int>(active_tab * 20 + i)),
                    position,
-                   box(scale, 386, y + 8, 188, 22)
+                   box(scale, 338, y + 8, 227, 22)
                        .with_custom_background(afterhours::Color{0, 0, 0, 0})
                        .with_debug_name("sports_slider_" + std::to_string(i)),
                    SliderHandleValueLabelPosition::None);
@@ -377,37 +433,43 @@ struct SportsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
         }
         position = row.slider_value / 100.f;
         div(context, mk(root.ent(), 600 + static_cast<int>(i)),
-            box(scale, 386, y + 8, 188, 22)
+            box(scale, 338, y + 8, 227, 22)
                 .with_ignore_pointer_events()
                 .with_on_draw_fg(
-                    [position, active, scale, this](RectangleType r) {
-                      const auto color = active ? green_dark : green;
-                      const float width = std::max(0.f, r.width - 6.f);
-                      const float x = r.x + position * width;
-                      const float y = r.y + r.height * .5f;
-                      afterhours::draw_line_ex({r.x, y}, {r.x + width, y}, 2.5f * scale,
-                          active ? afterhours::Color{47, 162, 103, 255} : afterhours::Color{86, 107, 115, 255});
-                      afterhours::draw_line_ex({r.x, y}, {x, y}, 2.5f * scale, color);
-                      afterhours::draw_poly({x, y}, 4, 7 * scale, 15, white);
-                      afterhours::draw_poly({x, y}, 4, 5 * scale, 15, color);
+                    [position, active, scale](RectangleType r) {
+                      // Solid green track end to end, dark on the active row,
+                      // with the mock's small diamond thumb and sheared ends.
+                      const auto color = active ? afterhours::Color{19, 59, 45, 255}
+                                                : afterhours::Color{96, 249, 166, 255};
+                      const float cy = r.y + r.height * .5f;
+                      const float half = 1.5f * scale;
+                      const float slant = 1.4f * scale;
+                      afterhours::draw_triangle({r.x + slant, cy - half}, {r.x + r.width + slant, cy - half},
+                                                {r.x + r.width - slant, cy + half}, color);
+                      afterhours::draw_triangle({r.x + slant, cy - half}, {r.x + r.width - slant, cy + half},
+                                                {r.x - slant, cy + half}, color);
+                      const float x = r.x + 7 * scale + position * (r.width - 14 * scale);
+                      afterhours::draw_poly({x, cy}, 4, 7 * scale, 0, color);
                     }));
       } else {
         auto value = button(context, mk(root.ent(), 700 + static_cast<int>(i)),
-            box(scale, 292, y + 5, 284, 29).with_label(row.options[row.option_idx])
-                .with_font("AtkinsonMock", pixels(20 * scale)).with_custom_text_color(active ? green_dark : green)
+            box(scale, 285, y + 2, 258, 35).with_label(row.options[row.option_idx])
+                .with_font("AtkinsonMock", pixels(17 * scale)).with_custom_text_color(active ? green_dark : green)
                 .with_alignment(TextAlignment::Center).with_text_inset(0, 0)
                 .with_on_draw_fg([count = row.options.size(), idx = row.option_idx, active, this, scale](RectangleType r) {
-                  const auto color = active ? green_dark : green;
                   const float cy = r.y + r.height - 4 * scale;
-                  const float total = static_cast<float>(count) * 7 * scale;
-                  float x = r.x + r.width / 2 - total / 2 + 3.5f * scale;
+                  const float total = (static_cast<float>(count) - 1) * 11 * scale;
+                  float x = r.x + r.width / 2 - total / 2;
                   for (size_t d = 0; d < count; ++d) {
-                    if (d == idx) afterhours::draw_poly({x, cy}, 4, 3 * scale, 0, color);
-                    else afterhours::draw_circle(static_cast<int>(x), static_cast<int>(cy), 1.6f * scale, color);
-                    x += 7 * scale;
+                    const auto color = d == idx
+                        ? (active ? afterhours::Color{19, 59, 45, 255} : green)
+                        : afterhours::Color{189, 212, 234, 255};
+                    afterhours::draw_poly({x, cy}, 4, 3 * scale, 0, color);
+                    x += 11 * scale;
                   }
                 }).with_debug_name("sports_value_" + std::to_string(i)));
         value.ent().get<HasLabel>().alignment = TextAlignment::Center;
+        value.ent().get<HasLabel>().text_y_offset = -5 * scale;
         if (value) {
           selected_row = i;
           row.option_idx = (row.option_idx + 1) % row.options.size();
@@ -416,54 +478,82 @@ struct SportsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       }
     }
     div(context, mk(root.ent()),
-        box(scale, 620, 124, 2, 498)
-            .with_custom_background(afterhours::Color{92, 255, 162, 255})
+        box(scale, 600, 124, 6, 498)
+            .with_custom_background(afterhours::Color{159, 174, 189, 96})
+            .with_on_draw_fg([scale](RectangleType r) {
+              draw_stripes({r.x, r.y, r.width, 265 * scale}, true, 19, 15, 6,
+                           afterhours::Color{82, 239, 155, 255},
+                           afterhours::Color{76, 156, 125, 255}, scale);
+            })
+            .with_ignore_pointer_events()
             .with_debug_name("sports_divider"));
     const auto &selected = current[selected_row];
     div(context, mk(root.ent()),
-        box(scale, 680, 110, 530, 400).with_debug_name("sports_help"));
+        box(scale, 684, 92, 530, 160).with_ignore_pointer_events()
+            .with_debug_name("sports_help"));
     div(context, mk(root.ent()),
-        box(scale, 680, 110, 530, 44)
+        box(scale, 684, 92, 530, 26)
             .with_label(selected.label)
-            .with_font("AtkinsonMockBold", pixels(32.f * scale))
+            .with_font("AtkinsonMockBold", pixels(18.f * scale))
             .with_custom_text_color(white)
-            .with_alignment(TextAlignment::Left));
+            .with_alignment(TextAlignment::Left)
+            .with_ignore_pointer_events());
+    const std::string description = description_for(selected);
+    const float description_height =
+        static_cast<float>(std::max<size_t>(
+            afterhours::ui::wrap_text(description, 530 * scale, "AtkinsonMock",
+                                      19 * scale).size(), 1)) * 27.55f;
     div(context, mk(root.ent()),
-        box(scale, 680, 168, 510, 106)
-            .with_label(description_for(selected))
-            .with_font("AtkinsonMock", pixels(22.f * scale))
+        box(scale, 684, 123, 530, description_height)
+            .with_label(description)
+            .with_font("AtkinsonMock", pixels(19.f * scale))
+            .with_line_height(pixels(27.55f * scale))
             .with_custom_text_color(white)
-            .with_text_overflow(TextOverflow::Wrap));
+            .with_text_overflow(TextOverflow::Wrap)
+            .with_ignore_pointer_events());
     div(context, mk(root.ent()),
-        box(scale, 680, 288, 510, 34)
+        box(scale, 684, 123 + description_height + 16, 530, 28)
             .with_label("Default value: " +
                         value_for(initial_settings[active_tab][selected_row]))
-            .with_font("AtkinsonMock", pixels(22.f * scale))
-            .with_custom_text_color(white));
+            .with_font("AtkinsonMock", pixels(19.f * scale))
+            .with_custom_text_color(white)
+            .with_ignore_pointer_events());
 
     div(context, mk(root.ent()),
         box(scale, 0, 673, 1280, 47)
             .with_custom_background(afterhours::Color{32, 45, 54, 255})
             .with_debug_name("sports_footer"));
-    if (button(context, mk(root.ent()),
-               box(scale, 840, 681, 300, 32)
-                   .with_label("[Y] Reset to default")
-                   .with_font("AtkinsonMockBold", pixels(23.f * scale))
-                   .with_custom_text_color(white)
-                   .with_alignment(TextAlignment::Left)
-                   .with_debug_name("sports_reset"))) {
+    // Right-aligned prompts with circular key caps and 34px padding.
+    const auto prompt = [&](int id, float x, float w, const std::string &key,
+                            const std::string &caption, const std::string &name) {
+      auto result = button(context, mk(root.ent(), id),
+          box(scale, x, 682, w, 29).with_label(caption)
+              .with_font("AtkinsonMock", pixels(18.f * scale))
+              .with_custom_text_color(white)
+              .with_alignment(TextAlignment::Left).with_text_inset(0, 0)
+              .with_debug_name(name));
+      result.ent().get<HasLabel>().text_x_offset = 22 * scale;
+      div(context, mk(root.ent(), id + 10), box(scale, x, 688, 17, 17)
+          .with_on_draw_bg([](RectangleType r) {
+            afterhours::draw_circle_v({r.x + r.width / 2, r.y + r.height / 2},
+                                      r.width / 2,
+                                      afterhours::Color{242, 245, 246, 255});
+          })
+          .with_label(key)
+          .with_font("ArchivoMockBold", pixels(12.f * scale))
+          .with_custom_text_color(afterhours::Color{35, 49, 58, 255})
+          .with_alignment(TextAlignment::Center).with_text_inset(0, 0)
+          .with_ignore_pointer_events());
+      return static_cast<bool>(result);
+    };
+    if (prompt(900, 1004, 162, "Y", "Reset to default", "sports_reset")) {
       reset_current();
     }
-    if (button(context, mk(root.ent()),
-               box(scale, 1154, 681, 108, 32)
-                   .with_label("[B] Back")
-                   .with_font("AtkinsonMockBold", pixels(23.f * scale))
-                   .with_custom_text_color(white)
-                   .with_alignment(TextAlignment::Left)
-                   .with_debug_name("sports_back"))) {
+    if (prompt(901, 1183, 63, "B", "Back", "sports_back")) {
       status = "Back";
       settings_open = false;
     }
+
   }
 };
 

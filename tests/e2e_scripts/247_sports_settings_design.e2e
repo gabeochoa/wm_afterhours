@@ -2,17 +2,20 @@ goto_screen sports_settings
 resize 1280 720
 wait 0.4
 expect_text "GRAPHICS"
-expect_text "2560 × 1440"
+expect_text "2,560×1,440"
 expect_text "120"
 expect_text "60"
 expect_text "Default value: 120"
-expect_text "[Y] Reset to default"
+expect_text "Reset to default"
 assert_ui sports_root x=0 y=0 w=1280 h=720
 assert_ui sports_row_4 x=34 y=317 w=559 h=39
-assert_ui sports_divider x=620 y=124 w=2 h=498
-assert_ui sports_help x=680 y=110 w=530 h=400
-assert_ui sports_numeric_4 x=282 y=323 w=96 h=29
-assert_ui sports_slider_4 x=386 y=325 w=188 h=22
+assert_ui sports_divider x=600 y=124 w=6 h=498
+assert_ui sports_help x=684 y=92 w=530 h=160
+assert_ui sports_numeric_4 x=285 y=317 w=53 h=39
+assert_ui sports_slider_4 x=338 y=325 w=227 h=22
+assert_ui sports_tab_1 x=219 y=0 w=48 h=50
+assert_ui sports_reset x=1004 y=682 w=162 h=29
+assert_ui sports_back x=1183 y=682 w=63 h=29
 assert_no_overflow
 assert_within_parents
 screenshot sports_design
@@ -42,7 +45,7 @@ expect_text "120"
 click_ui sports_tab_2
 wait 0.2
 expect_text "Master volume"
-expect_text "[Y] Reset to default"
+expect_text "Reset to default"
 set_slider sports_slider_2 0.25
 wait 0.2
 expect_text "25%"
