@@ -1,29 +1,39 @@
+# Stock and totals are exact label checks here, not expect_text. A
+# substring search for "× 3" matches Fire Root whether or not Moonpetal
+# was consumed, so those assertions proved nothing about the brew.
+# Rectangles follow scale = min(w/1280, h/720) with the design centred,
+# and assert_ui rounds .5 away from zero.
 goto_screen potion_crafting
 resize 1280 720
 wait 0.5
-expect_text "Alchemist's Workshop"
-expect_text "2,450"
-assert_ui potion_title x=32 y=47 w=850 h=49
-assert_ui potion_recipe_1 x=24 y=332 w=274 h=92
-assert_ui potion_brew x=448 y=586 w=296 h=49
+expect_text "Alchemist’s Workshop"
+assert_ui potion_gold text="2,450"
+assert_ui potion_title x=100 y=42 w=600 h=50
+assert_ui potion_recipe_1 x=36 y=324 w=267 h=83
+assert_ui potion_brew x=498 y=571 w=216 h=54
 assert_no_overflow
 assert_within_parents
-expect_text "Ready to brew"
-expect_text "47 potions brewed"
+assert_ui potion_progress text="65% brewed"
+assert_ui potion_brewtime text="45 seconds · Produces 1 potion"
+assert_ui potion_total text="47 potions brewed"
 screenshot potion_crafting_initial
 
-# Brewing consumes the selected recipe's stock exactly once.
+# Brewing consumes the selected recipe's stock exactly once, and the
+# caption under the bar carries the result.
 click_ui potion_brew
 wait 0.2
-expect_text "Mana Elixir brewed. Restores 30 MP."
-expect_text "48 potions brewed"
-expect_text "Missing ingredients"
-expect_text "× 9"
-expect_text "× 0"
+assert_ui potion_message text="Mana Elixir brewed. Restores 30 MP."
+assert_ui potion_total text="48 potions brewed"
+assert_ui potion_brew text="Missing ingredients"
+assert_ui potion_stock_2 text="× 9"
+assert_ui potion_stock_5 text="× 0"
+assert_ui potion_required_0 text="✓ Available · 9 owned"
+assert_ui potion_required_1 text="✗ Not enough · 0 owned"
 click_ui potion_brew
 wait 0.2
-expect_text "48 potions brewed"
-expect_text "Gather the missing ingredients before brewing."
+assert_ui potion_total text="48 potions brewed"
+assert_ui potion_message text="Gather the missing ingredients before brewing."
+assert_ui potion_stock_2 text="× 9"
 
 # Tabs display live stock and the completed recipe.
 focus_ui potion_tab_0
@@ -31,36 +41,40 @@ key TAB
 key ENTER
 wait 0.2
 expect_text "Ingredient inventory"
+assert_ui potion_stock_5 text="× 0"
 click_ui potion_ingredient_5
 wait 0.2
 expect_text "Star Dust awakens the final brew. Sprinkle gently and stir clockwise."
 click_ui potion_tab_2
 wait 0.2
-expect_text "The alchemist's journal"
+expect_text "The alchemist’s journal"
 expect_text "Mana Elixir brewed. Restores 30 MP."
 click_ui potion_tab_0
 wait 0.2
 
-# The same controls work with keyboard focus and Enter.
+# The same controls work with keyboard focus and Enter. Picking a recipe
+# clears the result, so the bar goes back to its caption.
 focus_ui potion_recipe_0
 key ENTER
 wait 0.2
 expect_text "A little comfort for a weary traveler."
-expect_text "Ready to brew"
+assert_ui potion_progress text="65% brewed"
+assert_ui potion_brewtime text="30 seconds · Produces 1 potion"
 focus_ui potion_brew
 key ENTER
 wait 0.2
-expect_text "Healing Potion brewed. Restores 50 HP."
-expect_text "49 potions brewed"
-expect_text "× 3"
-expect_text "× 7"
+assert_ui potion_message text="Healing Potion brewed. Restores 50 HP."
+assert_ui potion_total text="49 potions brewed"
+assert_ui potion_stock_0 text="× 3"
+assert_ui potion_stock_3 text="× 7"
 assert_no_overflow
 assert_within_parents
 screenshot potion_crafting_brewed
 
 resize 1920 1080
 wait 0.5
-assert_ui potion_title x=48 y=71 w=1275 h=74
+assert_ui potion_title x=150 y=63 w=900 h=75
+assert_ui potion_brew x=747 y=857 w=324 h=81
 assert_no_overflow
 assert_within_parents
 screenshot potion_crafting_1080p

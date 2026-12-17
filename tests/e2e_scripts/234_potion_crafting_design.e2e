@@ -1,49 +1,102 @@
+# Stock counts are exact label checks on their own tiles, not expect_text.
+# A substring search for "× 3" matches Fire Root, so it can't tell whether
+# a brew consumed Moonpetal. The needed groups carry the same counts in
+# their owned line, and those move too, which is where the old script's
+# stock-decrement checks live now.
+# Rectangles follow scale = min(w/1280, h/720) with left/top centring the
+# design, so 1024x768 is scale 0.8 under a 96px offset, and assert_ui
+# rounds .5 away from zero. Tab widths and footer positions come from
+# measured labels, so only their fixed edges are pinned here.
 goto_screen potion_crafting
 resize 1280 720
 wait 0.5
-expect_text "Alchemist's Workshop"
-expect_text "Gold"
-expect_text "2,450"
-expect_text "Ready to brew"
-expect_text "Sea Salt × 3"
-expect_text "Star Dust × 1"
-expect_text "Required 3 / Owned 12"
-expect_text "Required 1 / Owned 1"
-expect_text "After brew: 9 remaining"
-expect_text "After brew: 0 remaining"
-expect_text "45 s recipe / Makes 1 potion"
-expect_text "Marked tiles are used by this recipe."
-expect_text "Recipe notes / Sea Salt"
-expect_text "47 potions brewed"
+expect_text "THE ART OF ALCHEMY"
+expect_text "Alchemist’s Workshop"
+expect_text "Wednesday, the 12th day of Autumn"
+assert_ui potion_gold text="2,450"
+expect_text "Notes from a practiced hand"
+expect_text "45s to brew"
+expect_text "A steady hand."
+expect_text "One more drop."
+assert_ui potion_recipe_title text="Mana Elixir"
+expect_text "The remedy for an exhausted mind."
+assert_ui potion_progress text="65% brewed"
+assert_ui potion_needed_0 text="Sea Salt × 3"
+assert_ui potion_needed_1 text="Star Dust × 1"
+assert_ui potion_required_0 text="✓ Available · 12 owned"
+assert_ui potion_required_1 text="✓ Available · 1 owned"
+assert_ui potion_brew text="Brew potion"
+assert_ui potion_brewtime text="45 seconds · Produces 1 potion"
+expect_text "Gathered from near and far"
+assert_ui potion_stock_2 text="× 12"
+assert_ui potion_note_title text="Alchemist’s note"
+assert_ui potion_field_note text="Sea Salt steadies the mixture. Add Star Dust only after the water turns clear."
+assert_ui potion_level text="Alchemy level"
+assert_ui potion_level_value text="12"
+expect_text "4 recipes known"
+assert_ui potion_total text="47 potions brewed"
+expect_no_text "Ready to brew"
+expect_no_text "After brew:"
+expect_no_text "Combine ingredients, then bottle the potion."
+expect_no_text "Marked tiles are used by this recipe."
+expect_no_text "Recipe notes /"
+expect_no_text "Close workshop"
 assert_ui potion_bg x=0 y=0 w=1280 h=720
-assert_ui potion_recipe_1 x=24 y=332 w=274 h=92
-assert_ui potion_brew x=448 y=586 w=296 h=49
+assert_ui potion_title x=100 y=42 w=600 h=50
+assert_ui potion_tab_0 x=36 y=102 h=45
+assert_ui potion_recipe_1 x=36 y=324 w=267 h=83
+assert_ui potion_circle x=467 y=225 w=275 h=275
+assert_ui potion_hero x=502 y=249 w=208 h=208
+assert_ui potion_shelf x=416 y=447 w=380 h=17
+assert_ui potion_progress_bar x=465 y=477 w=282 h=8
+assert_ui potion_brew x=498 y=571 w=216 h=54
+assert_ui potion_ingredient_0 x=898 y=241 w=108 h=135
+assert_ui potion_ingredient_5 x=1130 y=384 w=108 h=135
+assert_ui potion_field_note x=914 y=573 w=308 h=40
+assert_no_overflow
 assert_within_parents
 screenshot potion_crafting_design
+
+# Another recipe brings its own time and counts with it.
+click_ui potion_recipe_2
+wait 0.2
+assert_ui potion_recipe_title text="Fire Bomb"
+assert_ui potion_needed_0 text="Fire Root × 2"
+assert_ui potion_required_1 text="✓ Available · 2 owned"
+assert_ui potion_brewtime text="60 seconds · Produces 1 potion"
+click_ui potion_recipe_1
+wait 0.2
+assert_ui potion_progress text="65% brewed"
+
 click_ui potion_brew
 wait 0.3
-expect_text "Brew complete / 100% bottled"
-expect_text "Mana Elixir brewed. Restores 30 MP."
-expect_text "Required 3 / Owned 9"
-expect_text "Required 1 / Owned 0"
-expect_text "Not enough in stock"
-expect_text "48 potions brewed"
+assert_ui potion_message text="Mana Elixir brewed. Restores 30 MP."
+assert_ui potion_brew text="Missing ingredients"
+assert_ui potion_stock_2 text="× 9"
+assert_ui potion_stock_5 text="× 0"
+assert_ui potion_required_0 text="✓ Available · 9 owned"
+assert_ui potion_required_1 text="✗ Not enough · 0 owned"
+assert_ui potion_total text="48 potions brewed"
 click_ui potion_brew
 wait 0.2
-expect_text "Gather the missing ingredients before brewing."
-expect_text "48 potions brewed"
+assert_ui potion_message text="Gather the missing ingredients before brewing."
+assert_ui potion_total text="48 potions brewed"
+assert_ui potion_stock_2 text="× 9"
 click_ui potion_tab_1
 wait 0.3
 expect_text "Ingredient inventory"
+assert_ui potion_ingredient_0 x=36 y=252 w=192 h=196
+assert_ui potion_ingredient_5 x=1051 y=252 w=192 h=196
+assert_ui potion_stock_5 text="× 0"
 click_ui potion_ingredient_5
 wait 0.2
-expect_text "Recipe notes / Star Dust"
+assert_ui potion_note_title text="Alchemist’s note"
 expect_text "Star Dust awakens the final brew. Sprinkle gently and stir clockwise."
 assert_within_parents
 screenshot potion_crafting_inventory
 click_ui potion_tab_2
 wait 0.3
-expect_text "The alchemist's journal"
+expect_text "The alchemist’s journal"
 expect_text "Mana Elixir brewed. Restores 30 MP."
 click_ui potion_tab_0
 wait 0.2
@@ -51,30 +104,42 @@ focus_element potion_recipe_0
 key ENTER
 wait 0.3
 expect_text "A little comfort for a weary traveler."
-expect_text "Ready to brew"
-expect_text "Moonpetal × 2"
-expect_text "Honey Dew × 1"
-expect_text "Required 2 / Owned 5"
-expect_text "Required 1 / Owned 8"
+assert_ui potion_progress text="65% brewed"
+assert_ui potion_needed_0 text="Moonpetal × 2"
+assert_ui potion_needed_1 text="Honey Dew × 1"
+assert_ui potion_required_0 text="✓ Available · 5 owned"
+assert_ui potion_required_1 text="✓ Available · 8 owned"
+assert_ui potion_brewtime text="30 seconds · Produces 1 potion"
 focus_element potion_brew
 key ENTER
 wait 0.3
-expect_text "Healing Potion brewed. Restores 50 HP."
-expect_text "49 potions brewed"
-expect_text "Required 2 / Owned 3"
-expect_text "Required 1 / Owned 7"
+assert_ui potion_message text="Healing Potion brewed. Restores 50 HP."
+assert_ui potion_total text="49 potions brewed"
+assert_ui potion_stock_0 text="× 3"
+assert_ui potion_stock_3 text="× 7"
+assert_ui potion_required_0 text="✓ Available · 3 owned"
+assert_ui potion_required_1 text="✓ Available · 7 owned"
 assert_within_parents
 screenshot potion_crafting_complete
 resize 1920 1080
 wait 0.3
 assert_ui potion_bg x=0 y=0 w=1920 h=1080
-assert_ui potion_title x=48 y=71 w=1275 h=74
+assert_ui potion_title x=150 y=63 w=900 h=75
+assert_ui potion_recipe_1 x=54 y=486 w=401 h=125
+assert_ui potion_hero x=753 y=374 w=312 h=312
+assert_ui potion_progress_bar x=698 y=716 w=423 h=12
+assert_ui potion_brew x=747 y=857 w=324 h=81
+assert_ui potion_ingredient_5 x=1695 y=576 w=162 h=203
+assert_no_overflow
 assert_within_parents
 screenshot potion_crafting_design_1080
 resize 1024 768
 wait 0.3
 assert_ui potion_bg x=0 y=0 w=1024 h=768
-assert_ui potion_title x=26 y=134 w=680 h=39
+assert_ui potion_title x=80 y=130 w=480 h=40
+assert_ui potion_recipe_1 x=29 y=355 w=214 h=66
+assert_ui potion_brew x=398 y=553 w=173 h=43
+assert_ui potion_ingredient_5 x=904 y=403 w=86 h=108
 assert_within_parents
 screenshot potion_crafting_design_narrow
 click_ui potion_tab_1

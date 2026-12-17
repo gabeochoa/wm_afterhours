@@ -11,6 +11,8 @@ may have none. Theme definitions (src/theme_presets.h) and shapes.h live
 outside screens/ and are the places colours are supposed to be named.
 Implicit `{r, g, b, a}` literals are not counted here, so a clean run
 means no new named Color literals, not a screen free of raw colour.
+Implicit `{r, g, b, a}` literals are not counted here, so a clean run
+means no new named Color literals, not a screen free of raw colour.
 """
 import pathlib, re, sys
 root = pathlib.Path(sys.argv[sys.argv.index("--root")+1]) if "--root" in sys.argv else pathlib.Path(__file__).resolve().parent.parent
@@ -97,7 +99,6 @@ ALLOWLIST = {
     "ParcelCorpsSettings.h": (21, "intentional game-art colour in a faithful inspiration remake; move it only with the reference"),
     "PinchZoomLab.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
     "PodcastLibrary.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
-    "PotionCrafting.h": (3, "grandfathered raw colours in this screen; shrink, do not grow"),
     "PowerWashSettings.h": (24, "grandfathered raw colours in this screen; shrink, do not grow"),
     "PseudoLocaleLab.h": (5, "grandfathered raw colours in this screen; shrink, do not grow"),
     "RaceResults.h": (11, "grandfathered raw colours in this screen; shrink, do not grow"),
