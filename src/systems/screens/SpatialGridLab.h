@@ -311,8 +311,8 @@ struct SpatialGridLab : ScreenSystem<UIContext<InputAction>> {
     text(404, "Touching an edge counts as a hit: box 6 ends at x=16, "
               "exactly where the first query starts.",
          24, 618, 1000, 24, 16, theme.font_muted);
-    text(405, "query_radius expands to a square AABB. The circle is drawn "
-              "for reference, but the library does no circle test.",
+    text(405, "query_radius is exact: a box near a corner of the bounding "
+              "square only counts when its bounds meet the circle.",
          24, 646, 1000, 24, 16, theme.font_muted);
   }
 };

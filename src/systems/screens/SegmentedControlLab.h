@@ -157,19 +157,17 @@ struct SegmentedControlLab : ScreenSystem<UIContext<InputAction>> {
               .with_debug_name("segmented_bar_" + std::to_string(i)));
     }
 
-    // Segments join a focus cluster, so the ring climbs to the track and
-    // doesn't show which segment has focus. The lab reports it directly.
+    // The track is one tray stop, and the ring sits on the selected segment.
     std::string focused = "none";
     const auto &segment_ids = main_control.ent().get<UIComponent>().children;
     for (size_t i = 0; i < segment_ids.size() && i < views.size(); ++i)
-      if (segment_ids[i] == context.focus_id)
+      if (segment_ids[i] == context.visual_focus_id)
         focused = std::string(views[i]);
     text(30, "Keyboard", 824, 128, 300, 30, 20, "", false, true);
     text(31,
-         "Tab stops on every segment. Down and Up move the same way, and "
-         "Enter selects the focused segment.\n\nThe ring covers the whole "
-         "track, so it won't tell you which segment you're on. Left and "
-         "Right don't move focus, and selection doesn't follow focus.",
+         "Tab stops on the track once. Left and Right select the next "
+         "segment, and the ring stays on it.\n\nHover moves the ring "
+         "without changing the selection.",
          824, 168, 384, 160, 17, "", true);
     text(32, "Focused main segment: " + focused, 824, 340, 384, 28, 18,
          "segmented_focused");

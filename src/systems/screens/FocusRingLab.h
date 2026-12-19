@@ -95,10 +95,19 @@ struct FocusRingLab : ScreenSystem<UIContext<InputAction>> {
     const char *modality = context.focus_modality == FocusSource::Pointer    ? "Pointer"
                            : context.focus_modality == FocusSource::Explicit ? "Explicit"
                                                                              : "Grab";
-    text(60, "focus_id: " + std::to_string(context.focus_id) +
+    // Names, not raw ids: entity ids shift with allocation order, so an id
+    // in the readout breaks the screenshot baseline for no visual reason.
+    const auto name_of = [](afterhours::EntityID id) -> std::string {
+      const auto opt = UICollectionHolder::getEntityForID(id);
+      if (!opt.has_value() || !opt.asE().has<UIComponentDebug>())
+        return "none";
+      const std::string &name = opt.asE().get<UIComponentDebug>().name_value;
+      return name.empty() ? "unnamed" : name;
+    };
+    text(60, "focus: " + name_of(context.focus_id) +
                  "   modality: " + modality +
                  "   focus_visible: " + (context.focus_visible() ? "yes" : "no") +
-                 "   ring on: " + std::to_string(context.visual_focus_id),
+                 "   ring on: " + name_of(context.visual_focus_id),
          40, 480, 1100, 30, 19, "frl_readout");
     text(61, "Custom widgets resolve the same ring via ui::focus_ring_for(context, entity, component).",
          40, 524, 1100, 28, 17);

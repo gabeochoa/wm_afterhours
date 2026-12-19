@@ -140,61 +140,51 @@ struct ParcelCorpsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                                           afterhours::Color{28, 21, 18, 40});
   }
 
-  // The batched renderer shifts a custom draw's rect to where the rotated
-  // phone puts it, but it doesn't turn the drawing itself. Rotating about
-  // the rect's own centre completes the same transform, so icons and
-  // sliders sit square in their rows.
-  template <typename Fn> static void in_phone(RectangleType r, Fn &&fn) {
-    afterhours::push_rotation(r.x + r.width / 2, r.y + r.height / 2, -4.f);
-    fn();
-    afterhours::pop_rotation();
-  }
-
+  // Custom draws rotate with the phone, so icons and sliders sit square
+  // in their rows without any rotation of their own.
   enum class Icon { Text, Display, Audio };
   static void draw_icon(RectangleType r, Icon icon) {
-    in_phone(r, [&] {
-      const float s = r.width / 21;
-      const afterhours::Color white{255, 255, 255, 255};
-      if (icon == Icon::Display) {
-        // The rainbow aperture every display row shares in the reference.
-        const Vector2Type c{r.x + r.width / 2, r.y + r.height / 2};
-        constexpr std::array<std::array<float, 2>, 6> spans{{
-            {-90, -40}, {-40, 15}, {15, 68}, {68, 118}, {118, 168}, {168, 223}}};
-        const std::array<afterhours::Color, 6> colors{{
-            {248, 206, 55, 255}, {124, 179, 76, 255}, {82, 187, 180, 255},
-            {79, 110, 187, 255}, {167, 77, 142, 255}, {223, 90, 65, 255}}};
-        afterhours::draw_circle(static_cast<int>(c.x), static_cast<int>(c.y),
-                                10.5f * s, white);
-        for (size_t i = 0; i < spans.size(); ++i)
-          afterhours::draw_circle_sector(c, 8.5f * s, spans[i][0], spans[i][1],
-                                         10, colors[i]);
-        afterhours::draw_circle(static_cast<int>(c.x), static_cast<int>(c.y),
-                                4.5f * s, white);
-        return;
-      }
-      if (icon == Icon::Text) {
-        // White speech bubble on the green plate the div already painted.
-        afterhours::draw_rectangle_rounded(
-            {r.x + 3 * s, r.y + 4 * s, 15 * s, 11 * s}, .25f, 8, white,
-            RoundedCorners().all_round());
-        afterhours::draw_triangle({r.x + 6 * s, r.y + 14 * s},
-                                  {r.x + 11 * s, r.y + 14 * s},
-                                  {r.x + 6 * s, r.y + 19 * s}, white);
-        return;
-      }
-      // Speaker glyph on the red audio plate.
-      afterhours::draw_rectangle({r.x + 3 * s, r.y + 8 * s, 4 * s, 7 * s}, white);
-      afterhours::draw_triangle({r.x + 7 * s, r.y + 8 * s},
-                                {r.x + 7 * s, r.y + 15 * s},
-                                {r.x + 13 * s, r.y + 19 * s}, white);
-      afterhours::draw_triangle({r.x + 7 * s, r.y + 8 * s},
-                                {r.x + 13 * s, r.y + 4 * s},
-                                {r.x + 13 * s, r.y + 19 * s}, white);
-      afterhours::draw_line_ex({r.x + 15 * s, r.y + 7 * s},
-                               {r.x + 18 * s, r.y + 11.5f * s}, 1.8f * s, white);
-      afterhours::draw_line_ex({r.x + 18 * s, r.y + 11.5f * s},
-                               {r.x + 15 * s, r.y + 16 * s}, 1.8f * s, white);
-    });
+    const float s = r.width / 21;
+    const afterhours::Color white{255, 255, 255, 255};
+    if (icon == Icon::Display) {
+      // The rainbow aperture every display row shares in the reference.
+      const Vector2Type c{r.x + r.width / 2, r.y + r.height / 2};
+      constexpr std::array<std::array<float, 2>, 6> spans{{
+          {-90, -40}, {-40, 15}, {15, 68}, {68, 118}, {118, 168}, {168, 223}}};
+      const std::array<afterhours::Color, 6> colors{{
+          {248, 206, 55, 255}, {124, 179, 76, 255}, {82, 187, 180, 255},
+          {79, 110, 187, 255}, {167, 77, 142, 255}, {223, 90, 65, 255}}};
+      afterhours::draw_circle(static_cast<int>(c.x), static_cast<int>(c.y),
+                              10.5f * s, white);
+      for (size_t i = 0; i < spans.size(); ++i)
+        afterhours::draw_circle_sector(c, 8.5f * s, spans[i][0], spans[i][1],
+                                       10, colors[i]);
+      afterhours::draw_circle(static_cast<int>(c.x), static_cast<int>(c.y),
+                              4.5f * s, white);
+      return;
+    }
+    if (icon == Icon::Text) {
+      // White speech bubble on the green plate the div already painted.
+      afterhours::draw_rectangle_rounded(
+          {r.x + 3 * s, r.y + 4 * s, 15 * s, 11 * s}, .25f, 8, white,
+          RoundedCorners().all_round());
+      afterhours::draw_triangle({r.x + 6 * s, r.y + 14 * s},
+                                {r.x + 11 * s, r.y + 14 * s},
+                                {r.x + 6 * s, r.y + 19 * s}, white);
+      return;
+    }
+    // Speaker glyph on the red audio plate.
+    afterhours::draw_rectangle({r.x + 3 * s, r.y + 8 * s, 4 * s, 7 * s}, white);
+    afterhours::draw_triangle({r.x + 7 * s, r.y + 8 * s},
+                              {r.x + 7 * s, r.y + 15 * s},
+                              {r.x + 13 * s, r.y + 19 * s}, white);
+    afterhours::draw_triangle({r.x + 7 * s, r.y + 8 * s},
+                              {r.x + 13 * s, r.y + 4 * s},
+                              {r.x + 13 * s, r.y + 19 * s}, white);
+    afterhours::draw_line_ex({r.x + 15 * s, r.y + 7 * s},
+                             {r.x + 18 * s, r.y + 11.5f * s}, 1.8f * s, white);
+    afterhours::draw_line_ex({r.x + 18 * s, r.y + 11.5f * s},
+                             {r.x + 15 * s, r.y + 16 * s}, 1.8f * s, white);
   }
 
   void for_each_with(afterhours::Entity &entity, UIContext<InputAction> &context, float) override {
@@ -386,20 +376,18 @@ struct ParcelCorpsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     div(context, mk(phone.ent()), box(scale, 262, 30, 62, 14)
         .with_ignore_pointer_events()
         .with_debug_name("parcel_signal_battery").with_on_draw_fg([scale](RectangleType r) {
-          in_phone(r, [&] {
-            for (int i = 0; i < 4; ++i) {
-              const float h = 4 + static_cast<float>(i) * 3;
-              afterhours::draw_rectangle({r.x + static_cast<float>(i) * 5 * scale,
-                                          r.y + (13 - h) * scale, 3 * scale, h * scale},
-                                         {255, 255, 255, 255});
-            }
-            afterhours::draw_rectangle({r.x + 28 * scale, r.y + 2 * scale, 26 * scale, 11 * scale},
+          for (int i = 0; i < 4; ++i) {
+            const float h = 4 + static_cast<float>(i) * 3;
+            afterhours::draw_rectangle({r.x + static_cast<float>(i) * 5 * scale,
+                                        r.y + (13 - h) * scale, 3 * scale, h * scale},
                                        {255, 255, 255, 255});
-            afterhours::draw_rectangle({r.x + 30 * scale, r.y + 4 * scale, 20 * scale, 7 * scale},
-                                       {97, 209, 54, 255});
-            afterhours::draw_rectangle({r.x + 55 * scale, r.y + 5 * scale, 3 * scale, 5 * scale},
-                                       {255, 255, 255, 255});
-          });
+          }
+          afterhours::draw_rectangle({r.x + 28 * scale, r.y + 2 * scale, 26 * scale, 11 * scale},
+                                     {255, 255, 255, 255});
+          afterhours::draw_rectangle({r.x + 30 * scale, r.y + 4 * scale, 20 * scale, 7 * scale},
+                                     {97, 209, 54, 255});
+          afterhours::draw_rectangle({r.x + 55 * scale, r.y + 5 * scale, 3 * scale, 5 * scale},
+                                     {255, 255, 255, 255});
         }));
     // Plain glyphs, visible without hover so the controls stay discoverable.
     const auto chevron = [&](int id, float x, float y, bool right,
@@ -409,16 +397,14 @@ struct ParcelCorpsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
           .with_transparent_bg().with_custom_hover_bg({62, 70, 62, 255})
           .with_corner_radius(4 * scale)
           .with_on_draw_fg([scale, right](RectangleType r) {
-            in_phone(r, [&] {
-              const float cx = r.x + r.width / 2, cy = r.y + r.height / 2;
-              const float d = right ? 1.f : -1.f;
-              afterhours::draw_line_ex({cx - d * 4 * scale, cy - 8 * scale},
-                                       {cx + d * 5 * scale, cy}, 2.4f * scale,
-                                       {255, 255, 255, 255});
-              afterhours::draw_line_ex({cx + d * 5 * scale, cy},
-                                       {cx - d * 4 * scale, cy + 8 * scale}, 2.4f * scale,
-                                       {255, 255, 255, 255});
-            });
+            const float cx = r.x + r.width / 2, cy = r.y + r.height / 2;
+            const float d = right ? 1.f : -1.f;
+            afterhours::draw_line_ex({cx - d * 4 * scale, cy - 8 * scale},
+                                     {cx + d * 5 * scale, cy}, 2.4f * scale,
+                                     {255, 255, 255, 255});
+            afterhours::draw_line_ex({cx + d * 5 * scale, cy},
+                                     {cx - d * 4 * scale, cy + 8 * scale}, 2.4f * scale,
+                                     {255, 255, 255, 255});
           }).with_accessible_name(accessible).with_debug_name(debug));
     };
     if (chevron(13, 8, 80, false, "parcel_back", "Back", 28, 36)) settings_open = false;
@@ -483,18 +469,16 @@ struct ParcelCorpsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       div(context, mk(phone.ent()), box(scale, 184, 159, 20, 14)
           .with_ignore_pointer_events().with_debug_name("parcel_language_flag")
           .with_on_draw_fg([scale](RectangleType r) {
-            in_phone(r, [&] {
-              const float s = scale;
-              afterhours::draw_rectangle(r, {48, 72, 150, 255});
-              afterhours::draw_rectangle({r.x + 7.5f * s, r.y, 5 * s, r.height},
-                                         {240, 240, 240, 255});
-              afterhours::draw_rectangle({r.x, r.y + 4.5f * s, r.width, 5 * s},
-                                         {240, 240, 240, 255});
-              afterhours::draw_rectangle({r.x + 8.5f * s, r.y, 3 * s, r.height},
-                                         {200, 40, 60, 255});
-              afterhours::draw_rectangle({r.x, r.y + 5.5f * s, r.width, 3 * s},
-                                         {200, 40, 60, 255});
-            });
+            const float s = scale;
+            afterhours::draw_rectangle(r, {48, 72, 150, 255});
+            afterhours::draw_rectangle({r.x + 7.5f * s, r.y, 5 * s, r.height},
+                                       {240, 240, 240, 255});
+            afterhours::draw_rectangle({r.x, r.y + 4.5f * s, r.width, 5 * s},
+                                       {240, 240, 240, 255});
+            afterhours::draw_rectangle({r.x + 8.5f * s, r.y, 3 * s, r.height},
+                                       {200, 40, 60, 255});
+            afterhours::draw_rectangle({r.x, r.y + 5.5f * s, r.width, 3 * s},
+                                       {200, 40, 60, 255});
           }));
     // The 163px cycle reserves real room for the value, so nothing clips.
     text(1003, languages[static_cast<size_t>(language_idx)],
@@ -524,26 +508,24 @@ struct ParcelCorpsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
           box(scale, 199, y + 4, 126, 32).with_custom_background({0, 0, 0, 0})
               .with_accessible_name(label)
               .with_debug_name(debug + "_slider").with_on_draw_fg([drawn_value, scale](RectangleType r) {
-                in_phone(r, [&] {
-                  // 126px track, 13 tall, white border and bright green fill.
-                  const float s = scale, cy = r.y + r.height / 2;
-                  const float handle_w = r.width * .25f;
-                  const float cx = r.x + handle_w / 2 + (r.width - handle_w) * drawn_value;
-                  afterhours::draw_rectangle_rounded({r.x, cy - 6.5f * s, r.width, 13 * s},
-                                                     1.f, 16, {255, 255, 255, 255},
-                                                     RoundedCorners().all_round());
+                // 126px track, 13 tall, white border and bright green fill.
+                const float s = scale, cy = r.y + r.height / 2;
+                const float handle_w = r.width * .25f;
+                const float cx = r.x + handle_w / 2 + (r.width - handle_w) * drawn_value;
+                afterhours::draw_rectangle_rounded({r.x, cy - 6.5f * s, r.width, 13 * s},
+                                                   1.f, 16, {255, 255, 255, 255},
+                                                   RoundedCorners().all_round());
+                afterhours::draw_rectangle_rounded({r.x + 2 * s, cy - 4.5f * s,
+                                                    r.width - 4 * s, 9 * s},
+                                                   1.f, 16, {55, 67, 50, 255},
+                                                   RoundedCorners().all_round());
+                if (cx > r.x + 3 * s)
                   afterhours::draw_rectangle_rounded({r.x + 2 * s, cy - 4.5f * s,
-                                                      r.width - 4 * s, 9 * s},
-                                                     1.f, 16, {55, 67, 50, 255},
+                                                      cx - r.x - 2 * s, 9 * s},
+                                                     1.f, 16, {37, 236, 20, 255},
                                                      RoundedCorners().all_round());
-                  if (cx > r.x + 3 * s)
-                    afterhours::draw_rectangle_rounded({r.x + 2 * s, cy - 4.5f * s,
-                                                        cx - r.x - 2 * s, 9 * s},
-                                                       1.f, 16, {37, 236, 20, 255},
-                                                       RoundedCorners().all_round());
-                  afterhours::draw_circle(static_cast<int>(cx), static_cast<int>(cy),
-                                          9.5f * s, {255, 255, 255, 255});
-                });
+                afterhours::draw_circle(static_cast<int>(cx), static_cast<int>(cy),
+                                        9.5f * s, {255, 255, 255, 255});
               }));
       // The library slider maps raw mouse x against its unrotated rect, so
       // a drag inside the turned phone would land about 15% off. Unturn

@@ -14,8 +14,8 @@ using namespace afterhours::ui::imm;
 
 // imm::rating. The caller owns the int, so the lab keeps one per specimen
 // and lets buttons write the main one directly -- an external write syncs
-// the stars without counting as a widget change. There's no read-only
-// mode in the API; disabled is the closest state, and it still takes focus.
+// the stars without counting as a widget change. RatingOptions carries
+// read-only and star colours; the disabled specimen below is the dimmed one.
 struct RatingLab : ScreenSystem<UIContext<InputAction>> {
   int main_value = 3;
   bool allow_clear = true;
@@ -120,8 +120,8 @@ struct RatingLab : ScreenSystem<UIContext<InputAction>> {
     text(13, "Widget changes: " + std::to_string(changes), 416, 220, 320, 26,
          17, "rating_main_changes", true);
     text(14,
-         "Click the top filled star again to clear it. A lower star just "
-         "lowers the value, and there's no hover preview to guess from.",
+         "Click the top filled star again to clear it. Hover previews the "
+         "value a click would choose.",
          72, 248, 672, 44, 17, "", true);
     if (control(15,
                 allow_clear ? "Clearing: allowed" : "Clearing: blocked", 72,
@@ -134,20 +134,18 @@ struct RatingLab : ScreenSystem<UIContext<InputAction>> {
     text(18, "Set buttons write the int directly.", 616, 320, 128, 48, 16, "",
          true);
 
-    // The library puts every star in a focus cluster, and the visual ring
-    // climbs to the cluster root. That leaves keyboard users without a
-    // per-star indicator, so the lab reports the focused child itself.
+    // The rating is one tray stop, and the ring sits on the selected star.
+    // The readout follows that visual child.
     int focused_star = 0;
     const auto &star_ids = main_rating.ent().get<UIComponent>().children;
     for (size_t i = 0; i < star_ids.size(); ++i)
-      if (star_ids[i] == context.focus_id)
+      if (star_ids[i] == context.visual_focus_id)
         focused_star = static_cast<int>(i) + 1;
     text(20, "Keyboard", 824, 128, 300, 30, 20, "", false, true);
     text(21,
-         "Tab stops on every star. Down and Up move the same way, and "
-         "Enter presses the focused star.\n\nThe ring covers the whole "
-         "rating, so it won't tell you which star you're on. Left and "
-         "Right don't move focus.",
+         "Tab stops on the rating once. Left and Right change the value, "
+         "and the ring stays on the selected star.\n\nHovering previews "
+         "the value a click would choose.",
          824, 168, 384, 156, 17, "", true);
     text(22,
          focused_star == 0
@@ -213,8 +211,8 @@ struct RatingLab : ScreenSystem<UIContext<InputAction>> {
            rating_box(864, 600, 36, 36, 4, "rating_one", "One star rating"));
     text(61, stars(one_value, 1), 916, 604, 90, 26, 17, "", true);
     text(62,
-         "Range is 1 to 10. There's no read-only mode; disabled still takes "
-         "focus, but clicks and Enter won't change it.",
+         "Range is 1 to 10. RatingOptions adds read-only and star colours; "
+         "disabled still takes focus, but nothing changes it.",
          672, 656, 560, 36, 16, "", true);
   }
 };

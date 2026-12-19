@@ -39,12 +39,12 @@ expect_text "hit ids: 7, 8, 9, 12, 13"
 expect_text "inserted: 16 | cells visited: 20"
 assert_ui sgl_query w=320 h=240
 
-# A radius query is the square around the centre, corners included.
+# A radius query is exact, so corner boxes outside the circle drop out.
 click_ui sgl_mode
 wait 0.3
 expect_text "mode: query_radius r=16"
-expect_text "hits: 8 of 16"
-expect_text "hit ids: 2, 3, 7, 8, 9, 12, 13, 15"
+expect_text "hits: 6 of 16"
+expect_text "hit ids: 3, 7, 8, 9, 12, 13"
 expect_text "inserted: 16 | cells visited: 25"
 assert_ui sgl_query w=320 h=320
 assert_ui sgl_circle w=320 h=320

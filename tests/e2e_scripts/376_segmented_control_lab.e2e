@@ -46,25 +46,23 @@ wait 0.2
 expect_text "Selected view: Day, index 0"
 expect_text "Widget changes: 2"
 
-# Keyboard: Tab, Up, and Down move between segments without selecting
-# anything. Enter is what picks the focused segment.
-focus_ui segmented_control_segment_0 under=segmented_main
+# Keyboard: the track is one Tab stop and arrows select directly.
+focus_ui segmented_main
 wait 0.2
-tab
+expect_focused segmented_control_segment_0 under=segmented_main
+key RIGHT
 wait 0.2
 expect_focused segmented_control_segment_1 under=segmented_main
 expect_text "Focused main segment: Week"
-expect_text "Selected view: Day, index 0"
-key UP
-wait 0.2
-expect_focused segmented_control_segment_0 under=segmented_main
-key DOWN
-wait 0.2
-expect_focused segmented_control_segment_1 under=segmented_main
-key ENTER
-wait 0.2
 expect_text "Selected view: Week, index 1"
 expect_text "Widget changes: 3"
+key LEFT
+wait 0.2
+expect_text "Selected view: Day, index 0"
+key RIGHT
+wait 0.2
+expect_text "Selected view: Week, index 1"
+expect_text "Widget changes: 5"
 
 # Specimens keep their own indices, and the disabled control won't move.
 click_ui segmented_control_segment_4 under=segmented_five
@@ -80,7 +78,7 @@ assert_ui segmented_disabled accessible_value=Manual
 click_ui segmented_set_month
 wait 0.2
 expect_text "Selected view: Month, index 2"
-expect_text "Widget changes: 3"
+expect_text "Widget changes: 5"
 click_ui segmented_reset
 wait 0.2
 expect_text "Selected view: Week, index 1"

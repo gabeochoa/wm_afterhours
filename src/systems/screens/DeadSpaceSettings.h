@@ -100,16 +100,14 @@ struct DeadSpaceSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     return color;
   }
 
-  // Chamfered hologram plates. The batched renderer doesn't rotate custom
-  // draw callbacks, only the rect they're given, so the plate rotates its
-  // own vertices by the layer lean and shears them slightly: that's the
-  // honest stand-in for the mock's rotateY, and the hit target stays the
-  // button rect the library hit-tests. Gradients are bands clipped to the
-  // chamfer shape.
+  // Chamfered hologram plates. Custom draws rotate with their layer now,
+  // so the plate only shears its vertices slightly: that's the honest
+  // stand-in for the mock's rotateY, and the hit target stays the button
+  // rect the library hit-tests. Gradients are bands clipped to the shape.
   static void draw_holo_plate(RectangleType r, int shape,
                               afterhours::Color fill_a,
                               afterhours::Color fill_b, afterhours::Color line,
-                              bool bright, float lean_deg, bool gradient_down,
+                              bool bright, bool gradient_down,
                               float scale) {
     static const float option[][2] = {{.02f, 0}, {.98f, 0}, {1, .20f}, {1, 1},
                                        {.98f, .84f}, {.02f, .88f}, {0, 1}, {0, .18f}};
@@ -122,17 +120,12 @@ struct DeadSpaceSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     const float (*points)[2] = shape == 1 ? header : shape == 2 ? footer
                                : shape == 3 ? back_row : option;
     const size_t count = shape == 1 ? 7 : shape == 0 ? 8 : 6;
-    const float cx = r.x + r.width / 2;
     const float cy = r.y + r.height / 2;
-    const float rad = lean_deg * 3.14159265f / 180.f;
-    const float cosine = std::cos(rad), sine = std::sin(rad);
     const auto place = [&](Vector2Type p) {
       // Perspective fake: the far edge of the plate loses a little height.
       const float across = r.width > 0 ? (p.x - r.x) / r.width : 0;
       p.y = cy + (p.y - cy) * (1.f + .05f * (.5f - across));
-      const float dx = p.x - cx, dy = p.y - cy;
-      return Vector2Type{cx + dx * cosine - dy * sine,
-                         cy + dx * sine + dy * cosine};
+      return p;
     };
     std::vector<Vector2Type> polygon;
     for (size_t i = 0; i < count; ++i)
@@ -193,23 +186,12 @@ struct DeadSpaceSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                                std::max(1.f, (bright ? 1.5f : 1.f) * scale), line);
   }
 
-  // The mock's dark scanlines over a whole layer, rotated with it by hand
-  // for the same reason the plates rotate their own vertices.
-  static void draw_scanlines(RectangleType r, float lean_deg, float scale,
-                             float alpha) {
-    const float cx = r.x + r.width / 2;
-    const float cy = r.y + r.height / 2;
-    const float rad = lean_deg * 3.14159265f / 180.f;
-    const float cosine = std::cos(rad), sine = std::sin(rad);
-    const auto place = [&](float x, float y) {
-      const float dx = x - cx, dy = y - cy;
-      return Vector2Type{cx + dx * cosine - dy * sine,
-                         cy + dx * sine + dy * cosine};
-    };
+  // The mock's dark scanlines over a whole layer. The layer's rotation
+  // carries them, like it carries the plates.
+  static void draw_scanlines(RectangleType r, float scale, float alpha) {
     const auto color = fade(afterhours::Color{7, 19, 21, 68}, alpha);
     for (float y = 2 * scale; y < r.height; y += 3 * scale)
-      afterhours::draw_line_ex(place(r.x, r.y + y),
-                               place(r.x + r.width, r.y + y),
+      afterhours::draw_line_ex({r.x, r.y + y}, {r.x + r.width, r.y + y},
                                std::max(1.f, scale), color);
   }
 
@@ -311,12 +293,12 @@ struct DeadSpaceSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     const auto plate = [&](afterhours::Entity &parent, int id, float x, float y,
                            float w, float h, int shape, afterhours::Color fill_a,
                            afterhours::Color fill_b, afterhours::Color line,
-                           bool bright, float lean, bool gradient_down,
+                           bool bright, bool gradient_down,
                            const std::string &name = "") {
       return div(context, mk(parent, id), box(scale, x, y, w, h)
-          .with_on_draw_bg([shape, fill_a, fill_b, line, bright, lean,
+          .with_on_draw_bg([shape, fill_a, fill_b, line, bright,
                             gradient_down, scale](RectangleType r) {
-            draw_holo_plate(r, shape, fill_a, fill_b, line, bright, lean,
+            draw_holo_plate(r, shape, fill_a, fill_b, line, bright,
                             gradient_down, scale);
           })
           .with_ignore_pointer_events().with_debug_name(name));
@@ -324,7 +306,7 @@ struct DeadSpaceSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     plate(back.ent(), 11, 0, 0, 395, 29, 1,
           fade(afterhours::Color{123, 165, 179, 84}, back_alpha),
           fade(afterhours::Color{69, 103, 117, 136}, back_alpha),
-          fade(afterhours::Color{130, 173, 186, 136}, back_alpha), false, .6f,
+          fade(afterhours::Color{130, 173, 186, 136}, back_alpha), false,
           true);
     label(back.ent(), 12, 14, 0, 367, 29, "INITIAL SETTINGS", 19,
           fade(text, back_alpha), "ds_initial_title");
@@ -342,7 +324,7 @@ struct DeadSpaceSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                        draw_holo_plate(
                            r, 3, fill, fill,
                            fade(afterhours::Color{102, 140, 154, 255}, back_alpha),
-                           active, .6f, false, scale);
+                           active, false, scale);
                      })
                      .with_debug_name("ds_initial_" + std::to_string(i)))) {
         selected_initial = i;
@@ -357,7 +339,7 @@ struct DeadSpaceSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     plate(back.ent(), 60, 0, 362, 395, 28, 2,
           fade(afterhours::Color{59, 101, 121, 119}, back_alpha),
           fade(afterhours::Color{37, 66, 75, 168}, back_alpha),
-          fade(afterhours::Color{102, 163, 177, 136}, back_alpha), false, .6f,
+          fade(afterhours::Color{102, 163, 177, 136}, back_alpha), false,
           true);
     div(context, mk(back.ent(), 61), box(scale, 282, 366, 38, 20)
         .with_label("Enter").with_font("ArchivoMock", pixels(13 * scale))
@@ -368,7 +350,7 @@ struct DeadSpaceSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     label(back.ent(), 62, 324, 362, 62, 28, "SELECT", 17, fade(text, back_alpha));
     div(context, mk(back.ent(), 63), box(scale, 0, 0, 395, 390)
         .with_on_draw_bg([scale, back_alpha](RectangleType r) {
-          draw_scanlines(r, .6f, scale, back_alpha);
+          draw_scanlines(r, scale, back_alpha);
         }).with_ignore_pointer_events());
 
     if (!settings_open) {
@@ -393,7 +375,7 @@ struct DeadSpaceSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     plate(front.ent(), 102, 0, 0, 455, 44, 1,
           afterhours::Color{123, 165, 179, 84},
           afterhours::Color{69, 103, 117, 136},
-          afterhours::Color{130, 173, 186, 136}, true, -.8f, true,
+          afterhours::Color{130, 173, 186, 136}, true, true,
           "ds_front_header");
     label(front.ent(), 103, 19, 0, 417, 44, "// SETTINGS", 30, text);
     for (size_t i = 0; i < categories.size(); ++i) {
@@ -411,7 +393,7 @@ struct DeadSpaceSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                                   : afterhours::Color{33, 50, 59, 255},
                            active ? afterhours::Color{237, 255, 254, 255}
                                   : afterhours::Color{136, 164, 177, 255},
-                           active, -.8f, false, scale);
+                           active, false, scale);
                      })
                      .with_debug_name("ds_category_" + std::to_string(i)))) {
         active_tab = i;
@@ -423,7 +405,7 @@ struct DeadSpaceSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     plate(front.ent(), 150, 0, 440, 455, 46, 2,
           afterhours::Color{59, 101, 121, 119},
           afterhours::Color{37, 66, 75, 168},
-          afterhours::Color{102, 163, 177, 136}, false, -.8f, true,
+          afterhours::Color{102, 163, 177, 136}, false, true,
           "ds_front_footer");
     // Prompts justify to the right edge with 12px padding and a 13px gap.
     if (button(context, mk(front.ent(), 151),
@@ -458,7 +440,7 @@ struct DeadSpaceSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     keycap(154, 346, 41, "Esc", "ds_key_esc");
     div(context, mk(front.ent(), 155), box(scale, 0, -50, 455, 536)
         .with_on_draw_bg([scale](RectangleType r) {
-          draw_scanlines(r, -.8f, scale, 1.f);
+          draw_scanlines(r, scale, 1.f);
         }).with_ignore_pointer_events());
     if (!detail_open) {
       return;

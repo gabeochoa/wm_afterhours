@@ -43,26 +43,24 @@ click_ui rating_star_2 under=rating_main
 wait 0.2
 expect_text "Main value: 3 of 5"
 
-# Keyboard: Tab and Down each move one star, Enter presses the focused one.
-# The lab readout matters here because the focus ring covers the whole
-# rating rather than the star that actually has focus.
-focus_ui rating_star_1 under=rating_main
-wait 0.2
-expect_focused rating_star_1 under=rating_main
-tab
+# Keyboard: the rating is one Tab stop, arrows change the value, and the
+# ring follows the selected star.
+focus_ui rating_main
 wait 0.2
 expect_focused rating_star_2 under=rating_main
-key DOWN
+key RIGHT
 wait 0.2
 expect_focused rating_star_3 under=rating_main
 expect_text "Focused main star: 4 of 5"
-key ENTER
-wait 0.2
 expect_text "Main value: 4 of 5"
 expect_text "Widget changes: 4"
-shift_tab
+key LEFT
 wait 0.2
-expect_focused rating_star_2 under=rating_main
+expect_text "Main value: 3 of 5"
+key RIGHT
+wait 0.2
+expect_text "Main value: 4 of 5"
+expect_text "Widget changes: 6"
 
 # With clearing blocked, the top filled star keeps its value. Writing the
 # int from a button syncs the stars without a widget change, and the
@@ -73,11 +71,11 @@ expect_text "Clearing: blocked"
 click_ui rating_star_3 under=rating_main
 wait 0.2
 expect_text "Main value: 4 of 5"
-expect_text "Widget changes: 4"
+expect_text "Widget changes: 6"
 click_ui rating_set_five
 wait 0.2
 expect_text "Main value: 5 of 5"
-expect_text "Widget changes: 4"
+expect_text "Widget changes: 6"
 click_ui rating_star_4 under=rating_disabled
 wait 0.2
 expect_text "Still 3 of 5"

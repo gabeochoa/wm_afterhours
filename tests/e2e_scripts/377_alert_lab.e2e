@@ -1,8 +1,7 @@
 # Alert lab: four levels, dismissal and restore, pinned, disabled.
 # Inner debug names repeat in every alert, so clicks scope them with
-# under=<alert>. Heights come from the widget itself: 50px label rows
-# inside 24px of padding, which makes a titled alert 124px tall and a
-# message-only one 74px, at any screen size.
+# under=<alert>. Text sizes to itself, and the chrome scales with the
+# screen.
 
 goto_screen alert_lab
 resize 1280 720
@@ -18,17 +17,17 @@ expect_text "Storage almost full"
 expect_text "Couldn't send"
 expect_text "Pinned notice"
 expect_text "A message on its own, with no title."
-assert_ui alert_info w=560 h=124 role=text accessible_name="Changes saved"
-assert_ui alert_success w=560 h=124
-assert_ui alert_warning w=560 h=124
-assert_ui alert_error w=560 h=124
+assert_ui alert_info w=560 h=64 role=text accessible_name="Changes saved"
+assert_ui alert_success w=560 h=64
+assert_ui alert_warning w=560 h=64
+assert_ui alert_error w=560 h=64
 assert_ui alert_icon w=28 h=28 under=alert_info
 assert_ui alert_close w=32 h=32 under=alert_info
-assert_ui alert_title h=50 under=alert_info
-assert_ui alert_message h=50 under=alert_info
-assert_ui alert_pinned w=560 h=124
-assert_ui alert_message_only w=560 h=74
-assert_ui alert_disabled w=560 h=74
+assert_ui alert_title h=20 under=alert_info
+assert_ui alert_message h=20 under=alert_info
+assert_ui alert_pinned w=560 h=64
+assert_ui alert_message_only w=560 h=52
+assert_ui alert_disabled w=560 h=56
 assert_ui alert_close w=32 h=32 under=alert_disabled
 assert_within_parents
 screenshot alert_lab
@@ -71,14 +70,13 @@ wait 0.2
 expect_text "Disabled, so the x does nothing."
 expect_text "Pinned notice"
 
-# Widths scale by 1.5. The widget's own icon, padding, and label rows
-# don't, so the heights are the same numbers as they were at 720p.
+# The whole widget scales by 1.5, chrome included.
 resize 1920 1080
 wait 0.3
-assert_ui alert_info w=840 h=124
-assert_ui alert_icon w=28 h=28 under=alert_info
-assert_ui alert_close w=32 h=32 under=alert_info
-assert_ui alert_message_only w=840 h=74
+assert_ui alert_info w=840 h=96
+assert_ui alert_icon w=42 h=42 under=alert_info
+assert_ui alert_close w=48 h=48 under=alert_info
+assert_ui alert_message_only w=840 h=78
 assert_within_parents
 resize 1280 720
 wait 0.3

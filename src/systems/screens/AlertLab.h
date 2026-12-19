@@ -15,9 +15,8 @@ using namespace afterhours::ui::imm;
 
 // imm::alert. The caller owns visibility, so each level keeps a bool here
 // and a dismissed alert leaves a placeholder with its own restore button.
-// Heights need care: the icon, close target, padding, and the 50px label
-// rows inside the widget are all unscaled, so a titled alert is 124px tall
-// and a message-only one is 74px whatever the screen does.
+// Text sizes to itself and wraps, while the icon, close target, and padding
+// scale with the screen's spacing mode.
 struct AlertLab : ScreenSystem<UIContext<InputAction>> {
   std::array<bool, 4> showing{{true, true, true, true}};
   std::string last = "Nothing dismissed yet";
@@ -75,11 +74,8 @@ struct AlertLab : ScreenSystem<UIContext<InputAction>> {
       return config;
     };
 
-    // Design units for the widget's unscaled heights. A titled alert is
-    // 50 + 50 of label rows inside 24 of padding, and a message on its own
-    // leaves 50 inside the same padding.
-    const float titled_h = 124.f / s;
-    const float message_h = 74.f / s;
+    const float titled_h = 64.f;
+    const float message_h = 56.f;
     const float grid_y = 160.f;
     const float section_y = grid_y + 2.f * titled_h + 36.f;
     const float below_y = section_y + 36.f;
@@ -150,7 +146,7 @@ struct AlertLab : ScreenSystem<UIContext<InputAction>> {
                                "_placeholder"));
       text(id + 2, std::string(level.label) + " alert dismissed", x + 24,
            y + 28, 400, 28, 18, "", true);
-      if (control(id + 3, "Restore it", x + 24, y + titled_h - 64, 170,
+      if (control(id + 3, "Restore it", x + 24, y + titled_h - 52, 170,
                   "alert_" + std::string(level.slug) + "_restore")) {
         showing[static_cast<size_t>(i)] = true;
         last = "Restored the " + std::string(level.slug) + " alert";
@@ -182,9 +178,9 @@ struct AlertLab : ScreenSystem<UIContext<InputAction>> {
           AlertLevel::Warning, true);
 
     text(80,
-         "The close target is a clickable div, not a button, but Tab and "
-         "Enter still reach it. Its icon, padding, and text rows don't "
-         "scale with the screen.",
+         "Long messages wrap and grow the alert. The icon, padding, and "
+         "close target scale with the screen, and the close target has an "
+         "accessible name.",
          48, below_y + 2.f * message_h + 32.f, 1184, 24, 16, "", true);
   }
 };

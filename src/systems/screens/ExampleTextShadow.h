@@ -61,7 +61,7 @@ struct ExampleTextShadow : ScreenSystem<UIContext<InputAction>> {
     backing(20, 259, 118);
     sample(21, 20, 267, 306, 65, "SHADOW", 52, {255, 50, 150, 255}, TextShadow::soft(5 * scale, 5 * scale), "shadow_soft");
     sample(22, 356, 267, 304, 65, "SHADOW", 52, {255, 50, 150, 255}, TextShadow::hard(5 * scale, 5 * scale), "shadow_hard");
-    label(23, 20, 329, 306, 41, fmt::format("S3 / Soft / offset +{:.1f}, +{:.1f}px\nAlpha 80 of 255 / no blur", 5 * scale, 5 * scale), 18, pale);
+    label(23, 20, 329, 306, 41, fmt::format("S3 / Soft / offset +{:.1f}, +{:.1f}px\nAlpha 80 of 255 / blur 4px", 5 * scale, 5 * scale), 18, pale);
     label(24, 356, 329, 304, 41, fmt::format("S4 / Hard / offset +{:.1f}, +{:.1f}px\nAlpha 180 of 255 / no blur", 5 * scale, 5 * scale), 18, pale);
     backing(30, 391, 114);
     sample(31, 20, 400, 306, 62, "COLORED", 48, {255, 209, 102, 255}, {{143, 45, 28, 255}, 6 * scale, 6 * scale}, "shadow_colored");
