@@ -1,0 +1,25 @@
+# Inline models: a spinning model and an icon inside sentences, moved by
+# translation, wrapped whole, and sized by the font.
+
+goto_screen inline_model_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Inline models"
+expect_text "Translations"
+expect_text "Wrap"
+expect_text "Click on the watermelon to go home"
+assert_ui inline_sentence w=1100 h=64
+assert_ui inline_paragraph w=514 h=140
+assert_within_parents
+screenshot inline_model_lab
+
+resize 1920 1080
+wait 0.3
+assert_ui inline_sentence w=1650 h=96
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Inline models"

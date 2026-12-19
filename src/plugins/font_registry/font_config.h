@@ -68,6 +68,24 @@ inline std::vector<int> get_language_japanese_codepoints() {
   return codepoints;
 }
 
+inline std::vector<int> get_thai_codepoints() {
+  auto out = generate_codepoint_range(0x0020, 0x007E);
+  const auto thai = generate_codepoint_range(0x0E01, 0x0E5B);
+  out.insert(out.end(), thai.begin(), thai.end());
+  return out;
+}
+
+inline std::vector<int> get_arabic_codepoints() {
+  auto out = generate_codepoint_range(0x0020, 0x007E);
+  // Letters plus the presentation forms shaping produces. Without the
+  // latter the atlas has every letter and none of the joined ones.
+  for (auto range : {generate_codepoint_range(0x0600, 0x06FF),
+                     generate_codepoint_range(0xFB50, 0xFDFF),
+                     generate_codepoint_range(0xFE70, 0xFEFF)})
+    out.insert(out.end(), range.begin(), range.end());
+  return out;
+}
+
 // Font definition - single source of truth for all fonts
 struct FontDef {
   std::string name;
@@ -140,6 +158,13 @@ inline const std::vector<FontDef> &get_all_fonts() {
       {"Sazanami", "Sazanami-Hanazono-Mincho.ttf", true,
        get_japanese_codepoints, 32,
        {"forms", "mini_motorways_settings", "curved_text_lab", "curved_text_stress_lab"}},
+      // OFL, see NotoSansThai-OFL.txt and NotoSansArabic-OFL.txt.
+      {"NotoSansThai", "NotoSansThai-Regular.ttf", true, get_thai_codepoints,
+       96, {"inline_model_lab"}},
+      {"NotoSansArabic", "NotoSansArabic-Regular.ttf", true,
+       get_arabic_codepoints, 96, {"inline_model_lab"}},
+      {"NotoSansJPLab", "NotoSansMonoCJKjp-Bold.otf", true,
+       get_japanese_codepoints, 48, {"inline_model_lab"}},
   };
   return fonts;
 }
