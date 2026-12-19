@@ -1,0 +1,65 @@
+# Text effects lab: TextEffects squeeze, blur, gradient, and fringing.
+# The measured boxes are the point of the screen. SPECTRE at 36px measures
+# 131px plain, 72px squeezed to 0.55, and 131px again with a 12px bloom,
+# because only the squeeze changes what layout believes.
+
+goto_screen text_effects_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Text effects lab"
+expect_text "MIDNIGHT"
+expect_text "Squeeze 0.72, blur 10px, vertical gradient, fringing on"
+expect_text "HORIZON"
+expect_text "EMBER"
+expect_text "SIGNAL"
+expect_text "NEON"
+assert_ui text_effects_playground w=496 h=110
+assert_ui text_effects_measured_plain w=131 h=44
+assert_ui text_effects_measured_squeezed w=72 h=44
+assert_ui text_effects_measured_blurred w=131 h=44
+assert_ui text_effects_wrap_plain w=330 h=52
+assert_ui text_effects_wrap_squeezed w=330 h=52
+assert_ui text_effects_ellipsis w=330 h=24
+assert_within_parents
+screenshot text_effects_lab
+
+# The controls stack and unstack the effects on one centred word. Squeeze
+# and blur cycle, the other two toggle.
+click_ui text_effects_next_squeeze
+wait 0.2
+expect_text "Squeeze 0.55, blur 10px, vertical gradient, fringing on"
+click_ui text_effects_next_squeeze
+wait 0.2
+expect_text "Squeeze 1.30, blur 10px, vertical gradient, fringing on"
+assert_within_parents
+click_ui text_effects_next_squeeze
+wait 0.2
+expect_text "Squeeze 1.00, blur 10px, vertical gradient, fringing on"
+click_ui text_effects_next_blur
+wait 0.2
+expect_text "Squeeze 1.00, blur 20px, vertical gradient, fringing on"
+click_ui text_effects_next_blur
+wait 0.2
+expect_text "Squeeze 1.00, blur 0px, vertical gradient, fringing on"
+click_ui text_effects_toggle_gradient
+wait 0.2
+expect_text "Squeeze 1.00, blur 0px, flat fill, fringing on"
+click_ui text_effects_toggle_chromatic
+wait 0.2
+expect_text "Squeeze 1.00, blur 0px, flat fill, fringing off"
+screenshot text_effects_lab_plain
+
+# Explicit boxes and effect sizes scale with the screen, and the measured
+# box stays the squeezed share of the plain one rather than a fixed width.
+resize 1920 1080
+wait 0.3
+assert_ui text_effects_playground w=744 h=165
+assert_ui text_effects_measured_plain w=193 h=66
+assert_ui text_effects_measured_squeezed w=106 h=66
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Text effects lab"
