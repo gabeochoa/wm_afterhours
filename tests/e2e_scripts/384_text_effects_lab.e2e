@@ -9,9 +9,9 @@ wait 0.5
 mouse_move 20 20
 wait 0.2
 
-expect_text "Text effects lab"
+expect_text "Text effects"
 expect_text "MIDNIGHT"
-expect_text "Squeeze 0.72, blur 10px, vertical gradient, fringing on"
+expect_text "0.72x  10px blur  gradient  fringe"
 expect_text "HORIZON"
 expect_text "EMBER"
 expect_text "SIGNAL"
@@ -22,34 +22,34 @@ assert_ui text_effects_measured_squeezed w=72 h=44
 assert_ui text_effects_measured_blurred w=131 h=44
 assert_ui text_effects_wrap_plain w=330 h=52
 assert_ui text_effects_wrap_squeezed w=330 h=52
-assert_ui text_effects_ellipsis w=330 h=24
+assert_ui text_effects_ellipsis w=240 h=24
 assert_within_parents
 screenshot text_effects_lab
 
-# The controls stack and unstack the effects on one centred word. Squeeze
-# and blur cycle, the other two toggle.
-click_ui text_effects_next_squeeze
+# Snapped sliders: dragging near a stop lands on it, so 0.08 gives the
+# 0.55 stop and 0.92 gives 1.30. Toggles unstack the rest.
+set_slider text_effects_squeeze 0.08
 wait 0.2
-expect_text "Squeeze 0.55, blur 10px, vertical gradient, fringing on"
-click_ui text_effects_next_squeeze
+expect_text "0.55x  10px blur  gradient  fringe"
+set_slider text_effects_squeeze 0.92
 wait 0.2
-expect_text "Squeeze 1.30, blur 10px, vertical gradient, fringing on"
+expect_text "1.30x  10px blur  gradient  fringe"
 assert_within_parents
-click_ui text_effects_next_squeeze
+set_slider text_effects_squeeze 0.7
 wait 0.2
-expect_text "Squeeze 1.00, blur 10px, vertical gradient, fringing on"
-click_ui text_effects_next_blur
+expect_text "1.00x  10px blur  gradient  fringe"
+set_slider text_effects_blur 0.95
 wait 0.2
-expect_text "Squeeze 1.00, blur 20px, vertical gradient, fringing on"
-click_ui text_effects_next_blur
+expect_text "1.00x  20px blur  gradient  fringe"
+set_slider text_effects_blur 0.05
 wait 0.2
-expect_text "Squeeze 1.00, blur 0px, vertical gradient, fringing on"
-click_ui text_effects_toggle_gradient
+expect_text "1.00x  0px blur  gradient  fringe"
+click_ui text_effects_gradient
 wait 0.2
-expect_text "Squeeze 1.00, blur 0px, flat fill, fringing on"
-click_ui text_effects_toggle_chromatic
+expect_text "1.00x  0px blur  flat  fringe"
+click_ui text_effects_fringe_toggle
 wait 0.2
-expect_text "Squeeze 1.00, blur 0px, flat fill, fringing off"
+expect_text "1.00x  0px blur  flat  no fringe"
 screenshot text_effects_lab_plain
 
 # Explicit boxes and effect sizes scale with the screen, and the measured
@@ -62,4 +62,4 @@ assert_ui text_effects_measured_squeezed w=106 h=66
 assert_within_parents
 resize 1280 720
 wait 0.3
-expect_text "Text effects lab"
+expect_text "Text effects"

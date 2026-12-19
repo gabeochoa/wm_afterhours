@@ -7,7 +7,9 @@
 #include "../ExampleScreenRegistry.h"
 #include "../shapes.h"
 #include <afterhours/ah.h>
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <string>
 
 using namespace afterhours::ui;
@@ -20,8 +22,8 @@ using namespace afterhours::ui::imm;
 // the squeeze is the only effect layout believes -- the rest paint past the
 // text the way a CSS shadow does, so a text-sized box doesn't grow for them.
 struct TextEffectsLab : ScreenSystem<UIContext<InputAction>> {
-  int squeeze_index = 1;
-  int blur_index = 2;
+  float squeeze_t = 1.f / 3.f;
+  float blur_t = 2.f / 3.f;
   bool gradient = true;
   bool chromatic = true;
 
@@ -75,30 +77,26 @@ struct TextEffectsLab : ScreenSystem<UIContext<InputAction>> {
           .with_ignore_pointer_events()
           .with_debug_name(name);
     };
-    auto control = [&](int id, const std::string &label, float y,
-                       const std::string &name) {
-      return button(context, mk(frame.root.ent(), id),
-                    frame.layout(592, y, 192, 40)
-                        .with_label(label)
-                        .with_font("AtkinsonMock", pixels(17 * s))
-                        .with_background(Theme::Usage::Secondary)
-                        .with_corner_radius(8 * s)
-                        .with_debug_name(name));
-    };
 
-    static constexpr std::array<float, 4> squeezes{{1.f, 0.72f, 0.55f, 1.3f}};
+    // The slider is continuous, so the lab quantizes it to stops and writes
+    // the stop back. Dragging anywhere near a stop lands on it, and the
+    // readout never shows a value nobody chose.
+    static constexpr std::array<float, 4> squeezes{{0.55f, 0.72f, 1.f, 1.3f}};
     static constexpr std::array<const char *, 4> squeeze_names{
-        {"1.00", "0.72", "0.55", "1.30"}};
+        {"0.55", "0.72", "1.00", "1.30"}};
     static constexpr std::array<float, 4> blurs{{0.f, 4.f, 10.f, 20.f}};
-    const float squeeze = squeezes[static_cast<size_t>(squeeze_index)];
-    const float blur = blurs[static_cast<size_t>(blur_index)];
+    const auto snap = [](float &t) {
+      const int i = std::clamp(static_cast<int>(std::lround(t * 3.f)), 0, 3);
+      t = static_cast<float>(i) / 3.f;
+      return static_cast<size_t>(i);
+    };
+    const size_t squeeze_index = snap(squeeze_t);
+    const size_t blur_index = snap(blur_t);
+    const float squeeze = squeezes[squeeze_index];
+    const float blur = blurs[blur_index];
 
-    text(0, "Text effects lab", 48, 24, 700, 42, 32, "text_effects_title",
+    text(0, "Text effects", 48, 24, 700, 42, 32, "text_effects_title",
          false, true);
-    text(1,
-         "One TextEffects config for squeeze, blurred shadow, gradient "
-         "glyphs, and fringing. Only the squeeze changes measurement.",
-         48, 70, 1184, 26, 18, "", true);
 
     div(context, mk(frame.root.ent(), 2),
         card_box(48, 112, 760, 292, "text_effects_main_panel")
@@ -126,31 +124,35 @@ struct TextEffectsLab : ScreenSystem<UIContext<InputAction>> {
             .with_text_effects(effects));
 
     text(12,
-         std::string("Squeeze ") +
-             squeeze_names[static_cast<size_t>(squeeze_index)] + ", blur " +
-             std::to_string(static_cast<int>(blur)) + "px, " +
-             (gradient ? "vertical gradient" : "flat fill") + ", " +
-             (chromatic ? "fringing on" : "fringing off"),
+         squeeze_names[squeeze_index] +
+             std::string("x  ") +
+             std::to_string(static_cast<int>(blur)) + "px blur  " +
+             (gradient ? "gradient" : "flat") + "  " +
+             (chromatic ? "fringe" : "no fringe"),
          72, 330, 496, 24, 17, "text_effects_value");
-    text(13,
-         "The word stays centred at every squeeze, because alignment reads "
-         "the squeezed advance.",
-         72, 356, 496, 44, 17, "", true);
 
-    if (control(20, "Next squeeze", 172, "text_effects_next_squeeze"))
-      squeeze_index = (squeeze_index + 1) % static_cast<int>(squeezes.size());
-    if (control(21, "Next blur", 220, "text_effects_next_blur"))
-      blur_index = (blur_index + 1) % static_cast<int>(blurs.size());
-    if (control(22, gradient ? "Flat fill" : "Gradient fill", 268,
-                "text_effects_toggle_gradient"))
-      gradient = !gradient;
-    if (control(23, chromatic ? "Hide fringing" : "Show fringing", 316,
-                "text_effects_toggle_chromatic"))
-      chromatic = !chromatic;
+    text(20, "Squeeze", 592, 156, 192, 24, 17, "", true);
+    slider(context, mk(frame.root.ent(), 21), squeeze_t,
+           frame.layout(592, 182, 192, 28)
+               .with_corner_radius(8 * s)
+               .with_debug_name("text_effects_squeeze"));
+    text(22, "Blur", 592, 222, 192, 24, 17, "", true);
+    slider(context, mk(frame.root.ent(), 23), blur_t,
+           frame.layout(592, 248, 192, 28)
+               .with_corner_radius(8 * s)
+               .with_debug_name("text_effects_blur"));
+    text(24, "Gradient", 592, 296, 120, 28, 17, "", true);
+    toggle_switch(context, mk(frame.root.ent(), 25), gradient,
+                  frame.layout(720, 296, 64, 32)
+                      .with_debug_name("text_effects_gradient"));
+    text(26, "Fringe", 592, 340, 120, 28, 17, "", true);
+    toggle_switch(context, mk(frame.root.ent(), 27), chromatic,
+                  frame.layout(720, 340, 64, 32)
+                      .with_debug_name("text_effects_fringe_toggle"));
 
     // Text-sized boxes with a visible fill, so the box itself is the
     // measurement. The blurred one keeps its box and paints outside it.
-    text(30, "What layout believes", 864, 128, 340, 30, 20, "", false, true);
+    text(30, "Measurement", 864, 128, 340, 30, 20, "", false, true);
     auto measured = [&](int id, float y, const std::string &name,
                         const TextEffects &fx) {
       return div(context, mk(frame.root.ent(), id),
@@ -174,14 +176,10 @@ struct TextEffectsLab : ScreenSystem<UIContext<InputAction>> {
     measured(31, 172, "text_effects_measured_plain", TextEffects{});
     measured(32, 232, "text_effects_measured_squeezed", squeezed);
     measured(33, 292, "text_effects_measured_blurred", bloomed);
-    text(34,
-         "Plain, squeezed to 0.55, and blurred, each in a Dim::Text box. "
-         "Only the middle box shrinks; the bloom paints past its own.",
-         864, 344, 344, 52, 16, "", true);
 
-    text(40, "Wrapping and ellipsis", 48, 424, 460, 30, 20, "", false, true);
-    text(41, "Gradient fill", 451, 424, 300, 30, 20, "", false, true);
-    text(42, "Fringing and bloom", 854, 424, 340, 30, 20, "", false, true);
+    text(40, "Wrap", 48, 424, 460, 30, 20, "", false, true);
+    text(41, "Gradient", 451, 424, 300, 30, 20, "", false, true);
+    text(42, "Fringe + bloom", 854, 424, 340, 30, 20, "", false, true);
     div(context, mk(frame.root.ent(), 43),
         card_box(48, 460, 378, 164, "text_effects_wrap_panel")
             .with_ignore_pointer_events());
@@ -196,12 +194,11 @@ struct TextEffectsLab : ScreenSystem<UIContext<InputAction>> {
     // the advance shrinks, and the ellipsis has to count what's left the
     // same way.
     const std::string sentence =
-        "Every line break and cut point reads the squeezed advance, not "
-        "the face's own.";
-    auto paragraph = [&](int id, float y, float h, const std::string &name,
+        "Line breaks and cut points read the squeezed advance, not the face's own.";
+    auto paragraph = [&](int id, float y, float w, float h, const std::string &name,
                          TextOverflow overflow, const TextEffects &fx) {
       return div(context, mk(frame.root.ent(), id),
-                 frame.layout(72, y, 330, h)
+                 frame.layout(72, y, w, h)
                      .with_label(sentence)
                      .with_font("AtkinsonMock", pixels(19 * s))
                      .with_custom_text_color(theme.font)
@@ -210,11 +207,11 @@ struct TextEffectsLab : ScreenSystem<UIContext<InputAction>> {
                      .with_ignore_pointer_events()
                      .with_debug_name(name));
     };
-    paragraph(50, 476, 52, "text_effects_wrap_plain", TextOverflow::Wrap,
+    paragraph(50, 476, 330, 52, "text_effects_wrap_plain", TextOverflow::Wrap,
               TextEffects{});
-    paragraph(51, 536, 52, "text_effects_wrap_squeezed", TextOverflow::Wrap,
+    paragraph(51, 536, 330, 52, "text_effects_wrap_squeezed", TextOverflow::Wrap,
               squeezed);
-    paragraph(52, 592, 24, "text_effects_ellipsis", TextOverflow::Ellipsis,
+    paragraph(52, 592, 240, 24, "text_effects_ellipsis", TextOverflow::Ellipsis,
               squeezed);
 
     TextEffects across;
@@ -244,18 +241,6 @@ struct TextEffectsLab : ScreenSystem<UIContext<InputAction>> {
             .with_custom_text_color(theme.focus)
             .with_text_effects(bloom));
 
-    text(80,
-         "Plain, squeezed, then squeezed with an ellipsis. All three boxes "
-         "are 330px wide.",
-         48, 632, 378, 52, 16, "", true);
-    text(81,
-         "Across the measured advance, then down the line height. The stops "
-         "land where measurement said the text is.",
-         451, 632, 378, 52, 16, "", true);
-    text(82,
-         "A tinted pair either side of the fill, and a shadow with no "
-         "offset, which is a bloom rather than a drop.",
-         854, 632, 378, 52, 16, "", true);
   }
 };
 
