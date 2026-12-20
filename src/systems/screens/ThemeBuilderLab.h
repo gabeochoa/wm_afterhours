@@ -7,6 +7,7 @@
 #include <afterhours/ah.h>
 #include <afterhours/src/plugins/ui/color_swatch.h>
 #include <afterhours/src/plugins/ui/theme_io.h>
+#include <afterhours/src/plugins/ui/text_input/text_input.h>
 #include <optional>
 #include <vector>
 
@@ -18,7 +19,8 @@
 // screen keeps every UI/rendering/popover behavior byte-for-byte.
 namespace theme_builder_model = wm::devtools::theme_builder;
 
-struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
+struct ThemeBuilderLab
+    : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
   // Token table lives in the plugin model (theme_builder_model.h);
   // order is the table order, category header prints on change.
   using TokenRow = theme_builder_model::TokenRow;
@@ -26,7 +28,7 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr const TokenRow (&kTokens)[theme_builder_model::kTokenCount] =
       theme_builder_model::kTokens;
 
-  Theme edited;
+  afterhours::ui::Theme edited;
   bool open[kTokenCount] = {};
   // Token index this token follows, or nothing for an independent color.
   // The swatch edits the independent color; the resolved color below is
@@ -58,7 +60,8 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
   theme_builder_model::History history;
 
   void for_each_with(afterhours::Entity &entity,
-                     UIContext<InputAction> &ctx, float) override {
+                     afterhours::ui::UIContext<InputAction> &ctx,
+                     float) override {
     using namespace afterhours;
     using namespace afterhours::ui;
     using namespace afterhours::ui::imm;

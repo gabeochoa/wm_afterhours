@@ -6,6 +6,7 @@
 #include "../ExampleScreenRegistry.h"
 #include <afterhours/ah.h>
 #include <afterhours/src/plugins/modal.h>
+#include <afterhours/src/plugins/ui/text_input/text_input.h>
 
 #include "DialogBackdrop.h"
 #include "DialogPresentation.h"

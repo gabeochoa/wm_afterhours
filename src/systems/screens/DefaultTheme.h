@@ -6,6 +6,7 @@
 #include <array>
 #include <afterhours/src/plugins/modal.h>
 #include <afterhours/src/plugins/toast.h>
+#include <afterhours/src/plugins/ui/text_input/text_input.h>
 
 struct DefaultTheme : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
   std::string project_name = "Weekend workshop";
