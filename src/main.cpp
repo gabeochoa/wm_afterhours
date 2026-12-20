@@ -5,6 +5,7 @@ backward::SignalHandling sh;
 } // namespace backward
 #endif
 
+#include "app_files.h"
 #include "argh.h"
 #include "game.h"
 #include "headless_screenshots.h"
@@ -346,7 +347,7 @@ int main(int argc, char *argv[]) {
       }
 
       // Initialize files plugin (normally done by Preload::init)
-      afterhours::files::init("Prime Pressure", "resources");
+      afterhours::files::init(APP_NAME, "resources");
 
       // Create singletons (normally done by Preload::make_singleton)
       Preload::get().make_singleton();
