@@ -2,6 +2,7 @@
 // Full system registration and runner setup for the application
 #pragma once
 
+#include "../../input_mapping.h"
 #include "e2e_commands.h"
 
 #include <afterhours/src/plugins/e2e_testing/e2e_testing.h>

@@ -74,8 +74,8 @@ inline ScreenFrame begin_screen(afterhours::ui::UIContext<InputAction> &ctx,
     bg_config.with_custom_background(*opts.background);
   else
     bg_config.with_background(Theme::Usage::Background);
-  imm::div(ctx, mk(entity), bg_config);
-  auto root = imm::div(ctx, mk(entity),
+  imm::div(ctx, imm::mk(entity), bg_config);
+  auto root = imm::div(ctx, imm::mk(entity),
                        imm::ComponentConfig{}
                            .with_size({screen_pct(1.f), screen_pct(1.f)})
                            .with_absolute_position(0, 0)
