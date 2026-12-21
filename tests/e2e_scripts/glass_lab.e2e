@@ -1,0 +1,44 @@
+# Glass lab: a composer over ordinary widgets, with the radius the
+# reference lets a person choose, then the same hard edge at radius 12,
+# radius 40 and no saturation. texture_rounded is the blurred composite.
+
+goto_screen glass_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Glass"
+expect_text "Composer"
+expect_text "Content over glass stays sharp"
+expect_text "Radius 24, saturation 1.25"
+assert_ui glass_composer w=640 h=200
+assert_ui glass_input w=452 h=56
+assert_ui glass_small w=202 h=76
+assert_ui glass_large w=202 h=76
+assert_ui glass_grey w=202 h=76
+expect_drawn texture_rounded min_count=4
+assert_within_parents
+screenshot glass_lab
+
+click_ui glass_radius_40
+wait 0.2
+expect_text "Radius 40, saturation 1.25"
+expect_drawn texture_rounded min_count=4
+screenshot glass_lab_40
+click_ui glass_radius_1
+wait 0.2
+expect_text "Radius 1, saturation 1.25"
+click_ui glass_radius_12
+wait 0.2
+expect_text "Radius 12, saturation 1.25"
+
+resize 1920 1080
+wait 0.3
+assert_ui glass_composer w=960 h=300
+assert_ui glass_large w=303 h=114
+expect_drawn texture_rounded min_count=4
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Glass"
