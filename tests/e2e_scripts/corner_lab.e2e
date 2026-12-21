@@ -1,0 +1,46 @@
+# Corner lab: one radius drawn as a circle and as a continuous curve, the
+# two overlaid, four radii at once, and a tab flush against its card.
+
+goto_screen corner_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Corners"
+expect_text "Circular"
+expect_text "Continuous"
+expect_text "64px on every corner"
+expect_text "64 / 12 / 64 / 12, gradient"
+expect_text "Card 26 outside, tab 16 inside"
+assert_ui corner_circular w=280 h=220
+assert_ui corner_continuous w=280 h=220
+assert_ui corner_overlay_continuous w=280 h=220
+assert_ui corner_four_radii w=330 h=112
+assert_ui corner_sharp_round w=330 h=112
+assert_ui corner_tab_flush w=108 h=44
+assert_ui corner_tab_inner w=100 h=44
+expect_drawn rectangle_rounded min_count=6
+assert_within_parents
+screenshot corner_lab
+
+# The radius button moves all three top specimens together, and cycles.
+click_ui corner_next_radius
+wait 0.2
+expect_text "84px on every corner"
+assert_ui corner_continuous w=280 h=220
+click_ui corner_next_radius
+wait 0.2
+expect_text "44px on every corner"
+screenshot corner_lab_44
+
+# Radii are stated in the same design pixels as the boxes, so both scale.
+resize 1920 1080
+wait 0.3
+assert_ui corner_circular w=420 h=330
+assert_ui corner_four_radii w=495 h=168
+assert_ui corner_tab_flush w=162 h=66
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Corners"
