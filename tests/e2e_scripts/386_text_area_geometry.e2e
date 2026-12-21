@@ -1,0 +1,32 @@
+# geometry(): caller padding honoured, the published origin where the text
+# call actually drew, and the caller's caret and selection ink.
+goto_screen text_area_lab
+resize 1280 720
+wait 0.5
+expect_text "Geometry"
+expect_text "glyph origin 18, 17"
+expect_text "2 visual rows / 2 capped"
+expect_text "height 80px / viewport 604px"
+expect_text "line 26px"
+assert_ui geometry_area x=48 y=525 w=640 h=80
+expect_drawn_at text x=66 y=542 text="Meet by the north gate at nine."
+expect_drawn_at rectangle_rounded x=183 w=83 color=#2b7e5796
+expect_drawn_at rectangle_rounded x=265 w=3 color=#b27417
+expect_input_selection geometry_area 12 22
+screenshot text_area_geometry
+focus_element geometry_area
+key CTRL+A
+type "one"
+key ENTER
+type "two"
+key ENTER
+type "three"
+wait 0.3
+expect_text "3 visual rows / 3 capped"
+expect_text "height 106px / viewport 604px"
+assert_ui geometry_area h=106
+screenshot text_area_geometry_grown
+resize 1920 1080
+wait 0.3
+assert_ui geometry_area w=960 h=159
+resize 1280 720
