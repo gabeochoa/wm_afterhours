@@ -1,0 +1,25 @@
+# CaretOnReplace::End: the host quotes a draft into a field whose caret was
+# at byte 0, and typing continues the draft instead of going in front of it.
+goto_screen composer_lab
+resize 1280 720
+wait 0.5
+expect_text "Quote reply"
+focus_element cl_composer
+key CTRL+A
+key LEFT
+wait 0.2
+expect_input_selection cl_composer 0 0
+click_ui cl_quote
+wait 0.3
+expect_input_text cl_composer "> Meet by the north gate at nine.\n"
+expect_input_selection cl_composer 34 34
+focus_element cl_composer
+type "On my way."
+wait 0.2
+expect_input_text cl_composer "> Meet by the north gate at nine.\nOn my way."
+expect_input_selection cl_composer 44 44
+screenshot composer_caret_end
+resize 1920 1080
+wait 0.3
+assert_ui cl_quote w=192 h=45
+resize 1280 720
