@@ -1,0 +1,77 @@
+# Shader: one user fragment program, three uniform blocks in one frame.
+# The clock is a slider stop, never wall time, so every value here is a
+# value somebody chose. expect_drawn is the honest part: a program that
+# failed to compile draws no shader quads at all, however good the labels
+# around the panels look.
+
+goto_screen shader_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Shader"
+expect_text "One program · three uniform blocks"
+expect_text "Lagoon · u_time 1.25"
+expect_text "Ember · u_time 2.95"
+expect_text "Iris · u_time 4.65"
+expect_text "Clock · 1.25"
+expect_text "Bands · 8"
+expect_text "Glow · 0.7"
+expect_text "Uniform block · 84 bytes · offsets match"
+expect_text "u_time · 0"
+expect_text "deep · 16"
+expect_text "bands · 32"
+expect_text "focus · 40"
+expect_text "palette · 48"
+expect_text "glow · 80"
+expect_drawn shader_rect min_count=3
+assert_ui sh_panel_0 x=48 y=92 w=384 h=360
+assert_ui sh_panel_2 x=848 y=92 w=384 h=360
+assert_no_overflow
+assert_within_parents
+screenshot shader_initial
+
+# Every panel moves with the clock and keeps its own phase.
+set_slider sh_time 0.95
+wait 0.3
+expect_text "Clock · 3.75"
+expect_text "Lagoon · u_time 3.75"
+expect_text "Ember · u_time 5.45"
+expect_text "Iris · u_time 7.15"
+expect_drawn shader_rect min_count=3
+screenshot shader_late
+
+set_slider sh_bands 0.95
+wait 0.3
+expect_text "Bands · 16"
+set_slider sh_glow 0.95
+wait 0.3
+expect_text "Glow · 1.5"
+expect_drawn shader_rect min_count=3
+screenshot shader_bright
+
+# Back to the first stop of each, which is a different picture again.
+set_slider sh_time 0.05
+wait 0.2
+set_slider sh_bands 0.05
+wait 0.2
+set_slider sh_glow 0.05
+wait 0.3
+expect_text "Clock · 0.00"
+expect_text "Bands · 4"
+expect_text "Glow · 0.3"
+expect_text "Lagoon · u_time 0.00"
+screenshot shader_early
+assert_no_overflow
+assert_within_parents
+
+resize 1920 1080
+wait 0.3
+assert_ui sh_panel_0 x=72 y=138 w=576 h=540
+assert_no_overflow
+assert_within_parents
+screenshot shader_1080
+resize 1280 720
+wait 0.3
+expect_text "Shader"
