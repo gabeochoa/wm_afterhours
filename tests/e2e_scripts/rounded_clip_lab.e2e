@@ -1,0 +1,42 @@
+# Rounded clip lab: content to every edge over a striped backdrop, a nested
+# card, a tab strip rounded only on top, a scroller, and the square case.
+# texture_rounded comes from draw capture, so the composites really painted.
+
+goto_screen rounded_clip_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Rounded clip"
+expect_text "Edge to edge"
+expect_text "Hidden overflow, radius 36"
+expect_text "Rounded on top, square below"
+assert_ui clip_main w=520 h=184
+assert_ui clip_outer w=280 h=184
+assert_ui clip_inner w=128 h=92
+assert_ui clip_tab_strip w=282 h=84
+assert_ui clip_scrolling w=282 h=100
+assert_ui clip_square w=282 h=100
+expect_drawn texture_rounded min_count=4
+assert_within_parents
+screenshot rounded_clip_lab
+
+click_ui clip_next_radius
+wait 0.2
+expect_text "Hidden overflow, radius 56"
+expect_drawn texture_rounded min_count=4
+screenshot rounded_clip_lab_56
+click_ui clip_next_radius
+wait 0.2
+expect_text "Hidden overflow, radius 16"
+
+resize 1920 1080
+wait 0.3
+assert_ui clip_main w=780 h=276
+assert_ui clip_inner w=192 h=138
+expect_drawn texture_rounded min_count=4
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Rounded clip"
