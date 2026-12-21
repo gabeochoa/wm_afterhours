@@ -35,6 +35,10 @@ wait 0.3
 click_ui nav_filter
 type "chart_lab"
 wait 0.2
+# categorical_chart_lab matches too and sorts first.
+expect_text "categorical_chart_lab"
+key DOWN
+wait 0.2
 key DOWN
 wait 0.2
 screenshot screen_tree
