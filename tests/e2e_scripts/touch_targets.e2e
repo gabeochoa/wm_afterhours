@@ -29,6 +29,33 @@ assert_ui touch_status_1 text="Pass"
 click_ui touch_sample_3
 wait 0.2
 assert_ui touch_clicks text="Button presses: 1"
+
+# The config asks for the bigger target: 96x20 drawn, 128x48 hit. The
+# click lands above the drawn button, inside only the expansion.
+expect_text "Hit expand from the config"
+expect_text "20 px drawn / 48 px target"
+assert_ui touch_hit_expand x=136 y=634 w=96 h=20
+assert_ui touch_hit_box x=120 y=620 w=128 h=48
+click 184 626
+wait 0.2
+assert_ui touch_clicks text="Button presses: 2"
+
+# children() alone is the size of its words. Spacing::sm is the old
+# pixels back, 16 to a side at 720p, and back over the minimum.
+expect_text "Unpadded buttons"
+assert_ui touch_unpadded w=108 h=20
+assert_ui touch_padded w=140 h=52
+assert_within_parents
+screenshot touch_targets_hit_and_padding
+# The unasked padding was a fraction of the window, so this is the check
+# that it is gone: the unpadded button does not move, the opt-in does.
+resize 1920 1080
+wait 0.3
+assert_ui touch_unpadded w=108 h=20
+assert_ui touch_padded w=156 h=68
+assert_ui touch_hit_expand w=96 h=20
+resize 1280 720
+wait 0.3
 goto_screen buttons
 wait 0.2
 goto_screen touch_targets

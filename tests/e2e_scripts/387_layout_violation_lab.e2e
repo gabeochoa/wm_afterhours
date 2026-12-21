@@ -1,0 +1,50 @@
+# Layout violation lab: the specimens are wrong on purpose, so there is no
+# assert_within_parents here. The readouts are read back from
+# UIComponent::layout_violation, which makes them the assertion: a stripe
+# painted from a second opinion in the renderer would leave the record at
+# zero and the text would say so.
+
+goto_screen layout_violation_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Layout violations"
+expect_text "Stripes: on"
+expect_text "48 px past the right edge"
+expect_text "Same bar, field narrowed to fit / no stripe"
+expect_text "72 px right / 36 px bottom"
+expect_text "Second wrapped / red leading edge"
+expect_text "44 px past the content box"
+expect_text "Taller than its view / no stripe"
+assert_ui layout_violation_bar x=72 y=140 w=600 h=56
+assert_ui layout_violation_close x=636 y=140 w=84 h=56
+assert_ui layout_violation_fixed_close x=588 y=248 w=84 h=56
+assert_ui layout_violation_axes_body x=872 y=228 w=292 h=108
+assert_ui layout_violation_wrapped x=80 y=520 w=152 h=64
+assert_ui layout_violation_wide x=504 y=480 w=296 h=96
+assert_ui layout_violation_scroll x=880 y=456 w=300 h=176
+screenshot layout_violation_lab
+
+# Off draws nothing, and the records are still there when it comes back.
+click_ui layout_violation_toggle
+wait 0.2
+expect_text "Stripes: off"
+expect_text "48 px past the right edge"
+screenshot layout_violation_off
+focus_ui layout_violation_toggle
+key ENTER
+wait 0.2
+expect_text "Stripes: on"
+
+# The violations are layout geometry, so they scale with the specimens.
+resize 1920 1080
+wait 0.3
+expect_text "72 px past the right edge"
+expect_text "108 px right / 54 px bottom"
+expect_text "66 px past the content box"
+assert_ui layout_violation_close x=954 w=126 h=84
+resize 1280 720
+wait 0.3
+expect_text "48 px past the right edge"
