@@ -217,24 +217,34 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
         .with_text_overflow(TextOverflow::Ellipsis).with_alignment(TextAlignment::Left)
         .with_ignore_pointer_events().with_debug_name("cl_last_submission"));
 
-    // The keys the widget answers to, so the screen documents its own controls.
+    // A menu that knows only the composer's id. The buttons are built after
+    // the field, so each verb is queued and drained inside the field's next
+    // call, where its bound string is in scope.
     panel(752, 464, 392, 240);
-    label("Keyboard and mouse", 768, 472, 360, 29, 23, white);
-#ifdef __APPLE__
-    const std::array<const char *, 8> shortcuts{
-        "Move: Option + Left/Right by word", "Up/Down: row / Home/End: row ends",
-        "Edit: Option + Backspace/Delete", "Select: Shift + move / Cmd+A all",
-        "Cmd+C/X/V: copy, cut, paste", "Cmd+Z: undo / Cmd+Shift+Z: redo",
-        "Mouse: click caret / drag selection", "Double-click word / triple-click row"};
-#else
-    const std::array<const char *, 8> shortcuts{
-        "Move: Ctrl + Left/Right by word", "Up/Down: row / Home/End: row ends",
-        "Edit: Ctrl + Backspace/Delete", "Select: Shift + move / Ctrl+A all",
-        "Ctrl+C/X/V: copy, cut, paste", "Ctrl+Z: undo / Ctrl+Shift+Z: redo",
-        "Mouse: click caret / drag selection", "Double-click word / triple-click row"};
-#endif
+    label("Edit menu / composer", 768, 472, 360, 29, 23, white);
+    using afterhours::text_input::EditCommand;
+    const std::array<std::pair<const char *, EditCommand>, 4> verbs{{
+        {"Select all", EditCommand::SelectAll},
+        {"Delete word", EditCommand::DeleteWordBack},
+        {"Undo", EditCommand::Undo},
+        {"Redo", EditCommand::Redo},
+    }};
+    const std::array<const char *, 4> verb_names{
+        {"cl_edit_all", "cl_edit_word", "cl_edit_undo", "cl_edit_redo"}};
+    for (size_t i = 0; i < verbs.size(); ++i) {
+      const float x = 768 + static_cast<float>(i % 2) * 184;
+      const float y = 508 + static_cast<float>(i / 2) * 44;
+      if (control(verbs[i].first, x, y, 176, verb_names[i]))
+        afterhours::text_input::queue_edit_command(sent.ent().id,
+                                                    verbs[i].second);
+    }
+    label("Keyboard and mouse", 768, 606, 360, 26, 19, white);
+    const std::array<const char *, 3> shortcuts{
+        "Move by word / row / row ends",
+        "Shift extends a selection",
+        "Click the caret / drag a selection"};
     for (size_t i = 0; i < shortcuts.size(); ++i)
-      label(shortcuts[i], 768, 508 + i * 23.f, 360, 23, 17, muted);
+      label(shortcuts[i], 768, 638 + i * 22.f, 360, 22, 16, muted);
   }
 };
 

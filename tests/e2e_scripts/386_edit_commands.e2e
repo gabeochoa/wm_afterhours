@@ -1,0 +1,29 @@
+# Queued edit verbs from a menu that knows only the composer's id. Each edit
+# is still there frames later, bound string and undo history included.
+goto_screen composer_lab
+resize 1280 720
+wait 0.5
+expect_text "Edit menu / composer"
+focus_element cl_composer
+key CTRL+A
+type "the north gate market"
+wait 0.2
+click_ui cl_edit_word
+wait 0.3
+expect_input_text cl_composer "the north gate "
+wait 0.3
+expect_input_text cl_composer "the north gate "
+click_ui cl_edit_undo
+wait 0.3
+expect_input_text cl_composer "the north gate market"
+click_ui cl_edit_redo
+wait 0.3
+expect_input_text cl_composer "the north gate "
+click_ui cl_edit_all
+wait 0.3
+expect_input_selection cl_composer 0 15
+screenshot composer_edit_commands
+resize 1920 1080
+wait 0.3
+assert_ui cl_edit_word w=264 h=45
+resize 1280 720
