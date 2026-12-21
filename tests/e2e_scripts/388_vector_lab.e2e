@@ -1,0 +1,49 @@
+# Vector lab: filled and dashed widget paths, circle chords picked from the
+# radius, and rounded rectangles stated in pixels. The shapes are paint, so
+# the baseline carries them; the rim readout is computed from
+# arc::segments_for_radius, and it is the number this script pins.
+
+goto_screen vector_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Vector shapes"
+expect_text "Filled and dashed paths"
+expect_text "One outline,"
+expect_text "Circle chords from the radius"
+expect_text "Ring, same rim"
+expect_text "8 segments asked for"
+expect_text "r=900 rim / 134 chords / light slivers are what 36 cut off"
+expect_text "Rounded rectangles in pixels"
+expect_text "16 px radius, both sizes"
+expect_text "Capsule"
+expect_text "Top corners only"
+assert_ui vector_paths x=72 y=136 w=520 h=296
+assert_ui vector_circles x=664 y=132 w=544 h=144
+assert_ui vector_rim x=664 y=344 w=544 h=80
+assert_ui vector_rounded x=72 y=556 w=1136 h=124
+assert_within_parents
+screenshot vector_lab
+
+# Hiding the old chords leaves the adaptive rim on its own.
+click_ui vector_old_chords
+wait 0.2
+expect_text "36 chords: hidden"
+screenshot vector_lab_adaptive_only
+focus_ui vector_old_chords
+key ENTER
+wait 0.2
+expect_text "36 chords: shown"
+
+# A bigger window is a bigger circle, and the count follows the radius
+# rather than staying where 720p put it.
+resize 1920 1080
+wait 0.3
+expect_text "r=1350 rim / 164 chords / light slivers are what 36 cut off"
+assert_ui vector_rim w=816 h=120
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "r=900 rim / 134 chords / light slivers are what 36 cut off"
