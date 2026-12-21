@@ -11,7 +11,8 @@ expect_text "handle is 25%"
 expect_text "Shadow comparison / same Primary background"
 expect_text "Loading: 72%"
 assert_ui preview_panel x=336 y=128 w=896 h=558
-assert_ui theme_btn_1 x=64 y=188 w=232 h=42
+assert_ui theme_btn_1 x=64 y=188 w=232 h=38
+assert_ui theme_btn_6 x=64 y=423 w=232 h=38
 assert_ui theme_checkbox x=566 y=389 w=36 h=32
 assert_ui theme_progress x=356 y=668 w=856 h=12
 assert_ui theme_separator x=356 y=631 w=856 h=2

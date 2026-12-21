@@ -1,14 +1,17 @@
 # Trackpad pinch, driven by the injector.
 #
 # The gesture itself needs hardware, so this covers everything below it: the
-# `pinch` command -> injector -> get_pinch_delta() -> the app's zoom. The native
-# monitor is the only untested link, and it feeds the same accumulator.
+# `pinch` command -> injector -> input::pinch() -> the app's zoom. The native
+# monitor is the only untested link, and it writes the same gesture state.
+# A bare delta is its own gesture, so two of them compound; one gesture's
+# cumulative magnification does not (389_pinch_gesture).
 
 goto_screen pinch_zoom_lab
 wait 0.4
 expect_text "1.00×"
 
-# +25% twice compounds to 1.5625, not 1.5 -- a delta multiplies.
+# +25% twice compounds to 1.5625, not 1.5 -- two gestures, each starting
+# where the last one ended.
 pinch 0.25
 wait 0.2
 expect_text "1.25×"
@@ -22,7 +25,7 @@ pinch -0.5
 wait 0.2
 expect_text "0.78×"
 
-# The delta is per-frame: it must not keep applying once the gesture stops.
+# The gesture ends itself: the zoom must not keep applying once it stops.
 wait 0.5
 expect_text "0.78×"
 

@@ -5,27 +5,49 @@
 #include "../../theme_presets.h"
 #include "../ExampleScreenRegistry.h"
 #include <afterhours/ah.h>
+#include <afterhours/src/plugins/appearance.h>
 #include <array>
 #include <cmath>
 
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
+// Theme specimens, plus System (hanabi #16): the OS light/dark flip
+// arrives as a window event, so a "System" choice follows the desktop
+// without polling a default every frame. Ocean Navy stays the default on
+// purpose -- a baseline seeded from whoever's laptop rendered it would
+// move between machines, and the flip itself needs a live OS toggle, so
+// that half is manual evidence rather than a script pretending.
 struct ThemesScreen : ScreenSystem<UIContext<InputAction>> {
   enum struct ThemeChoice {
     CozyKraft,
     NeonDark,
     OceanNavy,
     Midnight,
-    SageNatural
+    SageNatural,
+    System
   };
 
   ThemeChoice current_theme = ThemeChoice::OceanNavy;
   float slider_value = 0.5f;
   bool checkbox_state = true;
   bool toggle_state = false;
+  bool observer_asked = false;
+  // Unknown until System is chosen or a flip lands. Reading the OS for
+  // the default screen is what would make its pixels machine-shaped.
+  afterhours::os::Appearance system_appearance =
+      afterhours::os::Appearance::Unknown;
+
+  ThemeChoice system_theme() const {
+    using afterhours::os::Appearance;
+    return system_appearance == Appearance::Light ? ThemeChoice::CozyKraft
+           : system_appearance == Appearance::Dark ? ThemeChoice::Midnight
+                                                    : ThemeChoice::OceanNavy;
+  }
 
   Theme get_theme_for_choice(ThemeChoice choice) {
+    if (choice == ThemeChoice::System)
+      choice = system_theme();
     switch (choice) {
     case ThemeChoice::CozyKraft:
       return theme_presets::cozy_kraft();
@@ -37,9 +59,10 @@ struct ThemesScreen : ScreenSystem<UIContext<InputAction>> {
       return theme_presets::midnight();
     case ThemeChoice::SageNatural:
       return theme_presets::sage_natural();
-    default:
+    case ThemeChoice::System:
       return theme_presets::ocean_navy();
     }
+    return theme_presets::ocean_navy();
   }
 
   std::string get_theme_name(ThemeChoice choice) {
@@ -54,14 +77,43 @@ struct ThemesScreen : ScreenSystem<UIContext<InputAction>> {
       return "Midnight";
     case ThemeChoice::SageNatural:
       return "Sage Natural";
-    default:
-      return "Unknown";
+    case ThemeChoice::System:
+      return "System";
     }
+    return "Unknown";
+  }
+
+  std::string active_name() {
+    if (current_theme != ThemeChoice::System)
+      return get_theme_name(current_theme);
+    using afterhours::os::Appearance;
+    const char *os = system_appearance == Appearance::Light  ? "Light"
+                     : system_appearance == Appearance::Dark ? "Dark"
+                                                              : "unknown";
+    return fmt::format("System ({} · {})", os,
+                       get_theme_name(system_theme()));
   }
 
   std::string last_action = "Choose a specimen";
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
+    // Explicit and idempotent, once: registering with the distributed
+    // centre is not something a query should do behind the app's back.
+    // A flip queues AppearanceChanged and requests a frame; last_appearance
+    // is the queue's memory of it, for a frame that would rather poll than
+    // drain a queue other systems may read. Choosing System before any
+    // flip asks the query what the desktop starts in.
+    if (!observer_asked) {
+      observer_asked = true;
+      afterhours::os::install_appearance_observer();
+    }
+    if (const auto flipped = afterhours::window_events::last_appearance();
+        flipped != afterhours::os::Appearance::Unknown)
+      system_appearance = flipped;
+    if (current_theme == ThemeChoice::System &&
+        system_appearance == afterhours::os::Appearance::Unknown)
+      system_appearance = afterhours::os::appearance();
+
     auto theme = get_theme_for_choice(current_theme);
     context.theme = theme;
     context.scaling_mode = ScalingMode::Proportional;
@@ -86,23 +138,26 @@ struct ThemesScreen : ScreenSystem<UIContext<InputAction>> {
     const auto hex = [](afterhours::Color color) { return fmt::format("#{:02X}{:02X}{:02X}", color.r, color.g, color.b); };
     // ========== HEADER ==========
     label(0, "Theme Switcher", 48, 22, 600, 44, 34);
-    label(1, "Switching themes recolors every specimen below.", 48, 77, 900, 30, 21);
-    label(2, "Active: " + get_theme_name(current_theme), 740, 30, 492, 32, 22, "theme_active");
+    label(1, current_theme == ThemeChoice::System
+                 ? "Following the OS. Flip Appearance in System Settings."
+                 : "Switching themes recolors every specimen below.",
+          48, 77, 900, 30, 21, "theme_subtitle");
+    label(2, "Active: " + active_name(), 740, 30, 492, 32, 22, "theme_active");
     // ========== MAIN CONTENT ==========
     // LEFT - Theme Selection
     div(context, mk(root.ent()), at(48, 128, 264, 558)
         .with_background(Theme::Usage::Surface).with_corner_radius(10 * s).with_debug_name("selector_panel"));
     label(4, "Select Theme", 64, 145, 232, 30, 24);
     // Theme buttons
-    const std::array<ThemeChoice, 5> choices{ThemeChoice::CozyKraft, ThemeChoice::NeonDark,
-        ThemeChoice::OceanNavy, ThemeChoice::Midnight, ThemeChoice::SageNatural};
+    const std::array<ThemeChoice, 6> choices{ThemeChoice::CozyKraft, ThemeChoice::NeonDark,
+        ThemeChoice::OceanNavy, ThemeChoice::Midnight, ThemeChoice::SageNatural, ThemeChoice::System};
     const auto idle_btn_bg = afterhours::colors::mix(theme.surface, theme.background, 0.45f);
     const auto subtle_border = afterhours::colors::opacity_pct(theme.font, 0.18f);
     for (size_t i = 0; i < choices.size(); ++i) {
       const bool selected = choices[i] == current_theme;
       const auto choice_theme = get_theme_for_choice(choices[i]);
-      const float row_y = 188 + static_cast<float>(i) * 55;
-      auto btn_cfg = at(64, row_y, 232, 42).with_label(get_theme_name(choices[i]))
+      const float row_y = 188 + static_cast<float>(i) * 47;
+      auto btn_cfg = at(64, row_y, 232, 38).with_label(get_theme_name(choices[i]))
           .with_font("AtkinsonMock", pixels(20 * s)).with_alignment(TextAlignment::Left)
           .with_custom_background(selected ? theme.accent : idle_btn_bg)
           .with_auto_text_color(true).with_corner_radius(6 * s)
@@ -110,17 +165,26 @@ struct ThemesScreen : ScreenSystem<UIContext<InputAction>> {
       if (!selected) btn_cfg.with_border(subtle_border, s);
       auto option = button(context, mk(root.ent(), 10 + static_cast<int>(i)), btn_cfg);
       option.ent().get<HasLabel>().text_x_offset = 14 * s;
-      // Preview swatches for each theme
-      const std::array<afterhours::Color, 3> dots{choice_theme.primary, choice_theme.secondary, choice_theme.accent};
+      // Preview swatches for each theme. System wears both of its
+      // palettes, and the same two on every machine.
+      const std::array<afterhours::Color, 3> dots =
+          choices[i] == ThemeChoice::System
+              ? std::array<afterhours::Color, 3>{
+                    theme_presets::cozy_kraft().background,
+                    theme_presets::midnight().background,
+                    theme_presets::midnight().accent}
+              : std::array<afterhours::Color, 3>{choice_theme.primary,
+                                                 choice_theme.secondary,
+                                                 choice_theme.accent};
       for (size_t d = 0; d < dots.size(); ++d) {
         div(context, mk(root.ent(), 140 + static_cast<int>(i * 3 + d)),
-            at(246 + static_cast<float>(d) * 14, row_y + 16, 10, 10)
+            at(246 + static_cast<float>(d) * 14, row_y + 14, 10, 10)
                 .with_custom_background(dots[d])
                 .with_border(afterhours::colors::opacity_pct(theme.font, 0.35f), s)
                 .with_corner_radius(5 * s).with_ignore_pointer_events());
       }
       if (selected)
-        div(context, mk(root.ent(), 20 + static_cast<int>(i)), at(64, row_y, 4, 42)
+        div(context, mk(root.ent(), 20 + static_cast<int>(i)), at(64, row_y, 4, 38)
             .with_custom_background(theme.font).with_ignore_pointer_events());
       if (option) current_theme = choices[i];
     }

@@ -1,0 +1,35 @@
+# Themes: System follows the OS appearance. What a script can prove is
+# the choice, the query it seeds from, and that the default screen is
+# machine-independent -- so nothing here names the appearance it found.
+# The flip itself needs a live OS toggle and is manual evidence: choose
+# System, flip Appearance in System Settings, and every specimen
+# recolors with no restart.
+
+goto_screen themes
+resize 1280 720
+wait 0.4
+mouse_move 20 20
+wait 0.2
+
+expect_text "Theme Switcher"
+expect_text "Active: Ocean Navy"
+expect_text "Switching themes recolors every specimen below."
+assert_ui theme_btn_6 x=64 y=423 w=232 h=38
+assert_no_overflow
+assert_within_parents
+screenshot themes_before_system
+
+click_ui theme_btn_6
+wait 0.4
+expect_text "Active: System ("
+expect_text "Following the OS. Flip Appearance in System Settings."
+assert_no_overflow
+assert_within_parents
+screenshot themes_system
+
+# Back to a named theme, which no desktop can move.
+click_ui theme_btn_3
+wait 0.3
+expect_text "Active: Ocean Navy"
+expect_text "Switching themes recolors every specimen below."
+screenshot themes_back_to_ocean
