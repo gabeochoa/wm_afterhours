@@ -1,0 +1,35 @@
+# rows() and capped_rows(): visual rows against source lines, and chrome
+# (the rail) sized from the same capped read as the field.
+goto_screen composer_lab
+resize 1280 720
+wait 0.5
+expect_text "Visible rows 3 / cap 5  |  3 visual rows / 3 source lines"
+expect_text "3 visual rows"
+expect_text "1 source line"
+assert_ui cl_composer h=68
+assert_ui cl_rows_rail h=68
+focus_element cl_composer
+key CTRL+A
+type "the north gate market opens before sunrise the north gate market opens before sunrise "
+type "the north gate market opens before sunrise the north gate market opens before sunrise "
+type "the north gate market opens before sunrise the north gate market opens before sunrise "
+type "the north gate market opens before sunrise the north gate market opens before sunrise "
+type "the north gate market opens before sunrise the north gate market opens before sunrise "
+type "the north gate market opens before sunrise the north gate market opens before sunrise "
+wait 0.3
+expect_text "Visible rows 5 / cap 5  |  6 visual rows / 1 source line"
+assert_ui cl_composer h=108
+assert_ui cl_rows_rail h=108
+screenshot composer_rows
+key CTRL+A
+type "one"
+key SHIFT+ENTER
+type "two"
+wait 0.3
+expect_text "Visible rows 2 / cap 5  |  2 visual rows / 2 source lines"
+assert_ui cl_composer h=48
+assert_ui cl_rows_rail h=48
+resize 1920 1080
+wait 0.3
+assert_ui cl_rows_rail w=9 h=72
+resize 1280 720
