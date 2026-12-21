@@ -153,6 +153,271 @@ Below this section is the evidence the ranking came from: the
 per-project collections first, then the defect and UI audits, with
 fixed entries sunk to the end of their sections.
 
+## Hanabi, 2026-12-20 — adoption of the fifth collection, #602–#671
+
+This is a scoped round, not a sixth collection. Only Hanabi was
+re-copied, because only Hanabi had filed anything large since the
+fifth collection shipped on 2026-12-19 (that round lives in the
+library's own `afterhours_gaps.md`, and its items 1–26 are in).
+Hanabi's two files are verbatim in
+[hanabi.md](afterhours_gaps/hanabi.md) and
+[hanabi-index.md](afterhours_gaps/hanabi-index.md); the index now opens
+with a maintainer list written for us, which is the best short read in
+the whole directory. Numbers below are Hanabi's.
+
+The timing is what makes this round valuable. The library's
+`todo.md` says the next work is a bug and coverage pass, ahead of
+another feature collection, partly because current consumers hadn't
+exercised the new surface yet and real adoption would teach more than
+a speculative API round. Hanabi then adopted it. It bumped to
+`cc889090`, built a desktop shell on it — cards, tabs, a backdrop,
+settings — and filed what a real window did, with roughly 250 commits
+since December 14. The library's main is two commits ahead of that
+pin, and both only touch docs (`gaps.md` and `todo.md`), so Hanabi
+measured exactly the code we'd change.
+
+The copy we'd been carrying ended at #601. The source runs to #671,
+with #604 deliberately unused, which makes 69 new entries. Four are
+already fixed upstream, so 65 are live. Hanabi also corrected older
+entries in place instead of refiling them, and a few of those
+corrections carry renewed asks that belong in the same triage.
+
+Hanabi's own order and the one below differ on purpose. Its maintainer
+list ranks by shell parity, which puts colour emoji, user shaders and
+glass near the top because those are what a side-by-side capture shows.
+The batches below rank by what the library should do next, given the
+bug pass already planned and the games that share this code. Silent
+failures come first, and the big visual work is grouped as projects
+to pick between rather than as items to tick off.
+
+### Already fixed, or corrected in place
+
+- #618 shipped at `cc889090`: dynamic textures and
+  `update_texture_rgba`, and Hanabi's backdrop rewrites one texture in
+  place now. The residue is #668 below. #605, #606 and #607 were also
+  fixed upstream before this round was collected, and #49 and #256
+  closed at `c1d0e0b`, so scripted Cmd isn't a gap anymore.
+- #81 is partly fixed, #264's Option/Command split landed, #446 reads
+  Shift now, #405's precise deltas arrived, and
+  `frame_loop::request_frame()` exists for #542. Each one left a
+  narrower remainder, and Hanabi filed those remainders as #660, #656
+  and the renewed #547 rather than pretending the originals were
+  still open.
+- #603 is the one entry Hanabi left open only for want of a
+  re-capture, so I read it in the current source instead. Its clip
+  half has closed since it was filed: `visible_center` in
+  `e2e_testing/ui_commands.h` goes through `hit_rect`, which
+  intersects every clipping ancestor, so a scrolled-out row has no
+  centre to click. What remains is narrower. Nothing intersects the
+  window — `was_rendered_to_screen` only checks hiding and
+  dimensions — and nothing asks what's painted on top, so a target
+  that's off-screen without a clip ancestor, or sitting under an
+  overlay, still answers with a point. The other early entries that
+  weren't re-read at the new pin — #602, #608, #610, #611, #613, #619
+  and #621 — also still check out in the vendored source.
+
+### A. Silent failures and measured cost — do these first
+
+These belong inside the bug and coverage pass the library already
+planned, because the plan's whole argument is that a plausible-looking
+frame shouldn't hide a failure. Two of them blanked or aborted a real
+Hanabi window on December 20, and the rest either draw nothing without
+saying so or charge every label for work nobody asked for. None of
+them needs a new API shape decided first.
+
+| Gaps | What's wrong | Size |
+|---|---|---|
+| #652 + #653 | A frame that overruns sokol_gl loses its tail silently; a label touching its clip draws every line it holds | M |
+| #654 + #635 + #626 | A zoom opened a pass inside a pass; live-resize presents in another transaction; no opt-out for a negative control | M |
+| #636, #619, #661 | Cleanup skipped when nothing is focused; a tight label drops whole lines; the overflow warning counts a margin twice | S each |
+| #644 | Neither text widget puts its caret where its glyphs are | M |
+| #613 + #622 + #668 | Per-frame allocations per label and per tab order; mips rebuilt for textures that never minify | S–M |
+| #621, #602, #642, #650, #641, #670 | Headless glyph answers, GCC build, signed hash UB, a header `static`, a copying accessor, first mouse | S each |
+
+The sokol pair deserves its place at the top. One tall message spent
+all 262,144 vertices because the clip is only a scissor, so the tab
+bars and docks that draw later simply weren't there, and
+`end_drawing` never reads `sgl_error()`. Reading the source made it
+slightly worse than filed: `backend_flush_draw_batch` only ends and
+reopens a primitive, while the limit check beside it resets its own
+counter, so the flush a consumer would reach for doesn't submit
+anything. Frame stats with a warn-once, a flush that flushes, and
+lines culled to the clip the renderer already computed would close
+both halves, and every consumer with a long document in a scroll view
+gets the culling whether or not it ever hits the ceiling.
+
+#644 is the item in this batch most likely to move baselines, since
+one glyph origin per field changes where carets and selection bands
+land everywhere. That's an argument for doing it during a bug pass
+with tests in hand, though, rather than for leaving every app to
+correct caret geometry by debug name. The allocation items are
+smaller and better measured than most performance asks we get:
+Hanabi's gate roughly doubled at this pin, home20 going from 796 to
+1,480 allocations, and the library's own todo already wants gates a
+consumer can trust.
+
+### B. Make the harness see the real thing
+
+The library's pass starts with making its own suite tell the truth,
+and Hanabi's testing items are the consumer half of the same job.
+Today's two window defects were invisible to every instrument except a
+real window, which is exactly the blindness these entries describe.
+
+| Gaps | Ask | Size |
+|---|---|---|
+| #611, #610, #624, #645 | A parse error instead of an abort; modifiers across a click; `under=` after quoted text; idle waits recognised | S each |
+| #603, #625, #638 | Clicks that stay on screen; assertions over a kind name; visible text that knows what's painted over it | S–M |
+| #665, #671 | Geometry across time; a caret a script can name and move by byte | M |
+| #666 | Presented pixels from the backend | M |
+
+A few of these are ports rather than inventions, since Hanabi already
+wrote `assert_all_ui`-shaped commands and geometry marks against the
+library's own candidate code. #666 pairs naturally with work the
+library has already queued, because sokol's `take_screenshot`
+references a symbol that doesn't exist, and a windowed capture that's
+honest about what it read would settle both. E2E scripts exist in
+eleven consumers, so this batch has the widest reach of any here.
+
+### C. Config doors the presets should have had
+
+A recurring shape in this round is a capability that exists inside the
+library with no way to ask for it, or a preset that keeps its size and
+colours to itself. The fifth collection found the same thing in the
+rating, segmented and form widgets, and Hanabi's settings screen found
+the next set. These are the cheapest visible improvements available,
+and each one wants a WM lab when it lands.
+
+| Gaps | Ask | Size |
+|---|---|---|
+| #634 | `with_hit_expand`, since `HasHitExpand` already works | S |
+| #632 + #664 | A `ToggleStyle` and a `SegmentedStyle`, with wrapping segments | M |
+| #639 + #663 | Scrollbar configuration; disabled as a state apart from its paint | S–M |
+| #658 + #615 | `text_area` honouring the caller's padding and colours; a caret choice on external replacement | S–M |
+| #614 | A grid column sized to its widest cell | M |
+
+#663 is worth reading beside the library todo's D14b note, which keeps
+unifying the disabled appearance as a separate reviewed visual change.
+A config door doesn't force that decision. It just stops an app with
+its own tokens from lying about the state, which today produces a
+control that looks disabled and isn't. #614 sits last here only because
+measured tracks touch layout rather than paint, though a table whose
+columns are equal because nobody can measure them is a visible cost in
+any app that shows one.
+
+### D. Input as events, not as levels
+
+These seven are one medium project wearing several numbers, and they'd
+be worse done separately. #637 and #655 are the same missing queue seen
+from two sides, since a tap that starts and ends between frames isn't a
+click today, and a press during a slow frame gets hit-tested where the
+hand ended up. A pointer edge queue carrying point, modifiers and time
+closes both. Wheel routing with chaining (#656, plus the axis policy
+the renewed #446 wants as a callable function) and a pinch with an
+anchor and a phase (#657) belong in the same pass, because all three
+change what the backend hands the UI.
+
+The keyboard half is smaller. Exact-modifier chords (#608), default
+text chords that claim their key (#649) and the rest of the Cocoa table
+(#660) are a keymap sitting, and they're the difference between an app
+that feels native and one that feels almost native where a person's
+fingers go first. Pinch also has company outside Hanabi: Cartographer
+still has to route a pinch to its active view, which is hard to do well
+without an anchor.
+
+#609 needs a decision before code. Characters typed at a disabled
+field wait in the queue and land in the next field that reads it, but
+Hanabi deliberately keeps a backlog typed at a waiting card until its
+field is clicked. Draining what a focused disabled field would have
+read looks right, whereas clearing the queue every frame would break a
+behaviour the entry itself depends on.
+
+### E. Graphics fidelity, in dependency order
+
+| Gaps | Ask | Size |
+|---|---|---|
+| #629 | A Gaussian shadow whose radius means blur, cached as an alpha texture | M |
+| #631 + #669 | Per-corner radii and a continuous curve; a radius spelling for the primitive | M |
+| #633 + #640 | A filled and dashed `Path`; dashed borders that follow a corner | M |
+| #630 | Clipping that honours the corners a widget declared | L |
+| #628 | Backdrop blur behind a translucent card | L |
+
+Order matters more than appetite here. The library already has a real
+Gaussian for text, so #629 is mostly giving boxes the same treatment,
+and games feel that one as much as apps do. A path type pays for itself
+twice, since dashed borders and the dashed chart lines in #612 both
+need the stroke underneath. Rounded clipping and glass are the items
+that need a mask or a readable windowed frame, which means both
+renderers and more than one backend, so they're projects in all but
+name. Floatinghotel has asked for corner-aware clipping too, and WM's
+own backlog has a virtualized card that can't clip to its radius.
+
+#612's chart half isn't recommended. Bars and a categorical axis are
+one app's port of a reference it has to match exactly, and Hanabi
+already carries that layout tested on its own side. The library should
+take the dashed stroke and leave the chart.
+
+### Projects to pick between, not items to tick off
+
+1. **Colour emoji (#627).** This is the only entry where the screen
+   shows different information, because two folders that differ only
+   by their emoji read as the same name. Floatinghotel wants it as
+   well. A platform fallback provider that rasterises what the loaded
+   faces lack looks smaller than decoding `sbix` ourselves, and it
+   would cover scripts nobody bundled, but either shape adds an RGBA
+   atlas beside the R8 one and teaches measurement about clusters.
+2. **User shaders on sokol (#616 + #617).** The backend accepts two
+   programs by file name and two uniform names, so Hanabi evaluates its
+   backdrop on the CPU for up to about 23 ms a field, and backgrounds a
+   person writes don't exist at all. Seven consumers load shaders,
+   though the raylib ones aren't blocked, so the honest pitch is backend
+   parity plus one app's core.
+3. **Text as a family and a layout (#659, the renewed span face, #37).**
+   Inline code still can't take the mono face, italics can't lean, and
+   underlines, link hits and a streaming caret all re-derive rectangles
+   the label already knew. A published text layout is the `PreparedText`
+   redesign `docs/architecture.md` already describes, so this is a known
+   project with fresh evidence rather than a new idea.
+4. **Frame activity and drop destinations (renewed #547, #60).**
+   `request_frame()` is one bool, so a backdrop, a fold and a spinner
+   each needed hand enumeration, and the file-drop flag hands back bare
+   paths with no point or hover. Both are medium platform work with a
+   clear shape.
+5. **A second window and native views (#620 + #662).** The largest item
+   here, because sokol_app is single-window by design and the UI plugin
+   keeps one collection and one context above it. Hanabi's own note is
+   the useful one: a nonactivating panel with its own UI root would
+   cover a surprising amount, and we should say which one an app needs
+   first before funding either.
+
+Three more deserve a plain no for now. A compiled core (#648 + #651)
+is well measured — Hanabi priced a unit that draws nothing, header by
+header — but it changes how the library ships, so it wants its own
+decision rather than a place in a batch. World teardown (#647) and a
+native input driver (#667) are test infrastructure at project scale,
+and the library's todo already cautions that the harness binaries'
+isolation may be doing real work against global state. Runner speed
+(#646) sits between those and batch B: dispatching several commands in
+one frame is most of Hanabi's remaining suite wall clock, though only
+the library can name the subset that's safe when a command invalidates
+layout.
+
+Two small items are decisions rather than work. #623 would remove the
+silent raylib default when a unit declares no backend, which is right
+in principle and breaking in practice, so it wants a check of what
+consumers actually define before anyone flips it. #643 asks for CPU-time
+profiling zones the library places itself, which is genuinely useful
+and still the kind of thing that should follow the bugs it's meant to
+help find.
+
+### What I'd do
+
+Batch A and B together with the library's planned bug pass, since
+they're the same argument from the consumer side and they make every
+later batch easier to prove. Batch C next, because it's cheap, visible
+and lab-shaped. Then pick one project deliberately — emoji if content
+matters most, shaders if backend parity does — rather than starting E,
+D and a project at once and finishing none of them well.
+
 ## Collected from sibling projects, 2026-12-14 (fourth collection)
 
 Same rules as before, and a much smaller round: six projects have

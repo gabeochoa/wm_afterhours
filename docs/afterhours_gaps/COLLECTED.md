@@ -1,10 +1,14 @@
 # Collected afterhours gaps
 
 Re-collected 2026-12-14 by copying every gap file found under `~/p/`
-verbatim into this directory (first collection 2026-11-28). No triage,
-dedup, or status update was done here; see `STATUS.md`,
-`PRIORITIZED.md`, and `../AFTERHOURS_GAPS.md` for that, including the
-fourth collection there, which covers what's new since 2026-12-02. To
+verbatim into this directory (first collection 2026-11-28), with one
+scoped refresh since: Hanabi's two files were re-copied on 2026-12-20
+from `hanabi` at `44875a88`, because Hanabi alone had filed a large
+new round against the fifth collection's library. No other source was
+re-checked in that refresh, so the rest of the directory still speaks
+for 2026-12-14. No triage, dedup, or status update was done here; see
+`STATUS.md`, `PRIORITIZED.md`, and `../AFTERHOURS_GAPS.md` for that,
+including the fourth collection and the Hanabi round there. To
 re-collect: copy each source over its file below and re-check the
 exclusions. Files are byte-identical to their sources at collection
 time (verified with `cmp`).
@@ -23,8 +27,8 @@ time (verified with `cmp`).
 | `cartographer-raylib.md` | `cartographer/docs/engineering/raylib_afterhours_gaps.md` | 638 |
 | `endless-dance-chaos.md` | `endless-dance-chaos/afterhours_gaps.md` | 260 |
 | `floatinghotel.md` | `floatinghotel/docs/afterhours-gaps.md` | 2799 |
-| `hanabi.md` | `hanabi/afterhours_gaps.md` | 14155 |
-| `hanabi-index.md` | `hanabi/afterhours_gaps_index.md` | 907 |
+| `hanabi.md` | `hanabi/afterhours_gaps.md` | 15641 |
+| `hanabi-index.md` | `hanabi/afterhours_gaps_index.md` | 1158 |
 | `kart-afterhours.md` | `kart-afterhours/docs/afterhours_gaps.md` | 295 |
 | `mailboy.md` | `mailboy/afterhours_gaps.md` | 385 |
 | `MyNameChef.md` | `MyNameChef/afterhours_gaps.md` | 289 |
@@ -38,11 +42,19 @@ time (verified with `cmp`).
 | `voice_ah.md` | `voice_ah/afterhours_gaps.md` | 121 |
 | `wordproc.md` | `wordproc/docs/afterhours-gaps.md` | 26 |
 
-Total: 26,851 lines across 24 files. `cartographer-requests.md` (11
+Total: 28,588 lines across 24 files. `cartographer-requests.md` (11
 lines) predates these collections and has no single source file; it was
 left as-is.
 
 ## What changed in this collection
+
+- 2026-12-20, Hanabi only: `hanabi.md` (14,155 → 15,641 lines) and
+  `hanabi-index.md` (907 → 1,158). The old copy ended at #601, and the
+  source now runs to #671 with a maintainer list up front in the
+  index, four of the new entries already fixed upstream, and several
+  older entries corrected in place rather than refiled. Hanabi was
+  clean at `44875a88` and pinned to afterhours `cc889090`, so the copy
+  is a committed state read against nearly the current library.
 
 - New: `plant-the-wasteland.md` (a new consumer, "Replant", which
   wasn't in the who-uses list either), `tetr-afterhours.md` (Tetr had

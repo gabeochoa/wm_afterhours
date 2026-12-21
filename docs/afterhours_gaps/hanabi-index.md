@@ -1,7 +1,185 @@
 # afterhours gaps — index
 
-`afterhours_gaps.md` is ~14,000 lines and 237 parsed entries, written by dozens of
-agents over several days. As a record it is good. As a work queue it is
+## For the maintainers: what blocks the shell today
+
+Hanabi mirrors an existing client, called the reference throughout these
+files. The shell is built — cards, tabs, backdrop, settings — so what's left
+isn't layout. Two of the items below blanked or aborted a real window on
+2026-12-20, which is why they now come before the things the library can't
+draw, each one visible in a side-by-side capture. This section is the whole ask; you
+shouldn't need the rest of the index to work from it. Every claim here was
+re-read in `vendor/afterhours` at `cc889090`, and the linked entry carries
+the file and line evidence plus what Hanabi does instead.
+
+1. **A frame can lose its tail in silence —
+   [#652](afterhours_gaps.md#gap-652),
+   [#653](afterhours_gaps.md#gap-653).** *Needs:* a long message in a split,
+   with the chrome still on screen. *Why not:* a label that touches its clip
+   draws every line it holds, because the clip is only a scissor, and
+   `end_drawing` never reads `sgl_error()`, so one tall turn spent all
+   262,144 vertices and the tab bars, headers and docks that draw later
+   simply didn't appear. *Today:* blocks past 32 lines become thousands of
+   entities so the entity cull can do the text loop's job, and the app reads
+   sokol's error call itself. *Ask:* lines culled to the clip the renderer
+   already computed, frame draw stats with a warn-once, and a flush that
+   submits and continues rather than dropping the rest.
+
+2. **A zoom can open a pass inside a pass —
+   [#654](afterhours_gaps.md#gap-654).** *Needs:* a double-click on the drag
+   band. *Why not:* the live-resize draw's guard only stops it re-entering
+   itself, and `begin_drawing` doesn't check the pass flag the backend
+   already keeps, so AppKit's nested run loop called the frame callback back
+   with the swapchain open and sokol asserted. *Today:* the app refuses
+   nested draws in its own callback and defers the zoom, gated by a real
+   window that aborts with the fix reverted. *Ask:* that refusal in
+   `sokol_frame_cb`, with a count, since every consumer who draws in a live
+   resize has this crash waiting.
+
+3. **Colour emoji — [#627](afterhours_gaps.md#gap-627).** *Needs:* an emoji
+   a person typed, drawn in colour, in messages, names and icons. *Why
+   not:* outline fallback and the replacement glyph both work now, but
+   loading goes through stb_truetype and a single R8 atlas, so there's no
+   `sbix`/`CBDT`/`COLR` path, nowhere to put colour, and no way to pick a
+   face out of a `.ttc`. *Today:* a replacement box, and name-only headers
+   where Hanabi knows an emoji is coming. *Ask:* a colour face as a link in
+   the fallback chain, decoded into an RGBA atlas beside the R8 one and
+   measured at its own advance — or a platform fallback provider that
+   rasterises what the loaded faces lack. This is first because it's the
+   only item where the screen shows different information.
+
+4. **User fragment shaders and their uniforms —
+   [#616](afterhours_gaps.md#gap-616),
+   [#617](afterhours_gaps.md#gap-617).** *Needs:* the window backdrop as a
+   fragment program, plus an in-app editor where a person writes one.
+   *Why not:* the sokol backend accepts two programs by file name and no
+   user text, and `set_shader_value` knows two uniform names, so neither
+   the program nor its twenty-odd uniforms can cross to the GPU. *Today:*
+   the same fields evaluated on the CPU at a texel size each scene can
+   afford, on a worker pool at the display's cadence -- up to about
+   23 ms of CPU a field for the flock at 1709x1050, plus a full UI redraw
+   to show it move; user-written backgrounds don't exist. *Ask:*
+   `load_shader_source` (or `load_shader` compiling what it reads), a fixed
+   vertex stage, the compiler's message on failure, and a uniform block as
+   bytes.
+
+5. **Backdrop blur behind translucent cards —
+   [#628](afterhours_gaps.md#gap-628).** *Needs:* glass — the backdrop
+   blurred where a card, popover or composer capsule covers it, radius 1 to
+   40. *Why not:* `BlurPass` exists and its kernel is fine, but a windowed
+   frame is a swapchain, `copy_screen_to_render_texture` is unimplemented
+   on sokol, and nothing in the UI layer can declare a material. *Today:*
+   sharp smoke under a translucent ground, and a glass composer that draws
+   as a card. *Ask:* `with_backdrop_blur(radius, tint)` in the renderer,
+   which is the only party that knows the layer order and the clip; failing
+   that, a readable windowed frame and the radius clamp lifted.
+
+6. **Corners: clip, curve and radius per corner —
+   [#630](afterhours_gaps.md#gap-630),
+   [#631](afterhours_gaps.md#gap-631).** *Needs:* content clipped to a
+   card's 13pt continuous corner, and a flush tab that's 13 on the outside
+   and 10 on the inside. *Why not:* clipping is an intersected rectangle
+   turned into a scissor, and `HasRoundedCorners` holds one circular
+   radius for whichever corners are on. *Today:* an overlay repaints the
+   backdrop over each corner square a point at a time, which only works
+   where the caller can name what's underneath and erases the shadow
+   there. *Ask:* `with_clip_children` honouring the declared corners,
+   `CornerRadii{tl, tr, br, bl}`, and a continuous-curve option in the
+   geometry fills, borders and shadows already share.
+
+7. **A second window — [#620](afterhours_gaps.md#gap-620).** *Needs:* a tab
+   torn off into its own window, and tabs dragged between windows. *Why
+   not:* one `sapp` window, process-global size, DPI, fontstash context and
+   frame callbacks, and one entity collection and `UIContext` above it.
+   *Today:* the layout document holds windows as values and keeps the ones
+   it can't draw unharmed, so an upstream fix won't force a rewrite here;
+   floating panels and the Companion are the postures one window can hold.
+   *Ask:* per-window layer, drawable size, DPI and input queue hosting its
+   own UI root, and a nonactivating panel if that's the smaller first step.
+   It's the largest item here. Two neighbours belong with it:
+   [#662](afterhours_gaps.md#gap-662), nowhere to put a native view in the
+   tree, so a web page or a terminal can't be a pane, and #60, whose flag
+   landed while the drag destination didn't — bare paths, no point, no
+   hover, no types, so the app still writes AppKit's half itself.
+
+8. **Gaussian shadows — [#629](afterhours_gaps.md#gap-629).** *Needs:* the
+   reference's shadow tokens passed through as numbers: blur 11 at 32% for
+   a card, out to blur 70 for a hover plate. *Why not:* `with_soft_shadow`
+   draws three to eight flat rectangles whose total spread is the number
+   you gave it, so `blur_radius` doesn't mean blur, and there's no separate
+   spread. The library already has a real Gaussian for text. *Today:* two
+   shadow implementations in one app that fall off at different rates.
+   *Ask:* `Shadow{offset, blur_sigma, spread, color}`, cached as an alpha
+   texture the way text effects already are.
+
+9. **Controls and shapes the presets can't reach —
+   [#632](afterhours_gaps.md#gap-632),
+   [#633](afterhours_gaps.md#gap-633),
+   [#634](afterhours_gaps.md#gap-634), [#664](afterhours_gaps.md#gap-664).** *Needs:* a 38x24 switch, segmented rows that wrap, a concave
+   fillet where a tab meets its pane, and a 24pt hit box on a 20pt button.
+   *Why not:* `toggle_switch` hard-codes a 52x28 track, its own grey and a
+   white knob, so a smaller box is one the track overflows; splines stroke
+   and fans fill triangles, but nothing fills a path of segments; and
+   `HasHitExpand` exists with no config door. *Today:* oversized settings
+   switches recoloured by walking their children, a hand-drawn second
+   switch, fillet maths copied per shape. *Ask:* a `ToggleStyle` on the
+   config, `Path` with filled and stroked (dashed) verbs plus render
+   commands, and `with_hit_expand`.
+
+10. **Per-frame allocations — [#622](afterhours_gaps.md#gap-622), with [#613](afterhours_gaps.md#gap-613)
+   still live under it.** *Needs:* an idle frame that doesn't allocate for
+   every label. *Why not:* `contains_arabic` heap-decodes a label to learn
+   it isn't Arabic, `build_tab_order` builds a `std::set` of the whole tree
+   every frame, and `apply_label` still copies long labels twice with
+   pseudo-localization off. *Today:* no app-side route to any of the three,
+   and Hanabi's allocation gate sits knowingly red rather than raising its
+   ceilings. *Ask:* an in-place byte scan, a frame stamp instead of a set,
+   and an early return when the pseudo-locale mode is `None`.
+
+11. **Small correctness items, most of them a condition — [#619](afterhours_gaps.md#gap-619),
+   [#626](afterhours_gaps.md#gap-626).** A styled label's self-clip drops a
+   whole line whose bottom falls half a pixel past its box, where clipping
+   would have shaved a pixel; Hanabi's prose sites are safe now and every
+   other tight label is a hazard an ink check has to catch one at a time.
+   And same-step live-resize drawing has no opt-out, so the resize gate
+   can't plant the negative control that proves it can still go red.
+   [#661](afterhours_gaps.md#gap-661) counts a margin twice, so a negative
+   margin makes a child that fits look like it doesn't while real overflow
+   passes. [#663](afterhours_gaps.md#gap-663) couples disabled to its paint,
+   which makes an app with filed opacities lie about the state.
+   [#670](afterhours_gaps.md#gap-670) spends the first press on activation,
+   [#669](afterhours_gaps.md#gap-669) still takes a fraction where a radius
+   belongs, and [#668](afterhours_gaps.md#gap-668) rebuilds mips for a
+   texture that only magnifies, sixty times a second.
+
+12. **Input and the harness can't see the real window —
+    [#655](afterhours_gaps.md#gap-655),
+    [#656](afterhours_gaps.md#gap-656),
+    [#666](afterhours_gaps.md#gap-666),
+    [#667](afterhours_gaps.md#gap-667).** A press loses its point, nobody
+    owns a wheel event, a pinch has no anchor
+    ([#657](afterhours_gaps.md#gap-657)), and injected input never meets
+    AppKit, so drags, drops and the shipping frame cadence stay outside the
+    suite while nothing can read back what the window presented. Today's
+    two window defects were invisible to every other instrument for exactly
+    that reason. *Ask:* edges as a queue with points, wheel routing with
+    chaining, presented pixels from the backend, and a native input driver
+    behind the harness. [#665](afterhours_gaps.md#gap-665) and
+    [#671](afterhours_gaps.md#gap-671) are the script half: geometry across
+    time, and a caret a script can name.
+
+Texture updates aren't on this list. [#618](afterhours_gaps.md#gap-618) is
+fixed at `cc889090` — dynamic images, `update_texture_rgba`, mips — and the
+backdrop rewrites one texture in place at the display's cadence now. The
+2026-12-20 pass also found several older entries overtaken and said so in
+place rather than refiling them: the file-drop flag (#60), Shift on the
+wheel and precise deltas (#446, #405), `request_frame()` (#542), the
+Option/Command split (#264), and pinch itself, which exists as a bare delta
+nobody installs (#657). Occlusion-blind visible text, the caret origin and
+the harness's frame floor were already filed as #638, #644 and #645-#647,
+and each gained today's measurements instead of a second number.
+
+`afterhours_gaps.md` is about 15,600 lines and 344 parsed entries, written by dozens of
+hands over several months. As a record it is good. As a work queue it is
 unusable: you cannot see what matters, what is one change, what is the same
 finding filed four times, and what has already been fixed under it.
 
@@ -22,15 +200,16 @@ implemented` is explicit when the prose might otherwise imply code exists.
 `scripts/check_gap_references.py` enforces coverage and rejects referenced files
 that do not exist, and `make source-checks` runs it.
 
-**Read section 1 and stop.** The rest is reference.
+**Maintainers: read the section above and stop.** Section 1 ranks the older ledger by pain per line of upstream change; the rest is reference.
 
 | | |
 |---|---|
-| Numbered headings parsed by the reference checker | **264** |
-| Distinct numeric gap numbers | **259** (several numbers are used twice, #31 three times — §5) |
+| Numbered headings parsed by the reference checker | **344** (288 through #615, then #616–#671; the number 604 is unused) |
+| Distinct numeric gap numbers | **339** (283 through #615, then #616–#671; several numbers are used twice, #31 three times - §5) |
 | Plus the `AN-8`…`AN-12` animation sub-series | **5** |
-| **Rows in the triage table (§6)** | **270** rows, **270** unique identifiers — includes index-only ids with no detailed entry |
-| Standalone live asks | **150** (152 less the ten fixed at 1ac6db2, less #593 fixed at d90db15, plus #594–#601) |
+| **Rows in the triage table (§6)** | **342** rows, **342** unique identifiers - includes index-only ids with no detailed entry |
+| Standalone live asks | not recounted; see §6 verdicts |
+| **Live with NO app-side workaround** (status pass 2026-10-02) | **6** — #36 #54 #92 #155 #212 #336, each judged not app-fixable (migration risk / library seam / vendor renderer / library-level); every other live row's status now names what Hanabi does instead (app workaround, proof patch, negative result, or perf finding) |
 | Live but subsumed into a family canonical | **56** (§3) |
 | Already fixed upstream | **37** (24 closed at pin 9ff9079 and REMOVED; 13 more at 1ac6db2 — #137 #103 #575 #573 #72 #275 #277 #340 #435 #436 #210 #255 #85 — fixed and kept IN PLACE, see the second closure table) |
 | Deliberate NEGATIVE results — do not promote | **24** (§4) |
@@ -461,7 +640,7 @@ to fix.
 | **Focus ring** | **#83** | #46, #72, #265, #266, #267, #263, (#592 sideways: where a click PUTS focus) | One `focus_ring_for`, and no `:focus-visible`, no per-widget offset, no independent contrast edges, no check that focus can move. #263 (`text_area` draws no ring at all) is the same code path from the other end. |
 | **Virtualization** | **#326 / #420** | #23, #170, #31a, #224, #147, #455 | `virtual_list` divides by one row height and has no retained prefix-height index or range invalidation. Everything else here is a consumer working around that: windowing by hand against state the library writes after the build. #455 carries the current busy-event CPU and allocation measurements; #420 carries the retained index workaround and range-invalidation ask. |
 | **Alpha and antialiasing** | **#92** | #13, #15, #106, #96, #481 | `sample_count` is pinned at 1 and the sokol_gl default pipeline has blending off, so nothing small or translucent can be drawn correctly. #96 is the **negative** result that limits the family (see §4); #481 is the status-pill instance and current measured workaround. |
-| **Text input vs text area** | **#67** | #29b, #33b, #34b, #35b, #57, #65, #105, #261, #262, #263, #260, #258 | Multi-line is a different widget, not a mode, so every property `text_input` grew has to be grown again on `text_area`: placeholder, background, focus ring, selection-collapsing word motion, and the harness assertion that can see it. Thirteen entries; most of them are four lines each. |
+| **Text input vs text area** | **#67** | #29b, #33b, #34b, #35b, #57, #65, #105, #261, #262, #263, #260, #258, #644 | Multi-line is a different widget, not a mode, so every property `text_input` grew has to be grown again on `text_area`: placeholder, background, focus ring, selection-collapsing word motion, the harness assertion that can see it, and where the caret sits against the glyphs (#644, where the two miss in opposite directions). Fourteen entries; most of them are four lines each. |
 | **Scripted-test addressing** | **#51** | #61, #73, #59, #104, #117, #232, #285, #86, #147, #308, #337, #437, #456, #457, #483 | A script can address a named element or a raw coordinate, and nothing in between — no text run, no colour, no absence, no scope, no gesture-by-name. #337 is #147 with a second pane: a debug name stops naming ONE widget the moment the app renders the same code twice. #483 measures the screenshot tax of the missing colour properties. |
 | **Accessibility semantics** | **#112** | #458 | Icon-only controls have debug names and pixels but no platform role, accessible name, description, or value. #458 is the message/tool proof and downstream visible-label cost. |
 | **Per-frame allocation** | **#181** | #183, #221, #325, #138, #44, #438 | Strings and node allocations minted per widget per frame in code that already has the data: a hashed rendering of a source location, three config copies, a `std::set` rebuilt every frame, `const std::string&` where a view would do. #438 records the visible rich-text remainder after find collection stopped scaling with the thread. |
@@ -632,16 +811,16 @@ correction narrows them rather than closing them.
 | AN-10 | No one-shot state-change trigger | — | LOW | S | live |
 | AN-11 | No shimmer / gradient-mask primitive | — | LOW | M | live |
 | AN-12 | No drag gesture + spring-to-slot | — | LOW | L | dup→#287 |
-| 13 | `draw_texture_pro` has no alpha blending | — | HIGH | S | live |
-| 14 | `load_texture` sampler has no mipmaps | — | MED | S | live |
-| 15 | Low-alpha `with_custom_background` renders opaque | — | HIGH | S | live |
-| 16 | No OS appearance query | — | MED | S | live |
-| 18 | No flex-grow: cannot pin a trailing element right | — | HIGH | M | live |
+| 13 | `draw_texture_pro` has no alpha blending | — | HIGH | S | live · app workaround (see Hanabi reference) |
+| 14 | `load_texture` sampler has no mipmaps | — | MED | S | live · app workaround (see Hanabi reference) |
+| 15 | Low-alpha `with_custom_background` renders opaque | — | HIGH | S | live · app workaround (see Hanabi reference) |
+| 16 | No OS appearance query | — | MED | S | live · app workaround (see Hanabi reference) |
+| 18 | No flex-grow: cannot pin a trailing element right | — | HIGH | M | live · app workaround (see Hanabi reference) |
 | 19 | Icon atlas has no waiting/attention glyph | — | — | — | app |
 | 20 | Icon atlas has no automated/scheduled glyph | — | — | — | app |
 | 21 | `--screenshot` waits on list, not transcript | — | — | — | app |
 | 23 | No off-screen culling / list virtualization | — | HIGH | M | wrong |
-| 25 | Degenerate triangle on mixed round/sharp corners | — | MED | XS | live |
+| 25 | Degenerate triangle on mixed round/sharp corners | — | MED | XS | live · app workaround (see Hanabi reference) |
 | 27a | Immediate mode rebuilds the tree every admitted frame | — | MED | XL | app fixed→#540; upstream live |
 | 27b | `spawn_status` overflows `spawn_card` | — | — | — | app |
 | 28a | No OS window-focus / frontmost query | — | MED | M | live |
@@ -656,160 +835,160 @@ correction narrows them rather than closing them.
 | 34b | `text_input` does not wrap or clip long text | — | MED | M | dup→#67 |
 | 35a | No "list installed system fonts" primitive | WORKAROUND | LOW | S | dup→#571 |
 | 35b | No Escape-to-clear on `text_input` | — | LOW | XS | dup→#57 |
-| 36 | No app cache dir distinct from config dir | — | LOW | XS | live |
-| 37 | No text selection on read-only text | — | HIGH | L | live |
-| 38 | A container cannot report hover unless clickable | — | MED | XS | live |
-| 39 | The e2e runner never fails a single-script run | — | HIGH | S | live |
-| 40 | The last command's result is never observed | — | HIGH | XS | live |
-| 41 | No worked example of an e2e host loop | — | MED | S | live |
+| 36 | No app cache dir distinct from config dir | — | LOW | XS | live · no app-side workaround |
+| 37 | No text selection on read-only text | — | HIGH | L | live · app workaround (see Hanabi reference) |
+| 38 | A container cannot report hover unless clickable | — | MED | XS | live · app workaround (see Hanabi reference) |
+| 39 | The e2e runner never fails a single-script run | — | HIGH | S | live · app workaround (see Hanabi reference) |
+| 40 | The last command's result is never observed | — | HIGH | XS | live · app workaround (see Hanabi reference) |
+| 41 | No worked example of an e2e host loop | — | MED | S | live · proof patch, not shipped |
 | 44 | The imm builder copies its config a lot | — | MED | S | dup→#181 |
-| 45 | Widget callbacks outlive their frame; no imm `on_submit` | — | MED | S | live |
+| 45 | Widget callbacks outlive their frame; no imm `on_submit` | — | MED | S | live · app workaround (see Hanabi reference) |
 | 46 | The focus ring fans out at the corners | — | MED | S | dup→#83; `ffd62d8` squares the ring on a square element |
-| 48 | A missing codepoint draws nothing, with no query | — | HIGH | S | live |
-| 49 | A script cannot press Cmd | — | — | — | wrong |
-| 50 | Graphics-layer key reads bypass the injector | — | MED | S | live |
-| 51 | No way to ask where a piece of text landed | — | HIGH | M | live |
+| 48 | A missing codepoint draws nothing, with no query | — | HIGH | S | live · app workaround (see Hanabi reference) |
+| 49 | A script cannot press Cmd | — | — | — | fixed at c1d0e0b (`be4c507` real Super injection; C35 chord fixtures green); entry kept in place |
+| 50 | Graphics-layer key reads bypass the injector | — | MED | S | live · app workaround (see Hanabi reference) |
+| 51 | No way to ask where a piece of text landed | — | HIGH | M | live · app workaround (see Hanabi reference) |
 | 52 | Selection across elements needs a document order | — | — | — | neg |
-| 53 | A wrong layout is corrected silently, warned forever | — | MED | S | live |
-| 54 | `check_single_action_impl` ignores the injected reader | — | MED | XS | live |
-| 56 | A new `text_input` cannot be focused programmatically | — | MED | S | live |
-| 57 | `text_input` blurs itself on Escape | — | MED | S | live |
-| 58 | No colour input of any kind | — | LOW | L | live |
-| 59 | `assert_ui` cannot assert a value containing a space | — | MED | XS | live |
-| 60 | sokol's drag-and-drop cannot be turned on | — | MED | XS | live |
-| 61 | A script can assert a rect and a string, never a colour | — | HIGH | S | live |
-| 62 | Styled spans lose a monospace block's columns | — | MED | S | live |
-| 63 | A container cannot draw over its own children | — | MED | S | live |
-| 64 | No window-level chrome / render layers | — | MED | M | live |
-| 65 | `text_input` padding derives from field HEIGHT | — | MED | S | live |
+| 53 | A wrong layout is corrected silently, warned forever | — | MED | S | live · negative result recorded |
+| 54 | `check_single_action_impl` ignores the injected reader | — | MED | XS | live · no app-side workaround |
+| 56 | A new `text_input` cannot be focused programmatically | — | MED | S | live · app workaround (see Hanabi reference) |
+| 57 | `text_input` blurs itself on Escape | — | MED | S | live · app workaround (see Hanabi reference) |
+| 58 | No colour input of any kind | — | LOW | L | live · app workaround (see Hanabi reference) |
+| 59 | `assert_ui` cannot assert a value containing a space | — | MED | XS | live · app workaround (see Hanabi reference) |
+| 60 | sokol's drag-and-drop cannot be turned on | — | MED | XS | live · app workaround (see Hanabi reference) |
+| 61 | A script can assert a rect and a string, never a colour | — | HIGH | S | live · app workaround (see Hanabi reference) |
+| 62 | Styled spans lose a monospace block's columns | — | MED | S | live · app workaround (see Hanabi reference) |
+| 63 | A container cannot draw over its own children | — | MED | S | live · app workaround (see Hanabi reference) |
+| 64 | No window-level chrome / render layers | — | MED | M | live · app workaround (see Hanabi reference) |
+| 65 | `text_input` padding derives from field HEIGHT | — | MED | S | live · app workaround (see Hanabi reference) |
 | 66 | A placeholder is a string, so an undrawable hint is blank | — | LOW | S | dup→#48 |
-| 67 | Multi-line is a different widget, not a mode | — | HIGH | M | live |
-| 68 | Nothing reports the height an element came out at | — | HIGH | M | live |
+| 67 | Multi-line is a different widget, not a mode | — | HIGH | M | live · app workaround (see Hanabi reference) |
+| 68 | Nothing reports the height an element came out at | — | HIGH | M | live · app workaround (see Hanabi reference) |
 | 69 | A wrapped label cannot size itself to its text | — | MED | M | dup→#136 (partial) |
-| 70 | An entity created this frame is not findable by id | — | MED | S | live |
-| 71 | Grid snapping quantizes child POSITIONS | FOOTGUN | HIGH | XS | live |
+| 70 | An entity created this frame is not findable by id | — | MED | S | live · app workaround (see Hanabi reference) |
+| 71 | Grid snapping quantizes child POSITIONS | FOOTGUN | HIGH | XS | live · app workaround (see Hanabi reference) |
 | 72 | A focus ring is painted at rest | — | — | — | fixed at 1ac6db2 (`7736594`); entry kept in place |
-| 73 | `assert_ui_text` matches ANY element with that label | — | HIGH | S | live |
-| 74 | The resolved layout tree cannot be walked | — | HIGH | M | live |
+| 73 | `assert_ui_text` matches ANY element with that label | — | HIGH | S | live · app workaround (see Hanabi reference) |
+| 74 | The resolved layout tree cannot be walked | — | HIGH | M | live · app workaround (see Hanabi reference) |
 | 75 | Text is inset by a hardcoded 5px margin that no caller can turn off | WORKAROUND | HIGH | S | partial→#590 |
-| 76 | An unpadded element silently gets a fraction of the SCREEN | FOOTGUN | HIGH | XS | live |
+| 76 | An unpadded element silently gets a fraction of the SCREEN | FOOTGUN | HIGH | XS | live · app workaround (see Hanabi reference) |
 | 77 | No bold face bundled; installed faces now unblock Hanabi | WORKAROUND | MED | S | app fixed |
-| 78 | `draw_circle_v` truncates its centre to whole pixels | — | MED | XS | live |
+| 78 | `draw_circle_v` truncates its centre to whole pixels | — | MED | XS | live · app workaround (see Hanabi reference) |
 | 79 | A label cannot be told to fit a width | — | — | — | wrong |
-| 80 | Every box rasterizes 1px bigger and 1px up-left | WORKAROUND | HIGH | S | live |
-| 81 | Per-corner rounding bits are named for the OPPOSITE corner | FOOTGUN | HIGH | XS | live |
+| 80 | Every box rasterizes 1px bigger and 1px up-left | WORKAROUND | HIGH | S | live · app workaround (see Hanabi reference) |
+| 81 | Per-corner rounding bits are named for the OPPOSITE corner | FOOTGUN | HIGH | XS | names fixed upstream at 62bc429 (helper updated at the 65d5292 pin); `top_round()` still also rounds BOTTOM_RIGHT |
 | 82 | Renderer measurement is weight-aware; global app measure is not | FOOTGUN | HIGH | XS | wrong→#574 |
 | 83 | No `:focus-visible`; the library's rule since 1ac6db2 is "after any interaction" | WORKAROUND | MED | S | **partial — top 10**; #72 half closed |
 | 84 | Right-aligned text can never sit flush to its box | — | MED | XS | partial→#590 |
 | 85 | Padding on a label-only element is silently ignored | — | — | — | fixed at 1ac6db2 (`cc26cbc` warns once); the inset asks live in #75/#91 |
-| 86 | A capture emits pixels and no geometry | TEDIOUS | HIGH | S | live |
+| 86 | A capture emits pixels and no geometry | TEDIOUS | HIGH | S | live · app workaround (see Hanabi reference) |
 | 87 | `Dim::Text` measures unwrapped; `max_width` clamps nothing | WORKAROUND | — | — | fixed at 1ac6db2 (`c1c1eac`) with #136's `with_fit_content` |
-| 88 | A row cannot baseline-align its children | FOOTGUN | MED | M | live |
+| 88 | A row cannot baseline-align its children | FOOTGUN | MED | M | live · app workaround (see Hanabi reference) |
 | 89 | Right-aligning needs no spacer | TEDIOUS | — | — | neg |
-| 90 | `ctx.theme` is one global read at RENDER time | FOOTGUN | HIGH | M | live |
-| 91 | A label is not a layout participant | — | HIGH | S | live (canonical now; #85 closed) |
-| 92 | Primitives are not antialiased (MSAA hardcoded off) | WORKAROUND | HIGH | S | live |
-| 93 | An absolute child can only be placed from the LEADING edge | WORKAROUND | MED | S | live |
-| 94 | The scrollbar is a bare on/off bool; no overlay mode | WORKAROUND | MED | S | live |
-| 95 | `clipboard.h` declares none of the symbols it calls | WORKAROUND | MED | XS | live |
+| 90 | `ctx.theme` is one global read at RENDER time | FOOTGUN | HIGH | M | live · app workaround (see Hanabi reference) |
+| 91 | A label is not a layout participant | — | HIGH | S | live (canonical now; #85 closed) · app workaround (see Hanabi reference) |
+| 92 | Primitives are not antialiased (MSAA hardcoded off) | WORKAROUND | HIGH | S | live · no app-side workaround |
+| 93 | An absolute child can only be placed from the LEADING edge | WORKAROUND | MED | S | live · app workaround (see Hanabi reference) |
+| 94 | The scrollbar is a bare on/off bool; no overlay mode | WORKAROUND | MED | S | live · app workaround (see Hanabi reference) |
+| 95 | `clipboard.h` declares none of the symbols it calls | WORKAROUND | MED | XS | live · app workaround (see Hanabi reference) |
 | 96 | A translucent shape blends correctly in `on_draw_fg` | NOT A GAP | — | — | neg |
-| 97 | An absolute child cannot be `percent()`-sized | WORKAROUND | MED | XS | live |
+| 97 | An absolute child cannot be `percent()`-sized | WORKAROUND | MED | XS | live · app workaround (see Hanabi reference) |
 | 100 | The private 5px margin is in DEVICE pixels | WORKAROUND | MED | XS | dup→#91 |
-| 101 | No supersampled capture; `ui_scale` is a layout zoom | IMPOSSIBLE | MED | M | live |
-| 102 | `on_draw_fg` gets a SCALED rect and no scale | WORKAROUND | HIGH | XS | live |
+| 101 | No supersampled capture; `ui_scale` is a layout zoom | IMPOSSIBLE | MED | M | live · proof patch, not shipped |
+| 102 | `on_draw_fg` gets a SCALED rect and no scale | WORKAROUND | HIGH | XS | live · app workaround (see Hanabi reference) |
 | 103 | `measure_text` returns the ink BOX, not the advance | — | — | — | fixed at 1ac6db2 (`82145f9`); entry kept in place |
-| 104 | A script cannot assert an element is ABSENT | TEDIOUS | HIGH | S | live |
-| 105 | A field's placeholder colour is a frame-wide global | TEDIOUS | MED | XS | live |
+| 104 | A script cannot assert an element is ABSENT | TEDIOUS | HIGH | S | live; absence asserted app-side (`expect_no_ui`), borders still not |
+| 105 | A field's placeholder colour is a frame-wide global | TEDIOUS | MED | XS | live · app workaround (see Hanabi reference) |
 | 106 | No AA, and the one escape needs a flat, known background | WORKAROUND | HIGH | S | dup→#92 |
-| 107 | A selected row's fill IS the row's own background box | MISSING | MED | S | live |
+| 107 | A selected row's fill IS the row's own background box | MISSING | MED | S | live · app workaround (see Hanabi reference) |
 | 108 | Icon stroke weight is baked into the atlas | MISSING | — | — | app |
 | 109 | #85 again, live 2,200 lines down, cost a whole region | FOOTGUN | — | — | fixed with #85 at 1ac6db2 (the warn-once) |
-| 110 | Nothing rounds a widget's ORIGIN | SURPRISING | HIGH | S | live |
-| 111 | A hover highlight IS the hit rectangle | MISSING | MED | XS | live |
+| 110 | Nothing rounds a widget's ORIGIN | SURPRISING | HIGH | S | live · app workaround (see Hanabi reference) |
+| 111 | A hover highlight IS the hit rectangle | MISSING | MED | XS | live; footer chip drawn app-side (on_draw_bg) 2026-10-02 |
 | 112 | No accessible name (tooltip landed at 1ac6db2) | MISSING | MED | M | partial |
-| 114 | A sprite's rendered INK extent is not derivable | TEDIOUS | — | — | app |
-| 116 | No way to ask how much of a string fits in a width | WORKAROUND | HIGH | S | **live — top 10** |
+| 114 | A sprite's rendered INK extent is not derivable | TEDIOUS | — | — | app; ink table generated from the atlas 2026-10-02 |
+| 116 | No way to ask how much of a string fits in a width | WORKAROUND | HIGH | S | **live — top 10** · app workaround (see Hanabi reference) |
 | 117 | A script pins coordinates and goes stale silently | TEDIOUS | MED | S | wrong |
-| 125 | `load_texture` has no max dimension | WORKAROUND | MED | XS | live |
-| 126 | Nothing says how many GPU bytes are held | IMPOSSIBLE | MED | XS | live |
-| 135 | `wrap_text` is O(words) measures and O(words) strings | PERFORMANCE | HIGH | S | **live — top 10** |
+| 125 | `load_texture` has no max dimension | WORKAROUND | MED | XS | live · app workaround (see Hanabi reference) |
+| 126 | Nothing says how many GPU bytes are held | IMPOSSIBLE | MED | XS | live · app workaround (see Hanabi reference) |
+| 135 | `wrap_text` is O(words) measures and O(words) strings | PERFORMANCE | HIGH | S | **live — top 10** · app workaround (see Hanabi reference) |
 | 136 | Nothing sizes a box to its own text | PERFORMANCE | MED | M | **partial** — `with_fit_content` at 1ac6db2; bubble memo not migrated |
 | 137 | The cached measure and the app's measure disagree | — | — | — | fixed at 1ac6db2 (`82145f9` measures text by advance); entry kept in place |
 | 138 | ~4.6 heap allocations per widget per frame | PERFORMANCE | HIGH | M | dup→#181 |
-| 145 | No frame SCOPE, so Metal autoreleases have no drain | FOOTGUN | HIGH | XS | live |
-| 146 | Nothing reports the size of the tree just built | WORKAROUND | MED | XS | live |
-| 147 | A scroll view is addressable only by DEBUG NAME | — | MED | S | live |
-| 155 | The first draws cost 5-8x and there is no pre-warm | PERFORMANCE | MED | S | live |
-| 160 | A component is two cache misses to write four bytes | TEDIOUS | MED | S | live — the *cost* of the sweep that landed in `2393fe3` |
-| 162 | An app cannot see the widgets the LIBRARY built | TEDIOUS | MED | XS | live — dup→#171 |
-| 163 | A scroll view clamps against children that are not there | WORKAROUND | HIGH | XS | live |
-| 170 | `Overflow::Scroll` clips; there is no way to build less | MISSING | HIGH | M | **live — top 10** |
-| 171 | Identity is the SLOT, so state re-points at another row | MISSING | HIGH | M | **live — family canonical** |
-| 172 | Input injection needs the e2e plugin compiled in | MISSING | MED | S | live |
-| 181 | A `ComponentConfig` is copied three times on the way in | PERFORMANCE | HIGH | S | live |
-| 183 | The focusable set is a `std::set` rebuilt every frame | PERFORMANCE | MED | XS | live |
+| 145 | No frame SCOPE, so Metal autoreleases have no drain | FOOTGUN | HIGH | XS | live · app workaround (see Hanabi reference) |
+| 146 | Nothing reports the size of the tree just built | WORKAROUND | MED | XS | live · app workaround (see Hanabi reference) |
+| 147 | A scroll view is addressable only by DEBUG NAME | — | MED | S | live · app workaround (see Hanabi reference) |
+| 155 | The first draws cost 5-8x and there is no pre-warm | PERFORMANCE | MED | S | live · no app-side workaround |
+| 160 | A component is two cache misses to write four bytes | TEDIOUS | MED | S | live — the *cost* of the sweep that landed in `2393fe3` · Hanabi-owned perf finding |
+| 162 | An app cannot see the widgets the LIBRARY built | TEDIOUS | MED | XS | live — dup→#171 · app workaround (see Hanabi reference) |
+| 163 | A scroll view clamps against children that are not there | WORKAROUND | HIGH | XS | live; Home, digests, Settings panes restored app-side 2026-10-02 |
+| 170 | `Overflow::Scroll` clips; there is no way to build less | MISSING | HIGH | M | **live — top 10** · app workaround (see Hanabi reference) |
+| 171 | Identity is the SLOT, so state re-points at another row | MISSING | HIGH | M | **live — family canonical** · app workaround (see Hanabi reference) |
+| 172 | Input injection needs the e2e plugin compiled in | MISSING | MED | S | live · app workaround (see Hanabi reference) |
+| 181 | A `ComponentConfig` is copied three times on the way in | PERFORMANCE | HIGH | S | live · app workaround (see Hanabi reference) |
+| 183 | The focusable set is a `std::set` rebuilt every frame | PERFORMANCE | MED | XS | live · app workaround (see Hanabi reference) |
 | 190 | `TextMeasureCache` is keyed by a font's NAME | FOOTGUN | HIGH | XS | dup→#579 |
 | 191 | `wrap_text` gives the LINES or nothing | PERFORMANCE | HIGH | S | dup→#136 |
 | 210 | Fixed GPU pools; the sampler pool exhausts at 64, silently | — | — | — | fixed at 1ac6db2 (`865c4e6`); entry kept, source cites it |
-| 350 | Nothing can be asked of the atlas, not even "was that measure complete" | MISSING | CRIT | XS | **live — top 10** |
-| 353 | A dropped glyph is not drawn either, and neither failure is reported | FOOTGUN | HIGH | XS | **live — top 10** |
+| 350 | Nothing can be asked of the atlas, not even "was that measure complete" | MISSING | CRIT | XS | **live — top 10** · app workaround (see Hanabi reference) |
+| 353 | A dropped glyph is not drawn either, and neither failure is reported | FOOTGUN | HIGH | XS | **live — top 10** · app workaround (see Hanabi reference) |
 | 365 | Find-in-conversation normalized every loaded message every frame | PERFORMANCE | HIGH | M | app (fixed) |
-| 212 | Destroying a GPU object does not free it until next frame | SURPRISING | MED | XS | live |
+| 212 | Destroying a GPU object does not free it until next frame | SURPRISING | MED | XS | live · no app-side workaround |
 | 221 | `with_label` takes `const std::string&` | TEDIOUS | MED | XS | dup→#181 |
-| 222 | An absolute child is still counted in its parent's flow | SHARP EDGE | MED | XS | live |
-| 223 | The script deadline is seconds fed by the host's `dt` (fixed timestep landed at 1ac6db2) | SHARP EDGE | MED | XS | live · #591 is the wall-clock half |
-| 224 | Nothing says how tall a child WOULD be | — | HIGH | M | **live — top 10** |
-| 230 | `mouse.pos` is NaN until the first mouse event | FOOTGUN | MED | XS | live |
-| 232 | A coordinate test cannot state its own precondition | TEDIOUS | MED | S | live |
+| 222 | An absolute child is still counted in its parent's flow | SHARP EDGE | MED | XS | live · app workaround (see Hanabi reference) |
+| 223 | The script deadline is seconds fed by the host's `dt` (fixed timestep landed at 1ac6db2) | SHARP EDGE | MED | XS | live · #591 is the wall-clock half · app workaround (see Hanabi reference) |
+| 224 | Nothing says how tall a child WOULD be | — | HIGH | M | **live — top 10** · app workaround (see Hanabi reference) |
+| 230 | `mouse.pos` is NaN until the first mouse event | FOOTGUN | MED | XS | live · negative result recorded |
+| 232 | A coordinate test cannot state its own precondition | TEDIOUS | MED | S | live · app workaround (see Hanabi reference) |
 | 240 | Coloured runs are first-class | NOT A GAP | — | — | neg |
 | 241 | `imm::mk` hashes the SOURCE LOCATION | NOT A GAP | — | — | neg |
 | 255 | A feature is opted into by ENUMERATOR NAME, silently | FOOTGUN | — | — | fixed at 1ac6db2 (`7208d0c`); hanabi static_asserts its names |
-| 256 | Correction to #49: `CMD+` means Ctrl, `SUPER+` is dropped | FOOTGUN | MED | XS | live |
-| 257 | No action for delete-to-line-start | MISSING | MED | S | live |
-| 258 | `expect_input_text` cannot see a multiline field | WORKAROUND | HIGH | XS | live |
-| 259 | The script parser is line-based; no `\n` escape | TEDIOUS | MED | XS | live |
-| 260 | `text_area`'s word motion does not collapse a selection | SHARP EDGE | MED | XS | dup→#67 |
+| 256 | Correction to #49: `CMD+` means Ctrl, `SUPER+` is dropped | FOOTGUN | MED | XS | fixed at c1d0e0b (`be4c507`); entry kept in place |
+| 257 | No action for delete-to-line-start | MISSING | MED | S | live · app workaround (see Hanabi reference) |
+| 258 | `expect_input_text` cannot see a multiline field | WORKAROUND | HIGH | XS | live · app workaround (see Hanabi reference) |
+| 259 | The script parser is line-based; no `\n` escape | TEDIOUS | MED | XS | live · app workaround (see Hanabi reference) |
+| 260 | `text_area`'s word motion does not collapse a selection | SHARP EDGE | MED | XS | dup→#67; app workaround 2026-10-02 (caret aimed before the step) |
 | 261 | `text_area` has no placeholder | MISSING | MED | XS | dup→#67 |
 | 262 | `text_area` hardcodes its field background | MISSING | MED | XS | dup→#67 |
 | 263 | `text_area` draws no focus ring | MISSING | MED | XS | dup→#67 |
-| 264 | `default_keymap()` is not macOS-correct | FOOTGUN | HIGH | S | live |
+| 264 | `default_keymap()` is not macOS-correct | FOOTGUN | HIGH | S | live · app workaround (see Hanabi reference) |
 | 265 | The ring is three outlines, not one | — | HIGH | XS | **proof patch — contrast toggle** |
 | 266 | The ring's offset is one number for the whole app | — | MED | S | dup→#83 |
 | 267 | The ring is drawn with no reference to whether focus moves | — | MED | XS | dup→#83 |
 | 275 | Nothing asks whether a widget is inside its PARENT | — | — | — | fixed at 1ac6db2 (`0c67090`); entry kept in place |
-| 276 | `Dim::Percent` ignores the child's own margin | FOOTGUN | HIGH | XS | live |
+| 276 | `Dim::Percent` ignores the child's own margin | FOOTGUN | HIGH | XS | live · app workaround (see Hanabi reference) |
 | 277 | The 5px label inset is hard-coded and unqueryable | — | — | — | fixed at 1ac6db2 (`cc26cbc`); entry kept in place |
-| 285 | Every element-addressed input command is a CLICK | TEDIOUS | MED | S | live |
-| 286 | A widget cannot know its own position on the frame built | — | MED | M | live |
-| 287 | There IS a drag primitive, unreachable from the config | — | HIGH | XS | live |
+| 285 | Every element-addressed input command is a CLICK | TEDIOUS | MED | S | live · app workaround (see Hanabi reference) |
+| 286 | A widget cannot know its own position on the frame built | — | MED | M | live · app workaround (see Hanabi reference) |
+| 287 | There IS a drag primitive, unreachable from the config | — | HIGH | XS | live · app workaround (see Hanabi reference) |
 | 325 | `with_debug_name` takes a `std::string` | PERF | MED | XS | dup→#181 |
 | 326 | `virtual_list` handles UNIFORM row heights only | MISSING | — | — | fixed at 1ac6db2 (`4a439b4`); see #420 for what is left |
 | 327 | No draw-only element; a decorative mark costs an Entity | MISSING | HIGH | M | live |
-| 305 | `text_area` re-wraps EVERY FRAME and bypasses `TextMeasureCache` | PERF | HIGH | XS | **live — patch proven** |
-| 306 | `with_auto_grow` knows the row count and will not return it | MISSING | MED | XS | live |
+| 305 | `text_area` re-wraps EVERY FRAME and bypasses `TextMeasureCache` | PERF | HIGH | XS | **live — patch proven; re-read at c1d0e0b: not landed, patch no longer applies** · proof patch, not shipped |
+| 306 | `with_auto_grow` knows the row count and will not return it | MISSING | MED | XS | live · app workaround (see Hanabi reference) |
 | 307 | `HasTextAreaState::line_index` moves no caret; a stale one is invisible | NOT A GAP | — | — | neg |
-| 308 | `assert_ui` can assert geometry and text, nothing about colour | MISSING | HIGH | S | live |
-| 335 | Two view trees in one window is not a notion the library has | MISSING | HIGH | L | live |
-| 336 | Tab order cannot be scoped, so Tab walks out of a split pane | MISSING | HIGH | S | live |
+| 308 | `assert_ui` can assert geometry and text, nothing about colour | MISSING | HIGH | S | live · app workaround (see Hanabi reference) |
+| 335 | Two view trees in one window is not a notion the library has | MISSING | HIGH | L | live · app workaround (see Hanabi reference) |
+| 336 | Tab order cannot be scoped, so Tab walks out of a split pane | MISSING | HIGH | S | live · no app-side workaround |
 | 337 | With two panes a debug name stops naming ONE widget | FOOTGUN | HIGH | S | dup→#51 |
 | 338 | Two subtrees from the same call sites get disjoint identities | NOT A GAP | — | — | neg |
 | 339 | `imm::divider` and `hsplit` already exist | NOT A GAP | — | — | neg |
 | 340 | Styled text re-wraps and re-allocates on the RENDER path, per frame | — | — | — | fixed at 1ac6db2 (`b9844c2`); entry kept in place |
 | 341 | What a second pane costs (hanabi's own accounting) | PERF | — | — | app |
-| 374 | `set_window_size` tears down the render target mid-pass, aborting the process | BLOCKING | HIGH | XS | **live — top 10** |
-| 375 | A focused `text_input`'s border loses its top edge to the field's own clip | VISUAL | MED | S | **live — top 10** |
+| 374 | `set_window_size` tears down the render target mid-pass, aborting the process | BLOCKING | HIGH | XS | **live — top 10** · app workaround (see Hanabi reference) |
+| 375 | A focused `text_input`'s border loses its top edge to the field's own clip | VISUAL | MED | S | **live — top 10** · app workaround (see Hanabi reference) |
 | 380 | A custom command cannot own its timeout message | TEDIOUS | MED | XS | dup→#223 |
 | 381 | The directory mode runs a suite in one process with no reset | MISSING | HIGH | S | dup→#223 |
-| 405 | Trackpad and wheel arrive as the same float; one `scroll_speed` cannot serve both conventions | MISSING | HIGH | S | **live** |
+| 405 | Trackpad and wheel arrive as the same float; one `scroll_speed` cannot serve both conventions | MISSING | HIGH | S | **live** · app workaround (see Hanabi reference) |
 | 406 | `HandleScrollInput` skips the ancestor-scroll correction its sibling `HandleScrollbarDrag` applies | TEDIOUS | LOW | XS | neg (latent) |
-| 407 | An injected wheel event is delivered on TWO frames, so a script cannot spell one notch | MISSING | MED | XS | **live** |
-| 408 | `assert_ui` cannot see a scroll offset, though `dump_ui_node` prints one | TEDIOUS | MED | XS | **live** |
+| 407 | An injected wheel event is delivered on TWO frames, so a script cannot spell one notch | MISSING | MED | XS | **live** · app workaround (see Hanabi reference) |
+| 408 | `assert_ui` cannot see a scroll offset, though `dump_ui_node` prints one | TEDIOUS | MED | XS | **live**; app-side `expect_scroll_y` 2026-10-02 |
 | 409 | An OS preference read inside the per-frame widget build, 333 ns a panel a frame | PERF | LOW | S | app (fixed) |
-| 410 | The only handle on a widget from outside is a linear walk of every entity | MISSING | LOW | S | **live** |
+| 410 | The only handle on a widget from outside is a linear walk of every entity | MISSING | LOW | S | **live** · Hanabi-owned perf finding |
 | 420 | `virtual_list` has no RETAINED variable-height index (`height_of` landed at 1ac6db2) | MISSING / PERF | MED | M | partial · extends #326 |
 | 455 | Variable-height transcript virtualization still scans every item | PERFORMANCE | MED | M | dup→#420/#224; measured |
-| 456 | E2E has no clipboard assertion despite exposing clipboard reads | MISSING | MED | S | **live** |
-| 457 | Custom E2E commands lose quoted arguments | FOOTGUN | HIGH | S | **live** |
+| 456 | E2E has no clipboard assertion despite exposing clipboard reads | MISSING | MED | S | **live** · app workaround (see Hanabi reference) |
+| 457 | Custom E2E commands lose quoted arguments | FOOTGUN | HIGH | S | **live** · app workaround (see Hanabi reference) |
 | 458 | Icon controls have no semantic accessible name or role | MISSING | HIGH | M | dup→#112 |
 | 459 | Conditional construction gives zero hidden hover entities | NOT A GAP | — | — | neg |
 | 435 | Plain wrapped labels rebuild their line vectors on every draw | — | — | — | fixed at 1ac6db2 (`b9844c2`); entry kept in place |
@@ -827,7 +1006,7 @@ correction narrows them rather than closing them.
 | 473 | CoreSpotlight accepted the item; three mdquery predicates still returned 0 | PLATFORM-GATED | LOW | — | platform |
 | 474 | A bundled headless executable still has the real bundle id | FIXED | CRIT | XS | app (fixed) |
 | 475 | App-owned atlas already supports the real archive icon | NOT A GAP | — | — | neg |
-| 476 | No atomic scroll-to-end operation for the smoothing state | MISSING | MED | XS | live |
+| 476 | No atomic scroll-to-end operation for the smoothing state | MISSING | MED | XS | live · app workaround (see Hanabi reference) |
 | 477 | Pane focus after a child click is application policy | NOT A GAP | — | — | neg |
 | 478 | Smart-view row consistency is one app renderer | NOT A GAP | — | — | neg |
 | 479 | Four-state sidebar glyph vocabulary is Hanabi policy | PERF PROOF | — | — | app |
@@ -836,28 +1015,28 @@ correction narrows them rather than closing them.
 | 482 | FlexEnd already anchors an empty-state column | NOT A GAP | — | — | neg |
 | 483 | Color assertions still require screenshot processes | MISSING | HIGH | S | dup→#308 |
 | 484 | One draw-callback branch adds zero entities/allocations | PERF PROOF | — | — | app |
-| 525 | Closed popovers still resolve and retain a UI entity | PERFORMANCE | MED | XS | live |
-| 526 | Synthetic right-click misses direct button polling | MISSING | MED | XS | live |
+| 525 | Closed popovers still resolve and retain a UI entity | PERFORMANCE | MED | XS | live · app workaround (see Hanabi reference) |
+| 526 | Synthetic right-click misses direct button polling | MISSING | MED | XS | live · app workaround (see Hanabi reference) |
 | 527 | Secondary controls lack native accessibility semantics | MISSING | HIGH | M | dup→#112/#458 |
 | 540 | Host can retain the last Metal frame above the framework | NOT A GAP | — | — | app fix / #27 correction |
-| 541 | Metal ignores `RunConfig::target_fps` | MISSING / PERF | HIGH | S | live |
-| 542 | No event-triggered request-frame primitive | MISSING / PERF | CRIT | M | live |
-| 543 | Clear, emit, layout, input, and draw are indivisible | MISSING | HIGH | L | live |
-| 544 | No public non-consuming input-activity snapshot | MISSING | HIGH | S | live |
-| 545 | Window exposure/backing changes are hidden from the host | MISSING | HIGH | S | live |
-| 546 | Futures and SSE have no frame-wake contract | MISSING / PERF | CRIT | M | live |
-| 547 | Timers cannot publish their next visual deadline | MISSING / PERF | HIGH | M | live |
-| 548 | `dt` is callback time, not admitted-frame time | SHARP EDGE | HIGH | S | live |
-| 549 | No headless cadence harness for the production host loop | TESTING / MISSING | HIGH | M | live |
+| 541 | Metal ignores `RunConfig::target_fps` | MISSING / PERF | HIGH | S | live · app workaround (see Hanabi reference) |
+| 542 | No event-triggered request-frame primitive | MISSING / PERF | CRIT | M | live · app workaround (see Hanabi reference) |
+| 543 | Clear, emit, layout, input, and draw are indivisible | MISSING | HIGH | L | live · app workaround (see Hanabi reference) |
+| 544 | No public non-consuming input-activity snapshot | MISSING | HIGH | S | live · app workaround (see Hanabi reference) |
+| 545 | Window exposure/backing changes are hidden from the host | MISSING | HIGH | S | live · app workaround (see Hanabi reference) |
+| 546 | Futures and SSE have no frame-wake contract | MISSING / PERF | CRIT | M | live · app workaround (see Hanabi reference) |
+| 547 | Timers cannot publish their next visual deadline | MISSING / PERF | HIGH | M | live · app workaround (see Hanabi reference) |
+| 548 | `dt` is callback time, not admitted-frame time | SHARP EDGE | HIGH | S | live · app workaround (see Hanabi reference) |
+| 549 | No headless cadence harness for the production host loop | TESTING / MISSING | HIGH | M | live · app workaround (see Hanabi reference) |
 | 560 | Native application menus are outside afterhours' host contract | NOT A GAP | — | — | host |
 | 561 | AppKit consumes menu key equivalents before afterhours sees them | PLATFORM | HIGH | S | app workaround |
-| 562 | E2E parses SUPER but never holds it | MISSING | HIGH | XS | live |
+| 562 | E2E parses SUPER but never holds it | MISSING | HIGH | XS | live · app workaround (see Hanabi reference) |
 | 563 | `CMD+` means Ctrl rather than Command in scripts | FOOTGUN | HIGH | XS | dup→#256 |
 | 564 | Synthetic input is intentionally absent from shipping builds | NOT A GAP | — | — | security boundary |
-| 565 | Text editing has no imperative native-responder command surface | MISSING | HIGH | M | live |
+| 565 | Text editing has no imperative native-responder command surface | MISSING | HIGH | M | live · app-owned verbs applied at the field binding as an ordered per-entity batch (e4fa44c + a169823; verified C22 b89f8888); key replay withdrawn · app workaround (see Hanabi reference) |
 | 566 | Native Edit capabilities depend on magic enum names | FOOTGUN | HIGH | S | dup→#255 |
 | 567 | Headless UI assertions cannot observe AppKit menus | PLATFORM | MED | — | dup→#308 |
-| 568 | Modifier release state has no Super slot | MISSING | HIGH | XS | live |
+| 568 | Modifier release state has no Super slot | MISSING | HIGH | XS | live · app workaround (see Hanabi reference) |
 | 569 | Non-layered input mapping has no remapping method | TEDIOUS | MED | XS | app workaround |
 | 570 | Fontstash size is not native point size | WORKAROUND | HIGH | S | app fixed |
 | 571 | No installed-font catalog | MISSING | MED | S | app workaround |
@@ -866,28 +1045,100 @@ correction narrows them rather than closing them.
 | 574 | `measure_text_internal` ignores `FontManager::active_font` | FOOTGUN | CRIT | S | app fixed |
 | 575 | Advance and ink bounds are different APIs | — | — | — | fixed at 1ac6db2 (`30c6ad6` + `82145f9`); entry kept in place |
 | 576 | Weighted renderer measurement already works | NOT A GAP | — | — | neg; corrects #82 |
-| 577 | Loaded font IDs cannot be unloaded and cap at sixteen | FOOTGUN | HIGH | S | app workaround |
+| 577 | Loaded font IDs cannot be unloaded and cap at sixteen | FOOTGUN | HIGH | S | cap gone inside cc889090 (fonts live in a vector; the app static_assert went with it), unload still absent |
 | 578 | Headless 2x zoom is not Retina rasterization | IMPOSSIBLE | HIGH | M | dup→#101 |
 | 579 | Font replacement has no cache generation | FOOTGUN | CRIT | XS | dup→#190 |
-| 580 | No cancellable background-job primitive | MISSING | HIGH | M | live |
-| 581 | No deactivate hook for conditional systems | MISSING | HIGH | S | live |
+| 580 | No cancellable background-job primitive | MISSING | HIGH | M | live · app workaround (see Hanabi reference) |
+| 581 | No deactivate hook for conditional systems | MISSING | HIGH | S | live · app workaround (see Hanabi reference) |
 | 582 | Transcript payload ownership belongs above the ECS | NOT A GAP | — | — | neg |
 | 583 | Entity pool exposes its retained high-water count | NOT A GAP | — | — | neg |
 | 584 | Text-measure cache is bounded and observable | DUPLICATE | — | — | dup→#340 |
-| 585 | No retained-byte attribution by system/component | MISSING | MED | M | live |
-| 586 | No memory-pressure/cache-purge event | MISSING | MED | M | live |
-| 587 | No frame-safe mailbox for background completions | MISSING | HIGH | M | live |
+| 585 | No retained-byte attribution by system/component | MISSING | MED | M | live · app workaround (see Hanabi reference) |
+| 586 | No memory-pressure/cache-purge event | MISSING | MED | M | live · app workaround (see Hanabi reference) |
+| 587 | No frame-safe mailbox for background completions | MISSING | HIGH | M | live · app workaround (see Hanabi reference) |
 | 588 | Skeleton and stale metadata are app UI state | NOT A GAP | — | — | neg |
-| 589 | No per-system CPU accounting seam | MISSING | MED | S | live |
+| 589 | No per-system CPU accounting seam | MISSING | MED | S | live · app workaround (see Hanabi reference) |
 | 590 | Button variants drop per-widget text inset | FOOTGUN | HIGH | XS | app workaround |
-| 591 | The e2e runner has no wall-clock wait; a worker holding real seconds cannot be awaited | MISSING | MED | XS | live (re-tested 1ac6db2) · extends #223; app workaround: latch + `release_compaction` |
+| 591 | The e2e runner has no wall-clock wait; a worker holding real seconds cannot be awaited — and (extended d90db15) the cleanup's 30-frame lifetime overrides a handler's retries, and dispatch never waits for a retrying command | MISSING | MED | S | live (re-tested 1ac6db2; extended d90db15) · extends #223; app workaround: latch + `release_compaction`; `within=` fixed deadline pre-handler + dispatch barrier + watchdog + terminal `skip_current_script()` (3 controls) |
 | 592 | Every click on a `HasClickListener` moves keyboard focus to it; no activate-without-focus | FOOTGUN | HIGH | XS | live (re-tested 1ac6db2) · app workaround (refocus) |
 | 593 | `System<>`'s six overrides lack `override`; a consumer compiling the library as user code gets 18 warnings per TU | SHARP EDGE | LOW | XS | fixed at d90db15 (`f923254`, proven on pristine headers); proposal retired |
 | 594 | No way to drive a LIVE window resize (AppKit's tracking loop) from the library or its e2e runner | MISSING | HIGH | S | live · app driver (`HANABI_RESIZE_DRIVE`) + gate |
-| 595 | The macOS backend paints a live-resize step on the next display-link tick, so applied sizes go unpainted | SHARP EDGE | HIGH | XS | live · app workaround (same-step draw, default on) |
+| 595 | The macOS backend paints a live-resize step on the next display-link tick, so applied sizes go unpainted | SHARP EDGE | HIGH | XS | fixed upstream inside cc889090 (`window_macos.h` owns the same-step draw and the count); app copy deleted, no opt-out is #626 |
 | 596 | An imm subtree built twice from one call site collides on its ids unless the caller salts `otherID` | SHARP EDGE | MEDIUM | XS | live · app workaround (salted root `mk`) |
 | 597 | The Metal pointer is letterboxed against an app-owned resolution the library never refreshes; the draw path is not letterboxed | SHARP EDGE | HIGH | XS | live · app registers `CollectCurrentResolution` ahead of the UI bridge + `pointer_gate.sh` |
 | 599 | `imm::popover` dismisses before its body runs on the frame focus leaves the panel, but an imm button's click reaches the body a frame after the press: a row press is lost (fc0fd04, d90db15) | SHARP EDGE | HIGH | XS | live · app acts in the click listener, not the return value |
+| 598 | A Cmd chord never becomes a key event: the macOS view answers `performKeyEquivalent:` only for Tab, so an app without a main menu cannot see Command shortcuts at all | SHARP EDGE | HIGH | S | live · app workaround (see Hanabi reference) |
+| 600 | `imm::popover` drops the caller's debug name: the panel is always "popover_panel" | SHARP EDGE | MED | XS | fixed upstream inside cc889090; scripts name `model_popover` now |
+| 601 | The UI plugin has no notion of an external tracker owning the pointer: while a native menu (NSMenu) tracks, hot/active are last frame's and a press underneath still registers | MISSING | HIGH | M | live · app-side adapter (`surface::native_menu_frame`) |
+| 602 | `core/system.h` in-class explicit specializations of `HasAllComponents<>` / `CallWithComponents<>` / `CallWithChildComponents<>` do not compile under GCC (clang extension; conforming `if constexpr` arm exists only under `_WIN32`) | PORTABILITY | MED | XS | live · no workaround admitted (Mac build against the pin) |
+| 603 | `find_component_center` returns the centre of a clipped or scrolled-out target; a by-name native click cannot be trusted until the target is revealed (C16 palette capture) | TESTING / MISSING | HIGH | S | fixed upstream inside cc889090 (clickable lookups require a visible clipped centre)
+| 605 | The label wrap memo's key (`wrap_memo::key_for`) hashes runs and width but not the font, so a label re-drawn at another size keeps the old line breaks and its ink overflows (C28 zoom 1.3 capture; C29 wraps inside) | UI / WRONG | MED | XS | fixed upstream at 158003b (inside the 65d5292 pin); entry kept in place |
+| 606 | A wrapped label has no line-height or leading control: only `text_area` takes `with_line_height`; label rows advance by the `"Ag"` measure (batch 2 line-spacing port, c1d0e0b) | UI / MISSING | MED | S | fixed upstream at 4502f9f (inside the 65d5292 pin); entry kept in place |
+| 607 | Upstream main does not compile for a Metal consumer: four unqualified `begin`/`end_shader_mode` calls in the ui plugin are ambiguous under `AFTER_HOURS_USE_METAL` (809bdd1..c1d0e0b; build30); `graphics::` breaks the none backend (build31); the `afterhours::` wrapper form is portable (60b0b92) | BUILD / WRONG | HIGH | XS | fixed upstream at 62bc429 (`::afterhours::` qualification); vendor repinned to upstream main 65d5292, local 60b0b92 dropped; entry kept in place |
+| 608 | A binding cannot say "exactly these modifiers": a bare key matches under any modifiers and an explicit chord matches any superset, so Ctrl Tab also fires the bare-Tab focus ring and Cmd Opt Left also fires Cmd Left (tab-chord port, c1d0e0b) | INPUT / MISSING | MED | S | live - Tab guarded app-side (`TabChordGuard`); superset case unguarded |
+| 609 | The character queue outlives the frame: characters typed at a disabled field are neither read nor dropped and land in the next live field (paged ask card port, c1d0e0b) | INPUT / FOOTGUN | MED | S | live - worked around app-side (`CharBacklogSystem` drains while a sheet owns the keyboard) |
+| 610 | A scripted click cannot carry a modifier: no e2e command holds Ctrl/Shift/Alt across a click (Cmd+click artifact port, c1d0e0b) | TESTING / MISSING | LOW | S | live - worked around app-side (`hold_modifier` / `release_modifier` e2e commands) |
+| 611 | A coordinate command with no coordinates aborts the whole run: empty args reach `coord_arg`, `stof` throws, no line is reported (markup drag fixture, c1d0e0b) | TESTING / FOOTGUN | MED | XS | live - worked around app-side (`HandleCoordArgsCheckCommand`, registered after the entity merge) |
+| 612 | A chart needs bars, a categorical axis and dashed lines: `imm::line_chart` plots numeric x with solid lines (and copies its series every frame), and no stroke takes a dash pattern (chart fence port, kt-exwb) | UI / MISSING | MED | M | live - worked around app-side (`chart_spec.h` + `draw_chart_plot` / `draw_dashed` from primitives) |
+| 613 | Every label of 23+ characters costs two heap allocations per frame with pseudo-locale off: `apply_label` builds `pseudo_localize(label, None)` twice and `None` returns a copy (79c87ec; repin to 65d5292) | PERF / WRONG | HIGH | XS | live - no app-side workaround; Hanabi's allocation gate is KNOWINGLY RED on main since the 65d5292 push, owner OK 2026-10-10 (home20 743/670, 5 arms over) |
+| 614 | A grid's column tracks are declared, never measured: `GridConfig::col_widths` takes caller `Size`s and `grid_track` hands them back, so a table cannot size a column to its widest cell (grid.h :42/:90/:140/:174 at d1d7f0e) | UI / MISSING | MED | M | live - worked around app-side (equal columns, ellipsized cells, horizontal scroll when the content estimate `md_table_ops::natural_width` exceeds the lane) |
+| 615 | Upstream 2f224a87 keeps the caret on an external text replacement (`replace_text_externally`, min(cursor, size)), so a host rebind of a non-empty draft into a caret-0 field inserts the next keystroke at the start (text_area.h :138, component.h :118 at d1d7f0e) | UI / WRONG | HIGH | XS | live - worked around app-side (composer sets the caret to the end before the widget runs when the host rebound the draft) |
+| 616 | `load_shader` on sokol accepts two fragment programs by file name and no user text, so a window background can't be a shader | GRAPHICS / MISSING | HIGH | M | live, re-read at cc889090 - app evaluates every scene on the CPU (0.2-23 ms a field) into a texture it rewrites in place |
+| 617 | `set_shader_value` knows two uniform names; an app can't hand a shader its own uniform block | GRAPHICS / MISSING | HIGH | S | live, re-read at cc889090 - the uniform block exists app-side and stops at the CPU |
+| 618 | A texture was immutable once made, with no update path for a per-frame pixel buffer | GRAPHICS / MISSING | HIGH | S | fixed at cc889090 (dynamic images, `update_texture_rgba`); Hanabi's backdrop rewrites one texture in place |
+| 619 | A label's self-clip drops a whole line whose bottom falls half a pixel past its box, instead of clipping it | UI / WRONG | HIGH | XS | live - app prose sites take no vertical inset and pass their own line height |
+| 620 | One window per process: one `sapp` window, one collection, one `UIContext`, so a tab can't tear off | PLATFORM / MISSING | HIGH | XL | live - the layout document keeps undrawn windows unharmed |
+| 621 | The none backend's `font_has_glyph` and `is_font_loaded` answer false for every face, so headless coverage reads as nothing covered | GRAPHICS / WRONG | MED | S | live - app reads the cmap itself |
+| 622 | Every label pays a heap decode in `contains_arabic`, and `build_tab_order` builds a `std::set` of the whole tree every frame | PERF / WRONG | HIGH | XS | live - no app workaround; alloc gate roughly doubled at cc889090 (home20 796 → 1480) |
+| 623 | A TU declaring no backend silently becomes a raylib consumer (`config.h:77`) | BUILD / FOOTGUN | MED | XS | live - unit compiles pass `-DAFTER_HOURS_USE_NONE` |
+| 624 | `under=` cannot follow quoted text, and input lookups match widgets retired in grace | TESTING / WRONG | MED | S | live - app `expect_live_input_text` |
+| 625 | Ambiguity refusal runs before property checks; kind names have no assertion form | TESTING / MISSING | MED | S | live - app `assert_all_ui`/`assert_any_ui`/topmost clicks |
+| 626 | Same-step live-resize drawing has no opt-out, so the resize gate cannot plant its negative control | PLATFORM / TESTING | MED | XS | live - windowed selftest needs redesigning |
+| 627 | Colour emoji can't be loaded: no colour-glyph table, no RGBA glyph atlas, no face selection inside a `.ttc` (outline fallback and the replacement glyph do work) | TEXT / MISSING | HIGH | M | live - name-only headers where Hanabi knows; a box in user content |
+| 628 | No backdrop blur in a real window: `BlurPass` exists, but the windowed frame is a swapchain and `copy_screen_to_render_texture` is unimplemented on sokol | GRAPHICS / MISSING | HIGH | M | live - sharp backdrop under a translucent ground; glass draws as a card |
+| 629 | `with_soft_shadow` is 3-8 flat rectangles and `blur_radius` means total spread, so shadow tokens can't be passed through | GRAPHICS / FIDELITY | MED | M | live - two app shadow implementations that disagree |
+| 630 | Clipping is a rectangle, so a card can't clip content to its own corners | GRAPHICS / MISSING | HIGH | M | live - an overlay repaints the backdrop over the corner squares |
+| 631 | One circular radius for every rounded corner: no continuous corners, no per-corner radius | GRAPHICS / FIDELITY | MED | S | live - circles everywhere; a flush tab picks one radius for two corners |
+| 632 | `toggle_switch` hard-codes a 52x28 track, its own grey and a white knob; a smaller box is one the track overflows | UI / MISSING | MED | S | live - oversized settings switches recoloured by child-walking, plus a hand-drawn switch |
+| 633 | No filled path: splines stroke and fans fill triangles, so a concave quadratic fillet is hand-tessellated | GRAPHICS / MISSING | MED | M | live - curve maths copied per shape, outside the renderer's clip |
+| 634 | `HasHitExpand` exists but no config can ask for it, so a preset can't give a 20pt button a 24pt hit box | UI / FOOTGUN | LOW | XS | live - every caller owes the component |
+| 635 | Live-resize drawing presents asynchronously: nothing sets `presentsWithTransaction` and no command buffer is exposed, so the window frame and its content land in different transactions | GRAPHICS / WINDOWING | HIGH | S | live - app drives Apple's transaction sequence through a private sokol field |
+| 636 | End-of-frame cleanup returns early when nothing is focused, so a press on a disabled widget keeps the pointer and every later click is a no-op | UI / WRONG | HIGH | XS | live - app runs the skipped cleanup itself at `ROOT`/`FAKE` |
+| 637 | Click edges come from the button's level on rendered frames, not the backend's edges, so a tap between frames isn't a click | INPUT / WRONG | HIGH | S | live - app latch queues transitions and presents one per frame |
+| 638 | Visible text knows clipping but not occlusion: no layer or occluder on an entry, so `expect_text` passes on words a popover covers | TESTING / WRONG | MED | S | live - no assertion workaround; scripts prove the covering surface closed another way |
+| 639 | A scrollbar's track and thumb aren't configuration, and the geometry has one shape: full-extent track flush with the edge, thumb at the track's thickness | UI / FOOTGUN | MED | S | live - every scroll site pokes the component after building it |
+| 640 | A dashed border can't follow a rounded corner or state its pattern: `BorderStyle` is solid/dotted and both render paths draw four straight runs | GRAPHICS / FIDELITY | MED | S | live - two app dash implementations, outside the renderer's clip |
+| 641 | `UIComponentDebug::name()` returns a string by value, so a view into it dangles and every name lookup copies | UI / FOOTGUN | HIGH | XS | live - ASan caught the fingerprint hashing freed heap; it reads the field now |
+| 642 | `gen_image_value_noise` hashes in signed arithmetic and overflows at x=6, so ordinary images abort under UBSan | GRAPHICS / WRONG | MED | XS | live - nothing here calls it; the app's own hash went unsigned |
+| 643 | Profiling zones are wall clock, and the library places none of its own inside a frame, so layout and text stay one remainder | PERF / MISSING | MED | M | live - app profiler on thread CPU time |
+| 644 | Neither text widget puts its caret where its glyphs are: `text_input` drops the renderer's text inset, `text_area` counts the field padding twice and drops the inset too, clicks are out by the inset, and resolved pixels go back through `pixels()` | UI / WRONG | HIGH | S | live - app places the caret and bands itself and wraps the listeners (`field_caret.h`), measured off the draw calls |
+| 645 | `is_idle_waiting` doesn't recognise `wait_frames`, so a host can't tell which frames nothing will read | E2E / PERF | MED | XS | live - app derives the condition itself |
+| 646 | The runner dispatches one command per frame, so a script's floor is its command count in full update passes | E2E / PERF | HIGH | M | live - none available; it's most of the UI suite's wall clock |
+| 647 | No way to tear a world down in one process, so every script pays a fresh process, graphics context and font load | E2E / PERF | HIGH | M | live - one process per script, on purpose |
+| 648 | The UI layer is header-only in a way that puts the whole widget set in every unit that draws anything | BUILD / PERF | HIGH | L | live - systems split up with a precompiled prelude; the backend still inlines it everywhere |
+| 649 | A library default text chord doesn't claim its key, so the host's bare binding fires beside it and Cmd+Backspace eats a newline too | INPUT / FOOTGUN | HIGH | S | live - app names all four actions itself |
+| 650 | `imm::default_component_size` is a namespace-scope static, so each unit owns a copy and the first writer will be ignored elsewhere | BUILD / FOOTGUN | MED | XS | live - nobody writes it; the app checks its own headers for the same shape |
+| 651 | The shared floor a unit pays before its first line, priced by time-trace: 7.3 s of frontend for a file that draws nothing | BUILD / PERF | HIGH | L | live - app-maintained precompiled prelude, about 190 MB a flag set |
+| 652 | A frame that overruns sokol_gl loses everything drawn after it: `end_drawing` never reads `sgl_error()`, and the batch-limit check has no caller | GRAPHICS / WRONG | CRIT | S | live - app reads the error itself and gates presented pixels |
+| 653 | A label that touches its clip draws every line it holds, because the clip is only a scissor and the text loops test the label's own box | UI / PERF | CRIT | S | live - blocks past 32 lines become one label per line |
+| 654 | A window zoom opens a second pass inside the first: the resize draw's guard only knows about itself, and `begin_drawing` ignores the pass flag | GRAPHICS / WRONG | CRIT | XS | live - app refuses nested draws and defers the zoom |
+| 655 | The backend keeps button flags beside one pointer position, so a press during a slow frame is hit-tested where the hand ended up (extends #637) | INPUT / WRONG | HIGH | S | live - app monitor reads each event's own location |
+| 656 | Nobody owns a wheel event: every scroll view under the pointer moves, the text area reads it again, and there's no chaining at a limit | INPUT / MISSING | HIGH | M | live - pointer checks at call sites; nested same-axis scrolling isn't offered |
+| 657 | A pinch is a bare drained delta with no anchor, phase or window, behind an opt-in macro nobody installs | INPUT / MISSING | MED | S | live - tokens filed, no pinch |
+| 658 | `text_area` overwrites the caller's padding, hard-codes caret and selection colours, and publishes no glyph origin or row count | UI / FOOTGUN | HIGH | S | live - app mirrors the padding arithmetic and its staleness |
+| 659 | A font family is a naming convention: exact `@semibold` aliases, five steps, no nearest weight, no slant on a run | TEXT / MISSING | HIGH | M | live - app catalog, ladder and italic bases; inline code still isn't mono |
+| 660 | The Option/Command split landed (#264) and the rest of Cocoa didn't, in two tables that can drift | INPUT / MISSING | MED | S | live - app writes the keymap out and reads raw keys for vertical chords |
+| 661 | The overflow warning counts a margin twice, so a negative margin flags a child that fits and a positive one hides real overflow | UI / WRONG | MED | XS | live - app keeps its own containment audit |
+| 662 | There's nowhere to put a native view in the tree, so a web page, video or terminal can't be a pane | PLATFORM / MISSING | HIGH | L | live - what the app can't draw goes to the browser |
+| 663 | Disabled couples meaning to paint: label text darkens by half whatever the caller stated, backgrounds use another number | UI / FOOTGUN | MED | S | live - app leaves the control enabled and refuses the press |
+| 664 | `segmented_control` makes equal segments in one row and paints them itself, so settings rows measure and wrap their own | UI / MISSING | MED | S | live - hand-rolled track, wrapping and keyboard stepping |
+| 665 | Assertions retry to the settled state, with no marks or traces, so a one-frame jump passes | TESTING / MISSING | MED | S | live - app `mark_ui`, `trace_ui_gap`, `trace_scroll` |
+| 666 | Nothing reads back what the window presented: `capture_screen_to_memory` warns, and `screenshot_presented` needs a host callback | TESTING / MISSING | HIGH | S | live - app blits the drawable between frames |
+| 667 | Injected input never meets AppKit, so drags, drops, menus and the shipping cadence stay outside the harness (extends #594) | TESTING / MISSING | HIGH | M | live - CGEvent drags and a real-cadence switch in the app |
+| 668 | Every texture gets a full mip chain on creation and on every update, including one that only magnifies | GRAPHICS / PERF | MED | S | live - 0.65 ms a frame of mips nobody samples |
+| 669 | `draw_rectangle_rounded` takes a fraction where a radius belongs, so a capsule is 1 and a 6pt corner is inline arithmetic | GRAPHICS / FOOTGUN | LOW | XS | live - comments explaining constants |
+| 670 | The canvas doesn't take the first press, so returning from another app spends a click on activation | PLATFORM / FOOTGUN | MED | XS | live - one method in a category on sokol's view |
+| 671 | A script can't name the caret, the end of a selection it's on, or a byte to click in a field | TESTING / MISSING | MED | S | live - app caret probe reading draw calls |
 | 550–559 | Session-lifecycle audit: no new framework gaps; existing #112/#458 and #326/#420 apply | NOT A GAP | — | — | unassigned |
 ---
 

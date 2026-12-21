@@ -972,6 +972,23 @@ brighter colour is not the library — it is that hanabi bundles no bold face
 one harmless. An app that loads `DEFAULT_FONT@bold` gets real bold runs today.
 Verified by reading the vendored source, not by running it.
 
+**RECHECKED 2026-12-20 at cc889090 — the face and the slant are still the
+ceiling.** `TextSpan` (`plugins/ui/ui_core_components.h:611`) is now
+`{text, color, weight, object}`, and the new field matters: an inline object
+is a priced box, so a link's globe can wrap with its label. Nothing beside it
+names a font or an oblique. The styled draw paths resolve only the weight
+against the label's base face (`rendering.h`, `resolve_weighted(base_font,
+run.weight)`), and `FontManager` has no per-run face to resolve to. Inline
+code therefore can't take the mono face the reference gives it, and italics
+and a block quote can't lean; Hanabi leaves all three in the prose face and
+ink rather than borrowing a colour that would make an identifier read as a
+link. What was wanted hasn't changed: an optional font name on the run, with
+the wrap, selection and draw paths measuring each stretch in its own face.
+True italics would then still need an oblique face registered, which is the
+app's half. This round also separated the ceiling from a capture mistake
+that was hiding behind it — bold was working in the windowed app all along,
+and only the headless comparison had lost the machine's faces.
+
 ## gap #28 RESOLVED (2026-08-03): nested custom-bg child + on_draw_fg now fires
 After the afterhours bump (edfe234 -> f24508a), a 2nd child of the custom-bg user bubble WITH
 on_draw_fg now renders (verified with a probe box, then the real glyph). This unblocked the true
@@ -1837,7 +1854,13 @@ is still no way to ask. The workaround below stays for that reason.
   Every other gap announced itself. This one produces a screenshot that looks
   fine until you know what should have been there.
 
-### #49 — A scripted test cannot press Cmd (the Super modifier is parsed, never held)
+### #49 — FIXED at c1d0e0b: A scripted test cannot press Cmd (the Super modifier is parsed, never held)
+
+**Closed by upstream `be4c507`** ("Inject actual Cmd and Super modifiers in E2E chords", in the d90db15..c1d0e0b range; hanabi vendor 60b0b92 = c1d0e0b + #607): `key_codes.h` now maps `CMD+` to `KeyCombo::super` and the E2E key handler holds and releases `LEFT_SUPER` (`command_handlers.h` :87/:114/:125), so a script's `key CMD+K` reaches `cmd_down()` as a real Command chord; `CTRL+` still injects Ctrl, so hanabi's E2E Ctrl alias keeps working. Evidence on the new pin: C35, headless 420/420 including the seventy `key CMD+` lines, native 33/33 including the native chord fixtures (2026-09-26). The filed text stays below under `As filed`.
+
+---
+
+#### As filed — A scripted test cannot press Cmd (the Super modifier is parsed, never held)
 
 - **What I was trying to build.** A test for the app's keyboard shortcuts. On
   macOS every one of them is a Cmd chord: Cmd+B folds the sidebar, Cmd+, opens
@@ -1883,7 +1906,7 @@ is still no way to ask. The workaround below stays for that reason.
 
 **POSTSCRIPT 2026-08-26 (source-reference audit).** The harness still cannot hold Super, but the app now ships Ctrl twins/cmd_or_ctrl_down so most Cmd behavior is testable; the original “binding asserted by nobody” claim is stale.
 
-**Hanabi reference.** `src/input_mapping.h` (`WHY THE CTRL TWINS`) — shipping action bindings add Ctrl twins so script CMD+ reaches Cmd-only app actions. `src/keys.h` (`inline bool cmd_or_ctrl_down()`) — raw shortcut reads accept Ctrl as a test-only alias for Cmd. Tests: `tests/ui/composer_line_delete.e2e` (`key CMD+BACKSPACE`) — scripted CMD chords now exercise line-editing behavior through the Ctrl alias.
+**Hanabi reference.** `src/input_mapping.h` (`CONTROL IS NOT A SECOND COMMAND`) — the harness holds Super now, so the twins are gone and Control carries the Cocoa emacs set instead. `src/keys.h` (`inline bool cmd_or_ctrl_down()`) — raw shortcut reads accept Ctrl as a test-only alias for Cmd. Tests: `tests/ui/composer_line_delete.e2e` (`key CMD+BACKSPACE`) — scripted CMD chords now exercise line-editing behavior through the Ctrl alias.
 
 - **What the library could offer instead.** Three lines and a rename:
 
@@ -2142,6 +2165,20 @@ elements**. Dragging from one message into the next needs a document order over
 the widget tree, which is a real design question and a much bigger one than
 this. Within an element covers grabbing a value, a path, or a sentence, which is
 the thing people actually do.
+
+**Update, 2026-12-20.** A globe before every web link made the missing
+geometry visible in one frame. The inline object is a priced box now, which
+is real progress and worth crediting, but underlines and link hits still
+re-derive their rectangles from the styled runs, face and size the label
+actually drew, because plain text can't price bold, the message face or the
+globe, and the scale is gone by the time a draw callback runs (#102). The old
+path put an underline a word away from its link once bold came back. A
+streaming caret needs the same answer at the other end of the line, after the
+last glyph of prose, a heading, a code line or a table cell.
+`src/ui/link_detect.h` and `src/ecs/main_pane_system.h` carry both
+reconstructions. One published text layout — lines, runs, byte ranges and
+rects, keyed to the label that drew them — would retire the pair, and find
+highlighting with them.
 
 ### #52 — Selection across elements needs a document order (deliberately not built)
 
@@ -2539,7 +2576,7 @@ should.
 
 
 
-**Hanabi reference.** `src/ecs/main_pane_system.h` (`No spaces: assert_ui name text=<value> splits its arguments on whitespace`) — syntax audit captions avoid spaces because assert_ui cannot parse them. `tests/ui/pinned_threads_head_the_sidebar.e2e` (`assert_ui row_title text=kicker-tick`) — current direct text property assertions use single-token values. Tests: `tests/ui/syntax_highlighting.e2e` (`assert_ui code_block_audit_PYTHON text=kw2/ty0/str2/com1/num4`) — audit caption is encoded as one token to fit assert_ui.
+**Hanabi reference.** `src/ecs/main_pane_system.h` (`No spaces: assert_ui name text=<value> splits its arguments on whitespace`) — syntax audit captions avoid spaces because assert_ui cannot parse them. `tests/ui/pinned_threads_head_the_sidebar.e2e` (`assert_any_ui row_title text=kicker-tick`) — current direct text property assertions use single-token values. Tests: `tests/ui/syntax_highlighting.e2e` (`assert_ui code_block_audit_PYTHON text=kw2/ty0/str2/com1/num4`) — audit caption is encoded as one token to fit assert_ui.
 
 - **Minimal upstream fix.** Add `assert_ui` (and `assert_no_overflow`'s
   siblings, if any grow arguments) to the runner's parse switch with the same
@@ -2600,6 +2637,34 @@ should.
   the other sokol events already are — a `files_dropped` callback on `Config`,
   or a `get_dropped_files()` the frame can poll. Everything underneath it is
   already written and shipping inside sokol_app.
+**Update, 2026-12-20 at cc889090: the flag exists, and a destination still
+doesn't.** `RunConfig::enable_file_drop` reaches `desc.enable_dragndrop`
+(`backends/sokol/backend.h:1393`), so the headline above is fixed. What it
+hands back is bare paths from `file_drop.h`, capped at eight files in the
+backend, with sokol registering the *window*. There's no point, so a drop
+can't go to the pane a person aimed at; no hover, so nothing can highlight;
+no declared types, so the app can't accept a file in order to explain why it
+won't take it; and no image data, so pixels dragged out of a browser have
+nowhere to land. Real cross-process drags measured the rest. Sokol's
+registered window doesn't swallow anything — AppKit hit-tests first and the
+content view won every drag — and the failures were in the app's own
+destination, which is the point: an app that has to write the destination
+gets to make these mistakes. Ours answered `None` at `draggingEntered:` when
+reading the files came back empty, and `None` there is final, because AppKit
+doesn't ask again. A lazy or promised source hasn't filled that promise in
+yet, so the types have to decide and `perform` is where the data must be
+real. Sources also differ in what they write behind a file-URL type, and
+reading one spelling staged nothing from a drop AppKit had delivered.
+
+What's wanted now is the destination rather than the flag:
+`file_drop::events()` carrying entered, moved, exited, performed and
+cancelled, each with the point in content space, the declared types and a
+count, and the performed event carrying paths or image bytes. `src/native_extras.mm`
+is still the whole implementation, `tests/unit/test_file_drop_bridge.mm`
+drives the real view classes, and the windowed smoke drags files in from
+another process because a bridge test can't see AppKit resolve a
+destination.
+
 ### #61 — A scripted test can assert a rect and a string, never a colour
 
 - **What I was trying to build.** Syntax colouring in fenced code blocks
@@ -3384,7 +3449,9 @@ CLASS: WORKAROUND
 
 ---
 
-### #81 — The per-corner rounding bits are named for the OPPOSITE corner
+### #81 — PARTLY FIXED upstream at 62bc429: The per-corner rounding bits are named for the OPPOSITE corner
+
+**Re-read at upstream main 65d5292 (2026-10-09).** `62bc429` flipped `CornerPosition` to the backend layout (`TOP_LEFT=3, TOP_RIGHT=2, BOTTOM_LEFT=1, BOTTOM_RIGHT=0`), so a named corner is now the corner drawn. `top_round()` still sets BOTTOM_RIGHT to ROUND as well, so that half stands. Hanabi's helper now names `top_left`/`top_right`, and `tests/unit/test_tab_colors.cpp::test_the_tab_rounds_its_top_corners_only` pins the backend bits (3 and 2 set, 1 and 0 clear). The filed text stays below.
 
 **What was wanted.** The reference's tab is a folder tab: top corners rounded,
 bottom corners square, standing on the strip's hairline. `RoundedCorners`
@@ -3414,7 +3481,7 @@ in `tab_colors::tab_corners_top_round_bottom_square()` with a comment telling
 the next reader not to "fix" it.
 
 
-**Hanabi reference.** `src/ecs/tab_colors.h::tab_corners_top_round_bottom_square` — rounds the bottom-left and bottom-right bits to render top-only rounded tabs under the inverted backend mapping. `src/ecs/tab_bar_system.h::with_rounded_corners(tab_colors::tab_corners_top_round_bottom_square())` — uses the inverted-corner helper for active and inactive tab chips.
+**Hanabi reference.** `src/ecs/tab_colors.h::tab_corners_top_round_bottom_square` — names top-left and top-right since the 65d5292 pin (before it, named the bottom two to render top-only rounded tabs under the inverted mapping); `tests/unit/test_tab_colors.cpp::test_the_tab_rounds_its_top_corners_only` pins the bits. `src/ecs/tab_bar_system.h::with_rounded_corners(tab_colors::tab_corners_top_round_bottom_square())` — uses the inverted-corner helper for active and inactive tab chips.
 
 
 **Minimal upstream fix.** One of the two layouts has to move. Making the
@@ -4646,7 +4713,7 @@ fade the component has nowhere to keep, so hanabi would have to hold a
 per-scroll-view clock of its own beside every panel.
 
 
-**Hanabi reference.** `src/ecs/sidebar_system.h` (`has no auto-hide mode, only a show_scrollbar bool`) — documents the overlay-scroller limitation at the current sidebar scroll panel. `src/ecs/sidebar_system.h` (`scroll.ent().get<afterhours::ui::HasScrollView>().show_scrollbar =`) — drives the afterhours scrollbar boolean from the app's current/previous subtree hover state. Tests: `tests/ui/sidebar_scroll_keeps_row_text.e2e` (`assert_ui_text "PSC daily post generator" y=705`) — pins row visibility after sidebar scrolling under the current scrollbar/list implementation.
+**Hanabi reference.** `src/ecs/sidebar_system.h` (`has no auto-hide mode, only a show_scrollbar bool`) — documents the overlay-scroller limitation at the current sidebar scroll panel. `src/ecs/sidebar_system.h` (`scroll.ent().get<afterhours::ui::HasScrollView>().show_scrollbar =`) — drives the afterhours scrollbar boolean from the app's current/previous subtree hover state. Tests: `tests/ui/sidebar_scroll_keeps_row_text.e2e` (`expect_text "PSC daily post generator"`) — pins row visibility after sidebar scrolling under the current scrollbar/list implementation.
 
 
 **Minimal upstream fix.** Replace the bool with a three-state enum —
@@ -5277,7 +5344,9 @@ reference does not draw — is the one class it cannot regression-test, and this
 particular strip has now been removed twice.
 
 
-**Hanabi reference.** None — no app-side workaround is implemented.
+**POSTSCRIPT 2026-10-02 (lead lane): half of this is answered app-side.** The negative assertion exists in Hanabi: `expect_no_ui <name>` (since f14f1bc, 2026-09-13) passes when no widget with that debug name was drawn this frame, waiting a few frames first; 80+ scripts use it. A border still cannot be asserted, so the original strip's paint remains held by the parity captures.
+
+**Hanabi reference.** `src/ecs/e2e_commands.h` (`HandleExpectNoUiCommand`) — the app-side absence assertion. Tests: `tests/ui/dragging_a_tab_into_the_pane_splits_it.e2e` (`expect_no_ui tab_split_drop_zone`) — one of the scripts that asserts a widget is absent.
 
 
 **Minimal upstream fix.** Two small commands, both of which the runner already
@@ -5530,7 +5599,7 @@ squarer than the reference's at every corner and nothing in the app can say so.
 
 **POSTSCRIPT 2026-08-26 (source-reference audit).** The entry's 'none taken' workaround claim is stale: current source implemented the measured fill-height/radius correction and tests it.
 
-**Hanabi reference.** Current code: `src/ecs/sidebar_system.h` (`kSbViewRowH - kSbViewFillInset`) — current smart-view rows reduce fill height and give the missing pixels back as margin. `src/ecs/sidebar_system.h` (`kSbViewFillRadius /`) — current smart-view rows set measured rounded fill corners instead of leaving the squarer old fill. Tests: `tests/ui/selected_view_fill.e2e` (`assert_ui smart_item h=29`) — pins the corrected selected-row fill height. Measurement/gate: `tests/ui/selected_view_fill.e2e` (`corner radius of about 5`) — records the reference measurement used for the corrected source constants.
+**Hanabi reference.** Current code: `src/ecs/sidebar_system.h` (`kSbViewRowH - kSbViewFillInset`) — current smart-view rows reduce fill height and give the missing pixels back as margin. `src/ecs/sidebar_system.h` (`kSbViewFillRadius /`) — current smart-view rows set measured rounded fill corners instead of leaving the squarer old fill. Tests: `tests/ui/selected_view_fill.e2e` (`assert_all_ui smart_item h=29`) — pins the corrected selected-row fill height. Measurement/gate: `tests/ui/selected_view_fill.e2e` (`corner radius of about 5`) — records the reference measurement used for the corrected source constants.
 
 
 **Minimal upstream fix.** A `with_background_inset(Padding)` on
@@ -5704,7 +5773,7 @@ element's own label is the thing meant to move — `tab_label`, `md_table_cell`,
 They are listed so the tenth round starts from the right hypothesis.
 
 
-**Hanabi reference.** `src/ecs/sidebar_system.h` (`static constexpr float kRowTitleLead = 1.0f`) — current source encodes the one-pixel title lead that fixes the row-title position. `src/ecs/sidebar_system.h` (`with_margin(Margin{.left = pixels(kRowTitleLead)})`) — applies the margin-based correction that #85's escape list had ruled out. Tests: `tests/ui/row_title_starts_where_puffin_starts.e2e` (`assert_ui row_title x=23`) — pins the source margin correction and row glyph column separation. Measurement/gate: `tests/ui/row_title_starts_where_puffin_starts.e2e` (`list 13.56% -> 11.82% structural`) — records the measured impact of the one-pixel row-title correction.
+**Hanabi reference.** `src/ecs/sidebar_system.h` (`static constexpr float kRowTitleLead = 1.0f`) — current source encodes the one-pixel title lead that fixes the row-title position. `src/ecs/sidebar_system.h` (`with_margin(Margin{.left = pixels(kRowTitleLead)})`) — applies the margin-based correction that #85's escape list had ruled out. Tests: `tests/ui/row_title_starts_where_puffin_starts.e2e` (`assert_all_ui row_title x=23`) — pins the source margin correction and row glyph column separation. Measurement/gate: `tests/ui/row_title_starts_where_puffin_starts.e2e` (`list 13.56% -> 11.82% structural`) — records the measured impact of the one-pixel row-title correction.
 
 
 **Minimal upstream fix.** #85 offers two and prefers the warning; after a
@@ -5869,7 +5938,9 @@ in this workstream shows a hover state at all, so the half that was chosen is
 the half that can be verified.
 
 
-**Hanabi reference.** None — no app-side workaround is implemented.
+**POSTSCRIPT 2026-10-02 (lead lane): the `with_on_draw_bg` escape is now taken, and its bill is small.** The footer buttons had since grown to the full 28 pt band (`control::kMinHitTarget`), so the trade above flipped: the target was right and the hover fill covered all of it. Now each button paints no hover of its own (a clear `with_custom_hover_bg`) and draws its chip in `with_on_draw_bg`, 2 pt inside the target on both axes with a 4 pt corner -- the reference's `hoverHighlight(inset: 2, vertical: 2, cornerRadius: 4)` -- off `ctx.was_hot(id) || ctx.is_hot(id)` read while building (a frame stale at worst, invisible at hover speeds). Measured on the new capture: target 244..271 x 732..759, chip 246..269 x 734..757.
+
+**Hanabi reference.** `src/ecs/sidebar_system.h` (`hoverHighlight(inset: 2, vertical: 2, cornerRadius: 4)`) — the footer buttons draw an inset hover chip inside a band-tall target. Tests: `scripts/screens.sh` (`07a_hover_footer_settings_dark`) — the forced-hover capture holds the chip's geometry in the screenshot baselines.
 
 
 **Minimal upstream fix.** An inset on the highlight —
@@ -5993,7 +6064,9 @@ same afternoon the footer's gear cost (13 -> 14, `37 diff pixels -> 22`) and
 the same one the filter rules cost, each rediscovered from scratch.
 
 
-**Hanabi reference.** None — no app-side workaround is implemented.
+**POSTSCRIPT 2026-10-02 (lead lane): derivable after all, from the committed atlas.** The ink is not in the atlas RECT, but it is in the atlas PIXELS, and those are committed. `scripts/gen_icon_ink.py` reads `resources/icons/icons.png` once and writes `src/ui/icons_ink.h`: every icon's ink box inside its cell (alpha >= 128). `icons::draw_px_for_ink(name, px)` answers the draw_px whose core ink is `px`; `draw_px_for_extent(name, px)` the one whose VISIBLE extent in a screenshot is `px`, adding the bilinear spread (1.5 pt, calibrated on this entry's own two close-mark captures: it hands back 8 for the 8 px target, and 10.5 for the 11 px draw's 10-11 px). One step instead of build-measure-repeat. source_checks fails while the table is stale against the atlas.
+
+**Hanabi reference.** `scripts/gen_icon_ink.py` (`def render()`) — generates the ink table from the committed atlas. `src/ui/icons_ink.h` (`draw_px_for_extent`) — sizes a mark by the extent a capture measures. Tests: `tests/unit/test_icon_ink.cpp` — every icon's ink sits inside its cell, and the close mark's recorded captures come back.
 
 
 **Minimal upstream fix.** Have the atlas generator emit the inked bounding box
@@ -7510,7 +7583,9 @@ loses your place" will otherwise look at the widget lifetime, which is the
 wrong place: the culprit is a measurement of an empty tree.
 
 
-**Hanabi reference.** None — no app-side workaround is implemented.
+**POSTSCRIPT 2026-10-02 (lead lane): the "restore when the screen comes back" escape works for Home.** The doc above judged it unworkable because the offset would have to be written "before MeasureScrollViews runs but after the children exist". It does not need that hook: written during the BUILD on the return frame and the three after it, the offset survives the measure once the rebuilt rows have their sizes, and the build-frame counter (`ui_build_frame`) is all the "was I built last frame" bookkeeping it takes. Generalised the same day into `src/ui/scroll_memory.h` (one memory per screen, keyed by WHICH list it shows): Home, and the digest screens -- which share one scroll entity, so each view now keeps its own place across a switch as well as across a trip away -- and the Settings panes, which share one scroll view the same way.
+
+**Hanabi reference.** `src/ui/scroll_memory.h` (`struct ScrollMemory`) — remembers a list's offset per key while built and hands it back for four builds after a return or a switch; `src/ecs/main_pane_system.h` (`keep_place`, `homeScroll_`, `digestScroll_`) applies it to Home and the digest views, `src/ecs/settings_system.h` (`paneScroll_`) to the Settings panes, through `src/ecs/scroll_keep.h` (`keep_scroll_place`). Tests: `tests/ui/each_settings_pane_keeps_its_own_place.e2e` (Appearance at 120, General opens at 0, Appearance back at 120, and after a trip to a thread tab), `tests/unit/test_scroll_memory.cpp` (return, top, per-key places), `tests/ui/home_keeps_its_place_across_a_trip_away.e2e` (y=-673 before a trip, -673 after, the wheel still moves it), `tests/ui/each_digest_keeps_its_own_place.e2e` (Blocked at 600, Review opens at 0, Blocked back at 600, and after a trip to Home).
 
 
 **Minimal upstream fix.** Do not clamp against a content size measured from
@@ -8065,8 +8140,8 @@ share with the down/move/up trio.
   coordinate-only ones.
 - **`assert_ui <name> x=…` first, then use the number** — a script has no
   variables. The number has to be read by a human from a deliberately failing
-  assertion and pasted back in as a literal, which is how this test's `1089`
-  and `73` were obtained.
+  assertion and pasted back in as a literal, which is how this test's `1077`
+  was obtained.
 - **Give the rail a debug name and click it** — a click is not a drag. That is
   the gap.
 
@@ -8080,7 +8155,7 @@ nothing to do with what is under test, and every other pane's geometry is now
 load-bearing for a test about the minimap.
 
 
-**Hanabi reference.** `tests/ui/minimap_drag.e2e` (`mouse_down 1089 650`) — The minimap drag test still uses absolute coordinates because no element-addressed press/move exists. `src/ecs/main_pane_system.h` (`minimap_rail(UIContext<InputAction>& ctx`) — The app implements the minimap rail as an addressable UI element, but the script cannot drag it by name. Tests: `tests/ui/minimap_drag.e2e` (`expect_text "Follow-up question #0:"`) — The script asserts the drag moves the transcript while the button is held.
+**Hanabi reference.** `tests/ui/minimap_drag.e2e` (`mouse_down 1077 630`) — The minimap drag test still uses absolute coordinates because no element-addressed press/move exists. `src/ecs/main_pane_system.h` (`minimap_rail(UIContext<InputAction>& ctx`) — The app implements the minimap rail as an addressable UI element, but the script cannot drag it by name. Tests: `tests/ui/minimap_drag.e2e` (`expect_text "Follow-up question #0:"`) — The script asserts the drag moves the transcript while the button is held.
 
 
 **Minimal upstream fix.** `mouse_down_ui <name> [dx dy]` and `mouse_move_ui
@@ -8158,7 +8233,7 @@ will also have the parent-relative numbers in hand and no reason to distrust
 them.
 
 
-**Hanabi reference.** `src/ecs/main_pane_system.h` (`const auto railRect = rail.ent().get<afterhours::ui::UIComponent>().rect()`) — The minimap rail reads the laid-out retained rect rather than hit-testing against configured parent-relative translate values. Tests: `tests/ui/minimap_drag.e2e` (`The rail is at x=1084..1094, y=73..656`) — The UI test records the measured absolute rail rect used by coordinate gestures.
+**Hanabi reference.** `src/ecs/main_pane_system.h` (`const auto railRect = rail.ent().get<afterhours::ui::UIComponent>().rect()`) — The minimap rail reads the laid-out retained rect rather than hit-testing against configured parent-relative translate values. Tests: `tests/ui/minimap_drag.e2e` (`The rail is at x=1072..1082`) — The UI test records the measured absolute rail rect used by coordinate gestures.
 
 
 **Minimal upstream fix.** Either resolve `with_translate` against the parent's
@@ -8445,7 +8520,13 @@ decides not to warn.
 
 ---
 
-### #256 — correction to #49: `CMD+` in a script means Ctrl, and `SUPER+` is dropped
+### #256 — FIXED at c1d0e0b: correction to #49: `CMD+` in a script means Ctrl, and `SUPER+` is dropped
+
+**Closed by upstream `be4c507`** with #49: `CMD+` now means Super and is held for the chord; the `SUPER+` spelling is no longer a recognised prefix at all (the modifier table lists `CTRL+`, `CMD+`, `SHIFT+`, `ALT+`/`OPTION+` after case-folding), so a script says `CMD+` and gets Command. Same C35 evidence as #49. The filed text stays below under `As filed`.
+
+---
+
+#### As filed — correction to #49: `CMD+` in a script means Ctrl, and `SUPER+` is dropped
 
 **What #49 says.** That `HandleKeyCommand` parses a Super modifier and never
 holds it, so "there is no spelling of a Cmd chord that works, and the whole
@@ -8489,7 +8570,7 @@ for anything read off the key state, read Ctrl as well as Super. Both are in
 `src/input_mapping.h` and `src/keys.h` with the reason written down.
 
 
-**Hanabi reference.** Current code: `src/input_mapping.h` (`WHY THE CTRL TWINS`) — The keymap binds Ctrl twins because the script CMD+ prefix maps to Ctrl. `src/keys.h::cmd_or_ctrl_down()` — Raw Cmd-only app chords read Ctrl as a test-harness alias. Tests: `tests/unit/test_input_pipeline.cpp::test_line_chords_are_bound_to_command` — Unit tests assert Cmd and Ctrl twins for line-motion chords.
+**Hanabi reference.** Current code: `src/input_mapping.h` (`CONTROL IS NOT A SECOND COMMAND`) — fixed upstream; script CMD+ holds Super and the Ctrl twins were removed. `src/keys.h::cmd_or_ctrl_down()` — Raw Cmd-only app chords read Ctrl as a test-harness alias. Tests: `tests/unit/test_input_pipeline.cpp::test_line_chords_are_bound_to_command` — Unit tests assert Cmd and Ctrl twins for line-motion chords.
 
 
 **Minimal upstream fix.** Hold the modifier that was parsed. Three lines next
@@ -8914,7 +8995,9 @@ this gap named beside it, so that a library fix shows up as a failing test
 rather than as nothing.
 
 
-**Hanabi reference.** None — no app-side workaround is implemented.
+**POSTSCRIPT 2026-10-02 (lead lane): "an app cannot intervene" was wrong.** The step cannot be skipped, but it can be AIMED. Before the panes build, with Option+Left/Right pressed (no Shift, no Cmd/Ctrl) over a selection in a text area, hanabi moves the caret to the position from which the library's own `find_word_end` (Right) or `find_word_start` (Left) lands exactly on the selection's near edge, and clears the selection; the widget's word step later in the frame then finishes on the edge. Where no such position exists the widget is left to do what it does.
+
+**Hanabi reference.** `src/ecs/text_edit_chords_system.h` (`collapse_before_word_motion`) — aims the caret so text_area's one word step lands on the selection edge. Tests: `tests/ui/composer_shift_selection.e2e` (`expect_input_text composer_reply_input "alpha! x"`) and `tests/ui/option_left_collapses_a_selection_to_its_start.e2e` — Option+Right and Option+Left collapse to the near edge.
 
 
 **Minimal upstream fix.** The four lines `text_input` already has, in the two
@@ -9457,7 +9540,7 @@ measured widget in the app, so it is on the spike branch and not shipped.
 
 **POSTSCRIPT 2026-08-26 (source-reference audit).** original 'none used' wrapper workaround is stale; current code fixes field entity directly.
 
-**Hanabi reference.** `src/ui/field_chrome.h` (`inline void apply_focus_edge`) — field entity receives focused border. `src/ecs/main_pane_system.h::hanabi::ui::field_chrome::apply_focus_edge` — composer applies workaround. Tests: `scripts/composer_chrome_gate.sh` (`A FOCUSED FIELD HAS A COLOURED EDGE`) — pixel gate verifies focused edge.
+**Hanabi reference.** `src/ui/field_chrome.h` (`inline void apply_focus_edge`) — field entity receives focused border. The composer itself stopped drawing a focus edge in f14f1bc (the reference's field keeps one hairline in both states; `main_pane_system.h`, "No accent edge on focus"), so `scripts/composer_chrome_gate.sh` (`a focused field keeps its hairline`) now pins the opposite: no accent row on focus (2026-10-02).
 
 
 **Minimal upstream fix.** The four lines from `component.h`.
@@ -9574,6 +9657,12 @@ CLASS: FOOTGUN
 
 ---
 
+**Update, 2026-12-20 at cc889090: the split is fixed.** `default_keymap`
+binds word operations to Option and line motion to Command, clipboard to
+Command alone, and Ctrl+A/E beside them. This entry stays as the record;
+#660 carries what's still missing from Cocoa, and #649 the defaults that
+don't claim their keys.
+
 # The rail, the transcript, and three gaps under both (2026-08-26, perf/post-merge)
 
 Found while bounding the transcript minimap's cost after `feat/event-model`
@@ -9615,6 +9704,14 @@ avoided the cost by giving up the property; an app cannot.
 **The workaround.** Bound the number of named elements
 (`hanabi::minimap::group_marks`). That is the right fix for the rail on its own
 merits and it does nothing for the general case.
+
+**Hanabi reference.** `src/ui/minimap_marks.h::group_marks` is the bounding
+described above, still built and held by `tests/unit/test_minimap_marks.cpp`;
+the rail stopped calling it at c031a6d (2026-09-13). Today the rail names no
+per-mark element at all: `src/ecs/main_pane_system.h::sample_minimap_slots`
+fills `PaneState::minimapSlots` and one `button` named `"minimap_marks"` paints
+every slot from its `on_draw_fg`, so the per-frame `std::string` cost is one
+name, not N. `scripts/events_gate.sh` reads the `minimap.marks` gauge.
 
 **Minimal upstream fix.** `with_debug_name(std::string_view)` storing into an
 interned table, or an `(const char*, int)` overload that formats into a small
@@ -9691,6 +9788,15 @@ parent's `on_draw_fg` means hand-rolling the hit test against the parent's rect
 the rail rather than by the thread. Real win (2,263 → 241 entities, 8.14 →
 3.52 ms), and it is a workaround — the remaining 241 still cost a full entity
 each.
+
+**Hanabi reference.** The grouping is `src/ui/minimap_marks.h::group_marks`
+(`tests/unit/test_minimap_marks.cpp`); the numbers above are from 222719c and
+are not re-measured here. Since c031a6d the rail is the "strip" this entry
+asks for, hand-rolled: `src/ecs/main_pane_system.h::sample_minimap_slots`
+computes the slots and a single `button` named `"minimap_marks"` draws them all
+in one `on_draw_fg` and hit-tests the click against its own rect, so the marks
+cost one entity, not 241. `tests/ui/split_controls_meet_the_hit_target.e2e`
+addresses that element.
 
 **Minimal upstream fix.** A "strip" primitive: one entity, a vector of
 (offset, extent, payload), one `on_draw_fg` per item and a hit test the library
@@ -9848,6 +9954,8 @@ beside the cache and skip the call when none moved; and measure through
 CLASS: PERFORMANCE
 
 ---
+
+**Re-read at c1d0e0b (2026-09-26).** Not landed. `text_area.h` :231 still calls `layout_cache.rebuild(...)` unconditionally every frame; `text_area_state.h` :56 gained `needs_layout_rebuild(version)` but nothing calls it. The five text_input commits between d90db15 and c1d0e0b (d24c5a4, efa6ca0, c5cfd35, 6931c61, ae46465) touch scrolling, carets, defaults and font tiers. The proof patch no longer applies (3-way conflict in `text_area_state.h`); the gap stands.
 
 ### #306 — `text_area` knows how many rows it wraps to and will not tell the caller, so an app that draws the BOX around the field has to read the widget's private-by-convention state
 
@@ -10434,6 +10542,12 @@ cmd.fail(std::format("precondition not met: thread '{}' is not open with "
 It works, and every custom command in every app has to reinvent it, with a
 magic number that has to stay under a constant it does not own.
 
+**Hanabi reference.** `src/ecs/e2e_commands.h::kGiveUpFrame` (24) and the
+`cmd.frames_alive < kGiveUpFrame` test in each retrying handler there, starting
+with `require_thread`. `tests/harness/precondition_not_met.e2e` drives the
+give-up path and `scripts/harness_gate.sh` requires the words "precondition
+not met" in that run's log.
+
 **Minimal upstream fix.** Let a handler own its timeout message: either keep
 `cmd.error_message` if the handler already set one (the cleanup system would
 use it instead of composing), or a `cmd.fail_on_timeout("...")` that records
@@ -10480,6 +10594,12 @@ token directory per script, and a `HANABI_UI_SEED` that shuffles the order so
 an accidental dependence fails the suite rather than hiding in it
 (`scripts/run_ui_tests.sh`, `make uitest-shuffle`, `make uitest-alone`). ~120s
 for 105 scripts, and the per-script directories cost nothing measurable.
+
+**Hanabi reference.** `scripts/run_ui_tests.sh` — one process and one
+`ISO_HOME` under a suite temp root per script, `HANABI_UI_SEED` for the
+shuffle; `scripts/run_ui_tests_alone.sh` for one harness start per script. The
+`make` targets are now `zig build uitest-shuffle` and `zig build uitest-alone`
+in `build.zig`. The 105 and ~120s are the counts at the time of writing.
 
 **Minimal upstream fix.** Have the directory mode run `reset_test_state`'s
 body between scripts, and expose a `set_between_scripts(std::function<void()>)`
@@ -10816,7 +10936,7 @@ hours, and the risk is entirely in the accumulator's reset point.
 
 
 
-**Hanabi reference.** Hanabi-owned performance finding: `src/ecs/sidebar_system.h` (`shown += render_folder(ctx, scroll.ent(), 900000, "Recents",`) — the catch-all is the RECENTS section now; it was headerless when this was written. `src/ecs/sidebar_system.h` (`The count in the header is still the true number`) — visible_limit rationale depends on header count. Measurement/gate: `docs/SEARCH.md` (`The sidebar truncates silently`) — docs record issue as open.
+**Hanabi reference.** Hanabi-owned performance finding: `src/ecs/sidebar_system.h` (`shown += render_folder(ctx, scroll.ent(), 900000,`) — the catch-all is the RECENTS section now; it was headerless when this was written. `src/ecs/sidebar_system.h` (`The count in the header is still the true number`) — visible_limit rationale depends on header count. Measurement/gate: `docs/SEARCH.md` (`The sidebar truncates silently`) — docs record issue as open.
 
 ---
 
@@ -11169,7 +11289,9 @@ its number came from and the window size it is true at, in every wheel test
 here. Cost: exactly gap #232's complaint, one more time.
 
 
-**Hanabi reference.** `tests/ui/wheel_scrolls_the_transcript.e2e` (`assert_ui transcript_bottom_pad y=624`) — scroll offset is asserted through a named proxy element at the pinned position. `tests/ui/wheel_scrolls_the_transcript.e2e` (`assert_ui transcript_bottom_pad y=766`) — same proxy element verifies the scrolled position because assert_ui has no scroll_y property. Tests: `tests/ui/wheel_notch_distance_is_settable.e2e` (`assert_ui transcript_bottom_pad y=706`) — speed override test uses the same proxy-element workaround.
+**POSTSCRIPT 2026-10-02 (lead lane).** Hanabi now has its own assertion: `expect_scroll_y <name> <y>` reads the named scroll view's `scroll_offset.y` (to within a point) from the UI collection, skipping a retired copy that keeps the name. A proxy element's y still works where it was used; new scripts can ask for the offset itself.
+
+**Hanabi reference.** `src/ecs/e2e_commands.h` (`HandleExpectScrollYCommand`) — the app-side scroll-offset assertion; used by `tests/ui/each_digest_keeps_its_own_place.e2e`. `tests/ui/wheel_scrolls_the_transcript.e2e` (`assert_ui transcript_bottom_pad y=624`) — scroll offset is asserted through a named proxy element at the pinned position. `tests/ui/wheel_scrolls_the_transcript.e2e` (`assert_ui transcript_bottom_pad y=766`) — same proxy element verifies the scrolled position because assert_ui has no scroll_y property. Tests: `tests/ui/wheel_notch_distance_is_settable.e2e` (`assert_ui transcript_bottom_pad y=706`) — speed override test uses the same proxy-element workaround.
 
 
 **Minimal upstream fix.** Two lines in `check_ui_property`:
@@ -12266,6 +12388,21 @@ CLASS: MISSING
 
 ---
 
+**Update, 2026-12-20 at cc889090.** Shift is read now — `systems.h:2576` maps
+a vertical delta onto x when Shift is held and x is empty — and precise
+trackpad deltas carry their own speed, so #405's flag landed too. A plain
+vertical wheel over a horizontal-only view still moves nothing, the OS
+natural-scroll preference still isn't the library's to know (`invert_scroll`
+is a bool the app sets, beside a TODO saying so), and nobody owns the delta
+(#656). Hanabi's tab rails were the day's case: the rail subtracted the delta
+outright while every scroll view asked the OS preference, so with natural
+scrolling on, a swipe toward the off-screen tabs hit the clamp at zero and
+nothing moved, and a gentle trackpad swipe multiplied by a whole tab slot
+went past the far end. Both rails share `rail_wheel_px` in
+`src/ecs/tab_bar_system.h` now. A rail isn't a scroll view, which is why the
+axis policy can't simply move into `HasScrollView` and be done; the policy
+wants to be a function a hand-rolled surface can call.
+
 ### #447 — Drag groups start on press, with no click threshold or nested-control exclusion
 
 **What was wanted.** A tab should remain a click until the pointer moves, and a
@@ -12636,9 +12773,13 @@ CLASS: NOT A GAP / SECURITY BOUNDARY
 
 **Correctness failure.** A native Edit menu cannot safely call `undo`, `paste`, or `select all` against the focused afterhours field. Mutating only the state appears to work for part of a frame and then restores the old bound string.
 
-**Workaround.** Hanabi first uses standard AppKit selectors through the responder chain. Its bridge is installed after the content view, so a real native text responder wins; only the unhandled afterhours case replays the corresponding local key event into the window, letting the widget update its state and bound string together.
+**Workaround (corrected 2026-09-19).** The first workaround replayed the menu item's chord as a synthetic key event into the window. That cannot restore the five field verbs #566 gates off (`TextUndo/TextRedo/TextCopy/TextCut/TextPaste` are compiled out of the widget, so no key reaches a handler), and it never worked from the mouse at all: the replayed event carries the Command flag but hanabi's `cmd_down()` and the library's `KeyChord` both read the real Super key (`input_system.h` :885), which a menu click does not hold. The successor (`text-edit-actions` chain: binding fix e4fa44c plus the public-result compile fix a169823; verified on C22 b89f8888 and carried by C24 b017c890) drops the replay: each Edit item queues a verb (`menubar_push_edit_verb`, an ordered same-thread deque), and `TextEditChordsSystem` decides the owner. A first cut performed the verb on the widget state before the UI was built and lost every text mutation to the reseed #257 documents (`init_state` copies the bound string over a differing state and only writes state back at the end of the widget's own call): the C20 headless and windowed scripts caught it; the unit suite did not cover this state-to-binding synchronization. The fix is at the app's own binding: the owner records an ordered batch of verbs bound to the focused field's entity (`edit_actions::PendingFieldEdits`), and each of hanabi's four text-field call sites (`hanabi::ui::edged_text_input`, the composer `text_area`, the sidebar and settings searches) applies the batch to its entity's state with the bound string in scope right before the widget runs, through the widget's public state operations (`state.undo/redo/push_undo_snapshot`, `delete_selection`, `insert_char`, `insert_newline_if_multiline`) and the same snapshot discipline `handle_clipboard_and_undo` uses, then sets `bound = state.text()`, so `init_state` finds the two equal and keeps state, cursor and history. A batch its field does not build that frame expires with one log line rather than reaching another field. The polled chord path uses the same verbs, so keyboard and menu share one owner.
 
-**Hanabi reference.** `src/menubar.mm::HanabiEditBridge`, `src/ecs/keyboard_focus.h::focused_text_field`, and `src/ecs/text_edit_chords_system.h`.
+**Verified (C22 b89f8888, 2026-09-19).** The focused edit fixtures, including the native composer sibling, passed; all six Edit-menu operations driven programmatically through accessibility (Undo, Redo, Cut, Copy, Paste, Select All) passed, with before/after owned-window images showing the composer go from the typed text to the pasted words. That drive is programmatic accessibility, not a mouse or HID event, and the images are of the result window, not of an open menu; a real mouse pick on the Edit menu remains unproven. The library gap itself is unchanged: the app owns these verbs because the widget still offers no imperative edit surface. Select All goes the same way from the menu; an injected `CMD+A` in a script still reaches the widget's own `TextSelectAll`, which hanabi's enum does carry.
+
+**What is NOT in this gap.** Shift+Left/Right character selection works today without `TextSelectLeft/Right`: `TextSelectionSystem` (`text_input/systems.h` :46-60) extends the selection from the generic `WidgetLeft/WidgetRight` action plus the raw Shift key. Word and line selection (`TextWordLeft/Right`, `TextHome/End` under Shift) are enum-carried and covered by `tests/ui/composer_shift_selection.e2e`.
+
+**Hanabi reference.** `src/menubar.mm::HanabiEditBridge`, `src/edit_verbs.h::EditVerbQueue`, `src/ecs/text_edit_actions.h` (verbs + `owner_for`), `src/ecs/text_edit_chords_system.h::edit_actions::perform`, `src/ecs/keyboard_focus.h::focused_text_field/focused_text_area`.
 
 **Minimal upstream change.** Expose imperative edit operations that take the state and its bound string together, or expose a focused-text command sink whose implementation runs inside the widget's synchronization point.
 
@@ -12650,11 +12791,13 @@ CLASS: MISSING
 
 **Exact mechanism.** `handle_clipboard_and_undo` checks `magic_enum::enum_contains<InputAction>("TextUndo")` and the equivalent names for redo, copy, cut, paste, and select-all before compiling each branch. A responder bridge can replay the right key and still get no behavior if the app enum omitted the matching name.
 
-**Correctness failure.** The native menu looks complete and the key event reaches the widget, but one Edit item can remain inert with no compiler error or runtime diagnostic.
+**Correctness failure.** The native menu looks complete and the key event reaches the widget, but one Edit item can remain inert with no compiler error; the only runtime diagnostic is `warn_missing_text_actions`' once-per-init log line naming the absent enum members, nothing at the event.
 
-**Workaround.** Hanabi keeps its text-action enum and mapping under direct unit coverage; standard AppKit responders remain independent of that enum.
+**Measured (2026-09-19).** hanabi's `InputAction` carries nine of the sixteen `Text*` names the library binds (`utilities.h` :515-532): `TextBackspace TextDelete TextHome TextEnd TextSelectAll TextWordLeft TextWordRight TextDeleteWordBack TextDeleteWordForward`. The seven absent are `TextCopy TextCut TextPaste TextUndo TextRedo TextSelectLeft TextSelectRight`. `warn_missing_text_actions` (`utilities.h` :95-133) logs them once at init; nothing else reports it. Of the seven, `TextSelectLeft/Right` are NOT a user-visible loss (see #565: the generic arrow + raw Shift path selects by character); the other five have no handler in the widget; #565's corrected workaround supplies app-owned verbs for them (verified on C22, see #565) and deliberately leaves the enum unchanged so the library's own copies stay compiled out and no verb runs twice.
 
-**Hanabi reference.** `src/input_mapping.h::InputAction`, `tests/unit/test_input_pipeline.cpp::test_enum_carries_the_names_afterhours_gates_on`, and the Edit menu in `src/menubar.mm::install_main_menu`.
+**Workaround.** Hanabi keeps its text-action enum and mapping under direct unit coverage and owns the five clipboard/undo verbs itself (#565); standard AppKit responders remain independent of that enum.
+
+**Hanabi reference.** `src/input_mapping.h::InputAction`, `tests/unit/test_input_pipeline.cpp::test_enum_carries_the_names_afterhours_gates_on`, the Edit menu in `src/menubar.mm::install_main_menu`, `src/ecs/text_edit_actions.h`.
 
 **Minimal upstream change.** Replace string-reflected opt-in with a declared text-action trait or static assertion listing unsupported actions.
 
@@ -13109,6 +13252,15 @@ CLASS: MISSING / PERFORMANCE
 
 ---
 
+**Update, 2026-12-20 at cc889090.** `frame_loop::request_frame()` exists, with
+an on-demand mode the sokol callback honours and events that request a frame
+for themselves, so the primitive above landed. It's one bool, though. There's
+no reason, no deadline and no cadence class, and on-demand is all or nothing:
+a host that needs immediate wakes for input, a periodic cadence for timers and
+continuous frames while something moves can't express any two of those at
+once, so Hanabi still runs its own policy in front of a continuous callback.
+#547 carries what that cost today.
+
 ### #543 — UI clear, emit, layout, input resolution, and draw are one indivisible frame
 
 **What was wanted.** Run cheap polling or input work without clearing and rebuilding the UI tree.
@@ -13199,6 +13351,24 @@ CLASS: MISSING / PERFORMANCE
 
 ---
 
+**Update, 2026-12-20 at cc889090, with the numbers.** The animated backdrop
+had no frame signal at all, so it rode the two-frames-a-second idle pulse
+while its texture stepped on a half-second clock. In the real windowed loop
+at 1709x1050 that presented 1.90 fps with a 508 ms median gap, and forcing
+every callback to render presented 111 fps with the texture still installing
+twice a second: the frames were never slow, and a fast frame showing a field
+that hasn't moved is still a slideshow. A sidebar fold had the same shape in
+miniature, sitting still for 501 ms and then jumping to 56% of its tween,
+because the only signal was the tween's own progress and the toggle flips
+after the layout system runs. Element spinners were a third instance, since
+nothing read their holders back. Each one is a system that knows it will
+change and has nowhere to say so. `next_frame_at`, or an activity a draw can
+declare with a cadence and a visibility condition, would have covered all
+three; instead `src/frame_activity_collect.h` enumerates them by hand and
+`docs/perf/BACKDROP.md` records what the enumeration bought. The other half
+is #543's: showing the field move means rebuilding and redrawing the whole
+UI sixty times a second, because there are no layers to composite.
+
 ### #548 — Frame `dt` measures display callbacks, not time between frames the app actually ran
 
 **What was wanted.** Skip callbacks while idle without slowing simulated-time timers and easing by the same factor.
@@ -13251,6 +13421,15 @@ This is visible in Hanabi's model and effort pickers: the selection radio occupi
 ## Hanabi workaround
 
 `src/ecs/main_pane_system.h::render_model_popover` and `render_effort_popover` compensate the immediate renderer with `HasLabel::text_x_offset` after `button()` has applied its variant. `tests/ui/composer_model_picker.e2e` exercises the rows (the effort rows live in the same panel since the combined model panel; its own script retired); screenshot baselines `18j` and `18k` preserve the result.
+
+**Hanabi reference.** `src/ecs/main_pane_system.h::render_model_popover` —
+each row calls `set_text_inset(Vector2Type{kLabelX, 0.0f})` and then sets
+`text_x_offset = kLabelX - 5.0f`, the five being the renderer's hard-coded
+margin; the effort and harness rows in the same panel do the same.
+`render_effort_popover` no longer exists as a symbol. Rows are driven by
+`tests/ui/composer_model_picker.e2e`; baselines
+`docs/screenshots/baselines/18j_model_picker_dark.png` and
+`docs/screenshots/baselines/18k_model_picker_light.png`.
 
 ## Minimal upstream fix
 
@@ -13496,6 +13675,86 @@ seconds of `dt` and `wait_frames` as ticks, `pending_command.h:60,70-72` still h
 the script deadline is still `timeout_seconds_ = 10.0f` fed by `dt`
 (`runner.h:331,364,656`). No `wait_wall`, no `steady_clock`, no sleep anywhere in
 `e2e_testing/`. The latch workaround stands.
+
+**Extended at d90db15 (2026-09-14): two more faces of the same missing contract, measured on the Halt increment.**
+The compaction latch bounded a WORKER; the Halt/Resume scripts needed a
+COMMAND to outwait a released latch (the mock's re-attach lands after a
+5 ms wall-clock poll, 3-60 headless frames), and two runner behaviours,
+both read from source at the pinned vendor `d90db15`, stood in the way:
+
+1. *The cleanup system's 30-frame lifetime overrides a handler's own retry
+   decision.* `E2ECommandCleanupSystem` fails every non-wait command whose
+   `frames_alive` passes `MAX_FRAMES = 30` (`pending_command.h:60`,
+   `tick_frame()` `:64-67`; `command_handlers.h:988`), before or regardless
+   of what the app's handler decided that frame. A handler that widens its
+   own retry budget (`within=120`) is making a promise the runner breaks:
+   the command is killed at 30 with "timed out after 30 frames". Measured:
+   `expect_halt … within=120` failed at frame 30 while the awaited Hello
+   landed correctly afterwards (the app's state model was never at fault).
+2. *The runner dispatches one script line per tick and never waits for a
+   retrying command.* `tick()` dispatches `commands_[index_]` every tick it
+   is not inside a `wait`/`wait_frames` and not draining at a script
+   boundary (`runner.h:395-416`); a command that returned `retry()` keeps
+   being serviced by its handler, but the NEXT line is created the next
+   tick and runs CONCURRENTLY. Measured: `expect_no_text` two lines below a
+   retrying `expect_halt` decided ~34 frames after the release, before the
+   receipt, and read the pre-receipt caption — the "halt caption flake",
+   diagnosed from a stderr-ordered trace (`[E2E ERROR] expect_no_text` at
+   log line 302 preceding the app's `cleared` line at 329).
+
+Neither is a defect in what the runner promises: it never promised to wait
+for a retrying command or to honour a handler's budget. Same class, MISSING.
+
+**POSTSCRIPT 2026-09-19 (second measured instance, Snooze; the plain `expect_text` case, no `within=` override).** `a_snooze_set_on_the_web_app_shows_in_the_menu_after_the_first_read` :15 `expect_text "Snoozed until 1:00 PM"` was followed on the next line by `key ESCAPE`. The assertion was still retrying when the Escape closed the menu it read, so its `[TIMEOUT]` dump printed a LATER state (another row's menu), which proves nothing about what the first target showed; why the label was absent on the assertion's first frames is UNRESOLVED (row order under the two-thread seed, the inbox read not landed yet, or timing -- the log cannot separate them). Fixture rule adopted there: hold the state an assertion reads for `MAX_FRAMES + 2` frames before any line that would change it -- `wait_frames 32`, a blocking wait (`wait` is the other, in seconds) -- and address rows by id rather than by coordinate. No runner change.
+
+**The app-owned workaround (hanabi, source of record `src/ecs/e2e_commands.h`
+`namespace within`, `HandleWithinDeadlineSystem`; the tick sites in
+`src/main.cpp` headless and windowed).** A command carrying `within=<frames>`
+gets ONE fixed deadline, recorded the first frame it is seen in a side
+table keyed by command entity (and by script line, since entity ids are
+recycled), never moved by a retry, clamped to 540 frames; a pre-handler
+registered ahead of every handler and the vendor cleanup pins
+`frames_alive` under the vendor cap each frame while that deadline is open,
+so the cleanup does not fire, and stops past it. Both `within=` consumers
+(`expect_halt`, `expect_backend_compaction`) read the same table for their
+retry decision — one clock. While an unconsumed `within=` command exists
+the app skips `runner.tick()` — a DISPATCH barrier: handlers, UI, render
+and workers run every frame, only the next script line waits. The runner's
+own script clock (`elapsed_time_ += dt`, `runner.h:361`, against
+`DEFAULT_TIMEOUT_SECONDS = 10.0f`, `:260`) lives inside `tick()`, so it does
+NOT advance while the barrier holds (the same as during the vendor's own
+`wait_frames`, which returns before the add, `:350-361`); the bound while
+held is an independent watchdog in the pre-handler — the budget plus 30
+frames, or 30 s of `steady_clock` since first sight — which fails the
+command terminally. A failed `within=` command is TERMINAL for the script:
+the consumer sets a flag and the next frame the tick site calls the
+runner's public `skip_current_script()` (`runner.h:489-495`: consume all
+pending, finalise the script as failed with its error count, walk to the
+end) instead of ticking, so no dependent line dispatches. Clock arithmetic,
+verified against the two tick sites: headless ticks a fixed `kDt = 1/60`
+(`main.cpp`), so 540 frames is 9.0 nominal seconds; windowed feeds the
+host's `dt` capped at 0.1 s, so the same 540 frames is however long the host
+took. Neither clock is "the first to fire" in general — which one bounds a
+run depends on whether a barrier is holding the tick.
+
+**Controls (`tests/ui_controls/`, run by `scripts/run_ui_controls.sh`, 11):**
+`control_within_is_a_barrier` (release → `expect_halt … within=120` →
+`expect_text` → `expect_no_text` with NO wait; must PASS — the flake's exact
+shape); `control_within_fails_at_its_own_deadline_not_at_thirty` (a never-
+arriving receipt fails at its own line with the handler's message, not the
+vendor's 30-frame text, and a trailing sentinel line must never dispatch);
+`control_without_within_still_dies_at_thirty` (a command without `within=`
+keeps the 30-frame kill — no blanket increase).
+
+**What API would remove THIS half of the workaround.** (a) A per-command
+deadline the cleanup honours — a `PendingE2ECommand` field (or a `within=`
+the parser understands) that replaces `MAX_FRAMES` for that command, so a
+handler's retry past 30 is not a hang. (b) A runner option, or a `wait_for
+<command>` spelling, that blocks dispatch of the next line while a named
+command is retrying, and a documented terminal-failure mode for it (the
+public `skip_current_script()` is the right primitive; it just is not
+wired to a failing command). Acceptance: the three controls above pass
+against the vendor with hanabi's pre-handler, barrier and watchdog deleted.
 
 CLASS: MISSING
 
@@ -14153,3 +14412,1230 @@ authored by the theme lane, run and measured here.
 CLASS: WORKAROUND (app-side adapter); the library keeps no "external tracker
 owns input" state.
 
+
+### #602 — `core/system.h` does not compile under GCC: in-class explicit specializations of `HasAllComponents<>`, `CallWithComponents<>`, `CallWithChildComponents<>`
+
+**Class:** portability (`core/system.h` :229-323, d90db15). Three template
+members are explicitly specialized inside the enclosing class template
+(`template<> struct HasAllComponents<type_list<>>` at :248, the
+`CallWithComponents` pair at :293, `CallWithChildComponents` at :325). Clang accepts this as an
+extension; GCC 14.4.1 rejects it (`explicit specialization in non-namespace
+scope`, `too few template-parameter-lists`) — six errors, hard, not silenced by
+`-fpermissive`. The library already carries a conforming `if constexpr` arm for
+each of the three, but only under `#ifdef _WIN32`.
+
+**Cost.** Any translation unit that reaches `core/system.h` cannot be compiled
+on a Linux/GCC node. In hanabi that is every unit through `ui/theme.h` →
+`util/atlas_guard.h` (test_tab_colors, test_data, and the ECS headers), so a
+Linux author can run only the std-only units; the rest are Mac-only by
+toolchain, not by content.
+
+**Reproducer.** `g++ -std=c++20 -fsyntax-only -I. -isystem vendor
+tests/unit/test_tab_colors.cpp` on Linux (after a `mach-o/dyld.h` stub for
+`util/prof.h`): the six errors above.
+
+**Workaround.** None, and none is admitted: the vendor tree is the unchanged
+pin (d90db15) and current work allows no Afterhours overlay of any kind.
+HISTORICAL, excluded: one development-only overlay (a copy of vendor/ with the
+three `#ifdef _WIN32` guards flipped, outside the repo) was used once on a
+Linux node on 2026-09-19 to run `test_tab_colors`; that result was recorded as
+qualified author evidence only and was never acceptance. The accepted path is
+the Mac build against the unchanged pin (C7a, 84/84 on stock d90db15).
+
+**Ask.** Make the `if constexpr` arm unconditional (or guard the in-class form
+with `__clang__` instead of `!_WIN32`): same semantics, standard C++17, one
+diff of three preprocessor lines.
+
+**Hanabi reference.** `src/ui/theme.h` :14 → `src/util/atlas_guard.h` → the
+library's `core/system.h` (the include chain every ECS-touching unit shares);
+`src/util/prof.h` :30 (`<mach-o/dyld.h>`, the second Mac-only edge a Linux
+compile meets first). Units that cannot be compiled on GCC for this reason:
+`tests/unit/test_tab_colors.cpp`, `tests/unit/test_data.cpp` and every unit
+through the ECS headers; the std-only units compile. The build graph that
+names them: `build.zig` (`run_by_default`), checked by
+`scripts/check_build_graph.py`. Verification of these units happens on the
+Mac against the unchanged pin only.
+
+CLASS: PORTABILITY (compiles on clang only)
+
+---
+
+### #603 — `find_component_center` returns the centre of a clipped or scrolled-out target: a native click aimed by name lands on whatever is painted there
+
+**Class:** e2e testing (`plugins/e2e_testing/ui_commands.h` :69-98, d90db15). `get_screen_rect` takes the component's rect, applies `HasUIModifiers` and the ancestors' scroll offsets, and `find_component_center` returns its centre when `was_rendered_to_screen` is set. Neither step intersects the rect with the viewport or with the clip rects of scrolling ancestors: a row scrolled out of a list, or a panel whose parent clips it, still answers with a centre — one that lies outside the visible area or under another widget.
+
+**Measured observations.** C16 windowed capture (2026-09-19), `native_click_ui` on the settings palette control before any reveal: the palette was absent from both captured PNGs and the Light-mode assertion timed out. Where the click landed was not observed. Headless `click_ui` takes the same centre (`ui_commands.h` :134-136, `find_component_center` → `simulate_click(x, y)`), so a clipped target misleads both modes alike; the windowed run is where it was seen.
+
+**Cost.** A windowed script cannot trust a by-name native click unless the author has separately proven the target is on screen and unclipped; there is no assertion for that today (`assert_ui … hidden=false` reads `should_hide` (`ui_commands.h` :1108-1109), a layout flag that stays false for a child clipped by a scrolling ancestor).
+
+**Ask.** Intersect the rect with every clipping ancestor and the viewport; return `nullopt` (and let the command fail with "target is clipped/off-screen") when the visible remainder is empty or the centre falls outside it. Optionally expose the visible rect so a `scroll_until_visible <name>` verb can be written.
+
+**Workaround (measured on the owned window, 2026-09-19).** Reveal the target through the app's own navigation before the by-name click — the settings search reveals the palette row — and assert a painted fact about it first. With that in place the C16 capture shows "Palette · Dark" painted, then "Palette · Light" and the whole window light after the press: the by-name click reached the control once the control was on screen. No generic native scroll exists in the DSL; the reveal is per-surface.
+
+**Re-checked at c1d0e0b (2026-09-26).** Upstream reworked `find_component_center` (`ui_commands.h`, -36/+5 in the range) and made E2E text visibility clip-aware (67270e0: `expect_text` keeps partial visibility, `expect_text_fully_visible` is new). On the new pin the palette and settings fixtures that first showed this pass headless and native (C35 453/453), which is consistent with the rework but is not a measurement of a clipped target being clicked by name; the entry stays open until that specific case is re-captured.
+
+CLASS: TESTING / MISSING
+
+### #605 — FIXED upstream at 158003b: the label wrap memo's key omits the font: `wrap_memo::key_for(runs, max_width)` hashes run text, weight, colour and width, so a label wrapped at one font size is redrawn at another with the old line breaks
+
+**Class:** UI rendering (`plugins/ui/text_selection.h` :96-108 `key_for`, :139 "the key cannot see the font"; both label wrap sites read it, `plugins/ui/rendering.h` :1004 and :2405, each serving styled and plain labels; LRU of 512 entries, d90db15). The memo has a public `clear()` and no caller in the library or, before this batch, in the app.
+
+**Measured (C28 and C29 owned-window captures, 2026-09-25).** With the transcript's own measure cache already keyed by the effective metrics, zooming the text to 1.3 grew every glyph and re-measured every row, and the third assistant message still drew to the right edge of the window, well beyond its bubble: the bubble's fill ended at x 1983 while the message's ink reached x 2199, the last column of the image. Its runs and width were unchanged from the 1.0 frame, so the memo returned the 1.0 line breaks. The user turn in the same capture wrapped correctly only because its hug width had changed, which changed its key; both wrap sites take the same memo. With the workaround below, the C29 capture at 1.3 has the same message on three lines inside its bubble (brightest ink x max 1910 against the measured bubble edge at x 1983; C28 had x max 2199 with 1,349 bright pixels past the edge, C29 zero), the user turn on two, and the 1.0 capture differing from the pre-batch build only in the composer caret (132 pixels in a 4 by 33 box), every chrome, transcript and composer glyph pixel identical. Pixel evidence: the parent's PARENT-PIXEL-CHECK-v2.json (sha256 f5d0d3cc3451c17eb1797faa5bb012cfc800e20e2a600839c3de6b5ffa10489a) with its compare script and controls.
+
+**Cost.** Any change to the font that leaves text and width alone -- a text zoom, a face or weight switch -- draws stale line breaks until the entry is evicted; geometry assertions cannot see it because the component rects are right and only the ink overflows.
+
+**Ask.** Fold the font name and size (and letter spacing) into `key_for`, or clear the memo when the active font or a label's font size changes.
+
+**Workaround (118cb7f; C29 capture).** The app calls `detail::wrap_memo::clear()` from the same per-frame guard that dirties the transcript ledgers when the text scale changes, before either pane draws; the memo refills at the new size on the next draw. The face-switch path (`fonts::apply`) has the same exposure and is not addressed in this batch. The number 604 is left unused: a draft under it (a missing subtree-scoped theme) was withdrawn before review closed because the library has `ThemeScopeT`.
+
+**Re-read at upstream main c1d0e0b (2026-09-23; hanabi vendor 60b0b92 = c1d0e0b + the #607 fix).** `key_for` is unchanged (`text_selection.h` :96-108) and the "cannot see the font" note is still there (:138); the app's `clear()` guard stays.
+
+**Closed upstream (re-read 2026-10-16 at the 65d5292 pin, confirmed at d1d7f0e).** Upstream `158003b` ("Prepared-text caches: wrap key, reload invalidation, glyph coverage, run offsets", 2026-09-26, inside 65d5292) gives `wrap_memo::key_for` the face name, font size and spacing (`text_selection.h` :101-119 at d1d7f0e), ties wrap entries to `measure_memo`'s generation, and clears both memos and the shared `TextMeasureCache` when `FontManager::load_font` reloads a name. The app's `wrap_memo::clear()` on a metrics change STAYS, and not as belt-and-braces: hanabi's text zoom reaches the transcript through `theme::type::set_point_scale` (a face-level conversion inside the font system, `PointScaleScope` around the transcript draw), not through the label's `font_size` argument, so the new key sees the same face, size and spacing before and after a zoom and would serve the old line breaks. Only a key that included the point scale, or a size passed per label, would let the clear go.
+
+CLASS: UI / WRONG
+
+### #606 — FIXED upstream at 4502f9f: a wrapped label has no line-height or leading control: only `text_area` takes `with_line_height`, and a label's row pitch is whatever `measure_text("Ag")` says
+
+**Class:** UI / MISSING (`plugins/ui/component_config.h` :193 `text_area_line_height`, :432 `with_line_height` writes only that field; `plugins/ui/rendering.h` :889/:894 and :1104/:1111 derive a wrapped label's `line_h` from `measure_text(font, "Ag", font_size, spacing).y`, with no config input). Read at upstream main c1d0e0b and unchanged from d90db15.
+
+**Measured cost (batch 2, 2026-09-26).** The reference client offers a line-spacing setting (80..200 %) that changes the leading of prose without changing the glyph size. Hanabi cannot express that on a label: there is no leading, no line-height multiple and no per-line advance on `ComponentConfig` for labels, and the styled and plain wrap paths both size their rows from the "Ag" measure. The app therefore emits one label per wrapped line and does the pitch arithmetic itself (`main_pane_system.h` `line_pitch()` = round(16 * zoom * percent / 100)), keeps its own render-cache key for the effective pitch, and clears the library's wrap memo when the pitch changes (#605). That is the port; it is also why a spacing change cannot reach any label the app does not lay out line by line (the composer's `text_area` gets `with_line_height`; the sidebar and settings labels are single-line and unaffected by design).
+
+**Ask.** A `with_line_height(Size)` (or a leading multiple) honoured by the label wrap paths, so a multi-line label's rows advance by the configured height instead of the face's "Ag" measure. The `text_area` field already exists; the label paths would read the same value.
+
+**Second cost: the room must go BETWEEN lines (kt-riry, 2026-10-07).** The reference's follow-ups (D123401188-D123401190) put the extra room between the lines of a message, never above the first, so a one-line bubble keeps its 100% height. A taller label box cannot say that either: the wrap paths centre the packed block in the box, so a taller box only moves the gap above and below the text. **Workaround:** a spaced block that wraps is drawn as a host over one label per wrapped line (`main_pane_system.h` `render_spaced_lines`, `spaced_host_cfg`), each `line_pitch()` tall with `line_gap()` between, and hard-broken lines of one paragraph get the same gap as a spacer; selection, find bands and link rects read the host's text through a `find_highlight::Leading` that knows where the lines went. Pinned by `tests/ui/line_spacing_opens_room_between_lines.e2e` and `tests/ui/find_paints_a_wrapped_match_with_line_spacing.e2e`; the measure probe reports 0 drifts at 170%. The ask above would retire all of it: with a per-label line advance plus "advance between lines only", the paragraph would be one label again.
+
+**Closed upstream (re-read 2026-10-16 at the 65d5292 pin, confirmed at d1d7f0e).** Upstream `4502f9f` ("ui: with_line_height pins label row height", 2026-10-04, inside 65d5292) makes `with_line_height(Size)` set `HasLabel::line_height` as well as the text-area field (`component_config.h` :439-442), and both wrapped-label paths advance by it instead of the "Ag" measure (`rendering.h`, `line_height_px` threaded through the plain and styled draws). Hanabi's line-spacing port still does its own row pitch (one label per line), which is now a choice, not a necessity; moving the prose onto `with_line_height` is a follow-up, not part of the closure.
+
+CLASS: UI / MISSING
+
+### #607 — FIXED upstream at 62bc429: upstream main does not compile for a Metal consumer: four unqualified `begin_shader_mode` / `end_shader_mode` calls in the ui plugin are ambiguous under `AFTER_HOURS_USE_METAL`
+
+**Class:** BUILD / WRONG (`plugins/ui/render_primitives.h` :721 and :726, `plugins/ui/rendering.h` :1941 and :1944, all from upstream 809bdd1 "Shader scope per widget", 2026-09-20; unchanged through main c1d0e0b, 2026-09-23).
+
+**What happens.** The four sites call `begin_shader_mode(...)` / `end_shader_mode()` with no namespace. Two functions of those names are visible from `namespace afterhours::ui`: `afterhours::graphics::begin_shader_mode` (`graphics.h` :99-102) and the backend drawing helper `afterhours::begin_shader_mode` declared by every backend's `drawing_helpers.h` (none :144-145, raylib :397-398, sokol :558-559). Under raylib the call resolves because `ShaderType` is `raylib::Shader` there and argument-dependent lookup does not pull in the second candidate; under `AFTER_HOURS_USE_METAL` the argument is `afterhours::graphics::ShaderType`, both candidates are found, and the header fails to compile (hanabi build30, 2026-09-26: "call to begin_shader_mode is ambiguous"). `effects.h` :122/:126, the other caller, is already written `graphics::begin_shader_mode`.
+
+**Two fixes, one of them wrong.** Qualifying the four sites with `graphics::` mends Metal but breaks the no-backend ("none") configuration: hanabi's bare unit translation units compile the ui plugin with `AFTER_HOURS_USE_METAL` defined and no `graphics.h` in scope for those sites, and the `graphics::` name is undeclared there (build31). Qualifying with the wrapper namespace, `afterhours::begin_shader_mode` / `afterhours::end_shader_mode`, compiles in all three configurations: every backend declares the wrapper at namespace `afterhours` scope, and a qualified-id disables argument-dependent lookup so the Metal ambiguity cannot arise. Four lines change, no behaviour does.
+
+**Cost.** A consumer on the Metal backend cannot take any upstream commit at or after 809bdd1 without a local change to the library, which is the situation hanabi's "the library is never edited by us" rule exists to avoid.
+
+**Workaround (batch 2).** Hanabi's vendor gitlink points at a local vendor commit, 60b0b92 on top of upstream main c1d0e0b, carrying exactly the wrapper qualification (an earlier cut, 27a4d4e, carried the `graphics::` form and is superseded; both are banked). The fix has not been submitted upstream: that submission is pending the user's authorization.
+
+**Closed upstream (re-read 2026-10-09).** Upstream `62bc429` ("Rendering nits: float circle centre, corner bit names, shader call ambiguity", 2026-09-27) qualifies the four call sites as `::afterhours::begin_shader_mode` / `::afterhours::end_shader_mode` (`plugins/ui/render_primitives.h` :721/:726, `plugins/ui/rendering.h` :2015/:2018 at main 65d5292). Hanabi's gitlink moved from the local 60b0b92 to upstream main 65d5292, an upstream revision, and builds against it unmodified. The submission question is moot. The filed text stays above and below.
+
+**Ask.** Qualify the four calls with `afterhours::` (or route them through `graphics::` and include `graphics.h` where the ui plugin is compiled without a backend), and add a Metal build to the library's own checks so a plugin that compiles under raylib is not taken as compiling everywhere.
+
+CLASS: BUILD / WRONG
+
+---
+
+### #608 — a key binding cannot say "these modifiers and no others": a bare key matches under ANY modifiers and an explicit chord matches any SUPERSET, so a modified chord also fires the plain binding on the same key
+
+**Class:** INPUT / MISSING (`plugins/input_system.h` `check_single_action_impl` :1015-1021, `suppress_permissive_duplicates` :1071; pin c1d0e0b).
+
+**What happens.** A `KeyChord` built from a bare key (`KeyChord(TAB)`) sets `has_explicit_modifiers = false`, and the matcher then accepts the key whatever modifiers are down. One built with modifiers matches when `(current & required) == required`, so `Cmd+Left` also matches `Cmd+Opt+Left`. There is no third form for "exactly these". The only guard is `suppress_permissive_duplicates`, which drops a bare-key action when some OTHER action's explicit chord claimed the same key in the same frame; it never separates two explicit chords, and it does nothing when the modified chord is handled outside the library's action table, which is where an app's own shortcuts live.
+
+**How Hanabi hit it.** Porting the reference's tab chords (0.8.4: Ctrl Tab / Ctrl Shift Tab cycle tabs, Cmd Opt Left/Right cycle too). The focus ring is `WidgetNext` on a bare `TAB` (`src/input_mapping.h`), so Ctrl Tab, handled by Hanabi's shortcut table, also walked focus out of the composer. And `TextHome` is `Cmd+Left`, `TextWordLeft` is `Opt+Left`, so a scripted Cmd Opt Left in a focused field also moves the caret, twice over. (Natively the menu's key equivalent consumes Cmd Opt Left before the view sees it; sokol's `performKeyEquivalent:` answers Tab itself, so Ctrl Tab does reach the library.)
+
+**Workaround.** For Tab: bind an otherwise unused action, `InputAction::TabChordGuard`, to `KeyChord{TAB, CTRL}`. Its explicit claim makes `suppress_permissive_duplicates` drop the bare-Tab `WidgetNext` for that frame. Pinned by `tests/ui/ctrl_tab_does_not_walk_the_focus_ring.e2e` (one tab, so Next Tab cannot move focus itself; a bare Tab afterwards still walks the ring). For the superset case there is no app-side guard, so the arrow chords rely on the native menu consuming them.
+
+**Ask.** An exact-modifier chord form, e.g. `KeyChord::exactly(key, mods)` matching `current == mods`. Or a flag on a bare binding meaning "no modifiers", so the focus ring can be "Tab, or Shift Tab, and nothing else" without the app having to know which other chords exist.
+
+**Upstream acceptance test.** Bind A to bare TAB and B to `exactly(TAB, CTRL)`. Hold Ctrl and press Tab: only B fires. Press bare Tab: only A fires. Bind C to `exactly(LEFT, SUPER)`, hold Super and Alt, press Left: C does not fire.
+
+**Hanabi reference.** `src/input_mapping.h` (`InputAction::TabChordGuard`), `src/keys.h` (`shortcut_pressed`, the Tab exemption from the e2e Ctrl-as-Cmd alias), `tests/ui/ctrl_tab_does_not_walk_the_focus_ring.e2e`.
+
+CLASS: INPUT / MISSING
+
+### #609 — the character queue outlives the frame: characters no live field reads (typed at a DISABLED field) wait in the queue and land in the next field that reads it
+
+**Class:** INPUT / FOOTGUN (`plugins/ui/text_input/component.h` :287 `state.is_focused = !state.disabled && ...`, :557 the read-or-drain block runs only `if (state.is_focused)`; `backends/sokol/backend.h` :234-282 `char_queue` is a ring buffer nothing resets per frame; the e2e `test_input::get_char_pressed` queue likewise; pin c1d0e0b).
+
+**What happens.** A text field reads the character queue, or drains it when read-only, only while it is focused, and a disabled field is never focused. So a character typed while the caret sits on a disabled field (or on nothing that reads characters) is not consumed and not dropped: it stays in the backend's ring buffer, across frames, until the next live field calls `get_char_pressed()` -- and then it lands there, prepended to whatever is typed next.
+
+**How Hanabi hit it.** Porting the reference's one-question-per-page ask card (0.8.1/0.8.6) meant re-ordering `tests/ui/an_overlay_owns_the_typing_too.e2e`. With the Shortcuts sheet up, the card's fields are disabled; "leaked" typed at page one's free-text field showed nothing (correct), but once the sheet closed, focusing that same field and typing "lands" gave "leakedlands". Reproduced on the pre-paging build with the same order, so it predates the port; the old fixture's order happened to have a field consume the backlog before its checks.
+
+**Workaround.** `ecs::CharBacklogSystem` (`src/ecs/focus_routing_system.h`), registered after every surface has drawn: while a sheet, menu or popover owns the keyboard (`ask_input_live` false), whatever no field read this frame is dropped. Not a blanket per-frame drain: with nothing up, a run typed at a waiting ask card is kept on purpose until its field is clicked, and the composer's own claim-edge drain (`main_pane_system.h`) still spends the backlog when the composer takes the keyboard back. Pinned by `tests/ui/typing_at_a_sheet_does_not_reach_the_card_later.e2e`.
+
+**Ask.** Make the character queue frame-scoped (clear what no widget read at the end of the frame), or have a disabled field that the app focused drain it the way a read-only one does.
+
+**Upstream acceptance test.** Focus a disabled text input, inject "abc", run two frames, enable and focus it, inject "d": its text is "d".
+
+**Hanabi reference.** `src/ecs/focus_routing_system.h` (`CharBacklogSystem`), `tests/ui/typing_at_a_sheet_does_not_reach_the_card_later.e2e`.
+
+CLASS: INPUT / FOOTGUN
+
+### #610 — a scripted click cannot carry a modifier: no e2e command holds Ctrl/Shift/Alt across a click, so a modified click is unreachable from a script
+
+**Class:** TESTING / MISSING (`plugins/e2e_testing/command_handlers.h` :100-130 -- `key` holds a chord's modifiers for two frames and releases them; `ui_commands.h` `click_ui`/`click`/`double_click` take a target and nothing else; `input_injector.h` :97 `set_key_held` exists but no command reaches it; pin c1d0e0b).
+
+**What happens.** A modifier can be down in a script only inside a `key` chord, which presses the key and releases everything two frames later. A click command takes a widget name or coordinates and no modifiers. So an app rule that reads the modifier state at click time (`Cmd+click opens on the web`, Shift-click extends a selection) cannot be driven from a scripted test at all: the click lands bare.
+
+**How Hanabi hit it.** Porting the reference's Cmd+click on an artifact row (0.8.9): the row reads `cmd_or_ctrl_down()` when its click listener fires, and nothing in the harness could hold Ctrl (CMD+ in a script is Ctrl, #49) across `click_ui artifact_head`.
+
+**Workaround.** Hanabi-side e2e commands `hold_modifier ctrl|shift|alt` / `release_modifier ...` (`src/ecs/e2e_commands.h`, `HandleHoldModifierCommand`) that call `input_injector::set_key_held` / `set_key_up`, so the modifier stays down across the commands between them. Pinned by `tests/ui/cmd_click_an_artifact_opens_its_web_page.e2e`.
+
+**Ask.** Either accept modifiers on the click commands (`click_ui <name> ctrl`) or ship hold/release commands upstream, the same two calls the injector already has.
+
+**Upstream acceptance test.** A button whose listener records `is_key_down(LEFT_CONTROL)`: `hold ctrl`, `click_ui b`, `release ctrl` records true; a bare `click_ui b` records false.
+
+**Hanabi reference.** `src/ecs/e2e_commands.h` (`HandleHoldModifierCommand`), `tests/ui/cmd_click_an_artifact_opens_its_web_page.e2e`.
+
+CLASS: TESTING / MISSING
+
+### #611 — a coordinate command with no coordinates aborts the whole run: the parser hands the handler empty args, `coord_arg` throws out of `stof`, and nothing reports the line
+
+**Class:** TESTING / FOOTGUN (`plugins/e2e_testing/runner.h` :162-169 -- a `coord_commands` line pushes `args.next()` twice whether or not the line had values, so a bare `mouse_down` carries `{"", ""}`; `command_handlers.h` :361-369 `HandleMouseDownCommand` checks `has_args(2)`, which two empty strings pass, then calls `coord_arg`, and `pending_command.h` :166-175 `coord_arg` is `std::stof` with no guard; the same handler shape covers click, double_click, triple_click, mouse_move, middle_click, middle_down; pin c1d0e0b).
+
+**What happens.** A script line `mouse_down` (or `click`, `mouse_move`, ... without x y) does not fail at its line. `std::stof("")` throws `std::invalid_argument`, nothing in the handler chain catches it, and the process dies with `libc++abi: terminating due to uncaught exception of type std::invalid_argument: stof: no conversion` (exit 134). The log has no script name and no line number; the run's earlier output looks healthy. In a directory run every later script is lost too.
+
+**How Hanabi hit it.** Writing the markup sheet's drag fixture (kt-cimg) with `mouse_move X Y` then bare `mouse_down` / `mouse_up`. The run aborted before any assertion. A backtrace (terminate handler + `backtrace_symbols_fd`) put the throw in `HandleMouseDownCommand::for_each_with`.
+
+**Why an app-side guard did not work at first, and the second footgun inside this one.** A Hanabi pre-handler that refuses a coordinate command without numbers, registered FIRST, never saw the command: a command dispatched this frame lives in the entity system's pending array until something merges it, and in Hanabi's chain the first merge is `LatencyInputEventSystem::once()` (`EntityHelper::merge_entity_arrays()`). Every system registered before that merge runs over last frame's entities, so "registered ahead of the library's handlers" is not the same as "sees the command ahead of them". The guard works registered AFTER the merging system.
+
+**Workaround.** `HandleCoordArgsCheckCommand` (`src/ecs/e2e_commands.h`, predicate in `src/ecs/e2e_coord_args.h`), registered last among `register_hanabi_pre_handlers` -- after the merge, before the library's handlers -- fails the command with ``mouse_down` needs x y as numbers (or N%)`` at its line. Verified: the bare-`mouse_down` probe now reports `[E2E ERROR] mouse_down (line 4): ...` and exits 1 instead of aborting.
+
+**Ask.** Make the parser record a parse error (the `ParsedCommand::parse_error` field `dispatch_command` already reports with the script name and line) when a coordinate command's x or y is missing or not a number; and/or make `coord_arg` not throw.
+
+**Upstream acceptance test.** A script whose line 2 is a bare `mouse_down` fails with `<script>:2: mouse_down: ...` and the runner continues to the next script.
+
+**Hanabi reference.** `src/ecs/e2e_commands.h` (`HandleCoordArgsCheckCommand`), `src/ecs/e2e_coord_args.h` (`coord_args_ok`), `tests/unit/test_e2e_coord_args.cpp`.
+
+CLASS: TESTING / FOOTGUN
+
+### #612 — a chart needs bars, a categorical axis and dashed lines, and the library's chart offers none of them: `imm::line_chart` plots numeric x only, draws solid lines, and there is no dashed stroke primitive to build one with
+
+**Class:** UI / MISSING (`plugins/ui/line_chart.h`: `ChartSeries` holds `charts::Point` -- numeric x and y -- and the plot is a numeric x extent with solid `draw_line_ex` segments; its `on_draw_fg` lambda captures the whole series vector and the options by value, so every frame copies them through each `ComponentConfig` clone; the backends' drawing helpers have `draw_line_ex` and `draw_triangle` but no dash pattern or polyline stroke; vendor at the 2026-10-07 pin).
+
+**What the reference draws.** A ```chart fence (the web app's chart block, the reference's ChartBlockView, wired into chat by D123317236) is a bar or line chart over CATEGORY labels ("Mon", "Tue", or numbers printed as labels), up to 8 series and 200 points; bars sit side by side in a band per label; lines after the first are dashed with a per-series pattern ([2(i+2), 3]) and alternate series mark their points with squares, so colour never carries a series alone; at most eight axis labels, measured and slid so none overlap.
+
+**How Hanabi hit it.** kt-exwb. `line_chart` cannot draw bars at all, has no categorical axis (its x is a number placed proportionally), and its lines are solid; using it would have meant a second chart that looks and lays out unlike the reference and allocates per frame.
+
+**Workaround.** `src/ui/chart_spec.h` (parse and layout, a port of the reference's ChartSpec / ChartSpecLayout, unit-tested in `tests/unit/test_chart_spec.cpp`) and `main_pane_system.h` `draw_chart_plot` draw the plot from primitives in one `on_draw_fg` that captures a shared pointer to the parsed entry and a float (24 bytes): `draw_rectangle` bars, `draw_line_ex` segments, `draw_circle_v` / square point marks, and `draw_dashed`, an app-side dash walker that carries the on/off phase across a polyline's joints.
+
+**Ask.** A stroke with a dash pattern (`draw_polyline_ex(points, width, color, dash = {})`), and either a bar mark and categorical x in `line_chart` or a lower-level plot primitive both could share; and capture the series by pointer or index rather than by value.
+
+**Upstream acceptance test.** A dashed polyline of total length 30 with pattern {4, 3} draws 5 segments whose lengths sum to 18 (phase carried across a joint); a bar chart over labels {"a","b"} places bar centres at 1/4 and 3/4 of the plot width.
+
+**Hanabi reference.** `src/ui/chart_spec.h`, `src/ecs/main_pane_system.h` (`draw_chart_plot`, `draw_dashed`, `render_chart_block`), `tests/ui/a_chart_fence_draws_as_a_chart.e2e`.
+
+CLASS: UI / MISSING
+
+<a id="gap-613"></a>
+
+### #613 — every label longer than the small-string buffer costs two heap allocations per frame with pseudo-localization OFF: `apply_label` builds `pseudo_localize(config.label, None)` twice, and `None` returns a fresh `std::string` copy
+
+**Status on Hanabi main.** ⚠ The allocation gate (`zig build alloc-gate`, part of `zig build test`) is KNOWINGLY RED on main from the push that repinned the vendor to 65d5292 (2026-10-10, Hanabi eca02b2 + this entry), with the owner's OK ("nah its fine push, but yea document it in the gaps", 2026-10-10 01:12 ET). The ceilings were NOT raised: the gate stays red until the library stops the copy and the pin moves past it, so a real Hanabi regression still has to be told apart by arm and size.
+
+**Class:** PERF / WRONG (`plugins/ui/component_init.h` `apply_label` :277 `addComponentIfMissing<ui::HasLabel>(pseudo_localize(config.label, pseudo), ...)` and :279 `lbl.set_label(pseudo_localize(config.label, pseudo))`; `plugins/ui/pseudo_locale.h` :83 `if (mode == PseudoLocale::None) return std::string(text);`; from upstream 79c87ec "Pseudo-localization: DoubleWords and RtlWords label stress", 2026-09-26; read at main 65d5292).
+
+**What happens.** Up to 60b0b92 `apply_label` passed `config.label` by reference to both calls, and `HasLabel::set_label(const std::string&)` copy-assigns into the label's existing capacity, so a label that did not change allocated nothing. Since 79c87ec both arguments are temporaries built by `pseudo_localize`, which copies the text even when the mode is `None`: the argument to `addComponentIfMissing` is built (and thrown away) on every frame although the component already exists, and the argument to `set_label` is built and then copied from. libc++ keeps 22 characters inline, so every label of 23 characters or more pays two `operator new` calls per frame, and so does every tooltip (`pseudo_localize(config.tooltip_text, pseudo)` on the same path).
+
+**Cost as a number.** Hanabi's allocation gate, 600 frames per arm, buckets of 200, mock catalog, headless; old pin 60b0b92 against 65d5292 with the same app source (Aspen, 2026-10-09/10; the 65d5292 column is the same at 2c165a5, dacdc21 and eca02b2):
+
+| arm | 60b0b92 | 65d5292 | ceiling | of ceiling | verdict on 65d5292 |
+|---|---:|---:|---:|---:|---|
+| home20 | 665.0 | 743.0 | 670 | 111% (+73) | FAIL |
+| home2000 | 708.0 | 806.0 | 730 | 110% (+76) | FAIL |
+| draft6 | 852.0 | 930.0 | 920 | 101% (+10) | FAIL |
+| search2000 | 1027.0 | 1211.2 | 1130 | 107% (+81) | FAIL |
+| palette2000 | 730.0 | 832.0 | 780 | 107% (+52) | FAIL |
+| tabs20 | 660.0 | 712.0 | 770 | 92% | ok |
+| thread480 | 1649.0 | 1892.0 | 3120 | 61% | ok |
+| askbig | 1020.0 | 1114.0 | 1200 | 93% | ok |
+| asknarrow | 748.0 | 798-814 | 1200 | 66-68% | ok |
+
+Every arm rose; five crossed. `scripts/alloc_sites.sh 2000 300` names the new sites: `pseudo_localize [pseudo_locale.h:83] <- apply_label [component_init.h:277]` and `[:279]`, three label populations at 32.4 + 14.1 + 12.7 = 59.2 long labels per frame, x 2 = 118.4 calls/frame; neither site is in the old pin's table (1744.9 -> 1886.0 calls/frame over the whole sites run). Nothing leaks; it is malloc traffic paid again every frame.
+
+**Minimal repro.** Library only, no Hanabi code:
+
+    // Build any imm div with a 40-char label for N frames, pseudo_locale None.
+    UIStylingDefaults::get().pseudo_locale = PseudoLocale::None;
+    for (int f = 0; f < 100; ++f) {
+      begin_frame();
+      div(ctx, mk(root, 1), ComponentConfig{}.with_label(
+          "a label that is forty characters long..."));   // 40 chars
+      end_frame();
+    }
+    // Count operator new inside apply_label on frames 2..100:
+    // 60b0b92: 0 per frame.  65d5292: 2 per frame (and 0 with a 10-char label).
+
+**Workaround.** None in Hanabi. The labels are content (thread titles, digest lines), so they cannot be shortened, and a label cannot be set without `config.label`: `apply_label` clears a `HasLabel` whose config label is empty.
+
+**Ask.** Return early when the mode is `None` and pass `config.label` itself, for example:
+
+    std::string storage;
+    const std::string &shown = pseudo == PseudoLocale::None
+        ? config.label : (storage = pseudo_localize(config.label, pseudo));
+    auto &lbl = entity.addComponentIfMissing<ui::HasLabel>(shown, config.disabled);
+    lbl.set_label(shown) /* ... */;
+
+and the same for `tooltip_text` and `pseudo_localize_spans`. (`pseudo_localize` could also take and return by reference for `None`, but the call site is the one that copies twice.)
+
+**Upstream acceptance test.** With `pseudo_locale = None`, building the same div with a 40-character label for 100 frames allocates no more on frames 2..100 than with a 10-character label (count `operator new` calls inside `apply_label`); with `pseudo_locale = DoubleWords` the label still doubles.
+
+**When it lands.** Repin, run `zig build alloc-gate`, and expect every arm back near the 60b0b92 column; delete the status line above.
+
+**Hanabi reference.** None — no app-side workaround is implemented. The measurement is `scripts/alloc_gate.sh` and `scripts/alloc_sites.sh`.
+
+CLASS: PERF / WRONG
+
+### #614 — a grid's column tracks are declared, never measured: `GridConfig::col_widths` takes `Size` values from the caller and `grid_track` hands them back, so a table cannot size a column to its own widest cell
+
+**Class:** UI / MISSING (`plugins/ui/grid.h` at d1d7f0e: `GridConfig` :42 holds `std::vector<Size> col_widths` and `Size row_height`; `grid()` :90 lays the tracks out from those values; `grid_track` :140 returns the declared `Size` for a column (a span sums the declared tracks :157); `grid_cell` :174 sizes the cell FROM `grid_track` :191. Nothing in the file reads a cell's label or measures text, and the header's own words are "the column tracks are declared once and every row uses them".)
+
+**What happens.** A markdown table in a reply has columns whose natural width is the widest cell in that column — a `Shard` column of eleven characters next to a description column of eighty. The library's grid can only be told widths; it cannot discover them. So Hanabi's table (`render_table`, `ecs/main_pane_system.h`) splits the lane into equal columns, ellipsizes each cell to its share, and — since R2 — scrolls the whole grid horizontally when the sum of the widest cells (measured app-side at a mono-ish 6.1px per character) exceeds the lane. Equal columns waste the lane on short columns and clip long ones; the reference's web table sizes each column to its content and scrolls only what is left over.
+
+**What was wanted.** Either a `Size` that means "this column's widest cell" (an auto track, the `grid-template-columns: auto` of CSS grid), resolved by the grid from its cells' measured labels at layout time, or a `grid_measure_columns(rows)` helper that returns per-column `Size`s a caller can pass to `with_col_widths`. Either one lets a table keep narrow columns narrow and give the lane to the column that needs it.
+
+**Hanabi reference.** `src/ui/md_table_ops.h` (`natural_width`) and `src/ecs/main_pane_system.h` (`render_table`) are the app-side stand-in: `natural_width` is a character-count estimate of the content width, used only to decide WHETHER to scroll; the columns themselves stay equal. Fixture `a_long_table_is_capped_and_says_how_many_more_rows` exercises the scroll on a three-column table whose third column is a sentence.
+
+**Cost of the workaround.** Equal columns are the visible cost; the estimate is a second, cruder measurement beside the renderer's own, and it is wrong for proportional faces by the usual ±20%.
+
+CLASS: UI / MISSING
+
+### #615 — upstream 2f224a87 keeps the caret on an external text replacement, so a host that rebinds a non-empty draft into a field whose caret is at 0 inserts the next keystroke at the START
+
+**Class:** UI / WRONG (behaviour change, upstream `2f224a87` "text_input: external text replacement keeps caret, clears selection and undo", 2026-10-12; inside the `d1d7f0e` pin, not in `65d5292`. `plugins/ui/text_input/utils.h` `replace_text_externally` :163 `s.cursor_position = std::min(s.cursor_position, s.text_size())`; called from `text_area.h` :138 and `component.h` :118 whenever `s.text() != text` in the per-frame init callback. Before it, both sites set `s.cursor_position = text.size()`.)
+
+**What happens.** Hanabi's composer binds `replyDraft` to the text area every frame, and thirteen places write `replyDraft` from the host side — the first-ink seed (a letter typed at the transcript before the field had the caret, `typedSeed`), quote-into-composer, slash and template completion, the draft restored after a submit or a pane switch. On the old pin a host write moved the caret to the end of the new text; on the new one the caret stays where it was, clamped. A field whose state was created empty (caret 0) and then seeded with "mine" from the host keeps its caret at 0, so the next keystrokes go in front: the remote fixture `a_sheet_raised_over_the_composer_takes_the_keyboard` typed " again" and read " againmine" (Mac sweep at a18b43a, three assertions). A state constructed WITH text is not affected (`HasTextInputStateT(initial_text)` puts the caret at the end); only a rebind into an existing state is.
+
+**What was wanted.** The upstream change is right for its own case — per-frame normalisation (uppercase, digits-only) must not yank the caret — and wrong for the other common case, a host that replaces the whole text with something the user did not type and expects to continue at its end. A caret-placement choice on the replacement (`keep` / `end`), or a rule — keep the caret when the new text is a prefix-preserving edit of the old, go to the end otherwise — would serve both.
+
+**Hanabi reference.** `src/ecs/main_pane_system.h` at the composer's `text_area` call: after `edit_actions::apply_pending` (which syncs the bound string to the state's own text), if the state's text still differs from `replyDraft` the host rebound it, and the caret is set to `replyDraft.size()` BEFORE the widget runs, so the library's clamp keeps it at the end — the old behaviour, from the app side. Fixture: `a_sheet_raised_over_the_composer_takes_the_keyboard` (remote), `typing_at_a_transcript_starts_a_message`.
+
+**Cost of the workaround.** One string compare per composer per frame (the library does the same compare a line later); and the rule is "host rebind → end", which is what every Hanabi rebind wants today — a future rebind that wants the caret kept would have to opt out here.
+
+CLASS: UI / WRONG
+
+
+<a id="gap-616"></a>
+
+### #616 — `load_shader` on the sokol/Metal backend accepts exactly two fragment programs by file NAME and no user text, so an app cannot run a fragment shader of its own (a window background, a "My shaders" editor)
+
+**Class:** GRAPHICS / MISSING (`backends/sokol/backend.h` at d1d7f0e: `load_shader` :665 reads `fsFileName`, sets `rec.is_ps1_post = file.find("ps1_post.fs")` and `rec.is_blur = file.find("blur.fs")`, and for any other path logs "has no Metal implementation (only blur.fs and ps1_post.fs are supported); failing closed" and returns an empty `ShaderType`. `begin_shader_mode` :730 only flips `g_shader_runtime.ps1_enabled`; the fragment bodies are compiled into the backend. The raylib backend compiles GLSL from the file at runtime, so the same call means two different things on the two backends.)
+
+**What happens.** Hanabi's window backgrounds (the reference's "Shader" and "My shaders" rows: a Metal fragment program behind the transcript with a uniform block of time / mouse / scroll / run status / palette / thread hash) cannot be fragment programs on this build. `graphics::load_shader(nullptr, "aurora.fs")` returns `{0}` and logs an error; there is no entry point that takes MSL (or a portable dialect) as text, and no `sg_shader` made from a runtime `sg_shader_desc` with a user `source`.
+
+**What was wanted.** `load_shader_source(const char* vs_text, const char* fs_text, Dialect)` (or `load_shader` reading the file and compiling it) on the sokol backend: `sg_make_shader` with `desc.fragment_func.source` set to the text, a fixed vertex stage matching sokol-gl's quad, and a `sg_pipeline` per blend mode, so a fragment body is data the way it is on raylib. A failed compile should return `{0}` with the compiler's message in the log, so an in-app editor can show it.
+
+**Hanabi reference.** `src/ui/background.h`: a preset is a pure function from the uniform block to a SCENE of gradient quads and radial blobs, drawn with `draw_rectangle_gradient_ex` / `draw_circle_gradient` in `src/ecs/background_pane.h` (`draw`). The uniform block (`hanabi::background::Uniforms`) is the reference's field list, so the day the library compiles user text the same block feeds it and the scenes become the fallback. The Settings row notes that "My shaders" waits on this. Fixture `settings_background_paints_behind_the_transcript`; unit `test_background`.
+
+**Cost of the workaround.** Presets are limited to what quads and radial falloffs compose (a gradient, a glow, curtains, blobs, motes — not smoke, noise, or anything per-pixel), at ≤ 32 primitives per frame; a user cannot write one at all.
+
+**Re-read at cc889090 and measured, 2026-12-20.** Nothing has moved: `load_shader` (`backend.h` :1047) still matches `blur.fs` and `ps1_post.fs` by file name and fails closed on anything else, and `load_shader_from_memory` (:1137) refuses GLSL text outright. The workaround has grown up since this was filed -- every scene the reference ships is now a per-pixel CPU field in a texture the app rewrites in place (#618) -- and that puts a number on the missing API. At 1709x1050 the fields cost 0.2 ms of CPU a frame for lava up to about 23 ms for the flock, after per-scene texel sizes, prepared frame constants and column caches; the pool renders them in parallel, so the frame keeps its cadence, but a flock backdrop spends well over a core on arithmetic a fragment program would do for nothing a person could measure. The full UI also has to redraw to show the field move, because there are no layers to composite. This is still the second item on the maintainer list, and now it's a measured core rather than a missing feature. docs/perf/BACKDROP.md carries the table.
+
+CLASS: GRAPHICS / MISSING
+
+<a id="gap-617"></a>
+
+### #617 — `set_shader_value` / `get_shader_location` on the sokol backend know two uniform names (`resolution`, `direction`); an app cannot hand a shader its own uniform block
+
+**Class:** GRAPHICS / MISSING (`backends/sokol/backend.h` :701 `get_shader_location` returns 1 for "resolution", 2 for "direction" on the blur shader, −1 for everything else; `set_shader_value` :712 stores only those two vec2s into the `ShaderRecord`. The raylib backend forwards to `rlSetUniform` by location.)
+
+**What happens.** Even with #616 closed, a background shader needs ~20 uniforms (time, time delta, frame, mouse, scroll, pane origin, focus, reduced motion, status and its clock, stream rate, run elapsed, tool active, palette slots, thread hash, glow). There is no path for a float, an int, a vec4, an array, or a struct block to reach a fragment stage: `set_shader_value` ignores every type but `SHADER_UNIFORM_VEC2` and every location but 1 and 2.
+
+**What was wanted.** The generic contract the `graphics_common.h` concept already declares (:176–:178): `get_shader_location` resolving a name against the compiled shader's uniform block, and `set_shader_value` writing any `SHADER_UNIFORM_*` type into a per-shader uniform buffer that `begin_shader_mode` binds (`sg_apply_uniforms`). A single "uniform block as bytes" entry point (`set_shader_uniforms(shader, const void*, size_t)`) would do for an app that owns a struct.
+
+**Hanabi reference.** `src/ui/background.h` `Uniforms` is the block; today it is consumed in C++ (`scene_for`). None of it crosses to the GPU.
+
+**Cost of the workaround.** None beyond #616's: the block exists and is filled per frame (`src/ecs/background_pane.h` `uniforms`), it just stops at the CPU.
+
+**Re-read at cc889090, 2026-12-20.** `get_shader_location` (`backend.h` :1098) still knows `resolution` and, on the blur shader, `direction`; `set_shader_value` (:1109) still stores those two vec2s and logs every other type as unsupported. The app's block is filled for every field request now, at the display's cadence, and it still stops at the CPU evaluator.
+
+CLASS: GRAPHICS / MISSING
+
+<a id="gap-618"></a>
+
+### #618 — FIXED at cc889090: a texture is immutable once made: no `update_texture` / `sg_update_image` path, so a per-frame pixel buffer (a software-rasterised background, a live waveform, a decoded video frame) must be a new texture every frame
+
+**Closed at cc889090, re-read in the vendored source.** `load_texture_from_rgba` and `load_texture` both create dynamic images now, and `update_texture_rgba(texture, rgba, rect)` rewrites one in place through `sg_update_image`, mips included, queueing a second update in the same frame instead of double-updating; `OwnedTexture::update` is the owning form. A foreign immutable image fails loudly rather than swapping ids under the caller's handle. Nothing here is still an ask, and the maintainer list in the index doesn't carry it. Hanabi migrated its backdrop onto it on 2026-12-20: `src/ecs/shell_chrome.h` makes one dynamic texture with `load_texture_from_rgba` and rewrites it in place as fields land from the worker pool, recreating only when the field's size changes. One cost is worth naming for whoever tunes the API next -- `update_texture_rgba` rebuilds the whole mip chain on the calling thread, so an upscaled field that never minifies still pays for mips nobody samples. The filed text stays below.
+
+
+**Class:** GRAPHICS / MISSING (`backends/sokol/drawing_helpers.h` :1610 `load_texture_from_pixels` sets `id.usage.immutable = true` and builds a mip chain; `unload_texture` :1693 destroys image, view and sampler. There is no `usage.stream_update` / `usage.dynamic_update` image and no wrapper over `sg_update_image`. The raylib backend has `UpdateTexture`.)
+
+**What happens.** The honest middle ground between #616 and the primitive scenes — evaluating a preset's fragment function on the CPU into a small RGBA buffer (64×36 is 2,304 texels, microseconds) and drawing it stretched with bilinear filtering — would have given per-pixel presets (smoke, noise fields, the reference's `lightsInSmoke`) today. It needs a texture whose pixels change each frame. With immutable images the only route is `load_texture_from_pixels` + `unload_texture` per frame: a `sg_make_image` / `sg_make_view` / `sg_make_sampler` triple and their deferred destruction every 16 ms, cycling the 64-slot image pool (`backend.h` :297 names it the smallest pool) and the sampler pool, which Hanabi already pushes with icons and inline images (#210).
+
+**What was wanted.** `load_texture_dynamic(w, h)` creating a `stream_update` image with one view and one sampler, and `update_texture(TextureType&, const unsigned char* rgba)` calling `sg_update_image` once per frame; the texture keeps its ids, so nothing cycles.
+
+**Hanabi reference.** None — the scene path (#616) was chosen over per-frame texture churn; `src/ui/background.h` documents the uniform block the CPU rasteriser would take.
+
+**Cost of the workaround.** The per-pixel class of presets is not available; see #616.
+
+CLASS: GRAPHICS / MISSING
+
+<a id="gap-619"></a>
+
+### #619 — a label's self-clip DROPS a wrapped or styled line whose bottom falls more than half a pixel past the label's box, so a single line in a box shorter than the font's line height vanishes whole instead of being clipped
+
+**Class:** UI / WRONG (upstream `6327e72` "Labels: clip to their own box, drop wrapped lines that do not fit", 2026-09-27, inside the d1d7f0e pin. `plugins/ui/rendering.h`, the multi-line label path in both the immediate renderer and the command-buffer renderer: `if (y + line_h > label_rect.y + label_rect.height + 0.5f) { y += line_h; continue; }` — the line is skipped, not clipped. The path is taken for `lines.size() > 1 || has_spans`, so every styled label, one line or many, goes through it.)
+
+**What happens.** Hanabi sizes a paragraph's label to its own pitch (`prose_h(lines)` = 16 px a line at BODY 13 px) and styles it with spans, and its build sets the renderer's default text inset to 5 px on every side (`AFTERHOURS_DEFAULT_TEXT_INSET 5.f`). The label's text box is therefore 16 − 2 × 5 = 6 px tall for one line and 22 px for two; the face's line height is 13 px; so the one line of a one-line paragraph fails `y + 13 > top + 6 + 0.5` and is dropped — the bubble draws, the text does not — and a paragraph that wraps keeps its first line (13 ≤ 22.5) and loses its second (26 > 22.5). Before 6327e72 the same geometry drew the lines through the box's edges, which is what Hanabi's layout had always relied on. On main (291f7783) thread t2's second message draws as an empty bubble and its third as one line; the text registry, which reads labels, passes. A clip would have shown the line with a pixel or two shaved; the drop shows nothing and reports nothing.
+
+**What was wanted.** Clip the line to the box (the scissor the same change installs does that already) and draw it; drop only a line whose TOP is past the box. Or: a line that is the label's only line is always drawn. A label that is given an explicit `line_height` should also be drawn at that pitch without a fit check, since the caller has said what a line is.
+
+**Hanabi reference.** `src/ecs/main_pane_system.h`: the three prose label sites (`asst_line`, `user_text`, the spaced per-line labels) take no vertical text inset (`with_text_inset(prose_inset_x(), 0)`, keeping the horizontal one the layout budgets for) and pass `with_line_height(pixels(line_pitch()))`, so the text box is the full 16 px a line and the renderer steps at Hanabi's pitch; the fit check cannot fail; `tests/ui/multi_line_bodies_paint_every_line.e2e` reads the pixels of each line of t2's two multi-line bodies through `expect_ink_text` (`src/ecs/e2e_commands.h`), the regression test the text registry could not be.
+
+**Cost of the workaround.** None at steady state; the pitch was already Hanabi's. The hazard that remains is any other styled label sized tighter than its face's line height — a heading, a chart caption — which the ink verb can now catch one at a time.
+
+CLASS: UI / WRONG
+
+<a id="gap-620"></a>
+
+### #620 — one window per process: the sokol backend owns a single `sapp` window, the UI plugin a single entity collection and one `UIContext`, so a tab cannot be torn off into a window of its own
+
+**Class:** PLATFORM / MISSING (sokol backend + UI plugin; d1d7f0e)
+
+**What happens.** The reference tears a tab off into its own window and drags tabs between windows (its 0.5.20 and 0.9.0, kt-gqe3). Hanabi cannot start on it. The backend runs `sapp_run()` once with one `sapp_desc` (`backends/sokol/backend.h:910`); every size, DPI and present query is the process-global `sapp_width()` / `sapp_height()` / `sapp_dpi_scale()` (`metal_state.h:27–31`), the fontstash context is one global (`g_fons_ctx`, `metal_state.h:42`), the frame callbacks are one set of globals (`g_init_fn` / `g_frame_fn` / `g_cleanup_fn`, `metal_state.h:33–35`), and sokol_app itself is a single-window library by design. Above it the UI plugin keeps one `UICollectionHolder`, one `FontManager` singleton and one `UIContext` per `SystemManager`, so even with a second Metal layer there is no second tree to lay out into it or a second input stream to feed it.
+
+**What was wanted.** A second top-level window — its own `NSWindow` + `CAMetalLayer` + drawable size + DPI + input queue — hosting its own UI root, with the app able to move a tab's pane between the two. Everything the window-level globals answer today would need to be per-window.
+
+**Hanabi reference.** `src/ecs/layout_tree.h` (`The model is window-aware`) — the layout document holds windows as values, keeps the ones this client can't draw undrawn and unharmed, and names this entry as the reason; `src/ecs/layout_ops.h` carries the operations over that tree. Those are the parity map's tear-off and drag-between-windows rows (row numbers in that map aren't gap numbers, which is how an earlier version of this paragraph came to cite a closed gap). Hanabi's answer inside one window is the recursive pane tree the UI plugin can draw today. No app-side workaround for a second window is attempted: a second process would be a second connection, cache and settings file, and the drag between them has nowhere to live.
+
+**Cost of the workaround.** The feature is absent. Everything else is unaffected.
+
+CLASS: PLATFORM / MISSING
+
+**Update, 2026-12-20.** Two more surfaces met the same wall and neither one
+is a torn-off tab. Catch Up and Live Agents float over the work as panels
+drawn in the window, where the reference has nonactivating windows that join
+other apps' spaces, so they can't sit beside another app or stay up while
+the reader works elsewhere. The Companion's postures are likewise the ones
+one window can hold, and only the focused conversation's is drawn. A second
+window is the large ask; a nonactivating panel with its own UI root would
+cover a surprising amount of it, and it's worth saying which one an app
+actually needs first.
+
+### #621 — the none backend's `font_has_glyph` and `is_font_loaded` answer false for EVERY face, so a headless run cannot ask what a face draws, and a coverage rule that is right headed reads as "nothing is covered"
+
+**Class:** GRAPHICS / WRONG (none backend; d1d7f0e. `backends/none/font_helper.h:70-71`: `inline bool is_font_loaded(const Font &) { return false; }` and `inline bool font_has_glyph(const Font, int) { return false; }`. The sokol backend answers from the cmap it records at load (`backends/sokol/font_helper.h:118`, the answer #48 asked for); the none backend, which every headless test run uses, answers the same call with a constant.)
+
+**What happens.** Hanabi's inline math keeps a `$…$` span literal when the prose faces cannot draw the glyphs its set form needs (a missing glyph is drawn as nothing). The first version asked `afterhours::font_has_glyph` through the font manager. Headed it was right; headless every code point reported uncovered, so `$\pi r^2$` stayed as source, `tests/ui/inline_math_is_set_as_math_and_dollars_stay_dollars.e2e` timed out on `expect_text "πr²"`, and the unit test, which reads the TTF with `afterhours::font_coverage`, passed. Nothing said the backend could not answer: false is also the honest answer for a glyph the face lacks.
+
+**What was wanted.** The none backend returns what the cmap says — it already has `font_coverage::parse_file` in the same tree — or returns true for "unknown is not missing", the rule the sokol backend states for a face with no recorded cmap. At the least a way to ask whether the backend can answer at all.
+
+**Hanabi reference.** `src/ui/font_system.cpp` `face_has_glyph` resolves the registered face name to its file and reads `afterhours::font_coverage` itself, memoised per file, so the answer does not depend on the backend. Any other consumer of `font_has_glyph` through the manager is wrong headless in the same way.
+
+**Cost of the workaround.** A second cmap read per face file, once; a call that bypasses the manager's loaded-font table.
+
+CLASS: GRAPHICS / WRONG
+
+<a id="gap-622"></a>
+
+### #622 — every label pays a heap decode to learn it is not Arabic, and the tab order builds a `std::set` of the whole tree every frame
+
+**Class:** PERF / WRONG (cc889090. `plugins/ui/arabic_shaping.h:173`: `contains_arabic` range-fors over `arabic_detail::decode(text)`, which returns a fresh `std::vector<uint32_t>`; `apply_label` (`component_init.h:388`) calls it for every label. `plugins/ui/context.h:707`: `build_tab_order` keeps `std::set<EntityID> visited`, one node allocation per UI entity, and `HandleTabbing::once` runs it every frame.)
+
+**What happens.** Hanabi's allocation gate roughly doubled at the cc889090 pin: home20 796 → 1480.0, home2000 859 → 1559.0, search2000 1268 → 2241.8, palette2000 886 → 1612.0, asknarrow 916 (passing) → 1457.0. The site dump names `contains_arabic` at ~370 calls/frame across the sidebar and digest labels and `build_tab_order` at ~340, on top of #613, which is still live in the same dump.
+
+**What was wanted.** `contains_arabic` decoding in place (a byte scan: Arabic code points have distinctive UTF-8 lead bytes, and the full decode is only needed once one is found), and a visited mark that does not allocate per entity — a frame stamp on `UIComponent`, or a reused flat vector.
+
+**Hanabi reference.** No workaround in `src/main.cpp`; both costs are inside per-frame library systems. The gate stays knowingly red, now by much more.
+
+CLASS: PERF / WRONG
+
+### #623 — a translation unit that declares no backend silently becomes a raylib consumer
+
+**Class:** BUILD / FOOTGUN (cc889090. `src/config.h:74-77` defines `AFTER_HOURS_USE_RAYLIB` when nothing else is declared.)
+
+**What happens.** Hanabi's unit tests link no graphics backend at all. After the pin they failed to compile with undeclared `raylib` names, because the default also does not include raylib's headers when it is not discoverable. Minimal repro: compile a TU that includes the UI headers with no `AFTER_HOURS_USE_*` define and no raylib on the include path.
+
+**What was wanted.** No default, or a default of none: a missing backend is a build error naming the choice, not a guess.
+
+**Hanabi reference.** `scripts/source_checks.sh` runs beside it; build.zig passes `-DAFTER_HOURS_USE_NONE` to the unit and perf compiles.
+
+CLASS: BUILD / FOOTGUN
+
+### #624 — `under=` cannot scope a command whose argument is quoted text, and input lookups match widgets retired in grace
+
+**Class:** TESTING / WRONG (cc889090. `plugins/e2e_testing/runner.h:95`: `rest()` errors with "Unexpected argument after quoted text" on anything after a quoted argument. `ui_commands.h` `expect_input_text` resolves at `UIVisibility::Any`.)
+
+**What happens.** `expect_input_text composer_reply_input "left pane keeps this" under=split_left` is a parse error, so the documented remedy for an ambiguous lookup does not exist for the input commands whenever the text has spaces. The ambiguity itself is often a ghost: a composer whose pane became a surface keeps its old debug name for the 90-frame retirement grace, and `Any` visibility counts it beside the live one.
+
+**What was wanted.** The parser accepting a trailing `under=` after quoted text, and input lookups resolving among rendered (or built-last-frame) widgets like the other commands.
+
+**Hanabi reference.** `expect_live_input_text` in `src/ecs/e2e_commands.h` reads the copy the most recent build produced.
+
+CLASS: TESTING / WRONG
+
+### #625 — ambiguity refusal happens before property checks, so a kind name cannot be asserted about at all
+
+**Class:** TESTING / MISSING (cc889090. `ui_commands.h` `HandleAssertUICommand` resolves a single entity by name and fails on ambiguity before reading any `prop=value`.)
+
+**What happens.** `assert_ui md_table_cell text="Check"` fails even when exactly one cell has that text. More broadly, a debug name that names a kind — Hanabi's bounds baseline and soak ledger count widgets by it, so rows do not get per-session names — has no assertion form: not "every digest card is 52 tall", not "some row title starts at x=23". `under=` only helps when a unique ancestor exists, and repeated rows share their ancestors' names too.
+
+**What was wanted.** Property-aware resolution, or quantifiers in the vocabulary (`assert_all_ui` / `assert_any_ui`).
+
+**Hanabi reference.** `HandleUiKindCommands` in `src/ecs/e2e_commands.h`, built on the library's own candidate and property code so it cannot drift from `assert_ui`.
+
+CLASS: TESTING / MISSING
+
+<a id="gap-626"></a>
+
+### #626 — same-step live-resize drawing has no opt-out, so a consumer cannot plant its negative control
+
+**Class:** PLATFORM / TESTING (cc889090. `window_macos.h` always installs the live-resize sync draw and exposes `metal_live_resize_draw_count()`, with no switch.)
+
+**What happens.** Upstream owning this is welcome — Hanabi deleted its own copy (#595) — but the resize-drive gate proved itself by running the same drive with the sync draw off and requiring red. With no opt-out there is no way to show the gate can still fail, and a gate that cannot go red is a claim, not a check.
+
+**What was wanted.** An environment or config switch for the sync draw, test-only is fine.
+
+**Hanabi reference.** `src/sokol_impl.mm` now reads upstream's count; the windowed gate's selftest arm needs redesigning around whatever switch appears.
+
+CLASS: PLATFORM / TESTING
+
+<a id="gap-627"></a>
+
+### #627 — colour emoji cannot be loaded at all: outline fallback and the replacement glyph now work, but the text stack has no colour-glyph table, no RGBA glyph atlas, and no system-face fallback
+
+**Class:** TEXT / MISSING (cc889090. `backends/sokol/font_helper.h:155` `mesh_font_fallbacks` registers every loaded face as a fallback for every other, and `drawable_text` at :414 sends anything no loaded face covers through `font_coverage::visible_text`, which substitutes U+FFFD or `?` (`font_coverage.h:223`, :234). That half of #48 is fixed and this entry does not ask for it again. Loading still goes `load_font_from_memory` → `fonsAddFontMem` → stb_truetype, which reads `glyf` and `CFF ` outlines and knows no `sbix`, `CBDT`, `COLR` or `CPAL` table; the glyph atlas is one R8 texture (`backend.h` `sfons_create`, `font_helper.h:201` "R8 atlas"), so a glyph is a coverage mask tinted with one text colour and has nowhere to put colour. `font_coverage::find_table` (:91) reads a table directory at offset 0 and fontstash calls `stbtt_InitFont(..., 0)`, so a `.ttc` collection — the shape the macOS colour-emoji face ships in — does not resolve to a face inside it either; #572 filed the collection half for outline faces.)
+
+**What happens.** Hanabi loads three bundled outline faces and no colour-emoji face, because there is no call that could load one. An emoji in a message, a folder name, a reaction or a space's icon is covered by none of them, so measurement and draw agree on a replacement glyph. That is better than the old silent hole and it is still the user's content turned into a box: two folders that differ only by their emoji read as the same name. Hanabi works around the worst of it by not drawing emoji it knows about in advance — a space section header shows the name alone — but nothing can do that for emoji inside somebody's message. ZWJ sequences, skin tones and flags make a partial fix worse than it looks: `visible_text` already folds modifiers and flag pairs into one replacement, so the library knows where a cluster ends; what it cannot do is draw the cluster.
+
+**What was wanted.** A colour face as an ordinary link in the fallback chain. Concretely: `load_font` (or a `load_color_font`) that accepts the system colour-emoji collection and selects a face by name or index, decodes its colour strikes into an RGBA atlas beside the R8 one, and has the text draw emit a textured quad for a cluster the colour face covers — measured at that face's advance, at the label's size, without the text colour tinting it. Shaping can stay as narrow as the cluster folding `visible_text` already does; Hanabi does not need general OpenType shaping to draw an emoji. A smaller version that would still close the gap for most apps: ask the platform for a glyph the loaded faces lack (a `system_fallback` provider the backend installs, rasterising on demand into that RGBA atlas), which also covers scripts nobody bundled. `InlineObject` isn't the answer on its own — it only reaches styled spans a caller built, so plain labels, text inputs and their selection and caret maths would still see a replacement glyph.
+
+**Hanabi reference.** `src/ui/font_system.cpp` loads the bundled faces; `src/ecs/sidebar_system.h` (`Not its`) and `src/ui/thread_mention.h` (`Not the emoji`) are the two places Hanabi drops a known emoji rather than drawing a box. No app-side emoji rendering exists.
+
+**Cost of the workaround.** Content loss wherever a person typed an emoji, and a name-only header wherever the reference shows an icon. This is the only item in the current parity list where the screen shows different information, not the same information drawn less well.
+
+CLASS: TEXT / MISSING
+
+<a id="gap-628"></a>
+
+### #628 — no backdrop blur behind a translucent card in a real window: `BlurPass` exists, but the windowed frame is a swapchain, `copy_screen_to_render_texture` is unimplemented on sokol, and nothing in the UI layer can ask for glass
+
+**Class:** GRAPHICS / MISSING (cc889090. The library does have a blur and it is worth saying so first: `plugins/effects.h:392` `effects::BlurPass`, with a real separable kernel in `backends/sokol/drawing_helpers.h` `textured_quad_render_texture` / `blur_render_texture`, and its own test. What it cannot reach is the frame Hanabi draws. `BlurPass::apply(frame, rect, radius)` (:469) takes a `RenderTextureType&`, calls `end_texture_mode()`, and reopens that texture; `BlurPass::apply_screen` (:516) is the swapchain form, and its first move is `copy_screen_to_render_texture(a, src)`, which on sokol is `log_error("@notimplemented copy_screen_to_render_texture")` and nothing else (`drawing_helpers.h:1571`). `MetalPlatformAPI::begin_drawing` (`backend.h:891`) renders headless into `g_headless_rt` and windowed straight into `sglue_swapchain()`, so a windowed app has no texture holding what's been drawn so far. No `ComponentConfig`, theme field or render command names a backdrop, a material or a blur; `render_primitives.h` has scissor start and end and no pass boundary a widget could sit behind.)
+
+**What happens.** The reference puts translucent cards, a glass composer capsule and popovers over an animated backdrop, and the backdrop blurs where a card covers it — blur radius 12 by default, adjustable from 1 to 40. Hanabi can't sample the pixels under a card, so it draws the backdrop sharp and puts a derived-opacity ground over it, and the glass composer draws as an ordinary card at the glass radius. Sharp smoke under a 90%-opaque sidebar is close in a still and wrong in motion: detail that should be depth reads as texture competing with the text. Even if Hanabi rerouted its whole frame into a render texture it owned — a large change, with the headless, capture and live-resize paths to re-prove — `apply` would still clamp the radius to 8 (:470), blur at half resolution, and write back a plain rectangle with no rounded mask, no tint and no saturation, in the middle of a UI pass whose scissor and layer state it resets by ending and reopening the pass. That's not a material; it's a post-process an app has to schedule around its own tree.
+
+**What was wanted.** Glass as a thing a widget can declare, in either of two shapes. The narrow one: make the windowed frame readable — implement `copy_screen_to_render_texture` on sokol, or render the windowed frame into a library-owned target and present it — and lift `BlurPass`'s radius clamp, so an app can blur a rect it knows about before it draws the card on top. The one Hanabi would rather have: `ComponentConfig::with_backdrop_blur(radius, tint)` (or a `Material` on the theme), where the renderer, which already sorts commands by layer, resolves everything under the widget's rounded rect, blurs it, and draws the tint over it. The renderer is the only party that knows the layer order, the clip and the corner shape, so it's the only party that can do this correctly once instead of per app.
+
+**Hanabi reference.** `src/ecs/shell_chrome.h` (`draw_bed`) draws the backdrop sharp under a translucent ground; `src/ecs/composer_capsule.h` records that the glass style draws as a card; `src/ui/design_tokens.h` (`kBlurRadiusDefault`) holds the radius and fallback opacities Hanabi can't spend.
+
+**Cost of the workaround.** Every translucent surface in the shell is a flat wash over sharp detail, and the blur-radius setting has nothing to drive. Custom shaders (#616, #617) don't close this on their own: a fragment program still needs the pixels behind the card as an input.
+
+CLASS: GRAPHICS / MISSING
+
+<a id="gap-629"></a>
+
+### #629 — `with_soft_shadow` is three to eight flat rectangles, not a Gaussian: `blur_radius` means total spread, there's no separate spread, and Hanabi now carries two shadow implementations that disagree
+
+**Class:** GRAPHICS / FIDELITY (cc889090. `plugins/ui/components.h` `Shadow` holds a style, an offset, a `blur_radius` and a colour — one shadow per widget, no spread, no list. Both renderers draw it the same way (`rendering.h:1927` `render_shadow`, :2596 `collect_shadow`): `layers = clamp(int(blur_radius / 2), 3, 8)`, then that many rounded rectangles growing to `spread = blur_radius` in total, half of it on each side, each at a slice of the colour's alpha. The library already contains a real Gaussian — `text_effects.h` `blur_alpha`, three box blurs over an alpha mask, cached — but only text can reach it.)
+
+**What happens.** The reference's shadow tokens are Gaussian blur radii: a window card at black 32%, blur 11, y 4; a mini window at 45%, 11, 5; a popover at 25%, 10, 3; hover plates out to blur 70. Handing 11 to `with_soft_shadow` doesn't ask for that shadow. It asks for five rectangles reaching 5.5px past the card, because the number is a total spread rather than a blur, so the token can't be passed through and has to be tuned by eye against a capture — and retuned whenever a surface changes size. The layer cap bites hardest where the shadow is biggest: blur 70 still gets eight layers, so the falloff arrives in bands several pixels wide, and at 32% black over a moving backdrop those bands are visible as steps rather than as depth. There's also no way to say "blur 11, spread 0" against "blur 11, spread 2", which is the difference between a card sitting on a surface and one lifting off it.
+
+**What was wanted.** A shadow whose radius means what every design tool means by it. `Shadow{offset, blur_sigma, spread, color}`, rasterised once per (size, corner radius, sigma, spread) into a cached alpha texture with the `blur_alpha` the text path already trusts, then drawn as one quad — nine-sliced if caching a full-size card is too much memory, since only the corners and edges carry the falloff. A list of shadows per widget would be welcome and isn't required: every token Hanabi has is a single shadow. Keeping the layered rectangles behind a style flag is fine, as long as the Gaussian is reachable and the two numbers aren't spelled the same way.
+
+**Hanabi reference.** `src/ui/secondary_surface.h` (`with_soft_shadow`) uses the library shadow for menus and says the value is one to tune rather than a match; `src/ecs/shell_chrome.h` (`draw_shadow`) stacks its own seven rounded rectangles growing the full radius on each side for cards, because the shell needed the token's reach. `src/ui/design_tokens.h` (`kWindowCard`) holds the tokens.
+
+**Cost of the workaround.** Two shadow implementations in one app, and they don't agree: a menu and a card with similar tokens fall off at different rates. Neither can be checked against the reference by number, only by eye.
+
+CLASS: GRAPHICS / FIDELITY
+
+<a id="gap-630"></a>
+
+### #630 — clipping is a rectangle, so a card can't clip its content to its own corners: Hanabi paints the backdrop back over the corner squares after everything else has drawn
+
+**Class:** GRAPHICS / MISSING (cc889090. `plugins/ui/components.h:892` `HasClipChildren` is a marker with no fields. `systems.h:47` `compute_intersected_clip_rect` intersects ancestor rectangles and returns one `RectangleType`, and both renderers turn that into `begin_scissor_mode(int, int, int, int)`; `render_primitives.h` carries `ScissorStart`/`ScissorEnd` with four ints and no mask, stencil or clip-path command. Rounded fills and borders exist, so a widget's own paint can be rounded — its children's paint can't.)
+
+**What happens.** A pane card in the reference clips everything inside it to a 13pt corner: the tab strip, a scrolled transcript, an image that reaches the edge. In Hanabi the card's fill is rounded and its content draws square straight through the corners, because the scissor is the card's bounding box. The shell fixes it backwards. After the panes draw, a layer-7 overlay repaints the part of each corner square that lies outside the curve, one 1pt row at a time, sampling the backdrop texture in window coordinates so the patch is the same smoke the card covered. It works only where the caller can reproduce what's underneath: the bed, or a flat stage colour passed in by hand. It can't cut a corner over another card, over a popover, or over anything that moves independently, and because it repaints the ground it also erases whatever shadow fell inside the corner square. The curve itself is a circle sampled per whole point, so at 2x the steps are two device pixels tall.
+
+**What was wanted.** A clip that carries the shape the widget already declared. `with_clip_children` honouring `HasRoundedCorners` would cover Hanabi whole: the same radius, the same corner bits, applied to descendants as well as to the fill. Under the hood that's a stencil or mask pass per clipped subtree, or an offscreen target for subtrees that ask for it — Hanabi doesn't mind which, and doesn't need arbitrary paths here. What matters is that the clip composes with the existing rectangle intersection, survives nesting, and that hit-testing agrees with it, so a corner nobody can see isn't clickable.
+
+**Hanabi reference.** `src/ecs/shell_chrome.h` (`cut_corners`) is the repaint, called from overlays in `src/ecs/main_pane_system.h` and `src/ecs/sidebar_system.h`.
+
+**Cost of the workaround.** A whole extra overlay entity per card and per mini window, a ground the caller has to be able to name, shadow lost in the corners, and a shape no other surface can reuse — sheets, popovers and images still show square content in rounded boxes wherever their content reaches an edge.
+
+CLASS: GRAPHICS / MISSING
+
+<a id="gap-631"></a>
+
+**Update, 2026-12-20.** A picture standing in a message bubble hit this from
+the texture side. The texture path has no rounded clip either, so the draw
+lays the image down in horizontal slices and only the two radius bands pay
+for the chords, at a point a slice. That works because an image is one
+rectangle the app controls; it doesn't generalise to content, and the slices
+are visible to anybody who looks at 2x. `src/ui/inline_image.h` carries it.
+`with_clip_children` honouring the declared corners remains the fix, and a
+rounded texture draw would be a useful smaller one.
+
+### #631 — one circular radius for every rounded corner: no continuous corners, and no per-corner radius, so a flush tab can't match the card on one side and the strip on the other
+
+**Class:** GRAPHICS / FIDELITY (cc889090. `plugins/ui/components.h:280` `HasRoundedCorners` holds a `std::bitset<4>`, one `roundness`, one optional `radius_px` and a segment count; `resolve_roundness` (:311) turns that single radius into a fraction of the short side. `backends/sokol/drawing_helpers.h:145` `draw_rectangle_rounded` then tessellates each set corner as a circular arc of that radius, and `border_rendering.h` `draw_uniform_border` walks the same circles. The corner bits say round or sharp; nothing says how round, or what kind of curve.)
+
+**What happens.** Two separate misses, one API. The reference's card, tile, mini-window and pane-focus corners are continuous corners — the curve starts bending before a circular arc of the same radius would and eases into the straight edge, which is most of why its shell looks the way it does. A 13pt circle in a 13pt continuous corner sits visibly inside the reference's silhouette at the diagonal and meets the edge with a harder transition, and no radius fixes both at once. The second miss is arithmetic rather than taste: the first tab in a strip sits flush against its card, so its outer top corner takes the card's 13 and its inner top corner keeps the tab's own 10. Hanabi has to pick one number for both, and it picks 13, so that tab's inner corner is 3pt rounder than every other tab's.
+
+**What was wanted.** Corners as four values and a curve. Something like `CornerRadii{tl, tr, br, bl}` with `with_corner_radii(...)` beside the existing single-radius call, and a `CornerCurve::Circular | Continuous` on the component or the theme, applied in the one place fills, borders, gradients and shadows already share their geometry. A continuous corner is a cubic with control points derived from the radius; the tessellation loops that exist can walk it without new plumbing.
+
+**Hanabi reference.** `src/ui/design_tokens.h` (`kWindowFrame`) marks which radii are continuous and can't spend the distinction; `src/ecs/tab_bar_system.h` (`flushFirst`) is the tab that has to choose one radius for two corners; `src/ecs/shell_chrome.h` (`cut_corners`) cuts a circle for the same reason.
+
+**Cost of the workaround.** Every large silhouette in the shell is the wrong curve, and one tab per strip is the wrong radius. Neither is tunable away, which is why it keeps coming back in side-by-side captures.
+
+CLASS: GRAPHICS / FIDELITY
+
+<a id="gap-632"></a>
+
+### #632 — `toggle_switch` hard-codes a 52x28 track, its own grey and a white knob, so the size a caller asks for is a box the track overflows
+
+**Class:** UI / MISSING (cc889090. `plugins/ui/imm_controls.h:521`: `constexpr float track_w = 52.0f, track_h = 28.0f;`, with `pad`, `knob_sz` and `travel` derived from those two numbers. `config.size` sizes the row the switch sits in and never reaches the track, which is built at `pixels(track_w)` by `pixels(track_h)`. The colours are fixed the same way: `track_off` (:548) lerps `theme.font_muted` toward a lightened background, the knob is `Color{255, 255, 255, 255}` with a black 40 border, and the track's debug name is always `"toggle_track"` (:559). `ComponentConfig` has `with_toggle_indicators` and nothing else for this widget. The bound value is no longer part of the complaint — `state.on = value` runs every frame now.)
+
+**What happens.** The reference's settings switches measure about 38x22. Asking `toggle_switch` for a 38x22 box doesn't shrink the switch; it shrinks the row around a 52x28 track, so the track overflows its own box, pushes past the card's right edge, and takes the row's alignment with it. Hanabi's settings therefore draw the library's size rather than the reference's, and they're the most obviously oversized control on the pane. The colours need surgery after the call: Hanabi walks the returned entity's children to find the one with a click listener, recolours its `HasColor`, then walks that child's children to recolour the knob — because the off knob in the dark theme is black, not white — and renames the track so a script can tell one setting's switch from another's. Where a switch really has to be a different size, Hanabi doesn't use the widget at all and draws a rounded rectangle and a circle in an `on_draw_fg`, losing the animation, the focus cluster and the accessible role.
+
+**What was wanted.** A style the caller can hand in, in the shape other controls already take:
+
+    struct ToggleStyle {
+      float track_w = 52, track_h = 28, pad = 4;
+      std::optional<Color> track_on, track_off, knob_on, knob_off, knob_border;
+    };
+    ComponentConfig::with_toggle_style(ToggleStyle);
+
+with the knob, travel and indicator boxes derived from those numbers, and the track's debug name taken from the caller's name when there is one. Honouring `config.size` when the caller set an explicit pixel size and no label would be a reasonable smaller version, as long as the row and the track stop disagreeing.
+
+**Hanabi reference.** `src/ecs/settings_system.h` (`real_switch`) is the 52x28 call and the child-walking recolour; `src/ecs/element_renderer.h` (`element_switch_button`) is the hand-drawn 44x26; `docs/sidebar-parity.md` records the reference's measured size.
+
+**Cost of the workaround.** Settings switches are a third too large, every switch costs a tree walk per frame to repaint, and the app carries a second switch that isn't a widget.
+
+CLASS: UI / MISSING
+
+<a id="gap-633"></a>
+
+### #633 — there's no filled path: splines stroke and fans fill triangles, so a concave quadratic fillet is hand-tessellated at the call site
+
+**Class:** GRAPHICS / MISSING (cc889090. `src/drawing_helpers.h:486` `draw_spline_segment_bezier_quadratic` and its cubic, basis and Catmull-Rom siblings sample a curve into thick line pieces with discs at the joints — a stroke, with no interior. `draw_triangle_fan` (:414) and `draw_triangle_strip` fill, but they take points the caller already tessellated and a fan only fills shapes that are star-shaped around its first point. Nothing in `src/` takes a list of line, quadratic and cubic segments and fills or strokes the closed shape, and `render_primitives.h` has no path command for the batched renderer.)
+
+**What happens.** The reference's selected tab grows concave feet where it meets the pane below, a quadratic fillet on each side. Hanabi draws each foot by evaluating the quadratic itself in eight steps and emitting a triangle per step from the corner, and the same arithmetic appears again for the mini window's tabs. Eight steps is a guess that happens to look smooth at this size; the code has no notion of flattening tolerance, so it doesn't adapt to scale, and a shape that isn't a fan — a speech tail, a notched card, a ring with a gap cut in it — has no route at all short of writing a triangulator in app code. Because the fill lives in an `on_draw_fg` lambda, it also sits outside the command buffer's sorting and clipping, which is how a tab foot ends up painting over something it shouldn't.
+
+**What was wanted.** One path type and two verbs: `Path` with `move_to`, `line_to`, `quad_to`, `cubic_to` and `close`, flattened to a tolerance, then `draw_path_filled(path, color)` and `draw_path_stroked(path, width, color, dash = {})`, with matching render commands so the batched path keeps its order and its clip. Dash belongs here rather than in a separate ask; #612 needed it for chart lines and hand-wrote a dash walker for the same reason.
+
+**Hanabi reference.** `src/ecs/tab_bar_system.h` (`Concave feet`) is the hand-tessellated fillet, twice; `src/ecs/main_pane_system.h` (`draw_dashed`) is the dash walker from #612.
+
+**Cost of the workaround.** Curve maths copied per shape, a step count nobody can justify, and fills that escape the renderer's clipping. The tab silhouette is the shape a reader sees first, so it's also where a facet shows first.
+
+CLASS: GRAPHICS / MISSING
+
+<a id="gap-634"></a>
+
+### #634 — `HasHitExpand` exists but no config can ask for it, so a control preset can't give a 20pt button a 24pt hit box
+
+**Class:** UI / FOOTGUN (cc889090. `plugins/ui/components.h:421` `HasHitExpand` carries `pad_x` and `pad_y`, and `systems.h` `hit_rect` and `point_in_hit_rect` both honour it, so the capability is real and this isn't a claim that hit targets can't be expanded. What's missing is the door: `ComponentConfig` has no `with_hit_expand`, `component_init.h` never applies one, and the only caller in the library is `divider`, which adds the component by hand after building its div.)
+
+**What happens.** Hanabi's design controls are presets that return a `ComponentConfig` — that's the whole point of them, and it's how hover, press and disabled states stay in one place. The small action button draws 20pt tall and needs a 24pt target. The preset can't say so, because a config can't carry the component, so the obligation moves to every caller: build the button, keep the result, add `HasHitExpand` to the entity, and remember to do it again at the next call site. A caller who forgets gets a button that looks right and is hard to hit, which no capture will show.
+
+**What was wanted.** `ComponentConfig::with_hit_expand(float pad_x, float pad_y)`, applied in `component_init` like every other component, and merged by `inherit_from`. A `with_min_hit_size(w, h)` that derives the padding from the declared size would be nicer for presets, but the padding form is enough.
+
+**Hanabi reference.** `src/ui/presets.h` (`hit-expand`) is the preset that has to leave the job to its callers.
+
+**Cost of the workaround.** Small, and it stays small only while there are few call sites. It's filed because it's a few lines upstream and a rule nobody can enforce app-side.
+
+CLASS: UI / FOOTGUN
+
+<a id="gap-635"></a>
+
+### #635 — live-resize drawing presents asynchronously, so the window frame and its content land in different transactions
+
+**Class:** GRAPHICS / WINDOWING (cc889090. `backends/sokol/window_macos.h` draws the resize step inside `windowDidResize:`, which is right, and sokol's `windowWillStartLiveResize` anchors `layerContentsPlacement` so the old content doesn't stretch. Nothing sets `CAMetalLayer.presentsWithTransaction`, and neither sokol nor afterhours exposes the frame's `MTLCommandBuffer`, so an app can't run Apple's transaction sequence from public API: begin a `CATransaction`, draw, present, commit the buffer, `waitUntilScheduled`, commit the transaction.)
+
+**What happens.** Layout is exact and the picture still lags. On a real window-server corner drag at 10 pt a step, the viewport, the UI resolution, the workspace, the root and every panel card matched the window on every live frame, while 55 of 56 presented drawables showed a size the window had already left — 23 ms p50 from drawable to screen, a whole step behind, 20 pt at p95. AppKit moves the frame in its own transaction and Metal presents a refresh or two later, so the window resizes and the panels follow. Anchored old content is what fills the difference, which is why it reads as layout lag rather than as a blank band.
+
+**What was wanted.** The same-step draw should present with the transaction while `[window inLiveResize]`, with the full sequence inside the library, and restore asynchronous presentation afterwards. Every part of the sequence matters: the flag alone, and the sequence without `waitUntilScheduled`, both wedged the drag in one-second stalls on sokol's in-flight semaphore, because no command buffer completes until a transaction nobody commits does. Failing that, expose the current command buffer and a live-resize hook so an app can do it without reaching into sokol's state.
+
+**Hanabi reference.** `src/sokol_impl.mm` (`metal_live_resize_frame_begin/capture/end`) is the workaround; it reads `_sg.mtl.cmd_buffer` in the sokol implementation translation unit. `src/resize_drive.mm` reports `LAYOUT` and `VISUAL`, and `docs/perf/RESIZE.md` has the runs.
+
+**Cost of the workaround.** Hanabi depends on a private sokol field and on the order of its own frame hooks around `begin_drawing` and `end_drawing`. That breaks at compile time if upstream moves the field, which is the right failure, but it isn't an API.
+
+CLASS: GRAPHICS / WINDOWING
+
+<a id="gap-636"></a>
+
+### #636 — end-of-frame cleanup doesn't run when nothing is focused, so a press on a disabled widget keeps the pointer and every later click is a no-op
+
+**Class:** UI / WRONG (cc889090. `plugins/ui/systems.h:695` `EndUIContextManager` returns at once when `focus_id` is `ROOT` or `FAKE`. The return was presumably meant for the focus fallback below it, but it also skips releasing `active_id`, retiring `focused_ids`, resetting `prev_focus_index`, and calling `TextMeasureCache::end_frame()`.)
+
+**What happens.** Hit testing still picks a disabled widget as the winner, so pressing one claims `active_id`; `HandleClicks` rightly gives it neither activation nor focus. If nothing else was focused, release doesn't retire the pointer. The disabled widget stays active, later presses can't satisfy hit testing's `is_active(ROOT)` claim, and enabled controls stop responding until something manages to take focus by keyboard. Hanabi only saw it after turning `grab_initial_focus` off, because the automatic grab had been masking the skipped cleanup. Three unrelated scripts failed the same way: a disabled Rename row before Copy Session ID, an empty bug report's disabled Send before the board choice, and a refused Archive and Close before plain Archive. Pressing Tab first made all three pass, which is what pinned the cause on cleanup rather than on any surface needing to claim focus. The stale focus set is quieter but real: ids from unfocused frames accumulate, so a later fallback can think a removed widget is still live.
+
+**What was wanted.** `EndUIContextManager` doing its pointer and per-frame cleanup unconditionally, with only the focus fallback gated on a real focused widget. While the button is down, an unclaimed press should still become `FAKE`; on release `active_id` should return to `ROOT` regardless of focus. A library test belongs beside the existing focus-fallback cases: set focus to `ROOT`, make a row active with the button up, end the frame, and require the pointer and focus set to be retired, then repeat it for `FAKE`.
+
+**Hanabi reference.** `src/ecs/pointer_state_system.h` (`retire_unfocused_frame`) runs exactly the skipped cleanup after the post-layout UI systems, only at `ROOT` or `FAKE`. `src/preload.cpp` is where Hanabi turns the automatic grab off.
+
+**Cost of the workaround.** Hanabi has to know which parts of the library's frame ending are public and safe to repeat, and the stand-in will silently become redundant if upstream fixes the gate. It also can't be the proof upstream needs on its own; the test above is.
+
+CLASS: UI / WRONG
+
+<a id="gap-637"></a>
+
+### #637 — click edges come from the button's level on rendered frames, so a tap that starts and ends between frames isn't a click
+
+**Class:** INPUT / WRONG (cc889090. `plugins/ui/mouse_pointer.h:116` derives `just_pressed` and `just_released` by comparing this rendered frame's `is_mouse_button_down` with last frame's, for all three buttons. The sokol backend does record real edges — `mouse_pressed` and `mouse_released` in `backends/sokol/backend.h` — but the UI pointer never reads them, and `mouse_edges.h` samples levels the same way.)
+
+**What happens.** A press and its release both delivered before the next frame samples the level leave no trace: the level never reads down, so neither edge fires and the button does nothing. That's a trackpad tap, or any click that lands inside one slow frame, which means the failure gets more likely exactly when the app is already struggling. Scripted clicks can't show it, because injected clicks write the UI's own state and hold the button across frames on purpose.
+
+**What was wanted.** The UI consuming the backend's edge queue, presenting at most one transition per button per rendered frame. A tap becomes a press frame followed by a release frame, an ordinary click is unchanged, and a drag keeps every level it had.
+
+**Hanabi reference.** `src/util/click_latch.h` (`ClickLatch`) sits between the backend and the frame loop and does exactly that; `src/main.cpp` (`clickLatch.observe`) feeds it.
+
+**Cost of the workaround.** The app reaches into the backend's input state and writes levels back into it, so anything else reading that state between `observe` and `present` sees a half-delivered click by design.
+
+CLASS: INPUT / WRONG
+
+<a id="gap-638"></a>
+
+### #638 — visible text doesn't know what's painted over it, so `expect_text` passes on words a popover covers
+
+**Class:** TESTING / WRONG (cc889090. `plugins/e2e_testing/visible_text.h:55` `register_text_in_clip` keeps text that intersects its clip, and its `TextEntry` at :135 carries the text, a rect and a fully-visible flag — no render layer, no entity, no occluder. `contains` and `contains_fully_visible` therefore answer about clipping only.)
+
+**What happens.** Text under an opaque popover, a modal or a card counts as visible, and fully visible at that. A script asserting a surface closed, or that a row can be read, passes on the words underneath whatever is covering them. Clipping and occlusion aren't the same question, and only the first one has an answer here.
+
+**What was wanted.** The registry carrying render layer and entity, with opaque draws recorded as occluders, so a query can ask whether any part of an entry survives what's painted above it. Partial coverage should stay a distinct answer from full, the way the clip test already separates them.
+
+**Hanabi reference.** `src/ui/overlay_lifecycle.h` (`publish_occluder`) keeps the app's own occluder list for scrollbar suppression, and `src/ecs/scrollbar_occlusion_system.h` (`ScrollbarOcclusionSystem`) is its only reader. Nothing connects it to text assertions.
+
+**Cost of the workaround.** There isn't one for assertions. Scripts that care have to prove the covering surface is gone some other way, usually by naming a widget that only exists while it's open.
+
+CLASS: TESTING / WRONG
+
+<a id="gap-639"></a>
+
+### #639 — a scrollbar's track and thumb aren't configuration, and their geometry has one shape
+
+**Class:** UI / FOOTGUN (cc889090. `plugins/ui/components.h:791` puts thickness, minimum thumb and both colours on `HasScrollView`, while `ComponentConfig` offers only `with_scrollbar_gutter`. `scrollbar_geometry` at :855 then fixes the rest: the track runs the view's full extent flush with its edge, and the thumb takes the track's own thickness with no inset of its own.)
+
+**What happens.** A preset can't state a scrollbar, so every scroll panel that needs one gets built first and poked afterwards, the same shape as #634. Past that, an app can't inset a thumb inside a wider track, shorten a track past a header, fade a bar that isn't being used, or widen a thumb under the pointer, because none of those are inputs to the geometry. The reference's transcript bar is a full-height slot at 8% text colour, which this can draw; a macOS-style overlay bar isn't reachable.
+
+**What was wanted.** `with_scrollbar(...)` on the config, carrying thickness, minimum thumb, both colours, track insets, thumb inset and a visibility rule, with `scrollbar_geometry` reading those rather than deciding them. The drag in `systems.h` already reads the same geometry, so the two can't drift if the inputs move together.
+
+**Hanabi reference.** `src/ecs/main_pane_system.h` (`sv.scrollbar_thickness`) sets the transcript's bar on the component after building the panel, and `src/util/scroll_prefs.h` (`apply_scroll_prefs`) does the same for direction and smoothing at every scroll site.
+
+**Cost of the workaround.** Small at each site and unenforceable across them. A scroll panel that forgets the poke still looks like a scroll panel.
+
+CLASS: UI / FOOTGUN
+
+<a id="gap-640"></a>
+
+### #640 — a dashed border can't follow a rounded corner, and it can't state its pattern
+
+**Class:** GRAPHICS / FIDELITY (cc889090. `plugins/ui/components.h:470` gives `BorderStyle` two values, `Solid` and `Dotted`, with no pattern beside them. Both render paths say what they do about it in as many words — `rendering.h:2231` and :2932, "dotted ignores rounded corners (four straight dashed sides)" — and both derive the dash and the gap from twice the thickness.)
+
+**What happens.** A dashed card draws four straight runs over corners that are round everywhere else, and the runs restart at each side, so a dash straddling a corner can't stay one dash. A stated pattern isn't expressible either: the reference's queued bubble is dash [3,3] at one point on a 10pt radius, and element cards ask for [6,4], [1,3] and dash-dot [6,3,1,3]. `plugins/polyline.h` `draw_dashed` already walks arc length across vertices correctly; the border just doesn't use it.
+
+**What was wanted.** A border style carrying an on/off pattern, drawn as one dashed polyline around the rounded outline the fill and the solid stroke already share. Per-side borders can keep their straight runs, since a single side has no corner to follow.
+
+**Hanabi reference.** `src/ecs/main_pane_system.h` (`A dashed rounded edge, sampled here`) samples the bubble's arcs and carries the phase across segments, and `src/ecs/element_renderer.h` (`border_style`) hand-rolls the card patterns a second time, straight sides and all.
+
+**Cost of the workaround.** Two dash implementations in one app, drawn from `on_draw_fg` where they don't get the renderer's clip, opacity or border insets.
+
+CLASS: GRAPHICS / FIDELITY
+
+<a id="gap-641"></a>
+
+### #641 — `UIComponentDebug::name()` returns a string by value, so a view into it dangles and every lookup copies
+
+**Class:** UI / FOOTGUN (cc889090. `plugins/ui/components.h:78` returns `std::string`, copying `name_value` for a custom or auto-derived name and building the enum's spelling otherwise. The stored name is right there in the component; the accessor just won't lend it.)
+
+**What happens.** AddressSanitizer caught Hanabi hashing freed heap on the first tab drag it was pointed at, because an accessibility fingerprint had kept a `string_view` into the return value. That's an app bug and it's fixed, but it's the bug this signature invites: a name reads like a stored field, and binding a view or a reference to a field is ordinary. The quieter cost runs every frame, since anything that identifies a widget by name — a lookup, a fingerprint, a dump — copies a heap string per candidate it examines.
+
+**What was wanted.** `std::string_view name() const`, with the enum spellings as static storage, which `magic_enum::enum_name` already hands back as a view. Nothing about the component's own storage has to change.
+
+**Hanabi reference.** `src/ecs/publish_accessibility_system.h` (`returns a std::string by value`) says why that fingerprint reads the component's field instead, and `docs/SANITIZERS.md` (`What it found first`) records the catch.
+
+**Cost of the workaround.** Callers that know reach past the accessor for `name_value` and lose the enum spelling; callers that don't know pay the copy.
+
+CLASS: UI / FOOTGUN
+
+<a id="gap-642"></a>
+
+### #642 — `gen_image_value_noise` hashes in signed arithmetic, so ordinary images are undefined behaviour
+
+**Class:** GRAPHICS / WRONG (cc889090. `src/image.h:570` computes `x * 374761393 + y * 668265263` in `int` and only then casts to `std::uint32_t`. The first product alone passes `INT_MAX` at x = 6, so this isn't an edge case a caller reaches by asking for something exotic.)
+
+**What happens.** Any image whose lattice gets six cells out — which is to say any image — runs signed overflow, and a build with UndefinedBehaviorSanitizer and recovery off stops there rather than producing noise. Without sanitizers it wraps in practice and looks fine, which is why it survived.
+
+**What was wanted.** The hash in unsigned arithmetic from the first multiplication: cast the coordinates, not the result. The bytes it produces stay the ones it produces today, since wrapping is what the hardware was already doing.
+
+**Hanabi reference.** `src/ui/smoke.h` (`hash2`) evaluates its own field rather than calling this, and its hash was moved to unsigned for the same reason when the sanitized build caught it.
+
+**Cost of the workaround.** None here, since nothing calls it. It's filed because a sanitized consumer who does call it gets an abort from a noise function, and the fix is one line.
+
+CLASS: GRAPHICS / WRONG
+
+<a id="gap-643"></a>
+
+### #643 — profiling zones are wall clock and the library puts none of its own inside a frame
+
+**Class:** PERF / MISSING (cc889090. `core/system_timing.h:32` fixes `Clock` to `std::chrono::steady_clock`, and `plugins/profiling.h:386` defines `AFTERHOURS_PROFILE_ZONE`, which nothing in the library calls. Systems get timed whole through the profile hook, so layout, text measurement, hit resolution and draw arrive as one number per system.)
+
+**What happens.** Two things, and they're separate. Wall clock on a contended laptop measures the laptop: Hanabi measured the same fixture at 4.5 ms in its best bucket and 10.6 ms at its median, and an A/B came out with the faster binary 50% slower, so no threshold built on these zones can gate anything. And a consumer who wants to know whether a frame went on layout or on text has nowhere to put a zone, because that code is the library's. The click sweep found its stalls in app systems, but it still can't say what the post-layout bridge cost inside one.
+
+**What was wanted.** Thread CPU time as the clock a collector can ask for, and zones the library places itself — layout passes, text measure and wrap, hit resolution, render command build and draw. Nesting would help, since a flat name-and-phase table double counts a zone inside a system, but the clock and the placement are what block a gate.
+
+**Hanabi reference.** `src/util/prof.h` (`CLOCK_THREAD_CPUTIME_ID`) is the app's own profiler on thread CPU time, with counters and gauges beside the timers, and `docs/perf/CLICKS.md` carries what it measured.
+
+**Cost of the workaround.** A second profiler in the app, and a permanent remainder where the library's own work sits.
+
+CLASS: PERF / MISSING
+
+<a id="gap-644"></a>
+
+### #644 — neither text widget puts its caret where its glyphs are, and they miss in different directions
+
+**Class:** UI / WRONG (cc889090. The renderer draws a label the resolved text inset inside its box (`plugins/ui/rendering.h:1066`, `resolve_text_inset`; the immediate path hands that inset to `position_text_ex` at :2319), and autolayout starts every child, absolute ones included, at the parent's content origin (`plugins/autolayout.h:2142`, `compute_rect_bounds`, padding added at :2152). `text_input` and `text_area` each place a caret, a selection band and a click without one of those two facts, and they don't drop the same one.)
+
+**What happens.** `text_input` offsets its label by the padding less a hard-coded `DRAW_TEXT_MARGIN` of 5 (`text_input/component.h:267`, :303), says in a comment that the total inset therefore equals the padding, and then starts the caret at `-DRAW_TEXT_MARGIN` from the content origin (:389) and the band with it (:425) -- as though the renderer had drawn at the offset rather than the inset inside it. Its click listener adds the same margin back (:519), so clicks agree with the caret and both disagree with the glyphs. `text_area` does the opposite: its line divs already sit at the content origin and their glyphs take the inset, while the caret starts at `pad_left` (:442) and a `pad_top` the layout had already applied (:455), the bands take the same origin (:413), and `field_local_point` (:42) subtracts the padding and nothing else.
+
+Hanabi measured this off the draw calls rather than a screenshot: enable `capture::enable()` for one frame, read the "text" call for the line the caret is on and the rectangle call for the caret, and compare against that origin plus the prefix advance in the face the line names. At 1100x760 with a 5px inset, an empty composer and a 263-byte wrapped draft both read `dx=+0.00 dy=+4.90`, accents, CJK, emoji and kerning pairs read the same, and the search field and the palette read `dx=-4.80`, or `-5.20` once a long query had scrolled (a 1,427px query scrolled 878px), with both selection edges out by the same amount. The multiline error isn't a constant, because its padding is `w1280(6)`/`h720(4)` and the inset isn't: `dx=+3.00 dy=+6.90` at 1728x1117, `dx=-1.00 dy=+3.90` at 820x600. Sideways the two cancel at the size the scripted suite runs at, which is how this survived a suite with geometric assertions in it. Clicking the glyph edge before byte 5 of `iiiiiiiiiiii` put the caret on byte 7 in the composer and the search field, and byte 6 in the palette.
+
+Two more things travel with it. Both widgets hand resolved pixels to `pixels()` for the caret's position and size, and adaptive layout multiplies those again (`component_init.h:690` stores the translate as an offset Size, so `resolve_absolute_rel` re-resolves it; the line divs in `text_area` already divide by the scale for their height, which is the same bug noticed once). At a ui scale of 2 the composer's caret drew 176.50px right of its text, 37.60 low and twice as tall as its line, and the search field's 115.40 right. And `text_input` sets its label's offset before it moves the scroll that keeps the caret visible (:303 against :407), so a keystroke that scrolled the field shows the text a frame behind; replacing a long query with a short one then leaves the short one shifted left, half outside the field, because the scroll only ever moves far enough to put the caret on its margin.
+
+**What was wanted.** One glyph origin per field, derived once from the resolved inset, the label's offset and the content origin, with the caret, the bands, the scroll decision and the click and drag listeners all reading that same number. Positions and sizes the widget has already resolved shouldn't go back through `pixels()` -- either a resolved-pixel spelling for a translate and a size, or the division the line divs already do. The scroll belongs before the label's offset is written, and it shouldn't hold text that no longer fills the field away from the start. A library test can hold all of this the way Hanabi's does, off `capture::calls()`, and it needs a window size other than the one where the multiline padding happens to equal the inset.
+
+**Hanabi reference.** `src/ui/field_caret.h` places the caret and the bands outright on the field the widget just built, decides the single-line scroll against the drawn caret, and wraps the widget's own listeners with the padding that makes their arithmetic land on the glyphs; `src/ui/caret_geometry.h` is the arithmetic, and `src/ecs/caret_probe_commands.h` is the probe. The scripts are `the_composer_caret_sits_on_its_line`, `the_search_caret_is_not_inside_the_last_letter`, `the_palette_caret_keeps_to_its_query`, `a_wide_window_does_not_move_the_caret_off_the_text` and `a_scaled_capture_keeps_its_caret`, and every one of them prints the signed error whether it passes or not.
+
+**Cost of the workaround.** Hanabi owns caret geometry for two widgets it doesn't own, reached by debug name (`text_area_cursor`, `text_input_field` and friends), so a rename upstream silently returns the misalignment rather than breaking a build -- the scripts are the only thing that would say so. Every text field in the app also owes a call after building it.
+
+CLASS: UI / WRONG
+
+<a id="gap-645"></a>
+
+**Update, 2026-12-20.** The hint over an empty field turned out to need the
+same origin, and it was wrong at every window size but the suite's: a stated
+12px against a padding that's a share of the window put the caret inside the
+hint's first letter on a wide window, and the first keystroke shifted the
+text. The slash ghost had it too. Both ask the built field for its glyph
+origin now, which is one more caller for the single number this entry asks
+the widget to publish. Every composer instance also got a real-click script
+that day, and the probe grew byte-addressed mouse verbs to write them (#671).
+
+### #645 — `is_idle_waiting` doesn't recognise `wait_frames`, so the library can't tell a host which frames nothing will read
+
+**Class:** E2E / PERF (cc889090. `plugins/e2e_testing/runner.h:710` answers true only when the previous command's name is `wait` and `wait_time_` is still positive. `wait_frames` is parsed into `wait_ticks` at line 252 and never touches either, so a script that waits the way Hanabi's scripts actually wait — 44,869 explicit frames across 663 scripts, essentially all of them `wait_frames` — reads as busy on every one.)
+
+**What happens.** The function's own comment offers hosts exactly the right optimisation: skip rendering frames nothing reads. A host that trusted it would skip almost none of them, and would probably conclude the optimisation didn't help. Hanabi had to derive the same answer host-side from `pending_command_count()`, `needs_render()` and its own latency probes, which means the condition now lives in the app and will drift from whatever the runner learns next.
+
+**What was wanted.** One runner answer to "will anything read this frame's render", covering `wait`, `wait_frames`, pending and running commands and a fresh screenshot, in the runner where the wait state already is.
+
+**Hanabi reference.** `src/main.cpp` (`must_render`) is the host-side reconstruction, and `docs/perf/TEST_SPEED.md` records what deferring those frames bought.
+
+**Cost of the workaround.** The condition is duplicated in the app, and a new wait-shaped command upstream would silently make it wrong in the slow direction or the unsafe one.
+
+CLASS: E2E / PERF
+
+<a id="gap-646"></a>
+
+### #646 — the runner dispatches one command per frame, so a script's floor is its command count in full update passes
+
+**Class:** E2E / PERF (cc889090. `plugins/e2e_testing/runner.h:662` holds dispatch while anything pends and then dispatches exactly one command per `tick`, whatever the command is. A `wait_frames 0`, a comment-shaped knob and a click that needs a layout all cost the same frame.)
+
+**What happens.** Hanabi's selected scripts carry 12,172 commands and the harness settles for at least 46 frames before the first one, so the suite runs on the order of 87,000 full update passes — every system, and the UI tree rebuilt — before counting retries. Deferring the GPU pass on wait frames removed the render from most of them, but the update is the floor now, and no host-side change can go under it without either skipping systems a script might be asserting on or taking dispatch over from the library. It also sets the shape of a script's retry budgets: a check that retries for 30 frames is really asking for 30 whole passes, which is why making frames cheaper quietly shortened the deadline asynchronous workers were authored against.
+
+**What was wanted.** Dispatch that can run several commands in one frame when nothing between them needs a frame boundary, or at least a way for a command to say it doesn't. The safe subset is the library's to name, since only it knows which handlers read layout that a previous command just invalidated.
+
+**Hanabi reference.** `src/main.cpp` (`pending_streak`) is the retry-budget half of this, and `docs/perf/TEST_SPEED.md` has the frame counts.
+
+**Cost of the workaround.** None available. This is most of what remains in the UI suite's wall clock.
+
+CLASS: E2E / PERF
+
+<a id="gap-647"></a>
+
+**Update, 2026-12-20.** The suite's own numbers after the runner work: a
+typical script renders about 26 of its 114 frames, because wait frames defer
+only the Metal pass, and the update is what's left. Raising the pool from
+eight jobs to twelve moved 47.4 s of runner wall to 46.0 s while the median
+script got 43% slower, which is what a shared GPU looks like. Dispatch is
+the floor, and it isn't a floor more parallelism goes under.
+
+### #647 — there's no way to tear a world down and build another in the same process, so every script pays a fresh process, graphics context and font load
+
+**Class:** E2E / PERF (cc889090. `core/entity_helper.h:98` hands out one default collection, the UI plugin keeps a single `UIContext`, and fonts, atlases and text caches live in process-wide storage with no reset a host can call. Batch mode in the runner runs several scripts against that one world rather than giving each script its own.)
+
+**What happens.** A batched or fork-adjacent runner is the obvious next step for a suite this size, and it's the one Hanabi rejected. Measured on Aspen, starting the binary at all costs about 22 ms of exec and dynamic linking, 20 ms of Metal device creation alone and roughly 130 ms when twelve processes ask at once, plus fonts and the settle. None of that can be amortised safely today, because a second script in the same process would inherit cached environment reads, settings singletons, entities, glyph atlases and wrap memos, and there's no API that promises to clear them. A suite that's fast because scripts can see each other isn't a suite.
+
+**What was wanted.** A world a host can create and destroy — collection, UI context, fonts and caches scoped to it, or a documented reset that clears all of them — so process reuse is a supported shape rather than a gamble. Keeping the graphics device across worlds is the point; the device isn't the state that leaks.
+
+**Hanabi reference.** `scripts/run_ui_tests.py` (`One process per script, still`) says why the parallel runner keeps the boundary, `scripts/harness_gate.sh` (`a planted leak is caught`) proves the boundary holds, and `docs/perf/TEST_SPEED.md` has the startup numbers.
+
+**Cost of the workaround.** One process per script forever, which caps the suite at whatever process startup and a shared GPU allow.
+
+CLASS: E2E / PERF
+
+<a id="gap-648"></a>
+
+### #648 — the UI layer is header-only in a way that puts the whole widget set in every translation unit that draws anything
+
+**Class:** BUILD / PERF (cc889090. The UI plugin's systems, components and `imm::` builders are templates and inline functions in headers, so a translation unit that draws one screen instantiates the layout, text and hit-resolution machinery for all of it, and the optimizer then works on the result as one module.)
+
+**What happens.** Hanabi's `src/main.cpp` is 83,000 lines of app systems over this layer, and compiling it at `-O2` took 92 s with 73 s of that in the LLVM backend — 38 s optimising, 29 s of it in the inliner. That's the critical path of a cold build and of every rebuild after touching anything the app draws, and no amount of build-system parallelism goes under a single translation unit. Splitting the app's systems into their own units is partly Hanabi's own debt, but each new unit would pay the same header instantiation again, which is why the arithmetic isn't obviously a win and nobody has done it.
+
+**What was wanted.** A compiled core for the parts that aren't genuinely templated on app types — layout solving, text measurement and wrap, hit resolution, draw list building — or explicit instantiation and `extern template` seams for the common ones, so a consumer can split its own code without buying the library again per file.
+
+**Hanabi reference.** `docs/perf/TEST_SPEED.md` (`Compile and link`) has the phase timings, and `src/ecs/main_pane_system.h` is the largest of the app headers in question.
+
+**Cost of the workaround.** None that holds up. A precompiled header for the standard library barely moved a heavy unit, and `-O1` for the test twin would mean testing different codegen than the app ships.
+
+CLASS: BUILD / PERF
+
+<a id="gap-649"></a>
+
+### #649 — a library default text chord doesn't claim its key, so the host's bare binding fires beside it
+
+**Class:** INPUT / FOOTGUN (vendored pin. `default_text_chord_pressed` in `plugins/ui/text_input/utils.h` reads raw keys, while `suppress_permissive_duplicates` in `plugins/input_system.h` only sees explicit claims in the host's action list. The e2e runner's `select_all` alias also hardcodes `CTRL+A`, which isn't select-all on macOS.)
+
+**What happens.** A host that leaves `TextDeleteLineBack` or `TextSelectLeft` to the library default gets the default and its own bare Backspace or arrow on one press. Measured in Hanabi: Cmd+Backspace in a multiline composer deleted the line and then the newline before it, and Shift+Left in a single-line field selected two characters, because `text_input` handles both `TextSelectLeft` and the Shift-held `WidgetLeft` path in the same call. The text area has only the second path, so the two widgets also disagree about what the same chord does.
+
+**What was wanted.** A default chord should participate in suppression exactly as an explicit host claim does, and `text_input` should have one owner for Shift+Arrow. The e2e `select_all` alias should use the platform's primary modifier.
+
+**Hanabi reference.** `src/input_mapping.h` names all four actions now: line kills bind explicitly, and the select actions stay unbound so both widgets use the Shift-held arrow path alone. `tests/ui/macos_cmd_chords_in_a_multiline_composer.e2e` and `tests/ui/macos_chords_in_sidebar_search.e2e` hold the measurements.
+
+**Cost of the workaround.** Every host has to discover which names the library defaults for and take them over, which is the opposite of what a default is for.
+
+CLASS: INPUT / FOOTGUN
+
+<a id="gap-650"></a>
+
+### #650 — `imm::default_component_size` is a namespace-scope static in a header, so every translation unit gets its own copy
+
+**Class:** BUILD / FOOTGUN (cc889090. `plugins/ui/styling_defaults.h:24` declares `static Vector2Type default_component_size = {200.f, 50.f};` at namespace scope. It's the only mutable internal-linkage data symbol in the library's UI headers: across Hanabi's finished system objects, it was the one duplicated `__DATA` symbol, present in every unit that draws anything.)
+
+**What happens.** Nothing, today, and that's the problem with it. A consumer that splits its own code into units gets a separate default size per unit, so the first code that ever writes it — an app setting a house default at startup, say — would appear to work in the unit that set it and be ignored everywhere else. No link error, no warning, and the source reads like one shared variable. Hanabi found it by auditing the library before splitting its systems, which is more diligence than a consumer should need for a size constant.
+
+**What was wanted.** `inline` instead of `static`, which is one definition program-wide however many units include the header, or `inline constexpr` if it isn't meant to be written at all. The rest of the library already writes shared state the safe way, in inline functions, so this is one word catching up with the house style.
+
+**Hanabi reference.** `src/ecs/system_units.h` records the audit and names this as its one exception, `scripts/check_header_state.py` holds the same rule over Hanabi's own headers, and `docs/perf/BUILD_SPEED.md` has what the split found.
+
+**Cost of the workaround.** None while nobody writes it. The cost lands on whoever writes it first, and it'll look like a layout bug rather than a linkage one.
+
+CLASS: BUILD / FOOTGUN
+
+<a id="gap-651"></a>
+
+### #651 — the shared floor a unit pays before its own first line, measured header by header
+
+**Class:** BUILD / PERF (cc889090. This is the evidence #648 didn't have. Hanabi split its systems into their own units, which meant pricing what a unit that draws nothing still costs, with clang's `-ftime-trace` on an Apple M4 Max at `-O2`.)
+
+**What happens.** A file including nothing but Hanabi's system prelude — the library's UI layer, the app's components and theme, and the aliases over them — traced at 8,045 ms, and 7,299 ms of that was frontend. Parsing was 4,652 ms of it and pending template instantiations were another 2,565 ms, because inline functions in the headers call templates and an inline function instantiates what it calls in every unit that includes it, used or not. Inside the parse, the library's share was `plugins/ui.h` at 767 ms, `plugins/input_system.h` at 550 ms, `core/system.h` at 512 ms, `plugins/ui/immediate.h` at 508 ms, the sokol drawing helpers at 366 ms inside 392 ms for `drawing_helpers.h`, `plugins/autolayout.h` at 391 ms, `plugins/ui/component_config.h` at 218 ms, `plugins/ui/components.h` at 205 ms and `plugins/ui/rendering.h` at 107 ms. The backend then charges again for the same code: a 716-line palette system traced at 14,496 ms with 9,345 ms in the backend and 3,719 ms in the inliner alone, and the transcript unit put roughly three quarters of its compile in the backend with the inliner its largest single pass. Registering the library's own systems is part of it, too. `register_render_systems<InputAction>` was about 120 ms of frontend by itself in units that register nothing, because Hanabi's wrappers were inline; the library can't fix Hanabi's wrappers, but a consumer shouldn't have to know that lesson to avoid paying for a renderer it never asks for.
+
+**What was wanted.** What #648 asked for, now with a price attached: a compiled core or explicit instantiation seams for the parts that aren't genuinely templated on app types — layout solving, text measurement and wrap, hit resolution, draw list building, and the immediate-mode builders for a given input action type. Short of that, a documented prelude the library itself maintains for precompiling would help, since every consumer who splits their code will otherwise invent one and get its contents slightly wrong.
+
+**Hanabi reference.** `src/ecs/system_prelude.h` is that prelude, `build.zig` (`precompiledPrelude`) compiles it once per flag set with templates instantiated, and `docs/perf/BUILD_SPEED.md` has the before and after: an ordinary edit went from 71 seconds to 4.2 in the dev build, and without the precompiled prelude most of that wouldn't have happened.
+
+**Cost of the workaround.** A precompiled header of about 190 MB per flag set, a serial step at the front of a clean build, and a rule somebody has to keep by hand — nothing goes into the prelude that a system doesn't already read, or units start rebuilding for edits they never saw. It also doesn't touch the backend, which is where most of an optimised unit's time is. The library's code is still inlined into every unit that draws, and the optimizer still works through it there.
+
+CLASS: BUILD / PERF
+
+<a id="gap-652"></a>
+
+### #652 — a frame that overruns sokol_gl loses everything drawn after the overrun, and nothing in the library says so
+
+**Class:** GRAPHICS / WRONG (cc889090. `backends/sokol/backend.h:279` fixes the immediate-mode buffers at 262,144 vertices and 65,536 commands. `end_drawing` at :957 calls `sgl_draw()` and commits without ever reading `sgl_error()`, and no draw path checks room first: `check_draw_batch_limit` in `low_level_draw.h:348` has no caller in the tree, its sokol arm only ends and reopens a primitive — which doesn't free the buffer, `sgl_draw` does — and its counter only sees vertices sent through `vertex2f`/`vertex3f`, while the UI's fills and fontstash glyphs write to sokol_gl directly.)
+
+**What happens.** One tall transcript label spent the whole vertex buffer (#653), and the window kept the early layers and lost both tab bars, both headers, both composer docks and the sibling pane, because they draw later. Nothing logged, nothing returned an error, and every geometry assertion still passed: as far as the app knows, each widget was built, laid out and painted. Which chrome survives is an accident of layer order, so the same content in a different arrangement loses a different half of the window. Raising the constants only moves the content size at which it happens.
+
+**What was wanted.** Two things, and the second matters more. `graphics::frame_draw_stats()` returning vertices, commands and the `sgl_error` flags for the frame just ended, with a warn-once in `end_drawing` so a consumer who never asks still learns. And a flush that actually flushes — the backend drawing what's queued and continuing in the same pass when a buffer fills, or at least `flush_draw_batch()` reaching `sgl_draw()` — so a big frame costs another submit instead of its tail. A run config field for the buffer sizes belongs beside them, the way the pool sizes already have theirs.
+
+**Hanabi reference.** `src/util/draw_budget.h` keeps the counts, `src/main.cpp` (`frame overran Sokol`) reads `sgl_error()` before presenting and says so once, and `src/ecs/e2e_commands.h` (`expect_presented`) fails a windowed gate on any overrun frame.
+
+**Cost of the workaround.** The app reaches past the library for sokol's own error call, and it can only report the loss after the frame is gone. Keeping every frame under the ceiling is still the app's job, one tall block at a time.
+
+CLASS: GRAPHICS / WRONG
+
+<a id="gap-653"></a>
+
+### #653 — a label that touches its clip draws every line it holds, because the renderer culls entities and never lines
+
+**Class:** UI / PERF (cc889090. Both draw paths compute the ancestor clip and use it only as a scissor — `plugins/ui/rendering.h:2331` and :3056 — then hand the label's own rect, not the clip, to `draw_text_in_rect` and `draw_runs_in_rect`. Those loops at :1343, :1514 and :3210 skip a line only when it falls past the label's own box, which for a label sized to its content never happens. The scroll view above it isn't an input to the question at all.)
+
+**What happens.** Scrolling a split through a mocked 1,500-line turn put a few thousand lines of one message into a window showing a few dozen. The scissor hid them, so the picture looked right until the vertices ran out and the rest of the frame vanished (#652). Short of that ceiling the cost is quieter and still real: a frame's text work follows the size of the largest message that touches the viewport rather than the size of the viewport, and no amount of list windowing above the label can fix the inside of one item. #619 is the same loops from the other side — a line half a pixel past its own box is dropped whole, while a thousand lines a screen past the clip are drawn.
+
+**What was wanted.** The draw functions taking the clip they already have: `draw_text_in_rect(..., std::optional<RectangleType> clip)`, with lines wholly above or below it skipped and the partially visible ones left to the scissor. The line pitch is uniform, so the visible span is arithmetic rather than a walk. Selection bands and inline objects need the same span, or a culled label will still paint its highlight.
+
+**Hanabi reference.** `src/ecs/main_pane_system.h` (`kTallBlockLines`) gives blocks past 32 lines a host with one label per line, across user turns, rich prose, headings, raw source and compaction summaries, and the find bands, selection and underlines beside them skip what the window can't show.
+
+**Cost of the workaround.** Thousands of entities for one message, so the entity cull can do a job the text loop could do with two divisions, plus a threshold somebody has to keep right as panes multiply. Every consumer with a long document in a scroll view writes some version of this.
+
+CLASS: UI / PERF
+
+<a id="gap-654"></a>
+
+### #654 — a window zoom opened a second swapchain pass inside the first, because the resize draw's guard only knows about itself
+
+**Class:** GRAPHICS / WRONG (cc889090. `backends/sokol/window_macos.h` draws inside `windowDidResize:` when the window is in live resize or event tracking, and `drawing_for_resize()` stops that draw re-entering itself. It doesn't ask whether a display-link frame is already running. The backend knows — `g_pass_active` in `metal_state.h:66`, set at `backend.h:906` — but `begin_drawing` doesn't check it before `sg_begin_pass`, and the resize path doesn't read it either.)
+
+**What happens.** A double-click on the drag band called `[NSWindow zoom:]` from inside the tab-strip system, with the pass open. AppKit animates a zoom by pumping a nested run loop, so its display link stepped the window, `windowDidResize` fired, the library's same-step draw called `[MTKView draw]` straight back into the frame callback, and the nested frame tripped sokol's `!_sg.cur_pass.valid`. The app aborted on a double-click. Any synchronous AppKit operation that resizes will do it — a zoom, an animated `setFrame:`, a fullscreen transition — and headless tests never open a swapchain pass, which is how it shipped. The gate that now covers it aborts with the shipped assertion, exit 134, when the fix is reverted.
+
+**What was wanted.** The frame callback refusing a draw that arrives while a frame is running, whoever asked: the library owns that callback and already tracks the pass, so one check in `sokol_frame_cb` covers its own resize draw, an AppKit display and anything that comes later. Nothing is lost by refusing, since the resize stays recorded and the next callback draws the size the window actually has. A count of refusals belongs in the stats, because a refusal is a real nested draw and a log should be able to say one happened. `begin_drawing` should also fail loudly on a second pass rather than letting sokol assert.
+
+**Hanabi reference.** `src/sokol_impl.mm` (`metal_mark_frame_begin`) is the choke point the app owns, `src/main.cpp` refuses there and defers the zoom to the main queue, and `tests/ui/windowed_smoke_lava_zooms_folds_and_resizes.e2e` drives three real zooms with a fold and a corner drag.
+
+**Cost of the workaround.** Every sokol consumer who draws in a live resize needs the same guard in their own callback, and they'll find out the way Hanabi did. The deferral is also per call site: the next synchronous window operation somebody adds has to remember it.
+
+CLASS: GRAPHICS / WRONG
+
+<a id="gap-655"></a>
+
+### #655 — the backend records that a button went down and where the pointer is now, so a press during a slow frame is hit-tested where the hand ended up
+
+**Class:** INPUT / WRONG (cc889090. `InputState` at `backends/sokol/backend.h:361` holds `mouse_pressed[]`, `mouse_released[]` and one `mouse_x`/`mouse_y` pair. The event handler at :625 writes the edge's own coordinates into that pair, and the next move overwrites them, so by the time a frame reads the two facts they don't describe the same moment. Scroll has the same shape: deltas accumulate with no point, so a wheel that started over one pane is delivered wherever the pointer is when the frame runs.)
+
+**What happens.** #637's latch preserved the button levels and not the point each edge happened at. A tab press that landed during a slow frame was hit-tested hundreds of points from the tab, wherever the hand had already dragged to, so nothing recorded a candidate and the gesture dragged air before snapping back. The faster the person moves and the slower the frame, the worse it gets, which is exactly when dragging already feels worst. Scripted input can't show any of it, because an injected click holds the button across frames on purpose.
+
+**What was wanted.** Edges as a queue rather than flags beside a position: `input::pointer_edges()` handing back each transition with its button, its point, its modifiers and its time, with the UI presenting that point for the edge frame. That one queue closes #637 as well, since a tap between frames is just two entries in it. A scroll event should carry its point for the same reason.
+
+**Hanabi reference.** `src/sokol_impl.mm` (`metal_pointer_edges_install`) reads each event's own location from a local monitor, in sokol's own mapping, and `src/util/click_latch.h` (`ClickLatch`) presents that point for the edge frame, with the release judging the distance itself in case no held frame came between.
+
+**Cost of the workaround.** A second input path in Objective-C++ that has to exclude the resize edges and the traffic lights by hand, or it hands the UI clicks sokol never saw, and it exists on one platform. The mapping is copied from sokol verbatim, so it drifts the day sokol changes it.
+
+CLASS: INPUT / WRONG
+
+<a id="gap-656"></a>
+
+### #656 — nobody owns a wheel event, so every scroll view under the pointer moves and there's no chaining at a limit
+
+**Class:** INPUT / MISSING (cc889090. `get_mouse_wheel_move_v()` at `backends/sokol/backend.h:1318` returns the accumulated deltas and clears nothing; the harness's `consume_wheel()` marks the delta read for the frame boundary but hands the same value to every reader in the frame. `HandleScrollInput` at `plugins/ui/systems.h:2570` therefore moves each scroll view the pointer is inside, `text_area.h:342` reads the wheel again for its own field, and no system can say it took some or all of it. The text area's comment even says the wheel is consume-once and leaves a delta it can't use for the view enclosing it, which isn't true on either backend.)
+
+**What happens.** Nested views scroll together: a wheel over a wide table, a code block or a composer with a draft longer than its box also moves the transcript behind it, and when the inner view reaches its end there's no handoff to describe because the outer one was never waiting. Axes don't help once both views want the same one. Hanabi's tab rails hit the readable half of this today — reading the wheel unconditionally spent it for the views below in some harness orders, and Shift scrolled every pane's rail at once, so each rail now checks the pointer itself before it dares look.
+
+**What was wanted.** Wheel routing in the library, where the tree and the layer order are: the innermost scrollable under the pointer takes what it can use on each axis, the remainder chains outward, and `input::claim_wheel(delta)` lets a hand-rolled rail join the same bargain. Momentum should stay with the view that started the gesture, which needs a gesture identity the backend doesn't carry yet either.
+
+**Hanabi reference.** `src/ecs/tab_bar_system.h` (`rail_wheel_px`) gates on the rail under the pointer before reading, and `src/util/scroll_prefs.h` (`apply_scroll_prefs`) is where every library scroll view gets its direction and smoothing instead.
+
+**Cost of the workaround.** Pointer checks scattered at call sites, each one a guess about what the library's systems will do later in the same frame. Nested same-axis scrolling simply isn't offered where it would show.
+
+CLASS: INPUT / MISSING
+
+<a id="gap-657"></a>
+
+### #657 — a pinch arrives as a bare delta with no anchor, no phase and nobody installing the monitor
+
+**Class:** INPUT / MISSING (cc889090. `gestures_macos.h` does have magnification, so this isn't the absence it looks like from the app side. It's opt-in behind `AFTER_HOURS_ENABLE_MACOS_GESTURES` plus `-fblocks -framework AppKit`, nothing in `run()` calls `install_pinch_monitor()`, and the monitor keeps two atomics: an accumulated delta and a bool. It throws away `locationInWindow`, collapses began/changed/ended/cancelled into that bool, and doesn't say which window the gesture belongs to. `consume_pinch_delta()` drains on read, so exactly one reader per frame gets it and a second one reads zero with no way to tell that from stillness.)
+
+**What happens.** Zooming the pane under the fingers is the gesture a person expects, and the delta alone can't name that pane honestly. The current pointer position is close, until the accumulated delta spans a slow frame or the hand drifts across a pane boundary mid-gesture, and then the zoom anchors somewhere the fingers never were. A threshold with hysteresis — pinch past 0.30 to enter a zoom, back under 0.20 to leave — also needs the gesture's own start and cumulative scale, which a bool and a drained delta force every app to reconstruct and get subtly wrong at cancellation. Hanabi has the tokens filed and no pinch, partly because nothing announced the opt-in existed.
+
+**What was wanted.** `input::pinch()` returning the gesture rather than its residue — phase, anchor point in content space, cumulative magnification since it began, and the delta — installed by the macOS backend itself when it creates the window, with the e2e `pinch` command able to state a point and a phase. Smart magnify, rotate and swipe are the same monitor with more masks, and none of them exist today.
+
+**Hanabi reference.** None — no app-side workaround is implemented. `src/ui/design_tokens.h` (`kPinchThreshold`) files the reference's threshold and hysteresis with nothing reading them, and pane zoom stays a keyboard and menu command.
+
+**Cost of the workaround.** There isn't one worth having. An app-side monitor would duplicate the library's, fight it for the same events, and still leave the harness unable to drive a gesture at a point.
+
+CLASS: INPUT / MISSING
+
+<a id="gap-658"></a>
+
+### #658 — `text_area` overwrites the caller's padding and hard-codes its caret and selection, so a composer can't state its own geometry
+
+**Class:** UI / FOOTGUN (cc889090. `text_area.h` builds its field with `.with_padding(Padding{.top = h720(4), .bottom = h720(4), .left = w1280(6), .right = w1280(6)})` after inheriting the caller's config, so an explicit padding is discarded rather than honoured or refused. The single-line field learned this lesson — `component.h` reads `caller_set_padding` — and the multiline one didn't. Beside it, both widgets write the selection as `Color{70, 130, 220, 110}` and the caret as a 2px bar in the text colour, with no config or theme field for either.)
+
+**What happens.** The padding is a share of the window, so the composer's text column moves as the window does, and anything painted over an empty field has to go and ask where byte 0 landed. Hanabi's hint and slash ghost stated 12px, which agreed with the field only at the scripted suite's 1100 width; on a wide window the caret sat inside the hint's first letter and the first keystroke shifted the text, measured at `dx=-1.00` at 1728 and a size error of -3.87 once text zoom was in. Auto-grow carries a second lag of the same kind: it sizes the field from the previous frame's wrap, so the box around a field and the field itself only agree if the app reads the same stale count on purpose. The selection blue, meanwhile, is the same blue in every theme, including the ones where it isn't legible.
+
+**What was wanted.** The caller's padding honoured, with the window-share values as the default they already are. `with_caret(color, width)` and `with_selection_color(...)` on the config, or theme fields both widgets read. And a published result from the widget — glyph origin, line height, visual row count, the height it'll take — so an app drawing a hint, a ghost completion or a box around the field doesn't read private-by-convention state a frame late. #306 asked for the row count; the origin turned out to matter just as much.
+
+**Hanabi reference.** `src/ui/field_caret.h` (`area_glyph_origin_x`) recovers the origin from the built field, `src/ecs/main_pane_system.h` (`composer_field_pad`) resolves the widget's padding the way the widget will, and the same file keeps last frame's row count per pane so the box and the field can't disagree.
+
+**Cost of the workaround.** The app mirrors the widget's padding arithmetic and its staleness, and both copies break silently if upstream changes a constant. The scripts catch it at two window sizes, which is the only reason it's safe.
+
+CLASS: UI / FOOTGUN
+
+<a id="gap-659"></a>
+
+### #659 — a font family is a naming convention, so weights and italics are aliases the app has to plan, ladder and register itself
+
+**Class:** TEXT / MISSING (cc889090. `FontWeight` has five steps and `FontManager::resolve_weighted` at `plugins/ui/ui_core_components.h:560` looks up the exact string `<base>@semibold`, falling back to the base with a warn-once when nobody registered it. There's no nearest-weight rule, no numeric weight, no variable-font axis, and no slant anywhere: `TextSpan` carries text, colour, weight and an inline object, and a label names one base face. The sixteen-font cap in #577 is gone, which is what makes the app-side answer below possible at all.)
+
+**What happens.** Asking the mono face for semibold tool names drew regular, because there's no semibold mono file and the fallback is the base rather than the bold that does exist. A quote that should lean needed the machine's italic files registered as a family of their own, with its own aliases, so bold inside an italic line resolves against the semibold italic instead of falling upright mid-sentence — and a family without italics registers nothing, which becomes the signal the caller reads. Inline emphasis still can't lean at all, since a run has nowhere to say so, and inline code can't take the mono face. Every family also needs a full set of aliases registered before anything asks, or the first frame warns about a weight the app was about to provide.
+
+**What was wanted.** A family the manager knows about: `register_family(name, {Face{weight, italic, path}, ...})`, resolution to the nearest real face on both axes, and a query that says which face a request actually got, so a settings screen can report a fallback instead of inferring one. `TextSpan` wants an optional face and a slant beside its weight, with the wrap, selection and draw paths measuring each stretch in its own face. A variable font would then be one file with an axis rather than five files the app found by hand.
+
+**Hanabi reference.** `src/ui/font_plan.h` (`plan_aliases`) is the ladder as a pure, tested rule, `src/ui/font_system.cpp` registers every family and its italic base, and the same file loads the symbols and dingbats faces the fallback mesh needed somebody to load.
+
+**Cost of the workaround.** A font catalog, a ladder and an alias report in the app, all of it macOS-shaped, and it still can't put two faces in one line. The warn-once goes to a log, so a missing weight reads as a design choice until somebody compares captures.
+
+CLASS: TEXT / MISSING
+
+<a id="gap-660"></a>
+
+### #660 — the macOS text defaults split Option from Command now, and the rest of Cocoa isn't there
+
+**Class:** INPUT / MISSING (cc889090. #264's complaint is fixed and worth saying so: `default_keymap` at `plugins/ui/utilities.h:537` binds word operations to Option, line motion to Command and Ctrl+A/E, and clipboard to Command alone. What's left is a partial table written twice — `default_keymap` and `default_text_chord_table()` in `text_input/utils.h:613` carry the same chords in two shapes, one permissive through the action map and one exact on modifiers — with no document start or end, no page motion, no transpose, and most of Control unbound.)
+
+**What happens.** Ctrl+A selected all in Hanabi until today, which was our own Ctrl twins from when the harness couldn't hold Super, and removing them showed how much the app still has to state: Ctrl+B/F/H/D/W/U, Cmd+Delete, Ctrl+P/N inside a multiline field, and Cmd+Up/Down as the document ends, a chord the action set has no name for at all, so a system reads raw keys beside the widget. Naming an action without binding it also silently disables the library default for it. Hanabi uses that on purpose for the clipboard verbs, but nothing distinguishes a deliberate unbinding from a forgotten row, and the two tables can drift without any test noticing.
+
+**What was wanted.** One platform table both paths read, carrying the whole Cocoa set — document and page motion as named actions, the Control emacs chords, Cmd+Delete beside Ctrl+K — plus a way to say an action is deliberately unbound, and a report of which names the library will default for. #649 is the other half: a default that does fire should claim its key.
+
+**Hanabi reference.** `src/input_mapping.h` (`key_mapping`) writes the table out with the unbound names explained, and `src/ecs/text_edit_chords_system.h` owns the vertical chords the action set can't name.
+
+**Cost of the workaround.** Every macOS consumer re-derives a keymap Apple published decades ago, and the ones who take the default get an app that feels almost native in the places a person's fingers go first.
+
+CLASS: INPUT / MISSING
+
+<a id="gap-661"></a>
+
+### #661 — the layout overflow warning counts a margin twice, so a negative margin makes a child that fits look like it doesn't
+
+**Class:** UI / WRONG (cc889090. In `plugins/autolayout.h`, `cx` is the child's extent plus its total margin, and `child_end_x` is the position plus `cx`, so the margin is already inside the end. The test near :2080 then allows `sx + margin_x + tolerance`, a concession written for a `percent(1.0f)` child whose positive margin pushes it past the content box. With a negative margin the same term lowers the bar instead of raising it.)
+
+**What happens.** A child whose margin box ends at 98 in a 100-wide parent, carrying -7 on the left, is tested against 97 and warned about, although it's inside. Positive margins get the opposite error and larger than intended: the margin is forgiven twice, so real overflow up to twice the margin passes quietly. Overlapping avatars at -7 and a footer pulled -4 to meet its card's edge are ordinary design, and they're exactly the shapes that trip it. The warning is once per pair now, which fixed #53's flood, but a warning that's wrong in both directions teaches the same lesson as a flood did.
+
+**What was wanted.** The test stated on the box it means. If the question is whether the painted box leaves the parent, compare the extent without margin against the content box; if it's whether the flow overran, compare the margin box against the container with no margin term at all. Naming which one in the message would let a reader act on it, and a library test with a negative margin would hold it.
+
+**Hanabi reference.** `src/ecs/element_renderer.h` (`element_avatars`) overlaps faces by seven points and `src/ecs/main_pane_system.h` (`slash_footer`) pulls a footer to its card's edge; `scripts/bounds_gate.sh` measures resolved rects itself rather than trusting the log.
+
+**Cost of the workaround.** The app keeps its own containment audit and ignores the library's warning, which means a real overflow in a shape the audit doesn't cover has no signal left.
+
+CLASS: UI / WRONG
+
+<a id="gap-662"></a>
+
+### #662 — there's nowhere to put a native view in the tree, so a web page, a video or a terminal can't be a pane
+
+**Class:** PLATFORM / MISSING (cc889090. The backend owns one `MTKView` and exposes no host view, no window handle in public API, and no way to declare a rectangle somebody else paints. Render layers sort draws inside that one view, the tree is cleared and rebuilt each frame with its structure gone by the time app code runs (#74), and clipping is a scissor on the GPU rather than a shape another view could be masked to (#630). `pointer_is_owned_externally()` is a bool for a tracking menu, not a rect with focus.)
+
+**What happens.** Anything the platform already renders well — a web artifact, a PDF, a video, a terminal, a map — has to be reimplemented in immediate mode or sent to the browser. Hanabi's Companion grew real postures today, a side pane, a stage at three detents, full focus and an overlay, and every item in it is strings the app draws itself; the ones it can't draw honestly leave the window. An app that adds a subview anyway owns all of it alone: following a rect that's a frame stale on resize, hiding when a popover should cover it, because a subview is above the whole canvas and no render layer can get over it, taking focus and giving it back, scrolling with the pane, and being invisible to capture, the harness and accessibility.
+
+**What was wanted.** A native island as a node: `imm::native_view(ctx, ep, config, host)` where the library publishes the resolved rect, clip and visibility after layout, keeps the view's order against its own layers — at minimum by splitting the canvas or by telling the app when something covers it — routes focus in and out, and names it for the harness and the accessibility tree. The platform half can stay the app's; the rectangle, the order and the focus are the library's to know.
+
+**Hanabi reference.** None — no app-side workaround is implemented. `src/ecs/companion_container.h` routes what the app can't draw to the browser, and `src/ecs/artifact_viewer_system.h` hand-renders the rest.
+
+**Cost of the workaround.** Whole content kinds don't exist in the window, and the ones that do cost a renderer each. This was rejected in yesterday's pass for want of a claim the source supports; the Companion is what pinned it, since the postures now exist and the content still can't come in.
+
+CLASS: PLATFORM / MISSING
+
+<a id="gap-663"></a>
+
+### #663 — disabled is a meaning and a paint, coupled, so an app with its own tokens has to lie about one of them
+
+**Class:** UI / FOOTGUN (cc889090. `plugins/ui/rendering.h:1022` darkens disabled label text by half whatever colour the caller stated, while backgrounds go through `disabled_opacity` at 0.3 in `theme.h:495`. Neither number is per widget, they don't agree with each other, and there's no way to ask for the semantics — no activation, no focus, the right accessibility state — without the paint.)
+
+**What happens.** A disabled primary button in an element card took the reference's 35% fill and 55% label here and then lost another half in the library, so it vanished into its own fill. The fix was to stop telling the library the control is disabled and refuse the press in app code, which means the widget is focusable, hoverable and announced as live unless the app remembers to undo each of those too. Every design system with filed disabled opacities hits this, because the tokens are never 0.5 and 0.3.
+
+**What was wanted.** The state separated from its rendering: `with_disabled(true)` for behaviour, and disabled colours the caller can state — `with_disabled_background(...)`, `with_disabled_text_color(...)` — with the current darkening as the default when nobody does. One theme number would be better than two that disagree, even before the per-widget door exists.
+
+**Hanabi reference.** `src/ecs/element_renderer.h` (`applied once`) states the opacities and leaves the config enabled, refusing the press below it.
+
+**Cost of the workaround.** A control that looks disabled and isn't, which is the worst of the combinations for a keyboard or a screen reader. #636 came from the same neighbourhood: a disabled widget still wins hit testing.
+
+CLASS: UI / FOOTGUN
+
+<a id="gap-664"></a>
+
+### #664 — `segmented_control` only makes equal segments in one row, so real settings rows wrap their own
+
+**Class:** UI / MISSING (cc889090. `plugins/ui/imm_containers.h:495` forces a row with `with_no_wrap()`, gives every segment `expand()` so they all take the same width whatever their labels say, ellipsizes what doesn't fit, and paints the selection in `theme.surface` with `theme.font` over it. A caller can set the whole control's size and padding and nothing inside it: no track colour, no selection colour, no per-segment width or disabled segment, no hug.)
+
+**What happens.** Settings got the reference's grouped form today, and its controls are labels like "Space, Folder, Status, Origin, Node, None" in a pane that can be narrow. Equal segments ellipsize the long ones to pay for the short ones, and one row means a narrow pane either clips the control or squeezes it past reading. Hanabi measures each label, packs lines that fit, draws a track per line and puts the selection at the filed opacity, for every segmented row in Settings. It's #632's switch again in a second preset: the widget exists, and the size a caller asks for is a box the inside doesn't respect.
+
+**What was wanted.** A `SegmentedStyle` on the config beside the toggle's: track and selection colours, segment padding, hug or equal, and wrapping with the track following each line. Disabled segments belong in the same door. The tray navigation and accessibility the preset already has are the parts worth keeping, and they're what a hand-rolled row has to earn back.
+
+**Hanabi reference.** `src/ecs/settings_system.h` (`real_segmented`) measures, wraps and paints every segmented row, and `src/ecs/settings_system.h` (`real_switch`) is the 38x24 switch #632 describes, now in the grouped form.
+
+**Cost of the workaround.** Keyboard stepping reimplemented per control family, and no shared answer for what a selected segment looks like when the theme changes.
+
+CLASS: UI / MISSING
+
+<a id="gap-665"></a>
+
+### #665 — a script can only assert the settled state, so a one-frame jump passes every assertion written after a wait
+
+**Class:** TESTING / MISSING (cc889090. `assert_ui` and its neighbours retry until a rect matches or the budget runs out, which is right for "did it get there" and useless for "how did it get there". The runner has no variables, no mark, and no trace: nothing in `plugins/e2e_testing/` remembers a rect from an earlier frame or samples one across a window of frames.)
+
+**What happens.** The first character in a narrow composer stacked the dock and grew it 60pt, and the transcript followed a frame later. Both states are defensible on their own, so an assertion after a wait passed while a reader watched the window jump twice. The same blindness covers a glide that collapses into one step, a fold that sits still for half a second and then jumps halfway, and any pair of elements that should move in the same frame and don't. Those are the defects people describe as jank, and they're invisible to a suite that only reads destinations.
+
+**What was wanted.** Geometry across time in the runner: `mark_ui <label> <name>...` and `expect_ui_mark` reading the most recent build once, immediately, with no retry, plus a trace that samples a gap or a scroll offset every frame of a window and fails by count. A name that matches several panes needs an index, which #625 already asks for in another shape.
+
+**Hanabi reference.** `src/ecs/e2e_commands.h` (`HandleUiMarkCommands`) implements marks, `trace_ui_gap` and `trace_scroll`, and `tests/ui/a_narrow_composer_does_not_move_on_the_first_character.e2e` holds the dock, field, viewport and transcript foot still through a character and its clear.
+
+**Cost of the workaround.** The commands live in one app, against the collection directly, so they don't get the runner's scoping or ambiguity rules and every other consumer rediscovers the blindness first.
+
+CLASS: TESTING / MISSING
+
+<a id="gap-666"></a>
+
+### #666 — nothing can read back what the window actually presented
+
+**Class:** TESTING / MISSING (cc889090. `capture_screen_to_memory` on sokol warns and points at render textures, and `screenshot_presented` in the runner exists only as a callback the host supplies. The backend doesn't keep the drawable, doesn't clear `framebufferOnly`, and exposes neither a presented count nor the pixels, although it's the only party that knows when a frame reached the screen.)
+
+**What happens.** Two of today's defects were invisible to every other instrument. A frame that overran the vertex buffer left the tree, the layout and the draw calls all correct while the window showed half a shell (#652), and a live resize presented a size the window had already left while every rect matched (#635). An offscreen capture can't see either one, because it renders a fresh frame into a texture rather than reading the one a person got. Hanabi now gates scrolling to the top of a 1,500-line turn on ink in both tab strips, headers, docks and transcripts, read from the real drawable.
+
+**What was wanted.** The backend keeping the last presented drawable and offering `graphics::presented_pixels()` with its size and time, plus a presented count a script can wait on. The runner's existing `screenshot_presented` would then work without a host callback, which is presumably what it was for.
+
+**Hanabi reference.** `src/resize_drive.mm` (`service_drawable_pixels`) blits the drawable to a shared texture between frames, and `src/ecs/e2e_commands.h` (`expect_presented`) asserts ink and flat strips against it.
+
+**Cost of the workaround.** Metal code in the app that reaches for sokol's command queue and has to know the drawable is BGRA, plus a probe that every windowed gate has to install in the right order.
+
+CLASS: TESTING / MISSING
+
+<a id="gap-667"></a>
+
+### #667 — injected input never meets AppKit, so drags, menus and the real frame cadence stay outside the harness
+
+**Class:** TESTING / MISSING (cc889090. `input_injector.h` writes the state the UI reads, and `platform_test_input.h` only chooses between that state and the real backend. No command posts an OS event, begins a dragging session, or leaves the host's frame policy alone; #594 covers the live resize, and the same hole runs under every gesture the platform owns.)
+
+**What happens.** A script could drag a tab all day while a person couldn't, for three separate reasons found today. The harness lends a script full cadence, so a drag that only works while something else keeps frames coming looked fine. A posted mouse-down doesn't move the window server's cursor, and AppKit's drag manager follows that cursor, so a file drag begun that way sat wherever the person's hand happened to be. And a synthetic drop can't see AppKit resolve a destination, a source that writes its files lazily, an inactive window, or a frame loop that's gone quiet, which is the whole list of ways drops were actually failing.
+
+**What was wanted.** A native input driver in the macOS backend, behind the harness: press, drag and release through `CGEvent` at the HID tap, files dragged in from another process's window so AppKit builds the dragging info itself, and a switch that leaves the frame policy at its shipping cadence. It needs the Accessibility grant and a machine-wide cursor lock, and both of those are worth stating rather than discovering.
+
+**Hanabi reference.** `src/resize_drive.mm` drives the real drags, `src/ecs/e2e_commands.h` exposes them to scripts, and `src/main.cpp` (`HANABI_E2E_REAL_CADENCE`) keeps the shipping policy for the arms that need it.
+
+**Cost of the workaround.** Several hundred lines of platform test code in the app, and a gate that can't run beside anything else. Every consumer with a drag in it needs the same thing and will build a worse one first.
+
+CLASS: TESTING / MISSING
+
+<a id="gap-668"></a>
+
+### #668 — every texture gets a full mip chain on every update, including the ones that never minify
+
+**Class:** GRAPHICS / PERF (cc889090. `load_texture_from_pixels` at `backends/sokol/drawing_helpers.h:2085` always calls `build_mip_chain` and sets `num_mipmaps` from it, and `update_texture_rgba` rebuilds the chain on each update, as does the pending-update flush. The creation call takes a filter and a dynamic flag and nothing else, so there's no way to say a texture is drawn at or above its own size.)
+
+**What happens.** The backdrop is a low-resolution field the window stretches, rewritten in place every frame now that #618 is fixed. The upload costs 0.10 ms of frame CPU for the cheapest scene and 0.65 ms for the flock, most of it building mips for a texture that only ever magnifies, sixty times a second. It's small beside the field's own arithmetic and it's pure waste, in the one path a live texture takes.
+
+**What was wanted.** Texture options at creation — mips on or off, filter, wrap — remembered on the handle so updates honour them. A rect update also shouldn't rebuild levels the rect didn't touch.
+
+**Hanabi reference.** `src/ecs/shell_chrome.h` rewrites the field through `update_texture_rgba`, and `docs/perf/BACKDROP.md` carries the upload numbers beside the field table.
+
+**Cost of the workaround.** None available short of making the field smaller than the scene can afford, which trades picture quality for mips nobody samples.
+
+CLASS: GRAPHICS / PERF
+
+<a id="gap-669"></a>
+
+### #669 — the rounded-rectangle primitive takes a fraction, so a capsule is 1 and a 6pt corner is arithmetic at the call site
+
+**Class:** GRAPHICS / FOOTGUN (cc889090. `ComponentConfig` learned this: `with_corner_radius(px)` exists and `with_roundness` warns when a value looks like pixels. The draw primitive under it didn't. `draw_rectangle_rounded(rect, roundness, segments, color)` still takes a fraction of half the short side, and there's no radius spelling for the fill, the lines or the rotated form.)
+
+**What happens.** Anything drawn from a callback — which is anything the presets can't reach, #632 and #664 among them — converts by hand, and the conversion depends on a height that may not be the one in the rect. An element switch asked for 0.5 and drew a rectangle with soft corners where a capsule belongs, because a capsule is 1. Settings writes `6.0f/11.0f` for a segmented track, which is correct only while that track stays 22 points tall. Both shipped, because a wrong fraction still looks like a rounded rectangle.
+
+**What was wanted.** `draw_rectangle_rounded_radius(rect, radius_px, ...)` beside the fraction, or the radius as the primary spelling with the fraction kept for compatibility. Per-corner radii (#631) and a continuous curve belong in the same signature, since they're the same geometry.
+
+**Hanabi reference.** `src/ecs/settings_system.h` (`real_segmented`) does the division inline, and `src/ecs/element_renderer.h` carries the comment explaining that a capsule is 1 rather than a half.
+
+**Cost of the workaround.** Comments explaining a constant, at sites where the height is a token away from changing under them.
+
+CLASS: GRAPHICS / FOOTGUN
+
+<a id="gap-670"></a>
+
+### #670 — the canvas doesn't take the first press, so coming back from another app spends a click on activation
+
+**Class:** PLATFORM / FOOTGUN (cc889090. Nothing in the macOS backend answers `acceptsFirstMouse:`, and sokol's view doesn't either, so AppKit's default stands: a press on an inactive window activates it and goes no further. There's no run config field for it and no window hook to set it through.)
+
+**What happens.** A reader who came back from another app and went straight for a tab dragged nothing, however carefully they aimed, and the second attempt worked — the shape of bug people blame on themselves. It also hides from tests, since a scripted run is active throughout, and it only showed up once real drags ran against a real window at real cadence (#667).
+
+**What was wanted.** The backend answering yes for its own content view, or `accepts_first_mouse` on the run config for apps that would rather not. Window chrome of this kind — titlebar, transparency, first mouse, position — has no home in `RunConfig` at all today, and each piece arrives as its own surprise.
+
+**Hanabi reference.** `src/native_extras.mm` (`acceptsFirstMouse`) adds it in the same category that carries the file drop, for want of anywhere better.
+
+**Cost of the workaround.** One method, in a category on a view class the app doesn't own. That's the whole cost, and it's still not an API.
+
+CLASS: PLATFORM / FOOTGUN
+
+<a id="gap-671"></a>
+
+### #671 — a script can't say where the caret is, which end of a selection it's on, or select text with the mouse by byte
+
+**Class:** TESTING / MISSING (cc889090. `expect_input_selection` at `plugins/e2e_testing/ui_commands.h:1377` compares `selection_start()` and `selection_end()`, which are normalised, so a selection extended leftwards and one extended rightwards read the same. There's no caret assertion at all. Mouse commands take coordinates (#285), and a field's byte edges aren't coordinates a script can know, since they depend on the face, the inset and a padding that's a share of the window (#658).)
+
+**What happens.** The caret work today needed to prove that clicking the glyph edge before byte 5 of a run of narrow letters puts the caret on byte 5, that Shift+Left leaves the caret at the start, and that a drag selects the bytes it crossed. None of that was sayable. A normalised selection also can't catch the commonest editing bug, where a movement collapses a selection to the wrong end, because both ends were in the answer either way.
+
+**What was wanted.** `expect_input_caret <name> <byte> [anchor <byte>]`, and field-addressed mouse verbs — click, drag and double-click at a byte offset — resolving the point through the widget's own layout, the way `double_click_ui` already resolves a name to a point. A caret geometry probe belongs with them: the library has the draw capture, and "the caret sits on its line" shouldn't need an app to read raw draw calls.
+
+**Hanabi reference.** `src/ecs/caret_probe_commands.h` measures the caret against the glyphs the frame drew and carries the byte verbs, held by the composer, search and palette scripts.
+
+**Cost of the workaround.** A probe in the app that finds widgets by debug name, so a rename upstream returns silence rather than a build failure. #644 is why it exists.
+
+CLASS: TESTING / MISSING
