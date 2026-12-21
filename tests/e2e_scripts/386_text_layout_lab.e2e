@@ -1,0 +1,36 @@
+# text_rects(): find bands painted from the renderer's own layout. The first
+# match is split by the wrap, so two matches answer with three rects; the
+# ellipsis tail answers with none.
+goto_screen text_layout_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+expect_text "Text layout"
+expect_text "2 matches / 3 rects"
+expect_text "1 rect / bold run, underlined link"
+expect_text "1 rect visible / 0 for the cut tail"
+assert_ui text_layout_message x=72 y=200 w=552 h=176
+assert_ui text_layout_styled w=504
+assert_ui text_layout_right w=552 h=38
+assert_ui text_layout_ellipsis w=504 h=38
+assert_within_parents
+screenshot text_layout_lab
+click_ui text_layout_term_1
+wait 0.3
+expect_text "2 matches / 3 rects"
+screenshot text_layout_north_gate
+click_ui text_layout_term_2
+wait 0.3
+expect_text "2 matches / 2 rects"
+click_ui text_layout_term_0
+wait 0.3
+expect_text "2 matches / 3 rects"
+resize 1920 1080
+wait 0.3
+assert_ui text_layout_message x=108 y=300 w=828 h=264
+assert_within_parents
+screenshot text_layout_lab_1080
+resize 1280 720
+wait 0.3
+expect_text "2 matches / 3 rects"
