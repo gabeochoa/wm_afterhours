@@ -1,0 +1,46 @@
+# Dashed border lab: one stated pattern around a rounded outline, a lone
+# top side, the old dotted spelling, and the four patterns from the gap.
+
+goto_screen dashed_border_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Dashed borders"
+expect_text "24 on, 14 off"
+expect_text "Top side only, 18 / 10"
+expect_text "[3, 3] at 1px, radius 10"
+expect_text "[6, 3, 1, 3] at 2px"
+assert_ui dashed_playground w=680 h=208
+assert_ui dashed_top_only w=344 h=84
+assert_ui dashed_dotted w=344 h=84
+assert_ui dashed_bubble w=235 h=104
+assert_ui dashed_dash_dot w=235 h=104
+assert_within_parents
+screenshot dashed_border_lab
+
+click_ui dashed_next_pattern
+wait 0.2
+expect_text "Dash-dot, 28 / 10 / 4 / 10"
+screenshot dashed_border_lab_dash_dot
+click_ui dashed_next_pattern
+wait 0.2
+expect_text "6 on, 6 off"
+click_ui dashed_next_pattern
+wait 0.2
+expect_text "4 on, 12 off"
+click_ui dashed_next_pattern
+wait 0.2
+expect_text "24 on, 14 off"
+
+# Pattern lengths are design pixels beside the thickness, so the dash does
+# not shrink against its own border when the screen grows.
+resize 1920 1080
+wait 0.3
+assert_ui dashed_playground w=1020 h=312
+assert_ui dashed_bubble w=352.5 h=156
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Dashed borders"
