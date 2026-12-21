@@ -1,0 +1,88 @@
+# Minimap: imm::strip's marks and hit test on one entity, scrubbed by the
+# drag listener ComponentConfig can reach. The rail is 512 px at (864, 104)
+# for 180 messages, so a quarter down it is message 46 and three quarters
+# is 136 -- coordinates are absolute because that arithmetic is the test.
+
+goto_screen minimap_lab
+resize 1280 720
+wait 0.4
+mouse_move 20 20
+wait 0.2
+
+expect_text "Minimap"
+expect_text "180 marks · one entity"
+expect_text "Messages 1–8 of 180"
+expect_text "#001 · You"
+expect_text "Drag: idle"
+expect_text "Selected: none"
+assert_ui mm_rail x=864 y=104 w=48 h=512
+assert_no_overflow
+assert_within_parents
+screenshot minimap_initial
+
+# Hover reads the same offsets the draw used.
+mouse_move 888 362
+wait 0.3
+expect_text "Hover: #091 You"
+screenshot minimap_hover
+
+# A press scrubs at once, with no dead zone, before it is a drag.
+mouse_down 888 232
+wait 0.3
+expect_text "Messages 46–53 of 180"
+expect_text "Drag: down"
+screenshot minimap_pressed
+
+mouse_move 888 488
+wait 0.3
+expect_text "Messages 136–143 of 180"
+expect_text "Drag: dragging"
+screenshot minimap_scrubbing
+
+# Well off the rail the press still belongs to it, and the clamp at the
+# end does not detach the thumb from the cursor.
+mouse_move 300 616
+wait 0.3
+expect_text "Messages 173–180 of 180"
+expect_text "Drag: dragging"
+screenshot minimap_off_rail
+
+mouse_move 300 104
+wait 0.3
+expect_text "Messages 1–8 of 180"
+mouse_up
+wait 0.3
+expect_text "Drag: idle"
+
+# A tap is the strip's click: released on the mark it started on.
+click 888 362
+wait 0.3
+expect_text "Messages 91–98 of 180"
+expect_text "Selected: #091"
+screenshot minimap_selected
+
+# The strip takes no focus, so paging is the keyboard path.
+click_ui mm_page_down
+wait 0.3
+expect_text "Messages 99–106 of 180"
+click_ui mm_page_up
+wait 0.3
+expect_text "Messages 91–98 of 180"
+click_ui mm_end
+wait 0.3
+expect_text "Messages 173–180 of 180"
+click_ui mm_top
+wait 0.3
+expect_text "Messages 1–8 of 180"
+assert_no_overflow
+assert_within_parents
+
+resize 1920 1080
+wait 0.3
+assert_ui mm_rail x=1296 y=156 w=72 h=768
+assert_no_overflow
+assert_within_parents
+screenshot minimap_1080
+resize 1280 720
+wait 0.3
+expect_text "Messages 1–8 of 180"
