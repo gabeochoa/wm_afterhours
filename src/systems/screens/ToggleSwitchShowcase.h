@@ -58,7 +58,8 @@ struct ToggleSwitchShowcase : ScreenSystem<UIContext<InputAction>> {
     label(2, "Editable states: " + std::to_string(enabled) + " On / " + std::to_string(6 - enabled) + " Off",
           328, 91, 624, 28, 19, "toggle_summary");
     auto row = [&](int id, const std::string &caption, bool &value, float y,
-                   bool circle, bool disabled, const std::string &name) {
+                   bool circle, bool disabled, const std::string &name,
+                   std::optional<ToggleStyle> style = std::nullopt) {
       div(context, mk(root.ent(), 100 + id), at(328, y, 624, 38)
           .with_custom_background(afterhours::colors::lighten(theme.surface, .06f)).with_corner_radius(5 * s));
       label(120 + id, caption, 344, y, 340, 38, 21);
@@ -87,6 +88,7 @@ struct ToggleSwitchShowcase : ScreenSystem<UIContext<InputAction>> {
       } else {
         auto config = at(854, y, 64, 38).with_size({pixels(std::max(64 * s, 52.f)), pixels(std::max(38 * s, 28.f))})
             .with_disabled(disabled).with_debug_name(name);
+        if (style) config.with_toggle_style(*style);
         config.corner_radius.reset();
         toggle_switch(context, ep, value, config);
       }
@@ -94,10 +96,19 @@ struct ToggleSwitchShowcase : ScreenSystem<UIContext<InputAction>> {
     };
     // ── Pill Style Section ──
     label(3, "General", 328, 131, 260, 28, 23);
-    label(4, "Pill switches", 666, 133, 286, 26, 18);
-    row(0, "Notifications", enable_notifications, 170, false, false, "toggle_notifications");
-    row(1, "Sound Effects", enable_sound, 214, false, false, "toggle_sound");
-    row(2, "Vibration", enable_vibration, 258, false, false, "toggle_vibration");
+    label(4, "Pill switches in three sizes", 666, 133, 286, 26, 18);
+    // ToggleStyle states the track; the knob and its travel follow. Sound
+    // is the compact settings switch, dark knob while off.
+    row(0, "Notifications (52x28)", enable_notifications, 170, false, false, "toggle_notifications",
+        ToggleStyle{.track_w = 52 * s, .track_h = 28 * s, .pad = 4 * s});
+    row(1, "Sound Effects (38x22)", enable_sound, 214, false, false, "toggle_sound",
+        ToggleStyle{.track_w = 38 * s, .track_h = 22 * s, .pad = 2 * s,
+                    .track_on = theme.success, .track_off = theme.font_muted,
+                    .knob_on = theme.font, .knob_off = theme.background,
+                    .knob_border = theme.darkfont});
+    row(2, "Vibration (64x36)", enable_vibration, 258, false, false, "toggle_vibration",
+        ToggleStyle{.track_w = 64 * s, .track_h = 36 * s, .pad = 4 * s,
+                    .track_on = theme.primary});
     // Separator
     div(context, mk(root.ent()), at(328, 305, 624, 1).with_custom_background(theme.font_muted));
     // ── Circle Style Section ──
