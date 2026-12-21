@@ -1,0 +1,110 @@
+# Pinch zoom: the gesture, not its residue. Two quarter turns of one
+# gesture are cumulative +0.50 and 1.50x, where composing drained deltas
+# gave 1.56x and no anchor to argue with. A cancellation puts the square
+# back, and rotate, smart magnify and swipe are the same monitor.
+#
+# The verbs write the state a trackpad monitor writes. No script can put
+# fingers on a trackpad, and this does not claim to.
+
+goto_screen pinch_zoom_lab
+resize 1280 720
+wait 0.4
+mouse_move 20 20
+wait 0.2
+
+expect_text "Pinch zoom"
+expect_text "Phase: none"
+expect_text "Idle"
+expect_text "1.00×"
+assert_ui pz_box x=346 y=316 w=220 h=220
+assert_no_overflow
+assert_within_parents
+screenshot pinch_initial
+
+pinch 0 620 320 began
+wait 0.3
+expect_text "Phase: began"
+expect_text "Pinching"
+expect_text "Anchor: 620, 320"
+expect_text "Cumulative: +0.00"
+screenshot pinch_began
+
+pinch 0.25 630 320 changed
+wait 0.3
+expect_text "1.25×"
+expect_text "Now: 630, 320"
+expect_text "Cumulative: +0.25"
+screenshot pinch_changed
+
+pinch 0.25 640 320 changed
+wait 0.3
+expect_text "1.50×"
+expect_text "Anchor: 620, 320"
+expect_text "Cumulative: +0.50"
+
+# A still frame is a live gesture with no delta, not an absent one.
+wait 0.5
+expect_text "Phase: changed"
+expect_text "1.50×"
+
+pinch 0 640 320 ended
+wait 0.3
+expect_text "Phase: ended"
+expect_text "Idle"
+expect_text "1.50×"
+screenshot pinch_ended
+
+# Cancelled arrives with what it reached, so the square can go back.
+pinch 0 300 520 began
+wait 0.2
+pinch 0.6 300 520 changed
+wait 0.3
+expect_text "2.40×"
+screenshot pinch_before_cancel
+pinch 0 300 520 cancelled
+wait 0.3
+expect_text "Phase: cancelled"
+expect_text "1.50×"
+screenshot pinch_cancelled
+
+rotate 0 456 426 began
+wait 0.2
+rotate 30 456 426 changed
+wait 0.3
+expect_text "Rotation: 30°"
+rotate -10 456 426 changed
+wait 0.3
+expect_text "Rotation: 20°"
+rotate 0 456 426 ended
+wait 0.3
+expect_text "Rotation: 20°"
+screenshot pinch_rotated
+
+smart_magnify 456 426
+wait 0.3
+expect_text "1.80×"
+expect_text "Last discrete: smart magnify"
+
+swipe 1 0 456 426
+wait 0.3
+expect_text "Last discrete: swipe right"
+assert_ui pz_box x=302 y=228 w=396 h=396
+screenshot pinch_swiped
+
+click_ui pz_reset
+wait 0.3
+expect_text "1.00×"
+expect_text "Rotation: 0°"
+assert_ui pz_box x=346 y=316 w=220 h=220
+
+# The bare spelling still works, as a gesture that ends itself.
+pinch 0.25
+wait 0.3
+expect_text "1.25×"
+wait 0.5
+expect_text "1.25×"
+click_ui pz_reset
+wait 0.3
+expect_text "1.00×"
+assert_no_overflow
+assert_within_parents
