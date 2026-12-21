@@ -5,7 +5,7 @@ expect_text "Scroll View Demo"
 expect_text "Vertical Scroll / 20 items"
 expect_text "Horizontal Scroll / 15 items"
 expect_text "Invert both scroll axes: Off"
-expect_text "Partial rows at the boundary are intentional."
+expect_text "Overlay bar: 0%"
 expect_text "Reading the native scrollbar"
 expect_text "Thumb length shows the visible fraction."
 assert_ui scroll_bg x=0 y=0 w=1280 h=720
@@ -19,9 +19,24 @@ expect_text "Vertical position: 0px / 0%"
 expect_text "Horizontal position: 0px / 0%"
 expect_no_text "Item 20"
 screenshot scroll_view_design
+# Overlay timing: nothing at rest, full strength under the pointer and
+# while scrolling, gone again after the hold and fade. The horizontal
+# bar stays either way.
+mouse_move 25% 55%
+wait 0.2
+expect_text "Overlay bar: 100%"
+scroll_wheel 0 -2
+wait 0.2
+expect_text "Overlay bar: 100%"
+expect_text "Vertical position: 40px"
+screenshot scroll_view_overlay_active
+mouse_move 20 20
+wait 1.8
+expect_text "Overlay bar: 0%"
 click_ui scroll_halfway
 wait 0.3
 expect_text "50%"
+expect_text "Overlay bar: 100%"
 screenshot scroll_view_halfway
 click_ui scroll_reset
 wait 0.3
