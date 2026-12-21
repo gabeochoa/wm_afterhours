@@ -6,16 +6,16 @@
 #include "../../theme_presets.h"
 #include "../ExampleScreenRegistry.h"
 #include <afterhours/ah.h>
-#include <afterhours/src/plugins/ui/text_input/text_area.h>
+#include <afterhours/src/plugins/ui/text_input/text_field.h>
 #include <array>
 #include <cmath>
 
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// text_area's multiline features (D26): word wrap, auto-grow, Enter vs
-// Shift+Enter, and clipping. Type past the right edge of each field to see it
-// wrap; press Enter in the composer to send and Shift+Enter for a new line.
+// One composer that grows, plus text_area's wrapping and clipping. The
+// first field is text_field() in either shape, so its draft, caret,
+// selection, undo and submit listener are the same state one row or many.
 struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
   // Long enough to start at three rows, so the box is visibly taller than the
   // one row it was configured with and auto-grow shows without typing.
@@ -29,6 +29,7 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
   std::string last_submitted;
   int sends = 0;
   bool row_guides = false;
+  bool grown = true;
 
   static std::array<float, 4> viewport(ElementResult field) {
     auto &outer = field.cmp();
@@ -91,15 +92,18 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
     // 1. The chat composer: grows as you type, capped at 5 rows, Enter sends.
     panel(0, 124, 728, 192);
     label("1. Growing composer", 16, 130, 486, 28, 24, white);
-    label(fmt::format("Submissions: {}", sends), 514, 133, 194, 26, 19, white, "cl_send_count");
-    label("auto_grow + submit_on_enter / Enter sends / Shift+Enter adds a line", 16, 160, 696, 22, 17, muted);
+    label(fmt::format("Submissions: {}", sends), 430, 133, 170, 26, 19, white, "cl_send_count");
+    if (control(grown ? "One row" : "Grow", 616, 128, 92, "cl_shape")) grown = !grown;
+    label(grown ? "text_field + auto_grow / Enter sends / Shift+Enter adds a line"
+                : "text_field, one row / Enter sends",
+          16, 160, 696, 22, 17, muted);
     div(context, mk(root.ent()), box(left + 18, 184, 688, 108)
         .with_size({pixels(688 * s), pixels(5 * line_height + 12)})
         .with_ignore_pointer_events().with_on_draw_fg([border, s](RectangleType rect) {
           afterhours::draw_rectangle_lines_ex(rect, s, border);
         }));
-    auto sent = text_area(context, mk(root.ent()), composer,
-                          field_config(186, 28, "cl_composer").with_auto_grow().with_max_lines(5).with_submit_on_enter());
+    auto sent = text_field(context, mk(root.ent()), composer,
+                           field_config(186, 28, "cl_composer").with_multiline(grown).with_auto_grow().with_max_lines(5).with_submit_on_enter());
     // on_submit is what submit_on_enter fires; without a listener Enter would
     // just do nothing, which would read as the feature being broken.
     sent.ent().addComponentIfMissing<afterhours::text_input::HasTextInputListener>();
@@ -116,8 +120,10 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
           composer.clear();
         };
     const auto &composer_state = sent.ent().get<afterhours::text_input::HasTextAreaState>();
-    label(fmt::format("Visible rows {} / cap 5  |  {} total visual rows  |  outline marks maximum height",
-                      std::min<size_t>(5, composer_state.layout_cache.line_count()), composer_state.layout_cache.line_count()),
+    label(grown ? fmt::format("Visible rows {} / cap 5  |  {} total visual rows  |  outline marks maximum height",
+                              std::min<size_t>(5, composer_state.layout_cache.line_count()), composer_state.layout_cache.line_count())
+                : fmt::format("One row  |  {} bytes kept  |  caret {}", composer_state.text_size(),
+                              composer_state.cursor_position),
           16, 296, 696, 20, 16, muted, "cl_composer_rows");
 
     // 2. Fixed box, wrapping on. Enter breaks the line, the long-standing
@@ -196,7 +202,7 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
     // Label and value as two columns: padding the label with spaces left
     // the values ragged, because the face is proportional.
     const std::array<std::pair<const char *, std::string>, 7> state_rows{{
-        {"Visual rows", std::to_string(cache.line_count())},
+        {"Visual rows", std::to_string(active == 0 && !grown ? size_t{1} : cache.line_count())},
         {"Cursor (byte offset)", std::to_string(state.cursor_position)},
         {"Row / byte col (0-based)", fmt::format("{} / {}", cache.line_at_offset(state.cursor_position), cache.column_at_offset(state.cursor_position))},
         {"Focused", state.is_focused ? "yes" : "no"},

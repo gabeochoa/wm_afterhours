@@ -1,0 +1,41 @@
+# text_field(): one composer, either shape. The draft with its line break,
+# the selection and the submit listener survive both flips.
+goto_screen composer_lab
+resize 1280 720
+wait 0.5
+expect_text "One row"
+assert_ui cl_composer h=68
+focus_element cl_composer
+key CTRL+A
+type "the quick brown fox"
+key SHIFT+ENTER
+type "second line"
+wait 0.2
+assert_ui cl_composer h=48
+key CTRL+A
+wait 0.2
+expect_input_selection cl_composer 0 31
+click_ui cl_shape
+wait 0.3
+expect_text "Grow"
+expect_text "One row  |  31 bytes kept"
+assert_ui cl_composer h=28
+expect_input_text cl_composer "the quick brown fox\nsecond line"
+expect_input_selection cl_composer 0 31
+screenshot composer_one_row
+click_ui cl_shape
+wait 0.3
+expect_text "One row"
+assert_ui cl_composer h=48
+expect_input_text cl_composer "the quick brown fox\nsecond line"
+expect_input_selection cl_composer 0 31
+screenshot composer_grown
+focus_element cl_composer
+key ENTER
+wait 0.3
+expect_text "Submissions: 1"
+expect_text "the quick brown fox second line"
+resize 1920 1080
+wait 0.3
+assert_ui cl_shape w=138 h=45
+resize 1280 720
