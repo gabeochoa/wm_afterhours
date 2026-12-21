@@ -10,8 +10,8 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// HasScrollView's colour knobs: thickness used to be the only one. Four panes
-// -- the default, a theme usage, explicit colours, and a thick bar.
+// ScrollbarStyle on the config. Four panes -- no opinion, a preset thumb,
+// a track inset from the view, and a wide slot with a narrow thumb in it.
 struct ScrollbarStyleLab : ScreenSystem<UIContext<InputAction>> {
   std::optional<float> pending_fraction;
 
@@ -35,7 +35,7 @@ struct ScrollbarStyleLab : ScreenSystem<UIContext<InputAction>> {
           .with_alignment(TextAlignment::Left).with_background(Theme::Usage::None).with_ignore_pointer_events());
     };
     label(0, "Scrollbar styling", 16, 12, 1248, 42, 30);
-    label(1, "Compare color sources and thickness using the same 24 rows.", 16, 56, 900, 28, 20, true);
+    label(1, "The same 24 rows, with each bar stated in the config.", 16, 56, 900, 28, 20, true);
     const std::array<const char *, 3> presets{"Start", "Middle", "End"};
     for (int i = 0; i < 3; ++i) {
       if (button(context, mk(root.ent(), 2 + i), box(932 + static_cast<float>(i) * 114, 52, 104, 36)
@@ -44,28 +44,38 @@ struct ScrollbarStyleLab : ScreenSystem<UIContext<InputAction>> {
           .with_corner_radius(6 * s).with_debug_name("sbs_preset_" + std::to_string(i))))
         pending_fraction = static_cast<float>(i) / 2;
     }
-    const std::array<const char *, 4> names{"Default theme", "Accent thumb", "Explicit colors", "Thick / no track"};
-    const std::array<const char *, 4> tokens{"Track: Background / Thumb: FontMuted", "Thumb usage: Accent", "Explicit track and thumb RGBA", "Thickness: 14px / Track alpha: 0"};
+    const std::array<const char *, 4> names{"Default theme", "Accent thumb", "Inset track", "Wide slot"};
+    const std::array<const char *, 4> tokens{"No opinion in the config", "Preset accent thumb", "Track 44px down, 16px short, 4px in", "14px slot / 6px thumb"};
     for (int i = 0; i < 4; ++i) {
       const float x = 16 + static_cast<float>(i) * 316;
       const int id = 20 + i * 20;
       label(id, names[static_cast<size_t>(i)], x, 104, 300, 30, 23);
-      auto view = div(context, mk(root.ent(), id + 1), box(x, 144, 300, 340)
+      auto view_config = box(x, 144, 300, 340)
           .with_background(Theme::Usage::Surface).with_border({48, 62, 84, 255}, s)
           .with_corner_radius(6 * s).with_overflow(Overflow::Scroll, Axis::Y)
-          .with_padding(Padding::all(pixels(6 * s))).with_debug_name("sbs_view_" + std::to_string(i)));
+          .with_padding(Padding::all(pixels(6 * s))).with_debug_name("sbs_view_" + std::to_string(i));
+      // Stated here, not poked into HasScrollView after building.
+      if (i == 1)
+        view_config.with_scrollbar(
+            ScrollbarStyle{.thumb_color = context.theme.accent});
+      if (i == 2)
+        view_config.with_scrollbar(ScrollbarStyle{
+            .thickness = pixels(10 * s),
+            .min_thumb = pixels(32 * s),
+            .track_color = afterhours::Color{60, 30, 30, 255},
+            .thumb_color = afterhours::Color{235, 120, 90, 255},
+            .track_inset_begin = pixels(44 * s),
+            .track_inset_end = pixels(16 * s),
+            .track_inset_edge = pixels(4 * s),
+            .thumb_inset = pixels(2 * s)});
+      if (i == 3)
+        view_config.with_scrollbar(ScrollbarStyle{
+            .thickness = pixels(14 * s),
+            .track_color = context.theme.secondary,
+            .thumb_color = context.theme.primary,
+            .thumb_inset = pixels(4 * s)});
+      auto view = div(context, mk(root.ent(), id + 1), view_config);
       auto &scroll = view.ent().get<HasScrollView>();
-      scroll.show_scrollbar = true;
-      if (i == 1) scroll.scrollbar_thumb_usage = Theme::Usage::Accent;
-      if (i == 2) {
-        scroll.scrollbar_track_color = afterhours::Color{60, 30, 30, 255};
-        scroll.scrollbar_thumb_color = afterhours::Color{235, 120, 90, 255};
-      }
-      if (i == 3) {
-        scroll.scrollbar_thickness = pixels(14 * s);
-        scroll.scrollbar_track_color = afterhours::Color{0, 0, 0, 0};
-        scroll.scrollbar_thumb_usage = Theme::Usage::Primary;
-      }
       if (pending_fraction && scroll.viewport_size) {
         const float range = std::max(0.f, scroll.content_size.y - scroll.viewport_size->y);
         scroll.scroll_offset.y = *pending_fraction * range;
@@ -93,7 +103,7 @@ struct ScrollbarStyleLab : ScreenSystem<UIContext<InputAction>> {
       div(context, mk(root.ent(), id + 7), box(x + 276, 641, 18, 18).with_custom_background(thumb));
     }
     pending_fraction.reset();
-    label(110, "Track = full range / Thumb = visible fraction / Wheel scrolling stays independent", 16, 682, 996, 28, 18, true);
+    label(110, "Thumb travel ends flush with its track. Press End to check.", 16, 682, 996, 28, 18, true);
     div(context, mk(root.ent()), box(1040, 682, 6, 26).with_custom_background(muted));
     div(context, mk(root.ent()), box(1072, 682, 14, 26).with_custom_background(muted));
     label(113, "6px / 14px", 1104, 682, 160, 28, 18, true);
@@ -101,5 +111,5 @@ struct ScrollbarStyleLab : ScreenSystem<UIContext<InputAction>> {
 };
 
 REGISTER_EXAMPLE_SCREEN(scrollbar_style_lab, "System Demos",
-                        "HasScrollView track and thumb colours",
+                        "ScrollbarStyle: colours, insets, wide slot",
                         ScrollbarStyleLab)
