@@ -1,0 +1,106 @@
+# Split panes: focus remembered per scope. Each pane gets its exact
+# widget and caret back, Tab is confined to the pane it started in, a
+# first visit lands on that pane's composer, and a click in another pane
+# is not undone by the app naming it afterwards.
+
+goto_screen split_pane_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Split panes"
+expect_text "Keyboard: Preview composer"
+expect_focused sp_preview_input
+assert_ui sp_outer x=48 y=84 w=1180 h=560
+assert_no_overflow
+assert_within_parents
+screenshot split_focus_preview
+
+# Leave a caret in the middle of the preview draft.
+key CTRL+A
+type "preview"
+wait 0.2
+key LEFT
+wait 0.1
+key LEFT
+wait 0.2
+expect_input_text sp_preview_input "preview"
+expect_input_selection sp_preview_input 5 5
+
+# First visit to a pane: its composer, not the sidebar of the window.
+click_ui sp_show_sidebar
+wait 0.3
+expect_text "Keyboard: Sidebar composer"
+expect_focused sp_sidebar_input
+key CTRL+A
+type "side"
+wait 0.2
+
+# Tab stays in the pane: composer, Send, and round again.
+tab
+wait 0.3
+expect_text "Keyboard: Sidebar Send"
+expect_focused sp_sidebar_send
+screenshot split_focus_sidebar_send
+tab
+wait 0.3
+expect_text "Keyboard: Sidebar composer"
+tab
+wait 0.3
+expect_text "Keyboard: Sidebar Send"
+
+# Back to preview: the composer, with the caret at byte 5 and nothing
+# selected. Restore is not a refocus, so it does not select the draft.
+click_ui sp_show_preview
+wait 0.3
+expect_text "Keyboard: Preview composer"
+expect_focused sp_preview_input
+expect_input_selection sp_preview_input 5 5
+screenshot split_focus_restored
+
+# And the sidebar remembers Send, not wherever a pane usually starts.
+click_ui sp_show_sidebar
+wait 0.3
+expect_text "Keyboard: Sidebar Send"
+expect_focused sp_sidebar_send
+
+click_ui sp_show_details
+wait 0.3
+expect_text "Keyboard: Details composer"
+key CTRL+A
+type "details"
+wait 0.2
+screenshot split_focus_details
+
+click_ui sp_show_preview
+wait 0.3
+expect_input_selection sp_preview_input 5 5
+
+# A click in another pane wins. Details Send is pressed while preview is
+# the active pane, and naming details afterwards keeps what was pressed
+# rather than restoring its composer over it.
+click_ui sp_details_send
+wait 0.3
+expect_text "Keyboard: Details Send"
+expect_text "Sent 1"
+screenshot split_focus_clicked_send
+click_ui sp_show_preview
+wait 0.3
+expect_text "Keyboard: Preview composer"
+click_ui sp_show_details
+wait 0.3
+expect_text "Keyboard: Details Send"
+expect_focused sp_details_send
+assert_no_overflow
+assert_within_parents
+
+resize 1920 1080
+wait 0.3
+assert_ui sp_outer x=72 y=126 w=1770 h=840
+assert_no_overflow
+assert_within_parents
+screenshot split_focus_1080
+resize 1280 720
+wait 0.3
+expect_text "Split panes"
