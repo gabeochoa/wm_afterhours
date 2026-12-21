@@ -37,7 +37,6 @@ struct ScrollClipBugRepro : ScreenSystem<UIContext<InputAction>> {
 
   static constexpr int NUM_ROWS = 20;
   bool original_fixture = false;
-  bool nested_outer_target = false;
 
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
@@ -69,6 +68,7 @@ struct ScrollClipBugRepro : ScreenSystem<UIContext<InputAction>> {
           .with_custom_background({61, 77, 102, 255}).with_corner_radius(6 * scale).with_debug_name(name));
     };
     int preset = -1;
+    bool inner_to_end = false;
     if (original_fixture) {
       div(context, mk(entity), ComponentConfig{}.with_size({pixels(sw - 360), pixels(30)})
           .with_absolute_position(20, 8).with_label("Nested Clip Container Regression Tests")
@@ -81,9 +81,9 @@ struct ScrollClipBugRepro : ScreenSystem<UIContext<InputAction>> {
       label(2, 15, 72, 1250, 29, "Colored guides mark the clip boundaries. Rows must never paint beyond them.", 22);
       if (action(3, 15, 111, 143, "Reset all", "clip_reset")) preset = 0;
       if (action(4, 173, 111, 240, "Compare at 120px", "clip_compare")) preset = 120;
-      if (action(5, 428, 111, 281, nested_outer_target ? "Nested wheel: outer" : "Nested wheel: inner", "clip_nested_target"))
-        nested_outer_target = !nested_outer_target;
-      label(6, 15, 154, 1250, 44, "Wheel panel 4; switch Inner / Outer to choose its target.\nNested decoration clipping is pending: this view hides the inner bar and covers its leaked footer.", 18);
+      if (action(5, 428, 111, 281, "Inner to its end", "clip_inner_end"))
+        inner_to_end = true;
+      label(6, 15, 154, 1250, 44, "Wheel panel 4; the inner view takes it first and hands on what it cannot use.\nNested decoration clipping is pending: this view hides the inner bar and covers its leaked footer.", 18);
     }
     if (action(7, original_fixture ? (sw - 338 - left) / scale : 942.f,
                original_fixture ? (5 - top) / scale : 111.f, original_fixture ? 323 / scale : 323.f,
@@ -283,9 +283,10 @@ struct ScrollClipBugRepro : ScreenSystem<UIContext<InputAction>> {
       state.last_eased_offset = state.scroll_offset;
       state.clamp_scroll();
     }
-    outer_scroll.ent().get<HasScrollView>().vertical_enabled = original_fixture || nested_outer_target;
+    // Both views stay enabled. Wheel routing offers the notch to the
+    // inner view first, so there is no target to pick by hand.
     auto &inner_state = inner_scroll.ent().get<HasScrollView>();
-    inner_state.vertical_enabled = original_fixture || !nested_outer_target;
+    if (inner_to_end) inner_state.scroll_to_bottom();
     inner_state.scrollbar_track_color = original_fixture ? std::nullopt : std::optional<afterhours::Color>{afterhours::Color{0, 0, 0, 0}};
     inner_state.scrollbar_thumb_color = original_fixture ? std::nullopt : std::optional<afterhours::Color>{afterhours::Color{0, 0, 0, 0}};
     if (original_fixture) return;
