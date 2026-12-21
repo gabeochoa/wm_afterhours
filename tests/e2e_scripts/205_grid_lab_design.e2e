@@ -10,8 +10,9 @@ expect_text "60px"
 expect_text "240px"
 expect_text "120px"
 expect_text "one cell, spanning three tracks"
-expect_text "Border inspection / Medium requests 2px"
-expect_text "8x requested-border diagram"
+expect_text "Example 3 / measured from cells"
+expect_text "260px cap"
+expect_text "448px total / the widest cell wins, up to the cap"
 expect_text "540px table / row-index gutter / striped body rows"
 expect_text "Columns stay aligned across every row"
 assert_ui gl_root x=0 y=0 w=1280 h=720
@@ -23,6 +24,12 @@ assert_ui gl_b_0_1 x=148 w=480
 assert_ui gl_b_3_1 x=148 w=240
 assert_ui gl_b_3_2 x=388 w=120
 assert_ui gl_a_1_1 text=a
+# Measured in the cells' own font: shard-0007 sets 120, the sentence stops
+# at the 260 cap and ellipsizes, and 1,204 keeps its column narrow.
+assert_ui gl_measured x=676 y=484 w=448 h=108
+assert_ui gl_m_0_0 x=676 w=120 h=36
+assert_ui gl_m_1_1 x=796 w=260 h=36
+assert_ui gl_m_2_2 x=1056 w=69 h=36
 assert_within_parents
 screenshot grid_lab_design
 click_ui gl_swap
@@ -30,6 +37,12 @@ wait 0.2
 assert_ui gl_a_2_1 text=a
 assert_ui gl_a_1_1 x=364 w=276
 assert_ui gl_a_2_1 x=364 w=276
+# The long text moved to the shard column, and the tracks follow it: the
+# cap lands there now and the description shrinks to its header.
+assert_ui gl_m_0_0 w=260
+assert_ui gl_m_0_1 w=121
+assert_ui gl_m_0_2 w=69
+expect_text "450px total / the widest cell wins, up to the cap"
 assert_within_parents
 screenshot grid_lab_swapped
 focus_element gl_swap
@@ -45,6 +58,7 @@ assert_ui gl_root x=0 y=0 w=1920 h=1080
 assert_ui gl_t2 x=132 y=726 w=810
 assert_ui gl_b_0_1 x=222 w=720
 assert_ui gl_b_3_1 x=222 w=360
+assert_ui gl_m_1_1 w=390
 assert_within_parents
 screenshot grid_lab_design_1080
 resize 1024 768
@@ -56,6 +70,7 @@ assert_ui gl_root x=0 y=0 w=1024 h=768
 assert_ui gl_t2 x=70 y=483 w=432
 assert_ui gl_b_0_1 x=118 w=384
 assert_ui gl_b_3_1 x=118 w=192
+assert_ui gl_m_1_1 w=208
 assert_within_parents
 screenshot grid_lab_design_narrow
 resize 1280 720

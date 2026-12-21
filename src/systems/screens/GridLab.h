@@ -16,7 +16,8 @@ using namespace afterhours::ui::imm;
 // raylib because flex cannot line a column up across rows.
 //
 // The content is deliberately ragged: with flex, cells sized to their text
-// would stagger. Here the tracks are declared once and every row uses them.
+// would stagger. Here the tracks are equal, declared, or measured from the
+// widest cell in each column, and every row uses the same ones.
 struct GridLab : ScreenSystem<UIContext<InputAction>> {
   bool swap_lengths = false;
 
@@ -50,7 +51,7 @@ struct GridLab : ScreenSystem<UIContext<InputAction>> {
     div(context, mk(root.ent()), box(0, 24, 1144, 98)
         .with_custom_background({30, 42, 60, 255}).with_corner_radius(12 * scale));
     label(1, "Grid layout", 20, 34, 800, 44, 34, ink, "gl_title");
-    label(2, "Declare tracks once. Every row shares the same column boundaries.", 20, 83, 1104, 28, 21, muted);
+    label(2, "Equal, declared or measured tracks. Every row shares the same column boundaries.", 20, 83, 1104, 28, 21, muted);
     if (button(context, mk(root.ent()), box(864, 43, 260, 40)
         .with_label("Swap text lengths").with_font("AtkinsonMock", pixels(22 * scale))
         .with_custom_background({48, 69, 99, 255}).with_custom_text_color(ink)
@@ -84,7 +85,8 @@ struct GridLab : ScreenSystem<UIContext<InputAction>> {
     }
     div(context, mk(root.ent(), 8), box(0, 386, 1144, 254)
         .with_custom_background({25, 34, 49, 255}).with_corner_radius(10 * scale));
-    label(9, "Example 2 / explicit tracks and a spanning header", 20, 397, 1104, 32, 25, ink, "gl_cap2");
+    label(9, "Example 2 / explicit tracks and a spanning header", 20, 397, 568, 32, 25, ink, "gl_cap2");
+    label(16, "Example 3 / measured from cells", 608, 397, 516, 32, 25, ink, "gl_cap3");
     const std::array<int, 4> widths{60, 240, 120, 120};
     float x = 20;
     for (size_t i = 0; i < widths.size(); ++i) {
@@ -123,25 +125,83 @@ struct GridLab : ScreenSystem<UIContext<InputAction>> {
         cell.ent().get<HasLabel>().text_x_offset = 12 * scale;
       }
     }
-    label(16, "Border inspection / Medium requests 2px", 608, 440, 516, 30, 22, ink);
-    auto detail = grid(context, mk(root.ent()), GridConfig{}
-        .with_rows(1).with_cols(1).with_row_height(pixels(88 * scale))
-        .with_cell_border(BorderWeight::Medium, outer_line),
-        box(608, 483, 190, 1).with_size({pixels(190 * scale), children()}).with_debug_name("gl_border_detail"));
-    auto detail_cell = grid_cell(context, detail, 0, 0, ComponentConfig{}
-        .with_label("Native cell").with_font("AtkinsonMock", pixels(22 * scale)).with_custom_text_color(ink)
-        .with_custom_background(zebra).with_corner_radius(0).with_text_inset(0, 0));
-    detail_cell.ent().get<HasLabel>().text_x_offset = 12 * scale;
-    div(context, mk(root.ent()), box(824, 483, 300, 88)
-        .with_label("16px preview = 8× 2px").with_font("AtkinsonMock", pixels(18 * scale))
-        .with_custom_text_color(muted).with_alignment(TextAlignment::Center)
-        .with_ignore_pointer_events().with_on_draw_bg([scale, outer_line, zebra](RectangleType r) {
-          afterhours::draw_rectangle(r, outer_line);
-          afterhours::draw_rectangle({r.x + 16 * scale, r.y + 16 * scale,
-                                      r.width - 32 * scale, r.height - 32 * scale}, zebra);
-        }));
-    label(19, "Actual native fixture", 608, 584, 204, 27, 18, muted);
-    label(20, "8x requested-border diagram", 824, 584, 300, 27, 18, muted);
+    // Measured tracks. The configs are built first and measured as they
+    // will be built -- bold header, inset and border included -- so there
+    // is no second estimate to drift from the renderer. The cap is what
+    // keeps one sentence from taking the lane; its cell ellipsizes in the
+    // track it got. Swapping lengths moves the long text to the shard
+    // column and the tracks follow it.
+    const std::vector<std::vector<std::string>> measured_text =
+        swap_lengths
+            ? std::vector<std::vector<std::string>>{
+                  {"shard", "description", "rows"},
+                  {"shard-0007-with-a-long-name", "short", "12"},
+                  {"shard-0042", "tiny", "1,204"}}
+            : std::vector<std::vector<std::string>>{
+                  {"shard", "description", "rows"},
+                  {"shard-0007",
+                   "the digest job that runs after the nightly rollup", "12"},
+                  {"shard-0042", "short", "1,204"}};
+    std::vector<std::vector<ComponentConfig>> measured_cells;
+    for (size_t r = 0; r < measured_text.size(); ++r) {
+      std::vector<ComponentConfig> row;
+      for (size_t c = 0; c < measured_text[r].size(); ++c)
+        row.push_back(
+            ComponentConfig{}
+                .with_label(measured_text[r][c])
+                .with_font(r == 0 ? "AtkinsonMockBold" : "AtkinsonMock",
+                           pixels(20 * scale))
+                .with_custom_text_color(ink)
+                .with_custom_background(r == 0 ? head_bg : zebra)
+                .with_text_inset(12 * scale, 0)
+                .with_text_overflow(TextOverflow::Ellipsis)
+                .with_border(line, 1.f)
+                .with_corner_radius(0)
+                .with_debug_name(fmt::format("gl_m_{}_{}", r, c)));
+      measured_cells.push_back(std::move(row));
+    }
+    GridMeasureOptions measure_options;
+    measure_options.max_column_px = 260 * scale;
+    measure_options.min_column_px = 24 * scale;
+    const auto measured_tracks =
+        grid_measure_columns(measured_cells, measure_options);
+    float measured_x = 608;
+    for (size_t i = 0; i < measured_tracks.size(); ++i) {
+      const float track = measured_tracks[i].value / scale;
+      label(40 + static_cast<int>(i),
+            fmt::format("{}px{}",
+                        std::lround(measured_tracks[i].value),
+                        measured_tracks[i].value >=
+                                measure_options.max_column_px - 0.5f
+                            ? " cap"
+                            : ""),
+            measured_x, 440, track, 26, 19, muted,
+            fmt::format("gl_measured_track_{}", i));
+      measured_x += track;
+    }
+    auto t3 = grid(
+        context, mk(root.ent(), 17),
+        GridConfig{}
+            .with_rows(3)
+            .with_cols(3)
+            .with_col_widths(measured_tracks)
+            .with_row_height(pixels(36 * scale))
+            .with_cell_border(BorderWeight::Thin, line),
+        box(608, 484, 516, 1)
+            .with_size({pixels(grid_tracks_width(measured_tracks)),
+                        children()})
+            .with_debug_name("gl_measured")
+            .with_on_draw_fg([outer_line](RectangleType r) {
+              afterhours::draw_rectangle_outline(r, outer_line, 1.f);
+            }));
+    for (size_t r = 0; r < measured_cells.size(); ++r)
+      for (size_t c = 0; c < measured_cells[r].size(); ++c)
+        grid_cell(context, t3, static_cast<int>(r), static_cast<int>(c),
+                  measured_cells[r][c]);
+    label(19,
+          fmt::format("{}px total / the widest cell wins, up to the cap",
+                      std::lround(grid_tracks_width(measured_tracks))),
+          608, 604, 516, 24, 18, muted, "gl_measured_total");
     x = 20;
     for (size_t i = 0; i < widths.size(); ++i) {
       div(context, mk(root.ent(), 30 + static_cast<int>(i)), box(x, 650, static_cast<float>(widths[i]) - 2, 24)
