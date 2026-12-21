@@ -5,6 +5,7 @@
 #include "../../theme_presets.h"
 #include "../ExampleScreenRegistry.h"
 #include <afterhours/ah.h>
+#include <afterhours/src/plugins/ui/text_input/text_input.h>
 
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
@@ -18,6 +19,9 @@ struct TextAreaLab : ScreenSystem<UIContext<InputAction>> {
   std::string draft;
   std::string custom_text = "Custom background, kept";
   std::string ghost_text = "Transparent over the panel";
+  std::string origin_input = "iiiiiiiiiiii north gate";
+  std::string origin_area = "iiiiiiiiiiii\nnorth gate market";
+  bool origin_seeded = false;
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
     auto theme = afterhours::ui::theme_presets::neon_dark();
@@ -80,6 +84,35 @@ struct TextAreaLab : ScreenSystem<UIContext<InputAction>> {
          660, 300, 560, 52, 17);
     text(10, "Scripts can assert a multi-line field: expect_input_text composer \"hello\\nworld\".",
          660, 360, 560, 52, 17);
+
+    // Padding and inset are different facts, and the caret has to know both.
+    // Twelve narrow glyphs make a few pixels of drift a whole letter.
+    text(20, "Caret origin", 32, 476, 560, 30, 21);
+    text(21, "Single line / 18px padding", 32, 512, 560, 24, 17);
+    text(22, "Text area / 14px inset", 660, 512, 560, 24, 17);
+    text_input(context, mk(root.ent()), origin_input, ComponentConfig{}
+        .with_size({pixels(560 * scale), pixels(44 * scale)})
+        .with_absolute_position(32 * scale, 542 * scale)
+        .with_font("AtkinsonMock", pixels(20 * scale))
+        .with_padding(Padding{pixels(6 * scale), pixels(18 * scale),
+                              pixels(6 * scale), pixels(18 * scale)})
+        .with_debug_name("origin_input"));
+    auto origin = text_area(context, mk(root.ent()), origin_area, ComponentConfig{}
+        .with_size({pixels(560 * scale), pixels(88 * scale)})
+        .with_absolute_position(660 * scale, 542 * scale)
+        .with_font("AtkinsonMock", pixels(20 * scale))
+        .with_line_height(pixels(26 * scale))
+        .with_text_inset(14 * scale, 0.f)
+        .with_word_wrap(false)
+        .with_debug_name("origin_area"));
+    if (!origin_seeded) {
+      auto &state = origin.ent().get<afterhours::text_input::HasTextAreaState>();
+      state.selection_anchor = 0;
+      state.cursor_position = 12;
+      state.cursor_blink_rate = 60.f; // a lab caret stays on
+      context.set_focus(origin.cmp().children.front());
+      origin_seeded = true;
+    }
   }
 };
 

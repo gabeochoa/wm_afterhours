@@ -1,0 +1,25 @@
+# One glyph origin per field, measured off the draw calls: the band and the
+# caret start where the text call started, padding and inset included.
+goto_screen text_area_lab
+resize 1280 720
+wait 0.5
+expect_text "Caret origin"
+assert_ui origin_input x=48 y=551 w=560 h=44
+assert_ui origin_area x=676 y=551 w=560 h=88
+expect_drawn_at text x=696 y=558 text=iiiiiiiiiiii
+expect_drawn_at rectangle_rounded x=696 y=555 w=65 h=26 color=#4682dc6e
+expect_drawn_at rectangle_rounded x=761 y=558 w=2 h=21 color=#e6faff
+expect_input_selection origin_area 0 12
+screenshot caret_origin
+focus_element origin_input
+key CTRL+A
+wait 0.3
+expect_drawn_at text x=66 y=563 text="iiiiiiiiiiii north gate"
+expect_drawn_at rectangle_rounded x=66 y=563 w=153 h=20 color=#4682dc6e
+click 723 568
+wait 0.3
+expect_input_selection origin_area 5 5
+resize 1920 1080
+wait 0.3
+assert_ui origin_area w=840 h=132
+resize 1280 720
