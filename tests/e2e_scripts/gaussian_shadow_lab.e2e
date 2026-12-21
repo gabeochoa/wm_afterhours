@@ -1,0 +1,42 @@
+# Gaussian shadow lab: the same number as a layered spread and as a CSS
+# blur radius, then the window, mini-window and popover tokens, and spread.
+# shadow_gaussian comes from draw capture, so the masks really painted.
+
+goto_screen gaussian_shadow_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Gaussian shadows"
+expect_text "Spread 40, layered rectangles"
+expect_text "Blur 40, sigma 20.0, one mask"
+expect_text "32%, blur 11, y 4"
+expect_text "45%, sigma 5.5, y 5"
+expect_text "Blur 24, spread 8 a side"
+assert_ui shadow_layered w=300 h=150
+assert_ui shadow_gaussian w=300 h=150
+assert_ui shadow_window w=180 h=92
+assert_ui shadow_spread w=180 h=92
+expect_drawn shadow_gaussian min_count=5
+assert_within_parents
+screenshot gaussian_shadow_lab
+
+click_ui shadow_next_blur
+wait 0.2
+expect_text "Blur 70, sigma 35.0, one mask"
+expect_drawn shadow_gaussian min_count=5
+screenshot gaussian_shadow_lab_70
+click_ui shadow_next_blur
+wait 0.2
+expect_text "Blur 11, sigma 5.5, one mask"
+
+resize 1920 1080
+wait 0.3
+assert_ui shadow_gaussian w=450 h=225
+assert_ui shadow_window w=270 h=138
+expect_drawn shadow_gaussian min_count=5
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Gaussian shadows"
