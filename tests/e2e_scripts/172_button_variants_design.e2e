@@ -12,6 +12,12 @@ expect_text "Large outline"
 expect_text "Press any enabled specimen. Its name and count appear here."
 assert_ui bv_0_0 x=216 y=155 w=214 h=40
 assert_ui bv_2_3 x=942 y=275 w=214 h=40
+expect_text "Filed tokens"
+expect_text "Theme disabled"
+# Painted exactly as filed: Ocean Navy primary at 35% and white at 55%,
+# not the theme variant applied over either.
+expect_drawn_at rectangle_rounded x=942 y=155 w=214 h=40 tol=2 color=#19469159
+expect_drawn any color=#ffffff8c text="Filed tokens"
 assert_ui bv_size_0 x=273 y=356 w=100 h=32
 assert_ui bv_theme_0_0 x=232 y=489 w=280 h=30
 assert_ui bv_theme_2_2 x=904 y=565 w=280 h=30

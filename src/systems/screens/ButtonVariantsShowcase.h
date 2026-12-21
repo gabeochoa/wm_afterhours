@@ -94,9 +94,20 @@ struct ButtonVariantsShowcase : ScreenSystem<UIContext<InputAction>> {
       for (int column = 0; column < 4; ++column) {
         const float x = 148 + column * 242.f;
         bounds(x, y + 5, 214, 40, show_bounds || (column == 3 && row != 2));
-        if (button(context, mk(root.ent(), id++), specimen(column == 3 ? "Disabled" : "Press",
-              x, y + 5, 214, 40, 20, variants[row], roles[column],
-              fmt::format("bv_{}_{}", row, column), column == 3)))
+        auto config = specimen(
+            column == 3 ? (row == 0 ? "Filed tokens" : "Theme disabled")
+                        : "Press",
+            x, y + 5, 214, 40, 20, variants[row], roles[column],
+            fmt::format("bv_{}_{}", row, column), column == 3);
+        // The filed disabled look, exactly as stated: a 35% primary fill
+        // and a 55% label, with no theme variant or darkening on top. The
+        // rows under it keep the theme's own disabled paint.
+        if (row == 0 && column == 3)
+          config.with_disabled_background(
+                    afterhours::colors::opacity_pct(theme.primary, .35f))
+              .with_disabled_text_color(
+                  afterhours::colors::opacity_pct(theme.font, .55f));
+        if (button(context, mk(root.ent(), id++), config))
           pressed(row * 4 + column, std::string(variant_names[row]) + " / " + role_names[column]);
       }
     }
