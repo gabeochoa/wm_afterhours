@@ -91,7 +91,11 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
     // 1. The chat composer: grows as you type, capped at 5 rows, Enter sends.
     panel(0, 124, 728, 192);
     label("1. Growing composer", 16, 130, 486, 28, 24, white);
-    label(fmt::format("Submissions: {}", sends), 514, 133, 194, 26, 19, white, "cl_send_count");
+    label(fmt::format("Submissions: {}", sends), 400, 133, 160, 26, 19, white, "cl_send_count");
+    // The host rebinds a whole draft between frames. CaretOnReplace::End
+    // below is what makes the next keystroke continue it.
+    if (control("Quote reply", 580, 128, 128, "cl_quote"))
+      composer = "> Meet by the north gate at nine.\n";
     label("auto_grow + submit_on_enter / Enter sends / Shift+Enter adds a line", 16, 160, 696, 22, 17, muted);
     div(context, mk(root.ent()), box(left + 18, 184, 688, 108)
         .with_size({pixels(688 * s), pixels(5 * line_height + 12)})
@@ -99,7 +103,7 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
           afterhours::draw_rectangle_lines_ex(rect, s, border);
         }));
     auto sent = text_area(context, mk(root.ent()), composer,
-                          field_config(186, 28, "cl_composer").with_auto_grow().with_max_lines(5).with_submit_on_enter());
+                          field_config(186, 28, "cl_composer").with_caret_on_replace(CaretOnReplace::End).with_auto_grow().with_max_lines(5).with_submit_on_enter());
     // on_submit is what submit_on_enter fires; without a listener Enter would
     // just do nothing, which would read as the feature being broken.
     sent.ent().addComponentIfMissing<afterhours::text_input::HasTextInputListener>();
