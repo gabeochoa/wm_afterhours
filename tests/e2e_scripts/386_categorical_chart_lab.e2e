@@ -1,0 +1,47 @@
+# Categorical chart lab: grouped bars, a narrow axis whose month names are
+# thinned by measurement, and dashed lines with a missing Thursday
+# afternoon. The axis and legend text is chart paint rather than widgets, so
+# the baseline carries those pixels; this script pins the boxes, the week
+# swap and the scaling.
+
+goto_screen categorical_chart_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Categorical chart"
+expect_text "Grouped bars"
+expect_text "Narrow axis"
+expect_text "12 months"
+expect_text "Dashed lines / Thursday afternoon missing"
+expect_text "Show quiet week"
+assert_ui categorical_bars x=72 y=132 w=720 h=236
+assert_ui categorical_narrow x=864 y=132 w=344 h=236
+assert_ui categorical_lines x=72 y=460 w=1136 h=220
+assert_within_parents
+screenshot categorical_chart_lab
+
+# The other week is another shared dataset, not a redraw of this one.
+click_ui categorical_chart_week
+wait 0.2
+expect_text "Show busy week"
+assert_ui categorical_bars w=720 h=236
+screenshot categorical_chart_quiet
+focus_ui categorical_chart_week
+key ENTER
+wait 0.2
+expect_text "Show quiet week"
+
+resize 1920 1080
+wait 0.3
+assert_ui categorical_bars x=108 y=198 w=1080 h=354
+assert_ui categorical_lines w=1704 h=330
+assert_within_parents
+resize 1024 768
+wait 0.3
+assert_ui categorical_bars w=576 h=189
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Categorical chart"
