@@ -29,6 +29,7 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
   std::string last_submitted;
   int sends = 0;
   bool row_guides = false;
+  size_t last_capped_rows = 1;
 
   static std::array<float, 4> viewport(ElementResult field) {
     auto &outer = field.cmp();
@@ -93,6 +94,12 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
     label("1. Growing composer", 16, 130, 486, 28, 24, white);
     label(fmt::format("Submissions: {}", sends), 514, 133, 194, 26, 19, white, "cl_send_count");
     label("auto_grow + submit_on_enter / Enter sends / Shift+Enter adds a line", 16, 160, 696, 22, 17, muted);
+    // Chrome sized from last frame's capped_rows(): the same read auto-grow
+    // sized the field from, so the rail and the field cannot disagree by a row.
+    div(context, mk(root.ent()), box(left + 712, 186, 6, 28)
+        .with_size({pixels(6 * s), pixels(static_cast<float>(last_capped_rows) * line_height + 8 * s)})
+        .with_custom_background({127, 190, 250, 255}).with_corner_radius(3 * s)
+        .with_ignore_pointer_events().with_debug_name("cl_rows_rail"));
     div(context, mk(root.ent()), box(left + 18, 184, 688, 108)
         .with_size({pixels(688 * s), pixels(5 * line_height + 12)})
         .with_ignore_pointer_events().with_on_draw_fg([border, s](RectangleType rect) {
@@ -116,8 +123,10 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
           composer.clear();
         };
     const auto &composer_state = sent.ent().get<afterhours::text_input::HasTextAreaState>();
-    label(fmt::format("Visible rows {} / cap 5  |  {} total visual rows  |  outline marks maximum height",
-                      std::min<size_t>(5, composer_state.layout_cache.line_count()), composer_state.layout_cache.line_count()),
+    last_capped_rows = composer_state.capped_rows();
+    label(fmt::format("Visible rows {} / cap 5  |  {} visual rows / {} source {}  |  rail is capped_rows()",
+                      composer_state.capped_rows(), composer_state.rows(), composer_state.line_count(),
+                      composer_state.line_count() == 1 ? "line" : "lines"),
           16, 296, 696, 20, 16, muted, "cl_composer_rows");
 
     // 2. Fixed box, wrapping on. Enter breaks the line, the long-standing
@@ -127,8 +136,10 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
     label("Enter inserts a newline. Type past the edge to wrap. Row guides are optional.", 16, 354, 696, 20, 16, muted);
     auto wrapped = text_area(context, mk(root.ent()), plain, field_config(374, 88, "cl_plain").with_size({pixels(580 * s), pixels(88 * s)}));
     const auto plain_view = viewport(wrapped);
-    label(fmt::format("{:.0f} full rows", std::floor(plain_view[1] / line_height)), 612, 386, 100, 24, 16, muted);
-    label("Fixed height", 612, 416, 100, 24, 16, muted);
+    const auto &plain_state = wrapped.ent().get<afterhours::text_input::HasTextAreaState>();
+    label(fmt::format("{} visual rows", plain_state.rows()), 612, 386, 100, 24, 16, muted, "cl_plain_rows");
+    label(fmt::format("{} source {}", plain_state.line_count(), plain_state.line_count() == 1 ? "line" : "lines"),
+          612, 416, 100, 24, 16, muted, "cl_plain_lines");
     div(context, mk(root.ent()), box(left + 20, 374, 580, 88).with_render_layer(1)
         .with_ignore_pointer_events().with_on_draw_fg([show = row_guides, line_height, plain_view](RectangleType r) {
           if (!show) return;
@@ -167,7 +178,7 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
                                                 scroll_view[1], scroll_state.layout_cache.line_count());
       context.set_focus(scrolled.cmp().children.front());
     }
-    const size_t total_rows = scroll_state.layout_cache.line_count();
+    const size_t total_rows = scroll_state.rows();
     const size_t first = std::min(total_rows, static_cast<size_t>(scroll_state.scroll_offset_y / line_height) + 1);
     const size_t last = std::min(total_rows, static_cast<size_t>(std::ceil((scroll_state.scroll_offset_y + scroll_view[1]) / line_height)));
     label(fmt::format("Rows {}-{} of {} / {:.0f}px / Wheel scrolls, buttons move caret", first, last, total_rows,
@@ -196,7 +207,7 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
     // Label and value as two columns: padding the label with spaces left
     // the values ragged, because the face is proportional.
     const std::array<std::pair<const char *, std::string>, 7> state_rows{{
-        {"Visual rows", std::to_string(cache.line_count())},
+        {"Visual rows", std::to_string(state.rows())},
         {"Cursor (byte offset)", std::to_string(state.cursor_position)},
         {"Row / byte col (0-based)", fmt::format("{} / {}", cache.line_at_offset(state.cursor_position), cache.column_at_offset(state.cursor_position))},
         {"Focused", state.is_focused ? "yes" : "no"},
