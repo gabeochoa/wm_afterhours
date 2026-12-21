@@ -28,6 +28,7 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
                         "nine\nten\neleven\ntwelve";
   std::string last_submitted;
   int sends = 0;
+  std::string last_event = "neither";
   bool row_guides = false;
 
   static std::array<float, 4> viewport(ElementResult field) {
@@ -100,21 +101,21 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
         }));
     auto sent = text_area(context, mk(root.ent()), composer,
                           field_config(186, 28, "cl_composer").with_auto_grow().with_max_lines(5).with_submit_on_enter());
-    // on_submit is what submit_on_enter fires; without a listener Enter would
-    // just do nothing, which would read as the feature being broken.
-    sent.ent().addComponentIfMissing<afterhours::text_input::HasTextInputListener>();
-    sent.ent().get<afterhours::text_input::HasTextInputListener>().on_submit =
-        [this](afterhours::Entity &submitted) {
-          auto &state = submitted.get<afterhours::text_input::HasTextAreaState>();
-          last_submitted = state.text();
-          ++sends;
-          state.storage.clear();
-          state.cursor_position = 0;
-          state.scroll_offset_y = 0;
-          state.clear_selection();
-          state.rebuild_line_index();
-          composer.clear();
-        };
+    // The result, in this frame's scope, rather than a listener parked on
+    // the entity: changed() for an edit, submitted() for Enter.
+    if (sent.changed()) last_event = "changed";
+    if (sent.submitted()) {
+      last_submitted = composer;
+      ++sends;
+      last_event = "submitted";
+      auto &state = sent.ent().get<afterhours::text_input::HasTextAreaState>();
+      state.storage.clear();
+      state.cursor_position = 0;
+      state.scroll_offset_y = 0;
+      state.clear_selection();
+      state.rebuild_line_index();
+      composer.clear();
+    }
     const auto &composer_state = sent.ent().get<afterhours::text_input::HasTextAreaState>();
     label(fmt::format("Visible rows {} / cap 5  |  {} total visual rows  |  outline marks maximum height",
                       std::min<size_t>(5, composer_state.layout_cache.line_count()), composer_state.layout_cache.line_count()),
@@ -211,11 +212,12 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
     label(fmt::format("Last submission / {} bytes", last_submitted.size()), 768, 373, 360, 28, 21, white);
     std::string preview = last_submitted;
     for (char &c : preview) if (c == '\n') c = ' ';
-    div(context, mk(root.ent()), box(left + 768, 409, 360, 32)
+    div(context, mk(root.ent()), box(left + 768, 402, 360, 24)
         .with_label(sends == 0 ? "Nothing submitted yet" : preview.empty() ? "Empty submission" : preview)
         .with_font("AtkinsonMock", pixels(18 * s)).with_custom_text_color(muted)
         .with_text_overflow(TextOverflow::Ellipsis).with_alignment(TextAlignment::Left)
         .with_ignore_pointer_events().with_debug_name("cl_last_submission"));
+    label(fmt::format("Last event: {}", last_event), 768, 428, 360, 20, 16, muted, "cl_last_event");
 
     // The keys the widget answers to, so the screen documents its own controls.
     panel(752, 464, 392, 240);

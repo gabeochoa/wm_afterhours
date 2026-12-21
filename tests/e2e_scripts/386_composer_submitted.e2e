@@ -1,0 +1,32 @@
+# ElementResult::changed() and submitted(), read in the frame's own scope.
+# Shift+Enter is an edit; Enter is the submit.
+goto_screen composer_lab
+resize 1280 720
+wait 0.5
+expect_text "Last event: neither"
+expect_text "Nothing submitted yet"
+focus_element cl_composer
+key CTRL+A
+type "north gate"
+wait 0.2
+expect_text "Last event: changed"
+key SHIFT+ENTER
+type "at nine"
+wait 0.2
+expect_text "Last event: changed"
+expect_text "Submissions: 0"
+assert_ui cl_composer h=48
+key ENTER
+wait 0.3
+expect_text "Last event: submitted"
+expect_text "Submissions: 1"
+expect_text "north gate at nine"
+expect_input_text cl_composer ""
+assert_ui cl_composer h=28
+screenshot composer_submitted
+type "again"
+wait 0.2
+expect_text "Last event: changed"
+resize 1920 1080
+wait 0.3
+resize 1280 720
