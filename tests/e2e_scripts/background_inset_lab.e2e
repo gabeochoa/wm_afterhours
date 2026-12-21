@@ -1,0 +1,41 @@
+# Background inset lab: the border is the widget box, so four independent
+# sides, a selected row chip, percent, negative and collapsed fills all
+# read against the box they did not move.
+
+goto_screen background_inset_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Background insets"
+expect_text "Content stays put"
+expect_text "Top 18, left 28, bottom 52, right 144"
+expect_text "Chip right 72, pitch unchanged"
+expect_text "No fill"
+assert_ui inset_playground w=680 h=192
+assert_ui inset_row_1 w=344 h=48
+assert_ui inset_gradient w=330 h=104
+assert_ui inset_negative w=234 h=68
+assert_ui inset_collapsed w=330 h=104
+assert_within_parents
+screenshot background_inset_lab
+
+# Only the trailing side moves. The box, and the label centred on it, stay.
+click_ui inset_next_trailing
+wait 0.2
+expect_text "Top 18, left 28, bottom 52, right 272"
+assert_ui inset_playground w=680 h=192
+screenshot background_inset_lab_wide
+click_ui inset_next_trailing
+wait 0.2
+expect_text "Top 18, left 28, bottom 52, right 32"
+
+resize 1920 1080
+wait 0.3
+assert_ui inset_playground w=1020 h=288
+assert_ui inset_row_1 w=516 h=72
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Background insets"
