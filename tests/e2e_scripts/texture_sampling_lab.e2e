@@ -1,0 +1,43 @@
+# Texture sampling lab: a 512 atlas squeezed so anisotropy has something to
+# do, the loaded default read back off the texture, and point, bilinear and
+# repeat wrap underneath.
+
+goto_screen texture_sampling_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Texture sampling"
+expect_text "Loaded default: trilinear, 1x"
+expect_text "Anisotropy, 16x"
+expect_text "512x512 into 832x56, stripes four texels wide"
+assert_ui sampling_isotropic w=832 h=56
+assert_ui sampling_anisotropic w=832 h=56
+assert_ui sampling_point w=330 h=104
+assert_ui sampling_bilinear w=330 h=104
+assert_ui sampling_repeat w=330 h=104
+assert_within_parents
+screenshot texture_sampling_lab
+
+# The readout is texture_anisotropy(), so a setting the backend refused
+# would not show up here as the one that was asked for.
+click_ui sampling_aniso_1
+wait 0.2
+expect_text "Anisotropy, 1x"
+screenshot texture_sampling_lab_1x
+click_ui sampling_aniso_8
+wait 0.2
+expect_text "Anisotropy, 8x"
+click_ui sampling_aniso_16
+wait 0.2
+expect_text "Anisotropy, 16x"
+
+resize 1920 1080
+wait 0.3
+assert_ui sampling_anisotropic w=1248 h=84
+assert_ui sampling_repeat w=495 h=156
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Texture sampling"
