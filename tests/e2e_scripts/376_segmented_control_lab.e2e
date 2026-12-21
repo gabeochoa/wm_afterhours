@@ -1,4 +1,5 @@
-# Segmented control lab: option counts, live selection, keyboard, disabled.
+# Segmented control lab: option counts, live selection, keyboard, hug,
+# wrap, and a disabled segment.
 # Segment debug names repeat in every control, so clicks scope them with
 # under=<control>. Geometry comes from SegmentedControlLab.h plus the
 # library's 3px track padding: a 666px track leaves 660px for three
@@ -17,14 +18,22 @@ expect_text "Widget changes: 0"
 assert_ui segmented_main w=666 h=44 role=tab accessible_value=Week
 assert_ui segmented_control_segment_0 w=220 h=38 under=segmented_main
 assert_ui segmented_control_segment_2 w=220 h=38 under=segmented_main
-assert_ui segmented_two w=326 h=40
-assert_ui segmented_control_segment_0 w=160 h=34 under=segmented_two
-assert_ui segmented_four w=486 h=40
-assert_ui segmented_control_segment_3 w=120 h=34 under=segmented_four
-assert_ui segmented_five w=506 h=40
-assert_ui segmented_control_segment_4 w=100 h=34 under=segmented_five
-assert_ui segmented_long w=306 h=40
-assert_ui segmented_disabled w=366 h=40 accessible_value=Manual
+assert_ui segmented_two w=326 h=38
+assert_ui segmented_control_segment_0 w=160 h=32 under=segmented_two
+# Hugged: the track is its labels (65/82/66/82 plus track padding), not
+# four copies of the longest one.
+assert_ui segmented_four w=301 h=38
+assert_ui segmented_control_segment_0 w=65 h=32 under=segmented_four
+assert_ui segmented_control_segment_1 w=82 h=32 under=segmented_four
+assert_ui segmented_five w=506 h=38
+assert_ui segmented_control_segment_4 w=100 h=32 under=segmented_five
+# Wrapped: two tracks in a 300px pane, 4 labels then 2, height is both
+# lines and the gap. Each track hugs its own line.
+assert_ui segmented_grouped w=300 h=76 accessible_value=Space
+assert_ui segmented_control_line_0 w=255 h=36 under=segmented_grouped
+assert_ui segmented_control_line_1 y=632 w=116 h=36 under=segmented_grouped
+assert_ui segmented_control_segment_4 y=635 under=segmented_grouped
+assert_ui segmented_disabled w=366 h=38 accessible_value=Auto
 assert_ui segmented_default w=360 h=40
 assert_ui segmented_control_segment_0 w=177 h=34 under=segmented_default
 assert_within_parents
@@ -64,14 +73,26 @@ wait 0.2
 expect_text "Selected view: Week, index 1"
 expect_text "Widget changes: 5"
 
-# Specimens keep their own indices, and the disabled control won't move.
+# Specimens keep their own indices. A segment on the wrapped second line
+# selects like any other, the disabled segment takes no click, and an
+# arrow steps over it rather than landing on it.
 click_ui segmented_control_segment_4 under=segmented_five
 wait 0.2
 expect_text "5 options: Fri"
-click_ui segmented_control_segment_2 under=segmented_disabled
+click_ui segmented_control_segment_5 under=segmented_grouped
 wait 0.2
-expect_text "Disabled: Manual, and it won't move"
-assert_ui segmented_disabled accessible_value=Manual
+expect_text "Wrapped in a 300px pane: None"
+assert_ui segmented_grouped accessible_value=None
+click_ui segmented_control_segment_1 under=segmented_disabled
+wait 0.2
+expect_text "Manual disabled: Auto"
+focus_ui segmented_disabled
+wait 0.2
+key RIGHT
+wait 0.2
+expect_text "Manual disabled: Off"
+assert_ui segmented_disabled accessible_value=Off
+screenshot segmented_control_lab_wrapped
 
 # Writing the index from a button syncs the pill without a widget change.
 # Reset puts every specimen back where it started.
@@ -84,6 +105,8 @@ wait 0.2
 expect_text "Selected view: Week, index 1"
 expect_text "Widget changes: 0"
 expect_text "5 options: Wed"
+expect_text "Wrapped in a 300px pane: Space"
+expect_text "Manual disabled: Auto"
 
 # The track scales, but its 3px padding doesn't, so segments get 331px
 # rather than 330. The default-sized control fills its scaled slot while
