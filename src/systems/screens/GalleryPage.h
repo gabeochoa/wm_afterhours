@@ -20,19 +20,21 @@
 //                                  card gets its specimen title, then the
 //                                  caller's builder fills the card body.
 //
-// The template deliberately builds only from plain imm primitives (div /
-// vstack / hstack). It does not depend on any screen scaffold: sibling
-// refactors can land in any order and compose on top of this.
+// The flow page builds only from plain imm primitives (div / vstack /
+// hstack). It takes a ScreenFrame when the caller has one, which is the
+// usual case now: the frame's centred root replaces the padding maths
+// below, and scale, ink and muted come from the frame rather than being
+// restated field by field. The context-and-entity entry point stays for
+// a caller that isn't on the scaffold. Absolute labs want lab_chrome.h
+// instead -- same furniture, but rects rather than a page that owns the
+// layout.
 //
 // Geometry is the caller's contract. Sizes arrive in design units and are
 // multiplied by `scale` (the screens' usual min(w/1280, h/720) factor), so a
 // converted screen can reproduce its previous absolute layout exactly while
 // gaining real parent/child flow.
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../ExampleScreenRegistry.h"
-#include <afterhours/ah.h>
+#include "../../plugins/screen_kit/lab_chrome.h"
 #include <functional>
 #include <span>
 #include <string>
@@ -91,29 +93,24 @@ struct GalleryPage {
 // `left` offset; the vertical padding adds the same centring offset above
 // the caller's top inset. Sections appended to `page` flow below the
 // header separated by `page_gap`.
-inline GalleryPage gallery_page(UIContext<InputAction> &context,
-                                afterhours::Entity &entity,
-                                const std::string &title,
-                                const std::string &subtitle,
-                                const GalleryOptions &opts) {
-  const float s = opts.scale;
-  auto root = div(context, mk(entity),
-                  ComponentConfig{}
-                      .with_size({pixels(context.screen_width),
-                                  pixels(context.screen_height)})
-                      .with_custom_background(opts.background)
-                      .with_corner_radius(0)
-                      .with_debug_name(opts.background_debug_name));
+inline GalleryOptions options_for(const ScreenFrame &frame,
+                                  GalleryOptions opts = {}) {
+  opts.scale = frame.s;
+  opts.ink = frame.ink;
+  opts.muted = frame.muted;
+  return opts;
+}
 
-  const float pad_x =
-      (context.screen_width - opts.content_width * s) / 2.f;
-  const float pad_top =
-      (context.screen_height - opts.design_height * s) / 2.f +
-      opts.top_inset * s;
-  auto page = vstack(context, mk(root.ent(), 0),
+inline GalleryPage build_page(UIContext<InputAction> &context,
+                              afterhours::Entity &parent, ElementResult root,
+                              float page_w, float page_h, float pad_x,
+                              float pad_top, const std::string &title,
+                              const std::string &subtitle,
+                              const GalleryOptions &opts) {
+  const float s = opts.scale;
+  auto page = vstack(context, mk(parent, 0),
                      ComponentConfig{}
-                         .with_size({pixels(context.screen_width),
-                                     pixels(context.screen_height)})
+                         .with_size({pixels(page_w), pixels(page_h)})
                          .with_padding(Padding{.top = pixels(pad_top),
                                                .left = pixels(pad_x),
                                                .bottom = pixels(0),
@@ -162,6 +159,63 @@ inline GalleryPage gallery_page(UIContext<InputAction> &context,
           .with_ignore_pointer_events());
 
   return GalleryPage{root, page, header};
+}
+
+inline GalleryPage gallery_page(UIContext<InputAction> &context,
+                                afterhours::Entity &entity,
+                                const std::string &title,
+                                const std::string &subtitle,
+                                const GalleryOptions &opts) {
+  const float s = opts.scale;
+  auto root = div(context, mk(entity),
+                  ComponentConfig{}
+                      .with_size({pixels(context.screen_width),
+                                  pixels(context.screen_height)})
+                      .with_custom_background(opts.background)
+                      .with_corner_radius(0)
+                      .with_debug_name(opts.background_debug_name));
+  return build_page(
+      context, root.ent(), root, context.screen_width, context.screen_height,
+      (context.screen_width - opts.content_width * s) / 2.f,
+      (context.screen_height - opts.design_height * s) / 2.f +
+          opts.top_inset * s,
+      title, subtitle, opts);
+}
+
+// The frame already centred the column and painted the background, so the
+// page only needs its top inset. Use a centred stage whose width matches
+// opts.content_width.
+inline GalleryPage gallery_page(ScreenFrame &frame, const std::string &title,
+                                const std::string &subtitle,
+                                const GalleryOptions &opts) {
+  return build_page(*frame.context, frame.root.ent(), frame.root,
+                    opts.content_width * opts.scale,
+                    opts.design_height * opts.scale, 0,
+                    opts.top_inset * opts.scale, title, subtitle, opts);
+}
+
+// A caption line in flow, which is what a card body and a status bar are
+// mostly made of. Absolute captions are frame.text; this one exists
+// because flow children need margins rather than coordinates.
+inline void caption(ScreenFrame &frame, afterhours::Entity &parent, int id,
+                    const std::string &text, float w, float h, float size,
+                    afterhours::Color color, float margin_top = 0.f,
+                    const std::string &name = "") {
+  const float s = frame.s;
+  div(*frame.context, mk(parent, id),
+      ComponentConfig{}
+          .with_size({pixels(w * s), pixels(h * s)})
+          .with_skip_grid_snap()
+          .with_label(text)
+          .with_font(frame.font, pixels(size * s))
+          .with_custom_text_color(color)
+          .with_alignment(TextAlignment::Left)
+          .with_text_overflow(TextOverflow::Ellipsis)
+          .with_ignore_pointer_events()
+          .with_margin(Margin{.top = pixels(margin_top * s)})
+          .with_background(Theme::Usage::None)
+          .with_corner_radius(0)
+          .with_debug_name(name));
 }
 
 // Build a grid of specimen cards under `parent` and let `builder` fill
@@ -249,6 +303,14 @@ inline void specimen_grid(UIContext<InputAction> &context,
       builder(context, card.ent(), index);
     }
   }
+}
+
+template <typename Builder>
+inline void specimen_grid(ScreenFrame &frame, afterhours::Entity &parent,
+                          std::span<const Specimen> specimens,
+                          Builder &&builder, const GalleryOptions &opts) {
+  specimen_grid(*frame.context, parent, specimens,
+                std::forward<Builder>(builder), opts);
 }
 
 } // namespace gallery

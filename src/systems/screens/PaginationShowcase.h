@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../plugins/screen_kit/screen_scaffold.h"
+#include "../../plugins/screen_kit/lab_chrome.h"
 #include <array>
 
 using namespace afterhours::ui;
@@ -40,10 +40,11 @@ struct PaginationShowcase : ScreenSystem<UIContext<InputAction>> {
                       .skip_grid_snap = false});
     const float scale = frame.s;
     // Title
-    div(context, mk(frame.root.ent()), frame.layout(0, 24, 1144, 98)
-        .with_custom_background({29, 43, 63, 255}).with_corner_radius(12 * scale));
-    frame.text("Pagination and option selectors", 20, 33, 1104, 44, 34, {.name = "pagination_title"});
-    frame.text("Choose a page or one option. Each row keeps its own selection.", 20, 83, 1104, 27, 21, {.muted = true});
+    lab::header(frame, "Pagination and option selectors",
+                "Choose a page or one option. Each row keeps its own selection.",
+                {.title_name = "pagination_title",
+                 .background = {{29, 43, 63, 255}}, .title_y = 9,
+                 .subtitle_h = 27});
     const auto panel_at = [&](int id, float y, const std::string &name) {
       div(context, mk(frame.root.ent(), id), frame.layout(0, y, 1144, 166)
           .with_custom_background(panel).with_corner_radius(12 * scale).with_debug_name(name));

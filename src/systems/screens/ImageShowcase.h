@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../plugins/screen_kit/screen_scaffold.h"
+#include "../../plugins/screen_kit/lab_chrome.h"
 #include "../../artwork_atlas.h"
 #include "../../artwork_frames.h"
 #include <afterhours/src/plugins/files.h>
@@ -56,11 +56,12 @@ struct ImageShowcase : ScreenSystem<UIContext<InputAction>> {
       return fmt::format("{} x {}px", std::lround(width * scale), std::lround(height * scale));
     };
     // Title
-    div(context, mk(frame.root.ent()), frame.layout(0, 24, 1144, 98)
-        .with_custom_background({30, 42, 60, 255}).with_corner_radius(12 * scale));
-    frame.text("Image & Sprite Components", 20, 34, 830, 44, 34, {.name = "image_title"});
-    frame.text("One source, four uses. Inspect the image, its frame, and its behavior.", 20, 83, 1104, 28, 21, {.muted = true});
-    if (button(context, mk(frame.root.ent()), frame.layout(894, 42, 230, 42)
+    const auto action = lab::header(
+        frame, "Image & Sprite Components",
+        "One source, four uses. Inspect the image, its frame, and its behavior.",
+        {.title_name = "image_title", .background = {{30, 42, 60, 255}},
+         .title_w = 830, .action_w = 230, .action_h = 42});
+    if (button(context, mk(frame.root.ent()), frame.layout(action.x, action.y, action.w, action.h)
         .with_label(show_bounds ? "Hide image bounds" : "Show image bounds")
         .with_font("AtkinsonMock", pixels(21 * scale)).with_custom_text_color(ink)
         .with_custom_background({49, 71, 100, 255}).with_corner_radius(4 * scale)

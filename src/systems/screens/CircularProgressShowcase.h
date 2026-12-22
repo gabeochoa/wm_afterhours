@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../plugins/screen_kit/screen_scaffold.h"
+#include "../../plugins/screen_kit/lab_chrome.h"
 #include <array>
 
 using namespace afterhours::ui;
@@ -59,12 +59,12 @@ struct CircularProgressShowcase : ScreenSystem<UIContext<InputAction>> {
           frame.layout(x, y, diameter, diameter).with_custom_background(color)
           .with_border(track_dark, pixels(thickness * s)).with_debug_name(name));
     };
-    div(context, mk(frame.root.ent()), frame.layout(0, 24, 1144, 82)
-        .with_custom_background(card_dark).with_corner_radius(12 * s));
-    // Title
-    frame.text("Circular progress indicators", 20, 29, 1104, 42, 34, {.key = id++});
-    // Subtitle
-    frame.text("Arcs fill clockwise from the top (-90 degrees). Compare diameter, stroke, color and value.", 20, 76, 1104, 25, 20, {.muted = true, .key = id++});
+    lab::header(frame, "Circular progress indicators",
+                "Arcs fill clockwise from the top (-90 degrees). Compare diameter, stroke, color and value.",
+                {.background = card_dark, .h = 82, .title_y = 5,
+                 .title_h = 42, .subtitle_y = 52, .subtitle_h = 25,
+                 .subtitle_size = 20, .key = id});
+    id += 3;
     const auto control = [&](const std::string &text, float x, float width, const std::string &name) {
       return button(context, mk(frame.root.ent(), id++), frame.layout(x, 116, width, 36)
           .with_label(text).with_font("AtkinsonMock", pixels(20 * s))
@@ -95,13 +95,13 @@ struct CircularProgressShowcase : ScreenSystem<UIContext<InputAction>> {
                                                 compare_static ? accent_cyan : accent_orange};
     const std::array<const char *, 4> names{"Basic", "Animated", "Thick ring", "Thin ring"};
     // Top row (4 cards)
+    const auto main_cards = lab::grid(0, 164, 4, 4, 274, 180, 290);
     for (int i = 0; i < 4; ++i) {
-      const float x = i * 290.f;
-      div(context, mk(frame.root.ent(), id++), frame.layout(x, 164, 274, 180)
-          .with_custom_background(card_dark).with_corner_radius(10 * s)
-          .with_debug_name("card_" + std::to_string((i + 1) * 10)));
-      // Card title
-      frame.text(names[i], x + 16, 172, 242, 30, 25, {.key = id++});
+      const float x = main_cards[i].x;
+      lab::card(frame, main_cards[i], names[i],
+                {.name = "card_" + std::to_string((i + 1) * 10),
+                 .background = card_dark, .key = id});
+      id += 2;
       // Progress ring
       ring(x + 97, 211, 80, thicknesses[i], values[i], colors[i], "progress_" + std::to_string((i + 1) * 10));
       // Value label
@@ -120,14 +120,15 @@ struct CircularProgressShowcase : ScreenSystem<UIContext<InputAction>> {
     const std::array<afterhours::Color, 5> size_colors{accent_cyan, accent_purple, accent_green, accent_orange, accent_pink};
     const std::array<float, 5> original_values{.25f, .50f, .75f, .90f, 1.f};
     // Bottom row (5 small cards)
+    const auto size_cards = lab::grid(0, 386, 5, 5, 216, 150, 232);
     for (int i = 0; i < 5; ++i) {
-      const float x = i * 232.f;
+      const float x = size_cards[i].x;
       const float thickness = compare_static ? 3.f : std::max(3.f, sizes[i] * .1f);
       const float value = compare_static ? .75f : original_values[i];
       const auto color = compare_static ? accent_cyan : size_colors[i];
-      div(context, mk(frame.root.ent(), id++), frame.layout(x, 386, 216, 150)
-          .with_custom_background(card_dark).with_corner_radius(10 * s)
-          .with_debug_name("size_card_" + std::to_string(i)));
+      lab::card(frame, size_cards[i], "",
+                {.name = "size_card_" + std::to_string(i),
+                 .background = card_dark, .key = id++});
       // Size label
       frame.text(fmt::format("Diameter {:.0f}px", sizes[i] * s), x + 12, 389, 192, 26, 21, {.name = "size_label_" + std::to_string(i), .alignment = TextAlignment::Center, .key = id++});
       // Progress indicator

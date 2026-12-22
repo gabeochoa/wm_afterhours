@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../plugins/screen_kit/screen_scaffold.h"
+#include "../../plugins/screen_kit/lab_chrome.h"
 #include <array>
 #include <cmath>
 #include <afterhours/src/plugins/ui/grid.h>
@@ -35,11 +35,12 @@ struct GridLab : ScreenSystem<UIContext<InputAction>> {
                       .text_overflow = TextOverflow::Clip,
                       .skip_grid_snap = false});
     const float scale = frame.s;
-    div(context, mk(frame.root.ent()), frame.layout(0, 24, 1144, 98)
-        .with_custom_background({30, 42, 60, 255}).with_corner_radius(12 * scale));
-    frame.text("Grid layout", 20, 34, 800, 44, 34, {.name = "gl_title"});
-    frame.text("Declare tracks once. Every row shares the same column boundaries.", 20, 83, 1104, 28, 21, {.muted = true});
-    if (button(context, mk(frame.root.ent()), frame.layout(864, 43, 260, 40)
+    const auto action = lab::header(
+        frame, "Grid layout",
+        "Declare tracks once. Every row shares the same column boundaries.",
+        {.title_name = "gl_title", .background = {{30, 42, 60, 255}},
+         .title_w = 800, .action_w = 260, .action_y = 19});
+    if (button(context, mk(frame.root.ent()), frame.layout(action.x, action.y, action.w, action.h)
         .with_label("Swap text lengths").with_font("AtkinsonMock", pixels(22 * scale))
         .with_custom_background({48, 69, 99, 255}).with_custom_text_color(ink)
         .with_corner_radius(7 * scale).with_debug_name("gl_swap"))) swap_lengths = !swap_lengths;
