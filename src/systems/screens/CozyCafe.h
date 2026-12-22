@@ -572,7 +572,7 @@ struct CozyCafeScreen : ScreenSystem<UIContext<InputAction>> {
     if (!tool_open) { opened_tool = -1; return; }
     const auto &tool = tools[opened_tool];
     div(context, mk(tool_panel.ent()),
-        ComponentConfig{}.with_size({px(260), px(28)}).with_absolute_position(pixels(12 * scale), pixels(5 * scale)).with_transparent_bg()
+        ComponentConfig{}.with_size({px(260), px(28)}).with_absolute_position(pixels(12 * scale), pixels(5 * scale))
             .with_label(std::string(tool.name) + " opened")
             .with_font("GaeguMock", px(27))
             .with_custom_text_color(dark_text)
@@ -581,7 +581,7 @@ struct CozyCafeScreen : ScreenSystem<UIContext<InputAction>> {
                               "Recipe notebook: try a lavender latte.",
                               "Your crafting station has no new notices."};
     div(context, mk(tool_panel.ent()),
-        ComponentConfig{}.with_size({px(330), px(61)}).with_absolute_position(pixels(13 * scale), pixels(41 * scale)).with_transparent_bg()
+        ComponentConfig{}.with_size({px(330), px(61)}).with_absolute_position(pixels(13 * scale), pixels(41 * scale))
             .with_label(details[opened_tool])
             .with_font("GaeguMock", px(18))
             .with_custom_text_color(dark_text)

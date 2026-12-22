@@ -120,7 +120,7 @@ struct FontWeightShowcase : ScreenSystem<UIContext<InputAction>> {
         .with_custom_background({27, 38, 55, 255}).with_corner_radius(12 * scale));
     frame.text("Mixed weights on one baseline", 20, 536, 1104, 34, 26);
     auto mixed = div(context, mk(frame.root.ent()), frame.layout(20, 578, 1104, 32)
-        .with_flex_direction(FlexDirection::Row).with_transparent_bg().with_debug_name("fw_mixed"));
+        .with_flex_direction(FlexDirection::Row).with_debug_name("fw_mixed"));
     div(context, mk(mixed.ent()), ComponentConfig{}
         .with_size({pixels(68 * scale), percent(1.f)}).with_label("theme.h")
         .with_font("Archivo", pixels(18 * scale)).with_font_weight(afterhours::colors::FontWeight::SemiBold)

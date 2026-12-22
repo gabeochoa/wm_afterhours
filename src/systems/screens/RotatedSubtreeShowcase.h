@@ -58,7 +58,7 @@ struct RotatedSubtreeShowcase
               .with_font(bold ? "AtkinsonMockBold" : "AtkinsonMock",
                          pixels(pt * s))
               .with_custom_text_color(color)
-              .with_transparent_bg()
+              
               .with_ignore_pointer_events()
               .with_debug_name(name));
     };

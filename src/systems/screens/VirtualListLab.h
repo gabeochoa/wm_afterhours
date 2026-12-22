@@ -38,11 +38,11 @@ struct VirtualListLab : ScreenSystem<UIContext<InputAction>> {
         .with_absolute_position(0, 0).with_custom_background(ink).with_corner_radius(0));
     auto root = div(context, mk(entity), ComponentConfig{}
         .with_size({pixels(1280 * s), pixels(720 * s)})
-        .with_absolute_position(left, top).with_transparent_bg().with_skip_grid_snap(true)
+        .with_absolute_position(left, top).with_skip_grid_snap(true)
         .with_debug_name("vl_root"));
     const auto box = [&](float x, float y, float w, float h) {
       return ComponentConfig{}.with_size({pixels(w * s), pixels(h * s)})
-          .with_absolute_position(x * s, y * s).with_transparent_bg()
+          .with_absolute_position(x * s, y * s)
           .with_corner_radius(0).with_skip_grid_snap(true);
     };
     const auto text = [&](int id, std::string value, float x, float y, float w,
@@ -100,7 +100,7 @@ struct VirtualListLab : ScreenSystem<UIContext<InputAction>> {
               .with_size({pixels(148 * s), pixels(kRowHeight)}).with_absolute_position(184 * s, 0)
               .with_label(i % 7 == 0 ? "Marked" : "Plain").with_alignment(TextAlignment::Left)
               .with_font("AtkinsonMock", pixels(18)).with_custom_text_color(i % 7 == 0 ? cyan : muted)
-              .with_transparent_bg().with_ignore_pointer_events().with_skip_grid_snap(true));
+              .with_ignore_pointer_events().with_skip_grid_snap(true));
         }, box(48, 84, 1180, 560).with_custom_background({18, 25, 39, 255}).with_debug_name("vl_list"));
     auto &scroll = list.ent().get<HasScrollView>();
     if (jump)

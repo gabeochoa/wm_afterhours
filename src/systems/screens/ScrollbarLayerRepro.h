@@ -30,12 +30,12 @@ struct ScrollbarLayerRepro : ScreenSystem<afterhours::ui::UIContext<InputAction>
     div(ctx, mk(entity), title.with_size({pixels(1184.f * scale), pixels(48.f * scale)})
         .with_absolute_position(left + 48.f * scale, 32.f * scale)
         .with_font_size(pixels(34.f * scale)).with_label("Scrollbar layer reproduction")
-        .with_alignment(TextAlignment::Left).with_transparent_bg());
+        .with_alignment(TextAlignment::Left));
     auto description = base;
     div(ctx, mk(entity), description.with_size({pixels(1184.f * scale), pixels(40.f * scale)})
         .with_absolute_position(left + 48.f * scale, 88.f * scale)
         .with_label("Open the dialog. The list's scrollbar should disappear behind it.")
-        .with_alignment(TextAlignment::Left).with_transparent_bg());
+        .with_alignment(TextAlignment::Left));
     auto launcher = base;
     if (button(ctx, mk(entity), launcher.with_size({pixels(224.f * scale), pixels(44.f * scale)})
         .with_absolute_position(left + 48.f * scale, 144.f * scale)
@@ -53,7 +53,7 @@ struct ScrollbarLayerRepro : ScreenSystem<afterhours::ui::UIContext<InputAction>
       div(ctx, mk(list.ent(), i), row.with_size({percent(1.f), pixels(40.f * scale)})
           .with_debug_name("scrollbar_repro_row_" + std::to_string(i))
           .with_label("Background row " + std::to_string(i + 1))
-          .with_alignment(TextAlignment::Left).with_transparent_bg());
+          .with_alignment(TextAlignment::Left));
     }
 
     auto dialog = afterhours::modal(ctx, mk(entity), open,
@@ -62,7 +62,7 @@ struct ScrollbarLayerRepro : ScreenSystem<afterhours::ui::UIContext<InputAction>
     if (!dialog) return;
     const int layer = dialog.ent().get<afterhours::modal::Modal>().render_layer;
     auto content = base;
-    content.with_render_layer(layer).with_transparent_bg().with_alignment(TextAlignment::Left);
+    content.with_render_layer(layer).with_alignment(TextAlignment::Left);
     auto heading = content;
     div(ctx, mk(dialog.ent()), heading.with_size({percent(1.f), pixels(48.f * scale)})
         .with_label("Foreground dialog").with_debug_name("scrollbar_repro_dialog_title"));

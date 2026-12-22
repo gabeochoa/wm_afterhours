@@ -64,7 +64,7 @@ struct TextScaleShowcase
             .with_alignment(TextAlignment::Left)
             .with_font("AtkinsonMockBold", pixels(34.f * s))
             .with_custom_text_color(ink)
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events());
 
     auto controls = div(ctx, mk(page.ent(), 2),
@@ -72,7 +72,7 @@ struct TextScaleShowcase
                             .with_size({pixels(560.f * s), pixels(46.f * s)})
                             .with_flex_direction(FlexDirection::Row)
                             .with_gap(pixels(10.f * s))
-                            .with_transparent_bg()
+                            
                             .with_debug_name("ts_controls"));
 
     for (size_t i = 0; i < SCALES.size(); ++i) {
@@ -109,7 +109,7 @@ struct TextScaleShowcase
             .with_alignment(TextAlignment::Left)
             .with_font("AtkinsonMockBold", pixels(22.f * s))
             .with_custom_text_color(ink)
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events());
 
     div(ctx, mk(panel.ent(), 1),
@@ -123,7 +123,7 @@ struct TextScaleShowcase
             .with_text_overflow(TextOverflow::Wrap)
             .with_font("AtkinsonMock", pixels(16.f * s))
             .with_custom_text_color(muted)
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events());
 
     text_input(ctx, mk(panel.ent(), 2), sample_input,
@@ -155,7 +155,7 @@ struct TextScaleShowcase
             .with_alignment(TextAlignment::Left)
             .with_font("AtkinsonMock", pixels(16.f * s))
             .with_custom_text_color(muted)
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events()
             .with_debug_name("ts_status"));
   }

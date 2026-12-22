@@ -108,7 +108,7 @@ struct TrellisIde : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
             .with_label(text)
             .with_font("AtkinsonMock", pixels(pt))
             .with_custom_text_color(col)
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events());
   }
 
@@ -255,7 +255,7 @@ struct TrellisIde : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
         ComponentConfig{}
             .with_absolute_position(0.f, 26.f)
             .with_size({pixels(r.width), pixels(r.height - 26.f)})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events()
             .with_on_draw_fg([cx, cy, rad, a](RectangleType rr) {
               const float ox = rr.x + cx, oy = rr.y + cy - 26.f;
@@ -299,7 +299,7 @@ struct TrellisIde : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
             .with_label("Pulse — Trellis IDE")
             .with_font("FredokaMockBold", pixels(22.f * s))
             .with_custom_text_color(afterhours::Color{235, 240, 250, 255})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events());
     // Toolbar clamps itself left of the global launcher (see DockWorkspace).
     ws.toolbar(ctx, page.ent(), 760.f * s, 10.f * s,

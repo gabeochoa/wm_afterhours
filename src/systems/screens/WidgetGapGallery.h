@@ -78,11 +78,11 @@ struct WidgetGapGallery : ScreenSystem<UIContext<InputAction>> {
         .with_absolute_position(0, 0).with_custom_background(ink).with_corner_radius(0));
     auto root = div(context, mk(entity), ComponentConfig{}
         .with_size({pixels(1280 * s), pixels(720 * s)})
-        .with_absolute_position(left, top).with_transparent_bg().with_skip_grid_snap(true)
+        .with_absolute_position(left, top).with_skip_grid_snap(true)
         .with_debug_name("wg_root"));
     const auto box = [&](float x, float y, float w, float h) {
       return ComponentConfig{}.with_size({pixels(w * s), pixels(h * s)})
-          .with_absolute_position(x * s, y * s).with_transparent_bg()
+          .with_absolute_position(x * s, y * s)
           .with_corner_radius(0).with_skip_grid_snap(true);
     };
     const auto text = [&](int id, std::string value, float x, float y, float w,
@@ -191,7 +191,7 @@ struct WidgetGapGallery : ScreenSystem<UIContext<InputAction>> {
     auto icons = icon_row(context, mk(icon_region.ent(), 0), sheet, frames, 0.5f * s,
         ComponentConfig{}.with_size({percent(1.f), pixels(50 * s)})
             .with_gap(pixels(18 * s)).with_skip_grid_snap()
-            .with_transparent_bg().with_debug_name("wg_iconrow"));
+            .with_debug_name("wg_iconrow"));
     (void)icons;
     const std::array<const char *, 4> icon_names{"Home", "Star", "Gear", "Trophy"};
     for (size_t i = 0; i < icon_names.size(); ++i) text(52 + static_cast<int>(i), icon_names[i], 664 + static_cast<float>(i) * 68, 425, 76, 25, 17, white);

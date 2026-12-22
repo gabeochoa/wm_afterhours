@@ -143,7 +143,7 @@ struct TerminalDemo : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
           .with_absolute_position(left, y * scale)
           .with_font("AtkinsonMock", pixels(size * scale))
           .with_label(value).with_alignment(TextAlignment::Left)
-          .with_custom_text_color(color).with_transparent_bg());
+          .with_custom_text_color(color));
     };
     label(1, "Developer terminal", 32, 34, foreground);
     label(2, "Custom commands, native text editing, and a console you can embed in your game.", 84, 20, muted);

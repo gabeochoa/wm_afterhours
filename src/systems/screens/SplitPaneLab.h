@@ -36,11 +36,11 @@ struct SplitPaneLab : ScreenSystem<UIContext<InputAction>> {
         .with_absolute_position(0, 0).with_custom_background(panel_c).with_corner_radius(0));
     auto root = div(context, mk(entity), ComponentConfig{}
         .with_size({pixels(1280 * s), pixels(720 * s)})
-        .with_absolute_position(left, top).with_transparent_bg().with_skip_grid_snap(true)
+        .with_absolute_position(left, top).with_skip_grid_snap(true)
         .with_debug_name("sp_root"));
     auto box = [&](float x, float y, float w, float h) {
       return ComponentConfig{}.with_size({pixels(w * s), pixels(h * s)})
-          .with_absolute_position(x * s, y * s).with_transparent_bg()
+          .with_absolute_position(x * s, y * s)
           .with_corner_radius(0).with_skip_grid_snap(true);
     };
     auto text = [&](int id, std::string value, float x, float y, float w, float h,
@@ -91,13 +91,13 @@ struct SplitPaneLab : ScreenSystem<UIContext<InputAction>> {
           .with_size({pixels(std::max(0.f, r.width - 24 * s)), pixels(30 * s)})
           .with_absolute_position(12 * s, 8 * s).with_label(name)
           .with_font("AtkinsonMockBold", pixels(24 * s)).with_alignment(TextAlignment::Left)
-          .with_custom_text_color(white).with_transparent_bg().with_ignore_pointer_events().with_debug_name(debug));
+          .with_custom_text_color(white).with_ignore_pointer_events().with_debug_name(debug));
       div(context, mk(pane.ent(), 1), ComponentConfig{}
           .with_size({pixels(std::max(0.f, r.width - 24 * s)), pixels(30 * s)})
           .with_absolute_position(12 * s, std::max(40 * s, (r.height - 30 * s) / 2))
           .with_label(r.width > 24 * s ? fmt::format("{:.0f} × {:.0f} px", r.width, r.height) : "")
           .with_font("AtkinsonMock", pixels(24 * s)).with_alignment(TextAlignment::Center)
-          .with_custom_text_color(muted).with_transparent_bg().with_ignore_pointer_events().with_debug_name(metrics));
+          .with_custom_text_color(muted).with_ignore_pointer_events().with_debug_name(metrics));
     };
     label_pane(sidebar, "Sidebar", "sp_sidebar_label", "sp_sidebar_size");
     label_pane(preview, "Preview", "sp_preview_label", "sp_preview_size");

@@ -66,7 +66,7 @@ struct LocalizedInputPrompts : ScreenSystem<UIContext<InputAction>> {
     const auto box = [s](float x, float y, float w, float h) {
       return ComponentConfig{}.with_size({pixels(w * s), pixels(h * s)})
           .with_absolute_position(x * s, y * s).with_corner_radius(0)
-          .with_transparent_bg().with_skip_grid_snap(true);
+          .with_skip_grid_snap(true);
     };
     auto root = div(context, mk(canvas.ent()), box(0, 0, 1280, 720)
         .with_absolute_position((context.screen_width - 1280 * s) / 2,
@@ -114,7 +114,7 @@ struct LocalizedInputPrompts : ScreenSystem<UIContext<InputAction>> {
             .with_ignore_pointer_events().with_skip_grid_snap(true)
             .with_debug_name(std::string("lp_") + translation.name + (key ? "_key" : "_word_" + std::to_string(token)));
         if (key) cfg.with_custom_background(accent).with_corner_radius(6 * s);
-        else cfg.with_transparent_bg().with_corner_radius(0);
+        else cfg.with_corner_radius(0);
         div(context, mk(sentence.ent(), static_cast<int>(token)), cfg);
       }
     }

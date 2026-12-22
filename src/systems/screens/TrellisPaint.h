@@ -142,7 +142,7 @@ struct PaintApp : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
         ComponentConfig{}
             .with_absolute_position(0.f, 0.f)
             .with_size({pixels(r.width), pixels(r.height)})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events()
             .with_on_draw_fg([this, r](RectangleType) {
               const float cw = r.width / GW, ch = r.height / GH;
@@ -188,7 +188,7 @@ struct PaintApp : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
             .with_label(text)
             .with_font("FredokaMockBold", pixels(pt))
             .with_custom_text_color(afterhours::Color{28, 36, 54, 255})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events());
   }
 
@@ -337,7 +337,7 @@ struct PaintApp : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
             .with_label("Paint — Trellis workspace")
             .with_font("FredokaMockBold", pixels(22.f * s))
             .with_custom_text_color(afterhours::Color{45, 52, 72, 255})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events());
     // Toolbar clamps itself left of the global launcher (see DockWorkspace).
     ws.toolbar(ctx, page.ent(), 760.f * s, 10.f * s,

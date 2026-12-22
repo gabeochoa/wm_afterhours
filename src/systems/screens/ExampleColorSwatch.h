@@ -68,7 +68,7 @@ struct ExampleColorSwatch : ScreenSystem<UIContext<InputAction>> {
     auto box = [s, left, top](float x, float y, float w, float h) {
       return ComponentConfig{}.with_size({pixels(w * s), pixels(h * s)})
           .with_absolute_position(left + x * s, top + y * s)
-          .with_transparent_bg().with_corner_radius(6 * s)
+          .with_corner_radius(6 * s)
           .with_skip_grid_snap(true);
     };
     int id = 0;
@@ -98,7 +98,7 @@ struct ExampleColorSwatch : ScreenSystem<UIContext<InputAction>> {
       return vstack(context, mk(panel.ent(), 0), ComponentConfig{}
           .with_size({percent(1.f), percent(1.f)})
           .with_padding(Padding::all(pixels(16 * s)))
-          .with_transparent_bg());
+          );
     };
 
     // ---- C: inline editor ----
@@ -116,7 +116,7 @@ struct ExampleColorSwatch : ScreenSystem<UIContext<InputAction>> {
               .with_alignment(TextAlignment::Left)
               .with_custom_text_color(color)
               .with_text_overflow(TextOverflow::Wrap)
-              .with_transparent_bg().with_skip_tabbing(true)
+              .with_skip_tabbing(true)
               .with_debug_name(name));
     };
     flow_label(body_c.ent(), 0, "C - inline editor", 30, 24, white,

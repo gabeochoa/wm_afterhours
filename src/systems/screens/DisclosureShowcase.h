@@ -57,7 +57,7 @@ struct DisclosureShowcase : ScreenSystem<afterhours::ui::UIContext<InputAction>>
             .with_alignment(TextAlignment::Left)
             .with_font("AtkinsonMockBold", pixels(40.f * s))
             .with_custom_text_color(ink)
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events());
 
     div(ctx, mk(page.ent(), 2),
@@ -67,7 +67,7 @@ struct DisclosureShowcase : ScreenSystem<afterhours::ui::UIContext<InputAction>>
             .with_alignment(TextAlignment::Left)
             .with_font("AtkinsonMock", pixels(20.f * s))
             .with_custom_text_color(muted)
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events());
 
     auto stack = div(ctx, mk(page.ent(), 3),
@@ -75,7 +75,7 @@ struct DisclosureShowcase : ScreenSystem<afterhours::ui::UIContext<InputAction>>
                          .with_size({pixels(760.f * s), children()})
                          .with_flex_direction(FlexDirection::Column)
                          .with_gap(pixels(10.f * s))
-                         .with_transparent_bg()
+                         
                          .with_debug_name("disclosure_stack"));
 
     auto add_rows = [&](afterhours::Entity &body,
@@ -101,7 +101,7 @@ struct DisclosureShowcase : ScreenSystem<afterhours::ui::UIContext<InputAction>>
                 .with_alignment(TextAlignment::Left)
                 .with_font("AtkinsonMock", pixels(18.f * s))
                 .with_custom_text_color(muted)
-                .with_transparent_bg()
+                
                 .with_ignore_pointer_events());
         div(ctx, mk(r.ent(), 1),
             ComponentConfig{}
@@ -110,7 +110,7 @@ struct DisclosureShowcase : ScreenSystem<afterhours::ui::UIContext<InputAction>>
                 .with_alignment(TextAlignment::Left)
                 .with_font("AtkinsonMockBold", pixels(18.f * s))
                 .with_custom_text_color(ink)
-                .with_transparent_bg()
+                
                 .with_ignore_pointer_events());
       }
     };
@@ -178,7 +178,7 @@ struct DisclosureShowcase : ScreenSystem<afterhours::ui::UIContext<InputAction>>
             .with_alignment(TextAlignment::Left)
             .with_font("AtkinsonMock", pixels(18.f * s))
             .with_custom_text_color(muted)
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events()
             .with_debug_name("disc_status"));
   }

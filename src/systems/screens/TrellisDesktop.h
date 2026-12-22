@@ -80,7 +80,7 @@ struct TrellisDesktop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
             .with_label(text)
             .with_font("FredokaMockBold", pixels(pt))
             .with_custom_text_color(col)
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events());
   }
 
@@ -112,7 +112,7 @@ struct TrellisDesktop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
         ComponentConfig{}
             .with_absolute_position(0.f, 0.f)
             .with_size({pixels(r.width), pixels(r.height)})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events()
             .with_on_draw_fg([t](RectangleType rr) {
               const float cx = rr.x + rr.width / 2.f;
@@ -230,7 +230,7 @@ struct TrellisDesktop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
             .with_label("Desktop — Trellis fractal windows")
             .with_font("FredokaMockBold", pixels(22.f * s))
             .with_custom_text_color(afterhours::Color{235, 240, 250, 255})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events());
     // Toolbar clamps itself left of the global launcher (see DockWorkspace);
     // +Counter sits between the title and the toolbar, clear of both.

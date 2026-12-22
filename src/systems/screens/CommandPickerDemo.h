@@ -90,7 +90,7 @@ struct CommandPickerDemo : ScreenSystem<afterhours::ui::UIContext<InputAction>> 
           .with_absolute_position(left + x * scale, y * scale)
           .with_font("AtkinsonMock", pixels(size * scale))
           .with_label(value).with_alignment(TextAlignment::Left)
-          .with_custom_text_color(color).with_transparent_bg());
+          .with_custom_text_color(color));
     };
     label(1, "Command picker", 0, 32, 1184, 34, text);
     label(2, "Search by name or category. Try grn, counter, or zoom.", 0, 84, 1184, 20, muted);

@@ -186,7 +186,7 @@ struct GummyShop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
             .with_size({pixels(1280.f * s), pixels(720.f * s)})
             .with_absolute_position((ctx.screen_width - 1280.f * s) / 2.f,
                                     (ctx.screen_height - 720.f * s) / 2.f)
-            .with_transparent_bg()
+            
             .with_corner_radius(0)
             .with_on_draw_bg([=](RectangleType r) {
               if (shader->ok()) {
@@ -211,7 +211,7 @@ struct GummyShop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
               .with_alignment(align)
               .with_font("FredokaMockBold", pixels(pt * s))
               .with_custom_text_color(color)
-              .with_transparent_bg()
+              
               .with_ignore_pointer_events()
               .with_debug_name(name));
     };
@@ -221,7 +221,7 @@ struct GummyShop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
         ComponentConfig{}
             .with_absolute_position(68.f * s, 58.f * s)
             .with_size({pixels(410.f * s), pixels(604.f * s)})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events()
             .with_on_draw_bg([=](RectangleType r) {
               if (shader->ok()) {
@@ -240,7 +240,7 @@ struct GummyShop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
         ComponentConfig{}
             .with_absolute_position(84.f * s, 74.f * s)
             .with_size({pixels(378.f * s), pixels(326.f * s)})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events()
             .with_on_draw_bg([=](RectangleType r) {
               if (shader->ok()) {
@@ -260,7 +260,7 @@ struct GummyShop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
         ComponentConfig{}
             .with_absolute_position(84.f * s, 74.f * s)
             .with_size({pixels(378.f * s), pixels(326.f * s)})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events()
             .with_on_draw_fg([=, this](RectangleType r) {
               auto draw_bear = [&](raylib::Texture2D tex, float cx, float cy,
@@ -363,7 +363,7 @@ struct GummyShop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
         ComponentConfig{}
             .with_absolute_position(434.f * s, 550.f * s)
             .with_size({pixels(40.f * s), pixels(40.f * s)})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events()
             .with_on_draw_bg(
                 jelly_draw(0.f, blue_core, blue_glow, 18.f, 0.f, 0.f, 0.f))
@@ -396,7 +396,7 @@ struct GummyShop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
             ComponentConfig{}
                 .with_absolute_position((cx - 24.f) * s, 87.f * s)
                 .with_size({pixels(48.f * s), pixels(48.f * s)})
-                .with_transparent_bg()
+                
                 .with_ignore_pointer_events()
                 .with_on_draw_bg(jelly_draw(0.f, radio_cores[static_cast<size_t>(i)],
                                             radio_glows[static_cast<size_t>(i)],
@@ -428,7 +428,7 @@ struct GummyShop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
         ComponentConfig{}
             .with_absolute_position(knob_x * s, 86.f * s)
             .with_size({pixels(knob_w * s), pixels(50.f * s)})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events()
             .with_on_draw_bg(
                 jelly_draw(0.f, yellow_core, yellow_glow, 25.f, 0.f, 0.f, 0.f))
@@ -454,7 +454,7 @@ struct GummyShop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
         ComponentConfig{}
             .with_absolute_position(540.f * s, 238.f * s)
             .with_size({pixels(674.f * s), pixels(26.f * s)})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events()
             .with_on_draw_bg(jelly_draw(0.f, glass_col, glass_col, 13.f, 1.f,
                                         1.f, 0.f))
@@ -464,7 +464,7 @@ struct GummyShop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
             .with_absolute_position(540.f * s, 238.f * s)
             .with_size({pixels(std::max(26.f, 674.f * volume) * s),
                         pixels(26.f * s)})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events()
             .with_on_draw_bg(
                 jelly_draw(0.f, blue_core, blue_glow, 13.f, 0.f, 0.f, 1.f))
@@ -473,7 +473,7 @@ struct GummyShop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
         ComponentConfig{}
             .with_absolute_position(540.f * s, 220.f * s)
             .with_size({pixels(674.f * s), pixels(62.f * s)})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events()
             .with_on_draw_fg([s, blob_v, vol_now, blue_core](RectangleType r) {
               const float kx = r.x + 31.f * s + vol_now * (r.width - 62.f * s);
@@ -495,7 +495,7 @@ struct GummyShop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
             .with_absolute_position((540.f + volume * (674.f - 62.f)) * s,
                                     220.f * s)
             .with_size({pixels(62.f * s), pixels(62.f * s)})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events()
             .with_on_draw_bg(
                 jelly_draw(0.f, yellow_core, yellow_glow, 31.f, 0.f, 0.f, 0.f))
@@ -531,7 +531,7 @@ struct GummyShop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
         ComponentConfig{}
             .with_absolute_position(540.f * s, 330.f * s)
             .with_size({pixels(410.f * s), pixels(62.f * s)})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events()
             .with_on_draw_bg(jelly_draw(0.f, glass_col, glass_col, 31.f, 1.f,
                                         1.f, 0.f))
@@ -542,7 +542,7 @@ struct GummyShop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
                                     334.f * s)
             .with_size({pixels(((pill_hi - pill_lo) * seg_w + seg_w - 8.f) * s),
                         pixels(54.f * s)})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events()
             .with_on_draw_bg(
                 jelly_draw(0.f, orange_core, orange_glow, 27.f, 0.f, 0.f, 0.f))
@@ -585,7 +585,7 @@ struct GummyShop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
         ComponentConfig{}
             .with_absolute_position(970.f * s, 330.f * s)
             .with_size({pixels(244.f * s), pixels(62.f * s)})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events()
             .with_on_draw_bg(jelly_draw(0.f, glass_col, glass_col, 31.f, 1.f,
                                         1.f, 0.f))
@@ -717,7 +717,7 @@ struct GummyShop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
         ComponentConfig{}
             .with_absolute_position(540.f * s, 552.f * s)
             .with_size({pixels(440.f * s), pixels(40.f * s)})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events()
             .with_on_draw_bg(jelly_draw(0.f, glass_col, glass_col, 20.f, 1.f,
                                         1.f, 0.f))
@@ -727,7 +727,7 @@ struct GummyShop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
             .with_absolute_position(540.f * s, 552.f * s)
             .with_size({pixels(std::max(40.f, 440.f * pv) * s),
                         pixels(40.f * s)})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events()
             .with_on_draw_bg(
                 jelly_draw(0.f, green_core, green_glow, 20.f, 0.f, 0.f, 0.f))
@@ -736,7 +736,7 @@ struct GummyShop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
         ComponentConfig{}
             .with_absolute_position(996.f * s, 546.f * s)
             .with_size({pixels(218.f * s), pixels(52.f * s)})
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events()
             .with_on_draw_bg(jelly_draw(
                 0.f,

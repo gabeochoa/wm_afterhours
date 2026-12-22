@@ -99,24 +99,24 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
                            .with_margin(Margin{.top = h720(16),
                                               .left = w1280(24)})
                            .with_gap(h720(8))
-                           .with_transparent_bg()
+                           
                            .with_debug_name("tb_page"));
     auto header = vstack(ctx, mk(page.ent()),
                          layout(1232, 56)
                              .with_gap(h720(4))
-                             .with_transparent_bg());
+                             );
     auto title_row = hstack(ctx, mk(header.ent()),
                               layout(1232, 32)
                                   .with_gap(w1280(8))
                                   .with_no_wrap()
-                                  .with_transparent_bg());
+                                  );
     div(ctx, mk(title_row.ent()),
         layout(996, 32)
             .with_label("Theme builder")
             .with_font_size(FontSize::Large)
             .with_font_weight(colors::FontWeight::Bold)
             .with_custom_text_color(chrome_text)
-            .with_transparent_bg());
+            );
     if (button(ctx, mk(title_row.ent()),
                ComponentConfig{}
                    .with_size({w1280(110), h720(32)})
@@ -153,13 +153,13 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
         layout(1232, 20)
             .with_label("Edit every theme token and watch the preview follow.")
             .with_custom_text_color(chrome_muted)
-            .with_transparent_bg());
+            );
 
     auto main = hstack(ctx, mk(page.ent()),
                        layout(1232, 624)
                            .with_gap(w1280(16))
                            .with_no_wrap()
-                           .with_transparent_bg());
+                           );
 
     // TODO: reevaluate — swatch container is 52 tall (28 button + 24 gap).
     // Gap is not inheritable, so rows size to children().
@@ -167,7 +167,7 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
                         layout(816, 624)
                             .with_gap(w1280(16))
                             .with_no_wrap()
-                            .with_transparent_bg()
+                            
                             .with_debug_name("tb_table"));
     bool was_open[kTokenCount] = {};
     bool was_link_picker_open = link_picker_open;
@@ -186,7 +186,7 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
                   .with_label(token.category)
                   .with_font_weight(colors::FontWeight::Bold)
                   .with_custom_text_color(chrome_text)
-                  .with_transparent_bg()
+                  
                   .with_debug_name(std::string("tb_category_") +
                                    token.category));
         }
@@ -195,19 +195,19 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
                                     .with_size({w1280(400), children()})
                                     .with_gap(w1280(8))
                                     .with_no_wrap()
-                                    .with_transparent_bg());
+                                    );
         auto left = vstack(ctx, mk(token_row.ent(), 0),
                            ComponentConfig{}
                                .with_size({w1280(110), children()})
                                .with_gap(h720(2))
-                               .with_transparent_bg());
+                               );
         div(ctx, mk(left.ent(), 0),
             layout(110, 28)
                 .with_label(token.name)
                 .with_font_size(FontSize::Small)
                 .with_custom_text_color(inspected == i ? chrome_highlight
                                                        : chrome_text)
-                .with_transparent_bg());
+                );
         const std::string link_label =
             link[i] ? fmt::format("-> {}", kTokens[*link[i]].name) : "Link...";
         auto link_button = button(ctx, mk(left.ent(), 1),
@@ -246,7 +246,7 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
                                           colors::to_hex_string(c, c.a < 255)))
                   .with_font("AtkinsonMock", FontSize::Small)
                   .with_custom_text_color(chrome_text)
-                  .with_transparent_bg()
+                  
                   .with_debug_name(std::string("tb_resolved_") + token.debug));
         } else {
           color_swatch_presets(
@@ -267,12 +267,12 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
     auto col0 = vstack(ctx, mk(table.ent()),
                        layout(400, 624)
                            .with_gap(h720(3))
-                           .with_transparent_bg());
+                           );
     token_column(col0.ent(), 0, 8);
     auto col1 = vstack(ctx, mk(table.ent()),
                        layout(400, 624)
                            .with_gap(h720(3))
-                           .with_transparent_bg());
+                           );
     int col1_child = token_column(col1.ent(), 8, kTokenCount);
     // One palette or link picker open at a time, like the colour-swatch
     // lab: a newly opened row closes the rest on the next frame.
@@ -321,7 +321,7 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
       auto body = vstack(ctx, mk(pop.ent(), 0),
                          ComponentConfig{}
                              .with_size({pixels(218.f), children()})
-                             .with_transparent_bg());
+                             );
       const TokenRow &picker_token = kTokens[picker_for];
       int option = 0;
       if (link[picker_for]) {
@@ -359,7 +359,7 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
                 .with_label("No link targets")
                 .with_font_size(FontSize::Small)
                 .with_custom_text_color(chrome_muted)
-                .with_transparent_bg());
+                );
       }
     }
 
@@ -369,7 +369,7 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
             .with_label("Shape")
             .with_font_weight(colors::FontWeight::Bold)
             .with_custom_text_color(chrome_text)
-            .with_transparent_bg()
+            
             .with_debug_name("tb_category_shape"));
     const auto shape_row = [&](afterhours::Entity &parent, int child,
                                const char *label,
@@ -381,13 +381,13 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
                               .with_size({w1280(400), children()})
                               .with_gap(w1280(8))
                               .with_no_wrap()
-                              .with_transparent_bg());
+                              );
       div(ctx, mk(shape.ent(), 0),
           layout(110, 28)
               .with_label(label)
               .with_font_size(FontSize::Small)
               .with_custom_text_color(chrome_text)
-              .with_transparent_bg());
+              );
       // A slider holds its own state and overwrites the caller's value
       // every frame, so an outside edit (undo, import) must be pushed
       // back into the held state or the next frame undoes it. Same
@@ -415,7 +415,7 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
           layout(80, 28)
               .with_label(readout)
               .with_custom_text_color(chrome_text)
-              .with_transparent_bg()
+              
               .with_debug_name(readout_debug));
     };
     shape_row(col1.ent(), col1_child++, "Panel radius",
@@ -432,7 +432,7 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
         layout(400, 20)
             .with_label("Edits apply to this screen only.")
             .with_custom_text_color(chrome_muted)
-            .with_transparent_bg());
+            );
 
     // ---- inspector readout: the jump lands here, in the table ----
     div(ctx, mk(col1.ent()),
@@ -440,13 +440,13 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
             .with_label("Inspector")
             .with_font_weight(colors::FontWeight::Bold)
             .with_custom_text_color(chrome_text)
-            .with_transparent_bg()
+            
             .with_debug_name("tb_category_inspector"));
     div(ctx, mk(col1.ent()),
         layout(400, 20)
             .with_label("Click a preview element.")
             .with_custom_text_color(chrome_muted)
-            .with_transparent_bg());
+            );
     std::string inspected_text = "Inspected: none.";
     if (inspected >= 0 && inspected < kTokenCount) {
       const TokenRow &token = kTokens[inspected];
@@ -463,7 +463,7 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
         layout(400, 20)
             .with_label(inspected_text)
             .with_custom_text_color(chrome_text)
-            .with_transparent_bg()
+            
             .with_debug_name("tb_inspected"));
 
     // ---- theme file: export flattens links into a plain theme ----
@@ -472,7 +472,7 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
             .with_label("Theme file")
             .with_font_weight(colors::FontWeight::Bold)
             .with_custom_text_color(chrome_text)
-            .with_transparent_bg()
+            
             .with_debug_name("tb_category_file"));
     ui::imm::text_input(ctx, mk(col1.ent()), export_path,
                         layout(400, 32)
@@ -481,7 +481,7 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
                            layout(400, 32)
                                .with_gap(w1280(8))
                                .with_no_wrap()
-                               .with_transparent_bg());
+                               );
     if (button(ctx, mk(file_row.ent()),
                ComponentConfig{}
                    .with_size({w1280(196), h720(32)})
@@ -536,20 +536,20 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
         layout(400, 20)
             .with_label(file_status)
             .with_custom_text_color(chrome_text)
-            .with_transparent_bg()
+            
             .with_debug_name("tb_file_status"));
 
     // ---- live preview: a typical settings page, usages only ----
     auto preview_col = vstack(ctx, mk(main.ent()),
                               layout(400, 624)
                                   .with_gap(h720(8))
-                                  .with_transparent_bg());
+                                  );
     div(ctx, mk(preview_col.ent()),
         layout(400, 20)
             .with_label("Live preview")
             .with_font_weight(colors::FontWeight::Bold)
             .with_custom_text_color(chrome_text)
-            .with_transparent_bg());
+            );
     auto preview = vstack(ctx, mk(preview_col.ent()),
                           layout(400, 592)
                               .with_color_usage(Theme::Usage::Background)
@@ -569,7 +569,7 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
                                  .with_font_size(FontSize::Large)
                                  .with_font_weight(
                                      colors::FontWeight::Bold)
-                                 .with_transparent_bg());
+                                 );
     auto preview_subtitle = div(ctx, mk(preview.ent()),
                                 layout(368, 28)
                                     .with_label(
@@ -577,7 +577,7 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
                                     .with_text_color(
                                         Theme::Usage::FontMuted)
                                     .with_text_overflow(TextOverflow::Wrap)
-                                    .with_transparent_bg());
+                                    );
     auto card = vstack(ctx, mk(preview.ent()),
                        layout(368, 240)
                            .with_color_usage(Theme::Usage::Surface)
@@ -592,7 +592,7 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
     auto preview_project = div(ctx, mk(card.ent()),
                                  layout(344, 24)
                                      .with_label("Project name")
-                                     .with_transparent_bg());
+                                     );
     ui::imm::text_input(ctx, mk(card.ent()), preview_name,
                         layout(344, 40)
                             .with_placeholder("Enter a project name")
@@ -601,7 +601,7 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
                                layout(344, 40)
                                    .with_gap(w1280(8))
                                    .with_no_wrap()
-                                   .with_transparent_bg());
+                                   );
     auto save_btn = button(ctx, mk(card_buttons.ent()),
                            layout(180, 40)
                                .with_label("Save changes")
@@ -627,7 +627,7 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
                         layout(368, 32)
                             .with_gap(w1280(8))
                             .with_no_wrap()
-                            .with_transparent_bg());
+                            );
     // TODO: reevaluate — ElementResult cannot be stored (reference member).
     // Chips are unrolled so each keeps its own handle.
     auto chip_error_el = div(ctx, mk(chips.ent()),
@@ -655,11 +655,11 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
                              layout(368, 36)
                                  .with_gap(w1280(8))
                                  .with_no_wrap()
-                                 .with_transparent_bg());
+                                 );
     div(ctx, mk(volume_row.ent()),
         layout(80, 36)
             .with_label("Volume")
-            .with_transparent_bg());
+            );
     auto volume_el = slider(ctx, mk(volume_row.ent()), preview_volume,
                               ComponentConfig{}
                                   .with_size({expand(), h720(36)})
@@ -669,13 +669,13 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
             .with_label(fmt::format("{}%",
                                     static_cast<int>(std::round(
                                         preview_volume * 100.f))))
-            .with_transparent_bg()
+            
             .with_debug_name("tb_preview_volume_value"));
     auto focus_row = hstack(ctx, mk(preview.ent()),
                             layout(368, 40)
                                 .with_gap(w1280(8))
                                 .with_no_wrap()
-                                .with_transparent_bg());
+                                );
     auto focus_btn = button(ctx, mk(focus_row.ent()),
                             layout(180, 40)
                                 .with_label("Focus me")
@@ -687,12 +687,12 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
             .with_font_size(FontSize::Small)
             .with_text_color(Theme::Usage::FontMuted)
             .with_text_overflow(TextOverflow::Wrap)
-            .with_transparent_bg());
+            );
     auto status_el = div(ctx, mk(preview.ent()),
                          layout(368, 28)
                              .with_label("Enter a project name first.")
                              .with_text_color(Theme::Usage::Error)
-                             .with_transparent_bg());
+                             );
     div(ctx, mk(preview.ent()),
         layout(368, 28)
             .with_font_size(FontSize::Small)
@@ -705,7 +705,7 @@ struct ThemeBuilderLab : ScreenSystem<UIContext<InputAction>> {
                 colors::to_hex_string(resolved.primary,
                                       resolved.primary.a < 255)))
             .with_text_color(Theme::Usage::FontMuted)
-            .with_transparent_bg()
+            
             .with_debug_name("tb_preview_tokens"));
 
     // TODO: reevaluate — divs have no click callback; test press vs rects.

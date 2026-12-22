@@ -40,11 +40,11 @@ struct TextInputSizes : ScreenSystem<UIContext<InputAction>> {
         .with_absolute_position(0, 0).with_custom_background({12, 17, 27, 255}).with_corner_radius(0));
     auto root = div(context, mk(entity), ComponentConfig{}
         .with_size({pixels(1280 * sx), pixels(720)})
-        .with_absolute_position(left, top).with_transparent_bg().with_skip_grid_snap(true)
+        .with_absolute_position(left, top).with_skip_grid_snap(true)
         .with_debug_name("sizes_root"));
     const auto box = [&](float x, float y, float w, float h) {
       return ComponentConfig{}.with_size({pixels(w * sx), pixels(h)})
-          .with_absolute_position(x * sx, y).with_transparent_bg()
+          .with_absolute_position(x * sx, y)
           .with_corner_radius(0).with_skip_grid_snap(true);
     };
     const auto text = [&](int id, std::string value, float x, float y, float w, float h,

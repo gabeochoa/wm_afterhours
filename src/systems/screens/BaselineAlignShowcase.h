@@ -55,7 +55,7 @@ struct BaselineAlignShowcase
             .with_alignment(TextAlignment::Left)
             .with_font("AtkinsonMockBold", pixels(38.f * s))
             .with_custom_text_color(ink)
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events());
 
     div(ctx, mk(page.ent(), 2),
@@ -67,7 +67,7 @@ struct BaselineAlignShowcase
             .with_alignment(TextAlignment::Left)
             .with_font("AtkinsonMock", pixels(19.f * s))
             .with_custom_text_color(muted)
-            .with_transparent_bg()
+            
             .with_ignore_pointer_events());
 
     struct SampleSpec {
@@ -109,7 +109,7 @@ struct BaselineAlignShowcase
               .with_font("AtkinsonMockBold", pixels(16.f * s))
               .with_custom_text_color(
                   samples[i].align == AlignItems::Baseline ? accent : muted)
-              .with_transparent_bg()
+              
               .with_ignore_pointer_events());
 
       auto row = div(ctx, mk(box.ent(), 1),
@@ -118,7 +118,7 @@ struct BaselineAlignShowcase
                          .with_flex_direction(FlexDirection::Row)
                          .with_align_items(samples[i].align)
                          .with_gap(pixels(12.f * s))
-                         .with_transparent_bg()
+                         
                          .with_debug_name(samples[i].name));
 
       auto item = [&](int id, const char *text, float pt, float w, float h,

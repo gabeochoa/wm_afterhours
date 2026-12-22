@@ -61,11 +61,11 @@ struct PopoverLab : ScreenSystem<UIContext<InputAction>> {
         .with_ignore_pointer_events());
     auto root = div(context, mk(entity), ComponentConfig{}
         .with_size({pixels(1280 * s), pixels(720 * s)})
-        .with_absolute_position(left, top).with_transparent_bg().with_skip_grid_snap(true)
+        .with_absolute_position(left, top).with_skip_grid_snap(true)
         .with_debug_name("pv_root"));
     auto box = [&](float x, float y, float w, float h) {
       return ComponentConfig{}.with_size({pixels(w * s), pixels(h * s)})
-          .with_absolute_position(x * s, y * s).with_transparent_bg()
+          .with_absolute_position(x * s, y * s)
           .with_corner_radius(8 * s).with_skip_grid_snap(true);
     };
     auto text = [&](int id, std::string value, float x, float y, float w,
@@ -109,10 +109,10 @@ struct PopoverLab : ScreenSystem<UIContext<InputAction>> {
       // A vstack inside, for the padding: the panel itself has none.
       auto body = vstack(context, mk(pop.ent()), ComponentConfig{}
           .with_size({percent(1.f), percent(1.f)}).with_padding(Padding::all(pixels(12 * s)))
-          .with_transparent_bg().with_debug_name("pv_body"));
+          .with_debug_name("pv_body"));
       div(context, mk(body.ent()), row(34).with_label("Commit preferences")
           .with_alignment(TextAlignment::Left).with_custom_text_color(white)
-          .with_transparent_bg().with_debug_name("pv_caption"));
+          .with_debug_name("pv_caption"));
       // A checkbox inside is the point: focusing it must NOT dismiss the panel,
       // which is what separates popover from menu_list.
       const auto option = [&](int id, bool &value, const char *label, const char *debug) {
@@ -152,10 +152,10 @@ struct PopoverLab : ScreenSystem<UIContext<InputAction>> {
       pop.ent().get<UIComponentDebug>().set("pv_live_branch");
       auto body = vstack(context, mk(pop.ent(), 0), ComponentConfig{}
           .with_size({percent(1.f), percent(1.f)}).with_padding(Padding::all(pixels(12 * s)))
-          .with_transparent_bg().with_debug_name("pv_pin_body"));
+          .with_debug_name("pv_pin_body"));
       div(context, mk(body.ent(), 0), row(34).with_label("Switch branch")
           .with_alignment(TextAlignment::Left).with_custom_text_color(white)
-          .with_transparent_bg().with_debug_name("pv_pin_caption"));
+          .with_debug_name("pv_pin_caption"));
       for (int b = 0; b < 4; b++) {
         if (button(context, mk(body.ent(), 1 + b), row(36)
             .with_label(fmt::format("  {}{}", BRANCHES[b], b == current_branch ? "  Current" : ""))
@@ -217,7 +217,7 @@ struct PopoverLab : ScreenSystem<UIContext<InputAction>> {
             .with_size({percent(1.f), percent(1.f)})
             .with_label(fmt::format("Panel {}", places[i].name)).with_alignment(TextAlignment::Center)
             .with_font("AtkinsonMock", pixels(20 * s)).with_custom_text_color(white)
-            .with_transparent_bg().with_debug_name(fmt::format("pv_placetext_{}", i)));
+            .with_debug_name(fmt::format("pv_placetext_{}", i)));
       }
       div(context, mk(root.ent(), 110 + i), box(i == 0 ? 264 : i == 1 ? 582 : 996, i == 0 ? 458 : 468, 30, 26)
           .with_ignore_pointer_events().with_on_draw_fg([s, i, cyan](RectangleType r) {
@@ -244,7 +244,7 @@ struct PopoverLab : ScreenSystem<UIContext<InputAction>> {
           .with_size({percent(1.f), percent(1.f)})
           .with_label("Below requested\nFlipped above the trigger")
           .with_alignment(TextAlignment::Center).with_custom_text_color(white)
-          .with_font("AtkinsonMock", pixels(20 * s)).with_transparent_bg()
+          .with_font("AtkinsonMock", pixels(20 * s))
           .with_debug_name("pv_low_caption"));
     }
   }

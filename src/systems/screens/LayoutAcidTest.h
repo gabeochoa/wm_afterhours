@@ -82,7 +82,7 @@ struct LayoutAcidTest : ScreenSystem<UIContext<InputAction>> {
           .with_debug_name("acid_clip_probe_" + std::to_string(edge)));
     for (size_t row_index = 0; row_index < picture.size(); ++row_index) {
       auto row = hstack(context, mk(board.ent(), static_cast<int>(row_index)), ComponentConfig{}
-          .with_size({percent(1.f), expand()}).with_transparent_bg().with_corner_radius(0)
+          .with_size({percent(1.f), expand()}).with_corner_radius(0)
           .with_no_wrap().with_gap(pixels(broken ? 3 * s : 0)).with_skip_grid_snap(true)
           .with_debug_name("acid_row_" + std::to_string(row_index)));
       for (int col = 0; col < 12; ++col)
