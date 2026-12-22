@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../plugins/screen_kit/art_kit.h"
 #include "../../external.h"
 #include "../../input_mapping.h"
 #include "../ExampleScreenRegistry.h"
@@ -57,7 +58,7 @@ struct FlightOptionsScreen : ScreenSystem<UIContext<InputAction>> {
           {"Text Language", {"English", "Spanish", "French"}, "Choose the preferred text language."}}},
   }};
   size_t active_tab = 0, selected_option = 0;
-  bool editing = false, options_open = true, loaded = false;
+  bool editing = false, options_open = true;
   int focus_category = -1, focus_option = -1;
   std::string status;
   raylib::Texture2D airspace{};
@@ -69,17 +70,7 @@ struct FlightOptionsScreen : ScreenSystem<UIContext<InputAction>> {
   // translucent cyan text stroke (#3d9ced in the mock).
   const afterhours::Color bloom{61, 156, 237, 60};
 
-  void load() {
-    if (loaded) return;
-    airspace = afterhours::load_texture(afterhours::files::get_resource_path(
-        "images", "flight_options/airspace.png").string().c_str());
-    afterhours::set_texture_filter(airspace, raylib::TEXTURE_FILTER_BILINEAR);
-    loaded = true;
-  }
-  static void paint(raylib::Texture2D texture, RectangleType r) {
-    afterhours::draw_texture_pro(texture, {0, 0, static_cast<float>(texture.width),
-        static_cast<float>(texture.height)}, r, {0, 0}, 0, raylib::WHITE);
-  }
+  void load() { airspace = art::texture("flight_options/airspace.png"); }
   void save() {
     for (auto &category : categories)
       for (auto &option : category.options) option.saved = option.value;
@@ -157,7 +148,7 @@ struct FlightOptionsScreen : ScreenSystem<UIContext<InputAction>> {
         .with_size({pixels(context.screen_width), pixels(context.screen_height)}).with_corner_radius(0)
         .with_debug_name("flight_root")
         .with_on_draw_bg([texture = airspace, scale](RectangleType r) {
-          paint(texture, r);
+          art::paint(texture, r);
           afterhours::draw_rectangle(r, afterhours::Color{1, 5, 14, 40});
           const auto glow = [=](float cx, float cy, float radius, afterhours::Color inner) {
             afterhours::draw_circle_gradient(

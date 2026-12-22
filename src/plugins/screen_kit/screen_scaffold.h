@@ -234,8 +234,8 @@ inline ScreenFrame begin_screen(afterhours::ui::UIContext<InputAction> &ctx,
                        .with_skip_grid_snap()
                        .with_debug_name(opts.bg_name);
   if (opts.lab_defaults) {
-    UIStylingDefaults::get().set_grid_snapping(false);
-    UIStylingDefaults::get().set_default_font(opts.font, pixels(20 * s));
+    imm::UIStylingDefaults::get().set_grid_snapping(false);
+    imm::UIStylingDefaults::get().set_default_font(opts.font, pixels(20 * s));
   }
   if (opts.background)
     bg_config.with_custom_background(*opts.background);
@@ -247,7 +247,7 @@ inline ScreenFrame begin_screen(afterhours::ui::UIContext<InputAction> &ctx,
     bg_config.with_background(Theme::Usage::Background);
   if (opts.background_draw)
     bg_config.with_on_draw_bg(*opts.background_draw);
-  imm::div(ctx, mk(entity), bg_config);
+  imm::div(ctx, imm::mk(entity), bg_config);
   auto root_config = imm::ComponentConfig{}
                          .with_background(Theme::Usage::None)
                          .with_corner_radius(0)
@@ -265,7 +265,7 @@ inline ScreenFrame begin_screen(afterhours::ui::UIContext<InputAction> &ctx,
         .with_absolute_position(0, 0)
         .with_skip_grid_snap();
   }
-  auto root = imm::div(ctx, mk(entity), root_config);
+  auto root = imm::div(ctx, imm::mk(entity), root_config);
   return ScreenFrame{.s = s,
                      .root = root,
                      .ink = opts.ink.value_or(theme.font),

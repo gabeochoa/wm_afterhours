@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../plugins/screen_kit/art_kit.h"
 #include "../../external.h"
 #include "../../input_mapping.h"
 #include "../ExampleScreenRegistry.h"
@@ -39,7 +40,6 @@ struct SecureTunnelMockup : ScreenSystem<UIContext<InputAction>> {
   std::string search_query;
   size_t protocol_idx = 0;
   std::string local_status = "Waiting for a connection";
-  bool texture_loaded = false;
   raylib::Texture2D map_texture{};
 
   static constexpr float DIAL_SECONDS = 1.2f;
@@ -65,25 +65,9 @@ struct SecureTunnelMockup : ScreenSystem<UIContext<InputAction>> {
   }
 
   void load_texture_if_needed() {
-    if (texture_loaded)
-      return;
-    texture_loaded = true;
-    map_texture = afterhours::load_texture(afterhours::files::get_resource_path(
-        "images", "secure_tunnel/world_map.png").string().c_str());
-    if (map_texture.id != 0)
-      afterhours::set_texture_filter(map_texture, raylib::TEXTURE_FILTER_BILINEAR);
+    map_texture = art::texture("secure_tunnel/world_map.png");
   }
 
-  static void paint(raylib::Texture2D texture, RectangleType r) {
-    if (texture.id == 0)
-      return;
-    afterhours::draw_texture_pro(texture,
-                           {0, 0, static_cast<float>(texture.width),
-                            static_cast<float>(texture.height)},
-                           // Tint the Natural Earth land from its sampled
-                           // (188,200,218) toward the mock's (169,189,220).
-                           r, {0, 0}, 0.f, afterhours::Color{229, 241, 255, 255});
-  }
 
   static const char *state_word(Link l) {
     if (l == Link::Dialing)
@@ -575,7 +559,9 @@ struct SecureTunnelMockup : ScreenSystem<UIContext<InputAction>> {
     div(context, mk(root.ent()),
         box(scale, 437, 141, 825, 390)
             .with_on_draw_fg([texture = map_texture, selected = server_idx](RectangleType r) {
-              paint(texture, r);
+              // Tint the Natural Earth land from its sampled (188,200,218)
+              // toward the mock's (169,189,220).
+              art::paint(texture, r, 0.f, {229, 241, 255, 255});
               draw_server_dots(r, selected);
             })
             .with_debug_name("tn_world_map"));

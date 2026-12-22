@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../plugins/screen_kit/art_kit.h"
 #include "../../external.h"
 #include "../../input_mapping.h"
 #include "../ExampleScreenRegistry.h"
@@ -19,7 +20,6 @@ struct FighterMenuScreen : ScreenSystem<UIContext<InputAction>> {
   size_t selected_tab = 3;
   size_t active_option = 0;
   int currency = 25000;
-  bool texture_loaded = false;
   raylib::Texture2D lobby_texture{};
   std::array<raylib::Texture2D, 7> icons{};
 
@@ -98,33 +98,13 @@ struct FighterMenuScreen : ScreenSystem<UIContext<InputAction>> {
   }
 
   void load_texture_if_needed() {
-    if (texture_loaded)
-      return;
-    texture_loaded = true;
-    lobby_texture = afterhours::load_texture(
-        afterhours::files::get_resource_path("images", "fighter_menu/lobby.png")
-            .string()
-            .c_str());
+    lobby_texture = art::texture_unfiltered("fighter_menu/lobby.png");
     const std::array<const char *, 7> names{
         "save", "gamepad", "monitor", "music", "globe", "buttons", "gear"};
-    for (size_t i = 0; i < names.size(); ++i) {
-      icons[i] = afterhours::load_texture(
-          afterhours::files::get_resource_path(
-              "images", std::string("fighter_menu/") + names[i] + ".png")
-              .string()
-              .c_str());
-      afterhours::set_texture_filter(icons[i], raylib::TEXTURE_FILTER_BILINEAR);
-    }
+    for (size_t i = 0; i < names.size(); ++i)
+      icons[i] = art::texture(std::string("fighter_menu/") + names[i] + ".png");
   }
 
-  static void paint(raylib::Texture2D texture, RectangleType r) {
-    if (texture.id == 0)
-      return;
-    afterhours::draw_texture_pro(texture,
-                           {0, 0, static_cast<float>(texture.width),
-                            static_cast<float>(texture.height)},
-                           r, {0, 0}, 0, raylib::WHITE);
-  }
 
   static void draw_triangle_ccw(Vector2Type a, Vector2Type b, Vector2Type c,
                                 afterhours::Color color) {
@@ -287,7 +267,7 @@ struct FighterMenuScreen : ScreenSystem<UIContext<InputAction>> {
                   // the texture came from doesn't include that final rect.
                   afterhours::draw_rectangle(
                       r, afterhours::Color{155, 150, 119, 255});
-                  paint(texture, r);
+                  art::paint(texture, r);
                   afterhours::draw_rectangle(r, {255, 250, 220, 59});
                 })
                 .with_debug_name("fighter_root"));

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../plugins/screen_kit/art_kit.h"
 #include "../../external.h"
 #include "../../input_mapping.h"
 #include "../ExampleScreenRegistry.h"
@@ -25,7 +26,6 @@ struct ParcelCorpsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
   size_t msaa_idx = 1;
   size_t texture_idx = 2;
   bool settings_open = true;
-  bool texture_loaded = false;
   raylib::Texture2D town_texture{};
 
   std::array<std::string, 4> languages = {"King's English", "English US",
@@ -55,24 +55,9 @@ struct ParcelCorpsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
   };
 
   void load_texture_if_needed() {
-    if (texture_loaded)
-      return;
-    texture_loaded = true;
-    town_texture =
-        afterhours::load_texture(afterhours::files::get_resource_path(
-                                "images", "parcel_corps_settings/town.png")
-                                .string()
-                                .c_str());
+    town_texture = art::texture_unfiltered("parcel_corps_settings/town.png");
   }
 
-  static void paint(raylib::Texture2D texture, RectangleType r) {
-    if (texture.id == 0)
-      return;
-    afterhours::draw_texture_pro(texture,
-                           {0, 0, static_cast<float>(texture.width),
-                            static_cast<float>(texture.height)},
-                           r, {0, 0}, 0, raylib::WHITE);
-  }
 
   ComponentConfig box(float scale, float x, float y, float w, float h) const {
     return ComponentConfig{}
@@ -215,7 +200,7 @@ struct ParcelCorpsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
         .with_on_draw_bg([texture = town_texture](RectangleType r) {
           // town.png already carries the rider, barriers and building, so
           // it paints alone; the drawn scene is only the no-art fallback.
-          if (texture.id != 0) paint(texture, r);
+          if (texture.id != 0) art::paint(texture, r);
           else draw_scene(r);
         }).with_debug_name("parcel_root"));
     const auto hud_text = [&](int id, const std::string &label, float x, float y,

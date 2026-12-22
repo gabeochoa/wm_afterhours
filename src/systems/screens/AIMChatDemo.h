@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../plugins/screen_kit/art_kit.h"
 #include "../../external.h"
 #include "../../input_mapping.h"
 #include "../ExampleScreenRegistry.h"
@@ -47,7 +48,6 @@ struct AIMChatDemo : ScreenSystem<UIContext<InputAction>> {
                      Mail, Start, Resize, Mnemonic };
   int color = 0, text_size = 15;
   Dialog dialog = Dialog::None;
-  bool loaded = false;
   float scale = 1;
   std::array<raylib::Texture2D, 4> art{};
   const afterhours::Color ink{17, 17, 17, 255}, face{212, 208, 200, 255};
@@ -55,14 +55,11 @@ struct AIMChatDemo : ScreenSystem<UIContext<InputAction>> {
   const std::array<afterhours::Color, 3> message_colors{{{0, 0, 255, 255}, {180, 20, 20, 255}, {0, 110, 65, 255}}};
 
   void load() {
-    if (loaded) return;
     const std::array<const char *, 4> names{"runner", "smiley", "computer", "folder"};
-    for (size_t i = 0; i < art.size(); ++i) {
-      art[i] = afterhours::load_texture(afterhours::files::get_resource_path("images",
-          std::string("aim_chat/") + names[i] + ".png").string().c_str());
-      afterhours::set_texture_filter(art[i], i >= 2 ? raylib::TEXTURE_FILTER_POINT : raylib::TEXTURE_FILTER_BILINEAR);
-    }
-    loaded = true;
+    for (size_t i = 0; i < art.size(); ++i)
+      art[i] = ::art::texture(std::string("aim_chat/") + names[i] + ".png",
+                              i >= 2 ? raylib::TEXTURE_FILTER_POINT
+                                     : raylib::TEXTURE_FILTER_BILINEAR);
   }
   ComponentConfig box(float x, float y, float w, float h) const {
     return ComponentConfig{}.with_size({pixels(w * scale), pixels(h * scale)})

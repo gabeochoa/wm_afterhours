@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../plugins/screen_kit/screen_scaffold.h"
+#include "../../plugins/screen_kit/art_kit.h"
 #include <afterhours/src/plugins/modal.h>
 #include <algorithm>
 #include <array>
@@ -22,24 +22,23 @@ struct CasualSettingsScreen : ScreenSystem<UIContext<InputAction>> {
   std::string status, shown_status;
   float status_time = 0;
   std::array<raylib::Texture2D, 11> art{};
-  bool loaded = false;
   static constexpr std::array<const char *, 3> languages{"English", "Spanish", "French"};
   const afterhours::Color cream{255, 248, 230, 255};
   const afterhours::Color brown{137, 85, 62, 255};
   const afterhours::Color muted{163, 104, 77, 255};
 
   void load() {
-    if (loaded) return;
-    constexpr std::array<const char *, 11> names{
-        "forest", "board", "pill_blue", "music_on", "music_off",
-        "sound_on", "sound_off", "vibration_on", "vibration_off", "close",
-        "wifi"};
-    for (size_t i = 0; i < names.size(); ++i) {
-      art[i] = afterhours::load_texture(afterhours::files::get_resource_path(
-          "images", std::string(i == 2 ? "casual_settings/" : "mobile_settings/") + names[i] + ".png").string().c_str());
-      afterhours::set_texture_filter(art[i], raylib::TEXTURE_FILTER_BILINEAR);
-    }
-    loaded = true;
+    // One pill is this screen's own; the rest is shared mobile art, which
+    // the cache also shares with Angry Birds.
+    ::art::load(art, {"mobile_settings/forest.png", "mobile_settings/board.png",
+                    "casual_settings/pill_blue.png",
+                    "mobile_settings/music_on.png",
+                    "mobile_settings/music_off.png",
+                    "mobile_settings/sound_on.png",
+                    "mobile_settings/sound_off.png",
+                    "mobile_settings/vibration_on.png",
+                    "mobile_settings/vibration_off.png",
+                    "mobile_settings/close.png", "mobile_settings/wifi.png"});
   }
 
   void open(Dialog next) {
@@ -51,11 +50,6 @@ struct CasualSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     status.clear();
   }
 
-  static void paint(raylib::Texture2D texture, RectangleType r) {
-    afterhours::draw_texture_pro(texture,
-        {0, 0, static_cast<float>(texture.width), static_cast<float>(texture.height)},
-        r, {0, 0}, 0, raylib::WHITE);
-  }
 
   ComponentConfig box(float scale, float x, float y, float w, float h) const {
     return ComponentConfig{}.with_size({pixels(w * scale), pixels(h * scale)})
@@ -91,7 +85,7 @@ struct CasualSettingsScreen : ScreenSystem<UIContext<InputAction>> {
             .root_name = "casual_root",
             .centered_stage = true,
             .background_draw = [texture = art[0]](RectangleType r) {
-              paint(texture, r);
+              ::art::paint(texture, r);
             },
             .font = "FredokaMockBold"});
     const float scale = frame.s;
@@ -126,7 +120,7 @@ struct CasualSettingsScreen : ScreenSystem<UIContext<InputAction>> {
           .with_click_activation(ClickActivationMode::Release)
           .with_on_draw_bg([texture, base_w, base_h, image_w, image_h](RectangleType r) {
             const float sx = r.width / base_w, sy = r.height / base_h;
-            paint(texture, {r.x - 8 * sx, r.y - 8 * sy, image_w * sx, image_h * sy});
+            ::art::paint(texture, {r.x - 8 * sx, r.y - 8 * sy, image_w * sx, image_h * sy});
           }).with_debug_name(name);
       if (!accessible.empty()) {
         // Icon-only controls carry their name and state here, since the
@@ -179,7 +173,7 @@ struct CasualSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       auto board = div(context, mk(root.ent()), box(scale, 170, 46, 940, 627)
           .with_debug_name("casual_board")
           .with_on_draw_bg([texture = art[1], scale](RectangleType r) {
-            paint(texture, {r.x - scale, r.y - scale, 942 * scale, 640 * scale});
+            ::art::paint(texture, {r.x - scale, r.y - scale, 942 * scale, 640 * scale});
           }));
       // Label and action sizes pass through a 1.25 multiplier, so the
       // values below are the mock's sizes divided by it.
@@ -204,7 +198,7 @@ struct CasualSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       div(context, mk(board.ent(), 41), box(scale, 771, 146, 51, 51)
           .with_ignore_pointer_events().with_debug_name("casual_progress_badge")
           .with_on_draw_bg([texture = art[10]](RectangleType r) {
-            paint(texture, {r.x - 8 * r.width / 51, r.y - 8 * r.height / 51,
+            ::art::paint(texture, {r.x - 8 * r.width / 51, r.y - 8 * r.height / 51,
                             r.width * 67 / 51, r.height * 75 / 51});
           }));
       if (action(board.ent(), 21,

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../plugins/screen_kit/art_kit.h"
 #include "../../external.h"
 #include "../../input_mapping.h"
 #include "../ExampleScreenRegistry.h"
@@ -84,7 +85,7 @@ struct MediaLibraryGrid : ScreenSystem<UIContext<InputAction>> {
   View view = View::Recommended;
   Overlay overlay = Overlay::None;
   int page = 0, selected = 0, media_filter = 0, sort = 0;
-  bool list_view = false, playing = false, loaded = false;
+  bool list_view = false, playing = false;
   float progress = 0, scale = 1;
   int playing_item = 0;
   std::string query, previous_query;
@@ -95,14 +96,12 @@ struct MediaLibraryGrid : ScreenSystem<UIContext<InputAction>> {
   const afterhours::Color gold{227, 170, 42, 255}, transparent{0, 0, 0, 0};
 
   void load() {
-    if (loaded) return;
-    for (size_t i = 0; i < art.size(); ++i) {
-      const std::string name = i == 6 ? "background" : "poster_" + std::to_string(i);
-      art[i] = afterhours::load_texture(afterhours::files::get_resource_path("images",
-          "media_library/" + name + ".png").string().c_str());
-      afterhours::set_texture_filter(art[i], raylib::TEXTURE_FILTER_BILINEAR);
-    }
-    loaded = true;
+    for (size_t i = 0; i < art.size(); ++i)
+      art[i] = ::art::texture(
+          "media_library/" +
+          (i == 6 ? std::string("background")
+                  : "poster_" + std::to_string(i)) +
+          ".png");
   }
   static std::string lower(std::string s) {
     std::transform(s.begin(), s.end(), s.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });

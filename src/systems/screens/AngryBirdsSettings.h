@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../plugins/screen_kit/art_kit.h"
 #include "../../external.h"
 #include "../../input_mapping.h"
 #include "../ExampleScreenRegistry.h"
@@ -62,11 +63,8 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
   };
 
   std::array<raylib::Texture2D, ArtCount> art{};
-  bool art_loaded = false;
 
   void load_art() {
-    if (art_loaded)
-      return;
     constexpr std::array<const char *, ArtCount> names{
         "forest",
         "board",
@@ -85,30 +83,19 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
         "close",
         "wifi",
     };
-    for (size_t i = 0; i < names.size(); ++i) {
-      const std::string path =
-          afterhours::files::get_resource_path(
-              "images", std::string(i <= Board || i >= MusicOn
-                                        ? "mobile_settings/" : "angry_settings/") + names[i] + ".png")
-              .string();
-      art[i] = afterhours::load_texture(path.c_str());
-      afterhours::set_texture_filter(art[i], raylib::TEXTURE_FILTER_BILINEAR);
-    }
-    art_loaded = true;
+    for (size_t i = 0; i < names.size(); ++i)
+      art[i] = ::art::texture(std::string(i <= Board || i >= MusicOn
+                                            ? "mobile_settings/"
+                                            : "angry_settings/") +
+                            names[i] + ".png");
   }
 
-  static void paint(raylib::Texture2D texture, RectangleType destination) {
-    afterhours::draw_texture_pro(texture,
-                           {0.f, 0.f, static_cast<float>(texture.width),
-                            static_cast<float>(texture.height)},
-                           destination, {0.f, 0.f}, 0.f, raylib::WHITE);
-  }
 
   static void paint_plate(raylib::Texture2D texture, RectangleType r,
                           float base_width, float base_height) {
     const float sx = r.width / base_width;
     const float sy = r.height / base_height;
-    paint(texture, {r.x - 8.f * sx, r.y - 8.f * sy,
+    ::art::paint(texture, {r.x - 8.f * sx, r.y - 8.f * sy,
                     static_cast<float>(texture.width) * 0.5f * sx,
                     static_cast<float>(texture.height) * 0.5f * sy});
   }
@@ -343,7 +330,7 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
             .with_ignore_pointer_events()
             .with_debug_name("ab_progress_badge")
             .with_on_draw_bg([wifi](RectangleType r) {
-              paint(wifi, {r.x - 8.f * r.width / 51.f, r.y - 8.f * r.height / 51.f,
+              ::art::paint(wifi, {r.x - 8.f * r.width / 51.f, r.y - 8.f * r.height / 51.f,
                            r.width * 67.f / 51.f, r.height * 75.f / 51.f});
             }));
     if (pill_button(context, board, 21,
@@ -592,7 +579,7 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
                    .with_justify_content(JustifyContent::Center)
                    .with_no_wrap()
                    .with_on_draw_bg([forest_texture](RectangleType r) {
-                     paint(forest_texture, r);
+                     ::art::paint(forest_texture, r);
                    })
                    .with_debug_name("ab_root"));
 
@@ -655,7 +642,7 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
             .with_absolute_position(pixels(170.f * s), pixels(46.f * s))
             .with_background(Theme::Usage::None)
             .with_on_draw_bg([board_texture, s](RectangleType r) {
-              paint(board_texture, {r.x - s, r.y - s, 942.f * s, 640.f * s});
+              ::art::paint(board_texture, {r.x - s, r.y - s, 942.f * s, 640.f * s});
             })
             .with_debug_name("ab_board"));
 

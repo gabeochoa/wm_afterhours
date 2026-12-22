@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../plugins/screen_kit/art_kit.h"
 #include "../../external.h"
 #include "../../input_mapping.h"
 #include "../ExampleScreenRegistry.h"
@@ -23,7 +24,6 @@ struct EmpireTycoonScreen : ScreenSystem<UIContext<InputAction>> {
   float happiness_pct = 0.85f;
   float resources_pct = 0.60f;
   float milestone_pct = 0.65f;
-  bool texture_loaded = false;
   bool new_project_started = false;
   raylib::Texture2D park_texture{};
   std::array<raylib::Texture2D, 9> icons{};
@@ -65,34 +65,14 @@ struct EmpireTycoonScreen : ScreenSystem<UIContext<InputAction>> {
   std::array<std::string, 3> tools = {"Shop", "Settings", "Leaderboard"};
 
   void load_texture_if_needed() {
-    if (texture_loaded)
-      return;
-    texture_loaded = true;
-    park_texture = afterhours::load_texture(
-        afterhours::files::get_resource_path("images", "empire_tycoon/park.png")
-            .string()
-            .c_str());
+    park_texture = art::texture_unfiltered("empire_tycoon/park.png");
     const std::array<const char *, 9> names{
         "coin_star", "rides",    "food",        "upgrades", "finance",
         "shop",      "settings", "leaderboard", "arrow"};
-    for (size_t i = 0; i < names.size(); ++i) {
-      icons[i] = afterhours::load_texture(
-          afterhours::files::get_resource_path(
-              "images", std::string("empire_tycoon/") + names[i] + ".png")
-              .string()
-              .c_str());
-      afterhours::set_texture_filter(icons[i], raylib::TEXTURE_FILTER_BILINEAR);
-    }
+    for (size_t i = 0; i < names.size(); ++i)
+      icons[i] = art::texture(std::string("empire_tycoon/") + names[i] + ".png");
   }
 
-  static void paint(raylib::Texture2D texture, RectangleType r) {
-    if (texture.id == 0)
-      return;
-    afterhours::draw_texture_pro(texture,
-                           {0, 0, static_cast<float>(texture.width),
-                            static_cast<float>(texture.height)},
-                           r, {0, 0}, 0, raylib::WHITE);
-  }
 
   ComponentConfig box(float scale, float x, float y, float w, float h) const {
     return ComponentConfig{}
@@ -336,7 +316,7 @@ struct EmpireTycoonScreen : ScreenSystem<UIContext<InputAction>> {
                 .with_on_draw_bg([texture = park_texture](RectangleType r) {
                   afterhours::draw_rectangle(
                       r, afterhours::Color{185, 226, 242, 255});
-                  paint(texture, r);
+                  art::paint(texture, r);
                 })
                 .with_debug_name("empire_root"));
 
