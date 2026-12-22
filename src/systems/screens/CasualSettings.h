@@ -1,10 +1,6 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../ExampleScreenRegistry.h"
-#include <afterhours/ah.h>
-#include <afterhours/src/plugins/files.h>
+#include "../../plugins/screen_kit/screen_scaffold.h"
 #include <afterhours/src/plugins/modal.h>
 #include <algorithm>
 #include <array>
@@ -70,7 +66,6 @@ struct CasualSettingsScreen : ScreenSystem<UIContext<InputAction>> {
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float dt) override {
     load();
-    const float scale = std::min(context.screen_height / 720.f, context.screen_width / 1280.f);
     Theme theme;
     theme.font = brown;
     theme.darkfont = cream;
@@ -81,23 +76,27 @@ struct CasualSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     theme.accent = {75, 213, 6, 255};
     theme.corner_radius = 18;
     theme.roundness = 0;
-    context.set_theme(theme);
-    context.scaling_mode = ScalingMode::Proportional;
-    UIStylingDefaults::get().set_default_font("FredokaMockBold", pixels(23 * scale));
-
     if (!dialog_open && context.pressed(InputAction::MenuBack))
       settings_open = !settings_open;
 
     if (status != shown_status) { shown_status = status; status_time = 2.f; }
     status_time = std::max(0.f, status_time - dt);
-    auto canvas = div(context, mk(entity, 0), ComponentConfig{}
-        .with_size({pixels(context.screen_width), pixels(context.screen_height)})
-        .with_corner_radius(0).with_debug_name("casual_canvas")
-        .with_on_draw_bg([texture = art[0]](RectangleType r) { paint(texture, r); }));
-    auto root = div(context, mk(canvas.ent()), box(scale, 0, 0, 1280, 720)
-        .with_absolute_position((context.screen_width - 1280 * scale) / 2,
-                                (context.screen_height - 720 * scale) / 2)
-        .with_debug_name("casual_root"));
+    // The forest is the background and the centred 1280 stage is the root.
+    // The art pills and shadowed type below stay bespoke, because they are
+    // the mock.
+    auto frame = begin_screen(
+        context, entity, theme,
+        ScreenOptions{
+            .bg_name = "casual_canvas",
+            .root_name = "casual_root",
+            .centered_stage = true,
+            .background_draw = [texture = art[0]](RectangleType r) {
+              paint(texture, r);
+            },
+            .font = "FredokaMockBold"});
+    const float scale = frame.s;
+    auto &root = frame.root;
+    UIStylingDefaults::get().set_default_font("FredokaMockBold", pixels(23 * scale));
     auto label = [&](afterhours::Entity &parent, int id, float x, float y,
                      float w, float h, const std::string &text, float size,
                      afterhours::Color color, const std::string &name = "", bool shadow = false,

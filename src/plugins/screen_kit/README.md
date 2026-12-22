@@ -21,8 +21,13 @@ Canonical headers (in this directory):
     preamble: `set_theme` (not assignment, so sizing reads metrics
     through `ThemeDefaults`), `ScalingMode::Proportional`,
     `s = min(screen_width/1280, screen_height/720)`, a full-screen
-    background (`Theme::Usage::Background` or `opts.background`),
-    and a centred 1280x720 stage root. Returns a `ScreenFrame`.
+    background (`Theme::Usage::Background`, `opts.background`, or
+    `opts.background_draw` art), and a root that's full-screen by
+    default. `opts.centered_stage` centres a `stage_width` x
+    `stage_height` root instead (1280 for a mockup, 1144 for lab
+    content); it's opt-in because the early adopters aren't centred
+    and shouldn't move. `opts.lab_defaults` also turns grid snapping
+    off and sets a scaled default font. Returns a `ScreenFrame`.
   - `ScreenFrame { s, root, ink, muted }` — `s` is the 720p min-scale;
     `root` is the stage element; `ink`/`muted` default to
     `theme.font`/`theme.font_muted` unless `opts.ink`/`opts.muted`.
@@ -33,9 +38,18 @@ Canonical headers (in this directory):
     so at 4:3 the 720p sizes outgrow their parents and e2e
     containment assertions fail; `pixels()` is also the one dim
     autolayout never snaps to its 4px grid (850 -> 852).
-  - `ScreenOptions { background, ink, muted, bg_name="bg" }` —
-    optional background flat colour and text colours in place of the
-    theme roles.
+  - `ScreenFrame::text/panel/button` — the lab vocabulary screens
+    used to rebuild as local lambdas, in design units, with parent
+    overloads for labels inside columns. Identity comes from the
+    debug name, then an explicit `key`, then the caller's source
+    location, so a loop over unnamed widgets has to pass a key.
+    `panel_config` returns the config when a call site needs to
+    chain more onto it. Bespoke controls stay raw on `layout()`, and
+    a widget under test should keep its fresh `ComponentConfig`,
+    since the frame's transparent background can erase exactly the
+    tint a lab exists to show.
+  - `ScreenOptions` — background colour or art, ink/muted, names,
+    stage geometry, font, text overflow, and `lab_defaults`.
   - `load_art(art, names, folder)` — the repeated art loop (one
     texture per name, `folder + name + ".png"`, bilinear);
     per-screen subfolder quirks stay at the call site.

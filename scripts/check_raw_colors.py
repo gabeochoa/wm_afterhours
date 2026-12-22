@@ -122,7 +122,7 @@ ALLOWLIST = {
     "SystemProfileLab.h": (4, "hand-tuned lab chrome that bypasses theme tokens; shrink, do not grow"),
     "TerminalDemo.h": (4, "grandfathered raw colours in this screen; shrink, do not grow"),
     "TextAreaLab.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
-    "TextAreaStatesLab.h": (3, "grandfathered raw colours in this screen; shrink, do not grow"),
+    "TextAreaStatesLab.h": (2, "grandfathered raw colours in this screen; shrink, do not grow"),
     "ToggleSwitchShowcase.h": (3, "hand-tuned lab chrome that bypasses theme tokens; shrink, do not grow"),
     "TouchTargetDemo.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
     "TransitionsLab.h": (2, "grandfathered raw colours in this screen; shrink, do not grow"),

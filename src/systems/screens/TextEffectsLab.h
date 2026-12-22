@@ -1,12 +1,6 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
 #include "../../plugins/screen_kit/screen_scaffold.h"
-#include "../../theme_presets.h"
-#include "../ExampleScreenRegistry.h"
-#include "../shapes.h"
-#include <afterhours/ah.h>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -32,10 +26,9 @@ struct TextEffectsLab : ScreenSystem<UIContext<InputAction>> {
     auto theme = Theme{};
     apply_wm_defaults(theme);
     auto frame = begin_screen(context, entity, theme,
-                              ScreenOptions{.bg_name = "text_effects_bg"});
+                              ScreenOptions{.bg_name = "text_effects_bg",
+                                              .lab_defaults = true});
     const float s = frame.s;
-    UIStylingDefaults::get().set_grid_snapping(false);
-    UIStylingDefaults::get().set_default_font("AtkinsonMock", pixels(20 * s));
 
     // The theme's semantic colours are tuned for fills, so display type
     // takes lightened versions rather than inventing a palette here.
@@ -44,30 +37,6 @@ struct TextEffectsLab : ScreenSystem<UIContext<InputAction>> {
     const auto cool = afterhours::colors::lighten(theme.success, 0.40f);
     const auto glow = afterhours::colors::lighten(theme.primary, 0.20f);
 
-    auto text = [&](int id, const std::string &label, float x, float y,
-                    float w, float h, float size,
-                    const std::string &name = "", bool muted = false,
-                    bool bold = false) {
-      auto config = frame.layout(x, y, w, h)
-                        .with_label(label)
-                        .with_font("AtkinsonMock", pixels(size * s))
-                        .with_custom_text_color(muted ? theme.font_muted
-                                                      : theme.font)
-                        .with_text_overflow(TextOverflow::Wrap)
-                        .with_ignore_pointer_events()
-                        .with_debug_name(name);
-      if (bold)
-        config.with_font_weight(afterhours::colors::FontWeight::Bold);
-      return div(context, mk(frame.root.ent(), id), config);
-    };
-    auto card_box = [&](float x, float y, float w, float h,
-                        const std::string &name) {
-      return shapes::card(theme)
-          .with_size({pixels(w * s), pixels(h * s)})
-          .with_absolute_position(x * s, y * s)
-          .with_corner_radius(12 * s)
-          .with_debug_name(name);
-    };
     auto display = [&](float x, float y, float w, float h, float size,
                        const std::string &name) {
       return frame.layout(x, y, w, h)
@@ -95,16 +64,16 @@ struct TextEffectsLab : ScreenSystem<UIContext<InputAction>> {
     const float squeeze = squeezes[squeeze_index];
     const float blur = blurs[blur_index];
 
-    text(0, "Text effects", 48, 24, 700, 42, 32, "text_effects_title",
-         false, true);
+    frame.text("Text effects", 48, 24, 700, 42, 32,
+          {.name = "text_effects_title", .bold = true});
 
     div(context, mk(frame.root.ent(), 2),
-        card_box(48, 112, 760, 292, "text_effects_main_panel")
+        frame.panel_config(48, 112, 760, 292, "text_effects_main_panel")
             .with_ignore_pointer_events());
     div(context, mk(frame.root.ent(), 3),
-        card_box(840, 112, 392, 292, "text_effects_measure_panel")
+        frame.panel_config(840, 112, 392, 292, "text_effects_measure_panel")
             .with_ignore_pointer_events());
-    text(10, "Playground", 72, 128, 300, 30, 20, "", false, true);
+    frame.text("Playground", 72, 128, 300, 30, 20, {.bold = true});
 
     // Everything at once, in one centred box. Centring matters here: if the
     // squeeze only moved paint, the word would drift off centre as it
@@ -123,36 +92,35 @@ struct TextEffectsLab : ScreenSystem<UIContext<InputAction>> {
             .with_alignment(TextAlignment::Center)
             .with_text_effects(effects));
 
-    text(12,
-         squeeze_names[squeeze_index] +
+    frame.text(squeeze_names[squeeze_index] +
              std::string("x  ") +
              std::to_string(static_cast<int>(blur)) + "px blur  " +
              (gradient ? "gradient" : "flat") + "  " +
-             (chromatic ? "fringe" : "no fringe"),
-         72, 330, 496, 24, 17, "text_effects_value");
+             (chromatic ? "fringe" : "no fringe"), 72, 330, 496, 24, 17,
+          {.name = "text_effects_value"});
 
-    text(20, "Squeeze", 592, 156, 192, 24, 17, "", true);
+    frame.text("Squeeze", 592, 156, 192, 24, 17, {.muted = true});
     slider(context, mk(frame.root.ent(), 21), squeeze_t,
            frame.layout(592, 182, 192, 28)
                .with_corner_radius(8 * s)
                .with_debug_name("text_effects_squeeze"));
-    text(22, "Blur", 592, 222, 192, 24, 17, "", true);
+    frame.text("Blur", 592, 222, 192, 24, 17, {.muted = true});
     slider(context, mk(frame.root.ent(), 23), blur_t,
            frame.layout(592, 248, 192, 28)
                .with_corner_radius(8 * s)
                .with_debug_name("text_effects_blur"));
-    text(24, "Gradient", 592, 296, 120, 28, 17, "", true);
+    frame.text("Gradient", 592, 296, 120, 28, 17, {.muted = true});
     toggle_switch(context, mk(frame.root.ent(), 25), gradient,
                   frame.layout(720, 296, 64, 32)
                       .with_debug_name("text_effects_gradient"));
-    text(26, "Fringe", 592, 340, 120, 28, 17, "", true);
+    frame.text("Fringe", 592, 340, 120, 28, 17, {.muted = true});
     toggle_switch(context, mk(frame.root.ent(), 27), chromatic,
                   frame.layout(720, 340, 64, 32)
                       .with_debug_name("text_effects_fringe_toggle"));
 
     // Text-sized boxes with a visible fill, so the box itself is the
     // measurement. The blurred one keeps its box and paints outside it.
-    text(30, "Measurement", 864, 128, 340, 30, 20, "", false, true);
+    frame.text("Measurement", 864, 128, 340, 30, 20, {.bold = true});
     auto measured = [&](int id, float y, const std::string &name,
                         const TextEffects &fx) {
       return div(context, mk(frame.root.ent(), id),
@@ -177,17 +145,17 @@ struct TextEffectsLab : ScreenSystem<UIContext<InputAction>> {
     measured(32, 232, "text_effects_measured_squeezed", squeezed);
     measured(33, 292, "text_effects_measured_blurred", bloomed);
 
-    text(40, "Wrap", 48, 424, 460, 30, 20, "", false, true);
-    text(41, "Gradient", 451, 424, 300, 30, 20, "", false, true);
-    text(42, "Fringe + bloom", 854, 424, 340, 30, 20, "", false, true);
+    frame.text("Wrap", 48, 424, 460, 30, 20, {.bold = true});
+    frame.text("Gradient", 451, 424, 300, 30, 20, {.bold = true});
+    frame.text("Fringe + bloom", 854, 424, 340, 30, 20, {.bold = true});
     div(context, mk(frame.root.ent(), 43),
-        card_box(48, 460, 378, 164, "text_effects_wrap_panel")
+        frame.panel_config(48, 460, 378, 164, "text_effects_wrap_panel")
             .with_ignore_pointer_events());
     div(context, mk(frame.root.ent(), 44),
-        card_box(451, 460, 378, 164, "text_effects_gradient_panel")
+        frame.panel_config(451, 460, 378, 164, "text_effects_gradient_panel")
             .with_ignore_pointer_events());
     div(context, mk(frame.root.ent(), 45),
-        card_box(854, 460, 378, 164, "text_effects_fringe_panel")
+        frame.panel_config(854, 460, 378, 164, "text_effects_fringe_panel")
             .with_ignore_pointer_events());
 
     // The same sentence in the same width twice. More words fit a line when
