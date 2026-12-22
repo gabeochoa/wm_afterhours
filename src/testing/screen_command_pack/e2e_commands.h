@@ -85,6 +85,98 @@ struct HandleGotoScreenCommand : System<testing::PendingE2ECommand> {
   }
 };
 
+// Handle 'check_all_screens' -- visit every registered screen and fail
+// with the names of any that render nothing.
+//
+// This replaces a hand-written list in 99_check_all_screens.e2e, which
+// only ever covered 81 of 175 screens and needed two lines added for
+// every new one. The registry already drives the navigator, the tree
+// categories and the screenshot baselines, so coverage shouldn't be the
+// one place an author has to remember.
+//
+// Per-screen attribution is the point. A sweep that just says "something
+// broke" is worse to debug than the list it replaced, so failures name
+// the screen and progress reports where the sweep has got to. What this
+// deliberately doesn't do is containment or geometry: the design scripts
+// carry exact assertions at each size, and generating those away would
+// be a coverage trade rather than a saving.
+struct HandleCheckAllScreensCommand : System<testing::PendingE2ECommand> {
+  std::function<void(const std::string &)> goto_screen_fn;
+  // Frames to let a screen build, lay out and render before judging it.
+  static constexpr int SETTLE_FRAMES = 4;
+
+  virtual void for_each_with(Entity &, testing::PendingE2ECommand &cmd,
+                             float) override {
+    if (cmd.is_consumed() || !cmd.is("check_all_screens"))
+      return;
+    if (!goto_screen_fn) {
+      cmd.fail("check_all_screens callback not set");
+      return;
+    }
+    if (cmd.start_running(300.f)) {
+      // Optional shard: `check_all_screens 1 4` visits the first quarter.
+      // 176 screens in one script outlives the runner's 30s budget, the
+      // same reason the containment scripts are split four ways.
+      const auto all = ExampleScreenRegistry::get().get_screen_names();
+      const int shards = cmd.has_args(2) ? std::max(1, cmd.arg_as<int>(1)) : 1;
+      const int shard =
+          cmd.has_args(2) ? std::clamp(cmd.arg_as<int>(0), 1, shards) : 1;
+      const size_t per = (all.size() + shards - 1) / shards;
+      const size_t first = static_cast<size_t>(shard - 1) * per;
+      names_.assign(all.begin() + std::min(first, all.size()),
+                    all.begin() + std::min(first + per, all.size()));
+      index_ = 0;
+      frames_ = 0;
+      blank_.clear();
+      if (names_.empty()) {
+        cmd.fail("check_all_screens: the registry has no screens");
+        return;
+      }
+      goto_screen_fn(names_[0]);
+      return;
+    }
+    if (++frames_ < SETTLE_FRAMES)
+      return;
+    frames_ = 0;
+    if (rendered_count() == 0)
+      blank_.push_back(names_[index_]);
+    ++index_;
+    cmd.report_progress(std::to_string(index_) + " of " +
+                        std::to_string(names_.size()) + " screens");
+    if (index_ < names_.size()) {
+      goto_screen_fn(names_[index_]);
+      return;
+    }
+    if (!blank_.empty()) {
+      std::string list;
+      for (const auto &name : blank_)
+        list += (list.empty() ? "" : ", ") + name;
+      cmd.fail(std::to_string(blank_.size()) + " of " +
+               std::to_string(names_.size()) +
+               " screens rendered nothing: " + list);
+      return;
+    }
+    log_info("[E2E] check_all_screens visited {} screens", names_.size());
+    cmd.consume();
+  }
+
+private:
+  static size_t rendered_count() {
+    auto &collection = ui::UICollectionHolder::get().collection;
+    size_t count = 0;
+    for (Entity &entity :
+         EntityQuery(collection).whereHasComponent<ui::UIComponent>().gen())
+      if (entity.get<ui::UIComponent>().was_rendered_to_screen)
+        ++count;
+    return count;
+  }
+
+  std::vector<std::string> names_;
+  std::vector<std::string> blank_;
+  size_t index_ = 0;
+  int frames_ = 0;
+};
+
 // Handle 'validate_screen name' - screenshots and validates against baseline
 // Fails if the screenshot differs from baseline by more than 1%
 struct HandleValidateScreenCommand : System<testing::PendingE2ECommand> {

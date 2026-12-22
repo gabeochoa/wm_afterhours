@@ -1,0 +1,9 @@
+# Every registered screen loads and renders something. Part 1 of 4,
+# because one script outlives the runner's 30s budget.
+#
+# The command walks the registry, so a new screen is covered the day it's
+# registered and nobody has to add two lines here. Failures name the
+# screens. Geometry and containment stay in the design scripts, which
+# carry exact assertions at each size.
+resize 1280 720
+check_all_screens 1 4

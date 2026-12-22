@@ -1003,7 +1003,7 @@ int run_e2e_tests(const e2e::E2EArgs &args,
   // Register goto_screen command with callback
   auto goto_screen_cmd =
       std::make_unique<e2e_commands::HandleGotoScreenCommand>();
-  goto_screen_cmd->goto_screen_fn = [&](const std::string &name) {
+  const auto goto_named_screen = [&](const std::string &name) {
     for (int i = 0; i < static_cast<int>(screen_names.size()); i++) {
       if (screen_names[i] == name) {
         current_screen_index = i;
@@ -1013,7 +1013,12 @@ int run_e2e_tests(const e2e::E2EArgs &args,
     }
     log_error("[E2E] Screen not found: {}", name);
   };
+  goto_screen_cmd->goto_screen_fn = goto_named_screen;
   systems.register_update_system(std::move(goto_screen_cmd));
+  auto check_all_cmd =
+      std::make_unique<e2e_commands::HandleCheckAllScreensCommand>();
+  check_all_cmd->goto_screen_fn = goto_named_screen;
+  systems.register_update_system(std::move(check_all_cmd));
 
   // Register next_screen and prev_screen commands
   systems.register_update_system(
