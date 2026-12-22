@@ -1,10 +1,6 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../../theme_presets.h"
-#include "../ExampleScreenRegistry.h"
-#include <afterhours/ah.h>
+#include "../../plugins/screen_kit/screen_scaffold.h"
 #include <array>
 #include <cmath>
 
@@ -38,11 +34,6 @@ struct MetersGaugesShowcase : ScreenSystem<UIContext<InputAction>> {
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float dt) override {
     advance(dt);
-    context.theme = afterhours::ui::theme_presets::ocean_navy();
-    context.scaling_mode = ScalingMode::Proportional;
-    const float scale = std::min(context.screen_width / 1280.f, context.screen_height / 720.f);
-    const float left = (context.screen_width / scale - 1144) / 2;
-    const float top = (context.screen_height / scale - 720) / 2;
 
     // Theme-complementary colors (softer, work with ocean_navy palette)
     // Instead of harsh saturated RGB, use muted tones that harmonize
@@ -55,33 +46,28 @@ struct MetersGaugesShowcase : ScreenSystem<UIContext<InputAction>> {
     const afterhours::Color ink{236, 243, 252, 255};
     const afterhours::Color muted{180, 196, 220, 255};
     const afterhours::Color panel{25, 39, 59, 255};
-    const auto box = [scale, left, top](float x, float y, float w, float h) {
-      return ComponentConfig{}.with_size({pixels(w * scale), pixels(h * scale)})
-          .with_absolute_position((left + x) * scale, (top + y) * scale)
-          .with_background(Theme::Usage::None).with_corner_radius(0);
-    };
-    // Main container
-    auto root = div(context, mk(entity), ComponentConfig{}
-        .with_size({pixels(context.screen_width), pixels(context.screen_height)})
-        .with_custom_background({14, 25, 41, 255}).with_corner_radius(0).with_debug_name("mg_root"));
-    const auto label = [&](int id, const std::string &text, float x, float y, float w, float h,
-                           float size, afterhours::Color color, const std::string &name = "",
-                           TextAlignment alignment = TextAlignment::Left) {
-      return div(context, mk(root.ent(), id), box(x, y, w, h).with_label(text)
-          .with_font("AtkinsonMock", pixels(size * scale)).with_custom_text_color(color)
-          .with_alignment(alignment).with_ignore_pointer_events().with_debug_name(name));
-    };
+    auto frame = begin_screen(
+        context, entity, theme_presets::ocean_navy(),
+        ScreenOptions{.background = {{14, 25, 41, 255}},
+                      .ink = ink,
+                      .muted = muted,
+                      .bg_name = "mg_root",
+                      .centered_stage = true,
+                      .stage_width = 1144,
+                      .text_overflow = TextOverflow::Clip,
+                      .skip_grid_snap = false});
+    const float scale = frame.s;
     const auto percent_text = [](float value) {
       return fmt::format("{:.0f}%", value * 100);
     };
     const auto panel_at = [&](int id, float x, float y, float w, float h, const std::string &name) {
-      div(context, mk(root.ent(), id), box(x, y, w, h).with_custom_background(panel)
+      div(context, mk(frame.root.ent(), id), frame.layout(x, y, w, h).with_custom_background(panel)
           .with_border({46, 62, 88, 255}, 1.f).with_corner_radius(10 * scale).with_debug_name(name));
     };
     const auto meter = [&](int id, float value, afterhours::Color color, float x, float y,
                            float width, const std::string &name) {
-      auto result = progress_bar(context, mk(root.ent(), id), value,
-          box(x, y, width, 18).with_corner_radius(4 * scale).with_debug_name(name), ProgressBarLabelStyle::None);
+      auto result = progress_bar(context, mk(frame.root.ent(), id), value,
+          frame.layout(x, y, width, 18).with_corner_radius(4 * scale).with_debug_name(name), ProgressBarLabelStyle::None);
       for (const auto track_id : result.cmp().children) {
         auto &track = UICollectionHolder::getEntityForIDEnforce(track_id);
         track.get<afterhours::HasColor>().set(value > 0.999f ? color : track_color);
@@ -95,50 +81,49 @@ struct MetersGaugesShowcase : ScreenSystem<UIContext<InputAction>> {
 
     // Title
     panel_at(0, 0, 24, 1144, 84, "mg_header");
-    label(1, "Meters & Gauges", 20, 31, 1104, 43, 34, ink, "mg_title");
-    label(2, "Control-linked meters, an animated pair, and fixed circular samples.", 20, 77, 1104, 26, 21, muted);
+    frame.text("Meters & Gauges", 20, 31, 1104, 43, 34, {.name = "mg_title"});
+    frame.text("Control-linked meters, an animated pair, and fixed circular samples.", 20, 77, 1104, 26, 21, {.muted = true});
     panel_at(3, 0, 126, 702, 202, "mg_row_meters");
-    label(4, "Inline Meters", 20, 135, 662, 32, 25, ink);
+    frame.text("Inline Meters", 20, 135, 662, 32, 25);
     const std::array<const char *, 3> names{"HP / Health", "MP / Mana", "XP / Experience"};
     const std::array<const char *, 3> ids{"mg_hp", "mg_mp", "mg_xp"};
     const std::array<float, 3> values{control_value, control_value * .6f, std::min(control_value * 1.3f, 1.f)};
     const std::array<afterhours::Color, 3> colors{hp_color, mp_color, xp_color};
     for (size_t i = 0; i < names.size(); ++i) {
       const float y = 174 + static_cast<float>(i) * 41;
-      label(10 + static_cast<int>(i), names[i], 20, y, 178, 28, 21, ink, std::string(ids[i]) + "_label");
+      frame.text(names[i], 20, y, 178, 28, 21, {.name = std::string(ids[i]) + "_label", .key = 10 + static_cast<int>(i)});
       meter(20 + static_cast<int>(i), values[i], colors[i], 204, y + 6, 360, std::string(ids[i]) + "_bar");
-      label(30 + static_cast<int>(i), percent_text(values[i]), 586, y, 96, 28, 24, ink,
-            std::string(ids[i]) + "_value", TextAlignment::Right);
+      frame.text(percent_text(values[i]), 586, y, 96, 28, 24, {.name = std::string(ids[i]) + "_value", .alignment = TextAlignment::Right, .key = 30 + static_cast<int>(i)});
     }
-    label(40, "HP = input / MP = 0.60x / XP = 1.30x, capped at 100%", 20, 298, 662, 24, 19, muted);
+    frame.text("HP = input / MP = 0.60x / XP = 1.30x, capped at 100%", 20, 298, 662, 24, 19, {.muted = true});
     panel_at(41, 0, 342, 702, 180, "mg_row_stacked");
-    label(42, "Paired bars / Health + Shield", 20, 352, 662, 32, 25, ink);
-    label(43, "Health", 20, 395, 178, 28, 22, ink);
+    frame.text("Paired bars / Health + Shield", 20, 352, 662, 32, 25);
+    frame.text("Health", 20, 395, 178, 28, 22);
     meter(44, control_value, health_color, 204, 401, 360, "mg_health_bar");
-    label(45, percent_text(control_value), 586, 395, 96, 28, 24, ink, "mg_health_value", TextAlignment::Right);
-    label(46, "Shield", 20, 438, 178, 28, 22, ink);
+    frame.text(percent_text(control_value), 586, 395, 96, 28, 24, {.name = "mg_health_value", .alignment = TextAlignment::Right});
+    frame.text("Shield", 20, 438, 178, 28, 22);
     meter(47, control_value * .45f, shield_color, 204, 444, 360, "mg_shield_bar");
-    label(48, percent_text(control_value * .45f), 586, 438, 96, 28, 24, ink, "mg_shield_value", TextAlignment::Right);
-    label(49, "Independent meters, not a shared total. Shield = 0.45x input.", 20, 484, 662, 27, 19, muted);
+    frame.text(percent_text(control_value * .45f), 586, 438, 96, 28, 24, {.name = "mg_shield_value", .alignment = TextAlignment::Right});
+    frame.text("Independent meters, not a shared total. Shield = 0.45x input.", 20, 484, 662, 27, 19, {.muted = true});
 
     // =================================================================
     // Row 3: Animated Progress
     // =================================================================
     panel_at(50, 726, 126, 418, 252, "mg_row_animated");
-    label(51, "Animated Progress", 746, 135, 378, 32, 25, ink);
+    frame.text("Animated Progress", 746, 135, 378, 32, 25);
     meter(52, anim_progress, {74, 150, 220, 255}, 746, 195, 258, "mg_anim_bar");
-    label(53, percent_text(anim_progress), 1022, 183, 102, 40, 25, ink, "mg_anim_value", TextAlignment::Right);
-    circular_progress(context, mk(root.ent(), 54), anim_progress,
-        box(746, 245, 96, 96).with_custom_background({74, 150, 220, 255})
+    frame.text(percent_text(anim_progress), 1022, 183, 102, 40, 25, {.name = "mg_anim_value", .alignment = TextAlignment::Right});
+    circular_progress(context, mk(frame.root.ent(), 54), anim_progress,
+        frame.layout(746, 245, 96, 96).with_custom_background({74, 150, 220, 255})
             .with_border(track_color, pixels(9 * scale)).with_debug_name("mg_anim_circle"));
-    label(55, "Circular companion", 860, 242, 264, 28, 21, ink);
-    label(56, "0-100-0% / 6s loop", 860, 275, 264, 25, 20, muted);
-    label(57, "3 seconds each way", 860, 305, 264, 25, 20, muted);
-    if (button(context, mk(root.ent()), box(860, 333, 126, 32)
+    frame.text("Circular companion", 860, 242, 264, 28, 21);
+    frame.text("0-100-0% / 6s loop", 860, 275, 264, 25, 20, {.muted = true});
+    frame.text("3 seconds each way", 860, 305, 264, 25, 20, {.muted = true});
+    if (button(context, mk(frame.root.ent()), frame.layout(860, 333, 126, 32)
         .with_label(anim_paused ? "Resume" : "Pause").with_font("AtkinsonMock", pixels(20 * scale))
         .with_custom_background({47, 72, 103, 255}).with_custom_text_color(ink)
         .with_corner_radius(6 * scale).with_debug_name("mg_pause"))) anim_paused = !anim_paused;
-    if (button(context, mk(root.ent()), box(998, 333, 126, 32)
+    if (button(context, mk(frame.root.ent()), frame.layout(998, 333, 126, 32)
         .with_label("Restart").with_font("AtkinsonMock", pixels(20 * scale))
         .with_custom_background({47, 72, 103, 255}).with_custom_text_color(ink)
         .with_corner_radius(6 * scale).with_debug_name("mg_restart"))) {
@@ -150,32 +135,31 @@ struct MetersGaugesShowcase : ScreenSystem<UIContext<InputAction>> {
     // Row 4: Circular Gauges (larger, centered, with visible labels)
     // =================================================================
     panel_at(60, 726, 392, 418, 300, "mg_row_circular");
-    label(61, "Circular Gauges", 746, 402, 378, 32, 25, ink);
-    label(62, "Fixed samples / slider-independent", 746, 441, 378, 26, 19, muted);
+    frame.text("Circular Gauges", 746, 402, 378, 32, 25);
+    frame.text("Fixed samples / slider-independent", 746, 441, 378, 26, 19, {.muted = true});
     const std::array<float, 3> gauge_values{.25f, .5f, .9f};
     const std::array<afterhours::Color, 3> gauge_colors{hp_color, xp_color, health_color};
     const std::array<const char *, 3> gauge_ids{"mg_gauge_25", "mg_gauge_50", "mg_gauge_90"};
     const std::array<const char *, 3> gauge_names{"Low", "Half", "High"};
     for (size_t i = 0; i < gauge_values.size(); ++i) {
       const float x = 750 + static_cast<float>(i) * 132;
-      circular_progress(context, mk(root.ent(), 70 + static_cast<int>(i)), gauge_values[i],
-          box(x, 483, 104, 104).with_custom_background(gauge_colors[i])
+      circular_progress(context, mk(frame.root.ent(), 70 + static_cast<int>(i)), gauge_values[i],
+          frame.layout(x, 483, 104, 104).with_custom_background(gauge_colors[i])
               .with_border(track_color, pixels(9 * scale)).with_debug_name(std::string(gauge_ids[i]) + "_ring"));
-      label(80 + static_cast<int>(i), fmt::format("{}%", std::lround(gauge_values[i] * 100)),
-            x + 10, 518, 84, 34, 25, ink, std::string(gauge_ids[i]) + "_label", TextAlignment::Center);
-      label(90 + static_cast<int>(i), gauge_names[i], x, 594, 104, 30, 22, ink, "", TextAlignment::Center);
+      frame.text(fmt::format("{}%", std::lround(gauge_values[i] * 100)), x + 10, 518, 84, 34, 25, {.name = std::string(gauge_ids[i]) + "_label", .alignment = TextAlignment::Center, .key = 80 + static_cast<int>(i)});
+      frame.text(gauge_names[i], x, 594, 104, 30, 22, {.alignment = TextAlignment::Center, .key = 90 + static_cast<int>(i)});
     }
-    label(100, "Red: low / Gold: half / Green: high", 746, 628, 378, 25, 18, muted);
-    label(101, "Color names these fixtures; no live thresholds.", 746, 656, 378, 21, 17, muted);
+    frame.text("Red: low / Gold: half / Green: high", 746, 628, 378, 25, 18, {.muted = true});
+    frame.text("Color names these fixtures; no live thresholds.", 746, 656, 378, 21, 17, {.muted = true});
 
     // =================================================================
     // Row 5: Interactive Slider
     // =================================================================
     panel_at(110, 0, 536, 702, 156, "mg_row_slider");
-    label(111, "Shared control", 20, 546, 480, 32, 25, ink);
-    label(112, "Adjusts inline and paired meters / drag or Left-Right", 20, 582, 662, 25, 19, muted);
-    auto input = slider(context, mk(root.ent(), 113), control_value,
-        box(30, 612, 642, 32).with_custom_background({0, 0, 0, 0})
+    frame.text("Shared control", 20, 546, 480, 32, 25);
+    frame.text("Adjusts inline and paired meters / drag or Left-Right", 20, 582, 662, 25, 19, {.muted = true});
+    auto input = slider(context, mk(frame.root.ent(), 113), control_value,
+        frame.layout(30, 612, 642, 32).with_custom_background({0, 0, 0, 0})
             .with_debug_name("mg_slider"), SliderHandleValueLabelPosition::None);
     for (const auto child_id : input.cmp().children) {
       auto &child = UICollectionHolder::getEntityForIDEnforce(child_id);
@@ -193,10 +177,10 @@ struct MetersGaugesShowcase : ScreenSystem<UIContext<InputAction>> {
         afterhours::draw_circle(static_cast<int>(x), static_cast<int>(y), 3 * scale, {28, 95, 148, 255});
       };
     }
-    label(114, percent_text(control_value), 552, 544, 130, 36, 28, ink, "mg_control_value", TextAlignment::Right);
-    label(115, "0%", 30, 653, 98, 26, 20, muted);
-    label(116, "100%", 568, 653, 104, 26, 20, muted, "", TextAlignment::Right);
-    label(120, "Native progress bars + circular progress + slider / animation and fixed gauges stay independent", 0, 694, 1144, 18, 18, muted);
+    frame.text(percent_text(control_value), 552, 544, 130, 36, 28, {.name = "mg_control_value", .alignment = TextAlignment::Right});
+    frame.text("0%", 30, 653, 98, 26, 20, {.muted = true});
+    frame.text("100%", 568, 653, 104, 26, 20, {.muted = true, .alignment = TextAlignment::Right});
+    frame.text("Native progress bars + circular progress + slider / animation and fixed gauges stay independent", 0, 694, 1144, 18, 18, {.muted = true});
   }
 };
 

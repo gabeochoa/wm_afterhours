@@ -1,10 +1,6 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../../theme_presets.h"
-#include "../ExampleScreenRegistry.h"
-#include <afterhours/ah.h>
+#include "../../plugins/screen_kit/screen_scaffold.h"
 #include <array>
 
 using namespace afterhours::ui;
@@ -26,41 +22,29 @@ struct DecorativeFrameShowcase : ScreenSystem<UIContext<InputAction>> {
     theme.font_muted = afterhours::Color{120, 100, 80, 255};
     theme.corner_radius = 0;
     theme.roundness = 0;
-    context.set_theme(theme);
-    context.scaling_mode = ScalingMode::Proportional;
-    const float s = std::min(context.screen_height / 720.f, context.screen_width / 1280.f);
-    const float left = (context.screen_width - 1144 * s) / 2;
-    const float top = (context.screen_height - 720 * s) / 2;
+    auto frame = begin_screen(
+        context, entity, theme,
+        ScreenOptions{.background = theme.background,
+                      .ink = theme.font,
+                      .muted = theme.font_muted,
+                      .bg_name = "bg",
+                      .root_name = "frames_root",
+                      .centered_stage = true,
+                      .stage_width = 1144,
+                      .text_overflow = TextOverflow::Clip,
+                      .skip_grid_snap = false});
+    const float s = frame.s;
     UIStylingDefaults::get().set_default_font("AtkinsonMock", pixels(18 * s));
-    const auto box = [s](float x, float y, float w, float h) {
-      return ComponentConfig{}.with_size({pixels(w * s), pixels(h * s)})
-          .with_absolute_position(x * s, y * s).with_background(Theme::Usage::None).with_corner_radius(0);
-    };
-    auto canvas = div(context, mk(entity), ComponentConfig{}
-        .with_size({pixels(context.screen_width), pixels(context.screen_height)})
-        .with_custom_background(theme.background).with_corner_radius(0).with_debug_name("bg"));
-    auto root = div(context, mk(canvas.ent()), box(0, 0, 1144, 720)
-        .with_absolute_position(left, top).with_debug_name("frames_root"));
-    const auto label = [&](afterhours::Entity &parent, int id, const std::string &value,
-                           float x, float y, float w, float h, float size = 18.f,
-                           bool strong = false, const std::string &name = "") {
-      return div(context, mk(parent, id), box(x, y, w, h).with_label(value)
-          .with_font(strong ? "AtkinsonMockBold" : "AtkinsonMock", pixels(size * s))
-          .with_custom_text_color(strong ? theme.font : theme.font_muted)
-          .with_alignment(TextAlignment::Left).with_ignore_pointer_events().with_debug_name(name));
-    };
-    div(context, mk(root.ent()), box(0, 24, 1144, 80)
+    div(context, mk(frame.root.ent()), frame.layout(0, 24, 1144, 80)
         .with_custom_background(theme.surface).with_corner_radius(12 * s));
-    label(root.ent(), 1, "Decorative frames", 20, 28, 790, 40, 34, true);
-    label(root.ent(), 2, "Identical content and dimensions. Original colors above; neutral colors below.",
-          20, 72, 1104, 25, 19);
-    if (button(context, mk(root.ent()), box(738, 37, 250, 34)
+    frame.text(frame.root.ent(), "Decorative frames", 20, 28, 790, 40, 34, {.font = "AtkinsonMockBold"});
+    frame.text(frame.root.ent(), "Identical content and dimensions. Original colors above; neutral colors below.", 20, 72, 1104, 25, 19, {.muted = true});
+    if (button(context, mk(frame.root.ent()), frame.layout(738, 37, 250, 34)
         .with_label(show_content_bounds ? "Hide content bounds" : "Show content bounds")
         .with_font("AtkinsonMock", pixels(18 * s)).with_alignment(TextAlignment::Center)
         .with_background(Theme::Usage::Primary).with_auto_text_color(true).with_corner_radius(8 * s)
         .with_debug_name("frames_toggle_guides"))) show_content_bounds = !show_content_bounds;
-    label(root.ent(), 4, "Outer 344 x 268px / content padding 32px / content 280 x 204px. Values at 720p.",
-          8, 112, 1128, 26, 19, false, "frame_dimensions");
+    frame.text(frame.root.ent(), "Outer 344 x 268px / content padding 32px / content 280 x 204px. Values at 720p.", 8, 112, 1128, 26, 19, {.name = "frame_dimensions", .muted = true});
 
     struct Variant {
       DecorativeFrameStyle style;
@@ -82,11 +66,11 @@ struct DecorativeFrameShowcase : ScreenSystem<UIContext<InputAction>> {
     for (int i = 0; i < 3; ++i) {
       const auto &v = variants[i];
       const float x = 12 + i * 388.f;
-      auto frame = decorative_frame(context, mk(root.ent(), 10 + i),
-          box(x, 144, 344, 268).with_custom_background(v.fill)
+      auto specimen_frame = decorative_frame(context, mk(frame.root.ent(), 10 + i),
+          frame.layout(x, 144, 344, 268).with_custom_background(v.fill)
               .with_border(v.border, pixels(v.border_px * s)).with_debug_name("frame_" + std::to_string(i)),
           v.style);
-      auto card = vstack(context, mk(frame.ent(), 100), ComponentConfig{}
+      auto card = vstack(context, mk(specimen_frame.ent(), 100), ComponentConfig{}
           .with_size({percent(1.f), percent(1.f)}).with_skip_grid_snap(true).with_padding(Padding{.top = pixels(32 * s),
               .left = pixels(32 * s), .bottom = pixels(32 * s), .right = pixels(32 * s)})
           .with_background(Theme::Usage::None).with_no_wrap().with_debug_name("card_" + std::to_string(i)));
@@ -105,34 +89,33 @@ struct DecorativeFrameShowcase : ScreenSystem<UIContext<InputAction>> {
       content(3, "Sample 07 / pressed fern", 28, 19);
       content(4, "Collected in the north meadow.\nKeep flat, dry and out of sunlight.", 69, 18);
       content(5, "Filed 06 September 2026", 24, 16);
-      div(context, mk(frame.ent(), 101), box(32, 32, 280, 204).with_ignore_pointer_events()
+      div(context, mk(specimen_frame.ent(), 101), frame.layout(32, 32, 280, 204).with_ignore_pointer_events()
           .with_debug_name("frame_content_bounds_" + std::to_string(i))
           .with_on_draw_fg([visible = show_content_bounds, s](RectangleType r) {
             if (!visible) return;
             afterhours::draw_rectangle_rounded_lines_ex(r, 0, 4, s, {183, 76, 54, 255});
           }));
-      label(root.ent(), 20 + i, v.name, x, 422, 344, 31, 26, true);
-      div(context, mk(root.ent(), 30 + i), box(x, 455, 344, 27)
+      frame.text(frame.root.ent(), v.name, x, 422, 344, 31, 26, {.font = "AtkinsonMockBold", .key = 20 + i});
+      div(context, mk(frame.root.ent(), 30 + i), frame.layout(x, 455, 344, 27)
           .with_label(std::string("DecorativeFrameStyle::") + v.api)
           .with_font("AtkinsonMock", pixels(20 * s)).with_custom_text_color(theme.font_muted)
           .with_alignment(TextAlignment::Left).with_ignore_pointer_events());
-      label(root.ent(), 40 + i, v.use, x, 498, 344, 28, 19, true);
+      frame.text(frame.root.ent(), v.use, x, 498, 344, 28, 19, {.font = "AtkinsonMockBold", .key = 40 + i});
       const std::array<const char *, 3> details{
           "Layered paper with corner tabs",
           "A single, consistent border",
           "A quiet recessed edge"};
-      label(root.ent(), 50 + i, details[i], x, 534, 344, 26, 18);
-      label(root.ent(), 60 + i, fmt::format("Border {:.0f}px / padding 32px", v.border_px),
-            x, 566, 344, 24, 17);
-      auto neutral = decorative_frame(context, mk(root.ent(), 110 + i),
-          box(x, 620, 344, 64).with_custom_background({235, 235, 232, 255})
+      frame.text(frame.root.ent(), details[i], x, 534, 344, 26, 18, {.muted = true, .key = 50 + i});
+      frame.text(frame.root.ent(), fmt::format("Border {:.0f}px / padding 32px", v.border_px), x, 566, 344, 24, 17, {.muted = true, .key = 60 + i});
+      auto neutral = decorative_frame(context, mk(frame.root.ent(), 110 + i),
+          frame.layout(x, 620, 344, 64).with_custom_background({235, 235, 232, 255})
               .with_border({110, 110, 108, 255}, pixels(v.border_px * s))
               .with_debug_name("neutral_frame_" + std::to_string(i)), v.style);
-      div(context, mk(neutral.ent(), 100), box(24, 20, 296, 25).with_label("Same neutral colors")
+      div(context, mk(neutral.ent(), 100), frame.layout(24, 20, 296, 25).with_label("Same neutral colors")
           .with_font("AtkinsonMock", pixels(17 * s)).with_custom_text_color({50, 50, 48, 255})
           .with_alignment(TextAlignment::Center).with_ignore_pointer_events());
     }
-    label(root.ent(), 5, "Neutral palette / the same frame styles without color", 8, 594, 1128, 20, 16);
+    frame.text(frame.root.ent(), "Neutral palette / the same frame styles without color", 8, 594, 1128, 20, 16, {.muted = true});
   }
 };
 

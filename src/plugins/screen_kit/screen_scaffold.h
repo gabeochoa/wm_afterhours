@@ -47,6 +47,10 @@ struct ScreenOptions {
   // widget under test isn't snapped or sized by a previous screen. Opt-in
   // because it changes widget defaults, not just the frame's own calls.
   bool lab_defaults = false;
+  // layout() skips the 4px grid by default. Screens that were laid out
+  // with snapping on set this false, or converting them would move boxes
+  // that nobody asked to move.
+  bool skip_grid_snap = true;
 };
 
 // Identity for frame calls. The debug name is enough when there is one, so
@@ -84,6 +88,7 @@ struct ScreenFrame {
   std::string font = "AtkinsonMock";
   afterhours::ui::TextOverflow text_overflow =
       afterhours::ui::TextOverflow::Wrap;
+  bool skip_grid_snap = true;
 
   static int identity(const std::string &name, std::optional<int> key) {
     if (key)
@@ -111,7 +116,7 @@ struct ScreenFrame {
         .with_absolute_position(x * s, y * s)
         .with_background(afterhours::ui::Theme::Usage::None)
         .with_corner_radius(0)
-        .with_skip_grid_snap();
+        .with_skip_grid_snap(skip_grid_snap);
   }
 
   // The text lambda every lab rebuilds. Geometry and size are design
@@ -214,8 +219,12 @@ inline ScreenFrame begin_screen(afterhours::ui::UIContext<InputAction> &ctx,
   ctx.scaling_mode = ScalingMode::Proportional;
   const float s =
       std::min(ctx.screen_width / 1280.f, ctx.screen_height / 720.f);
+  // Pixels, not screen_pct: an unchanged screen_pct config doesn't dirty
+  // the element on resize, so a background laid out at 720p can stay that
+  // size at 1080p while everything in design units moves.
   auto bg_config = imm::ComponentConfig{}
-                       .with_size({screen_pct(1.f), screen_pct(1.f)})
+                       .with_size({pixels(ctx.screen_width),
+                                   pixels(ctx.screen_height)})
                        .with_absolute_position(0, 0)
                        .with_corner_radius(0)
                        .with_skip_grid_snap()
@@ -247,7 +256,8 @@ inline ScreenFrame begin_screen(afterhours::ui::UIContext<InputAction> &ctx,
                                 (ctx.screen_height - opts.stage_height * s) /
                                     2);
   } else {
-    root_config.with_size({screen_pct(1.f), screen_pct(1.f)})
+    root_config
+        .with_size({pixels(ctx.screen_width), pixels(ctx.screen_height)})
         .with_absolute_position(0, 0)
         .with_skip_grid_snap();
   }
@@ -259,7 +269,8 @@ inline ScreenFrame begin_screen(afterhours::ui::UIContext<InputAction> &ctx,
                      .context = &ctx,
                      .theme = theme,
                      .font = opts.font,
-                     .text_overflow = opts.text_overflow};
+                     .text_overflow = opts.text_overflow,
+                     .skip_grid_snap = opts.skip_grid_snap};
 }
 
 // The art loop screens repeat (AngryBirdsSettings::load_art): one texture

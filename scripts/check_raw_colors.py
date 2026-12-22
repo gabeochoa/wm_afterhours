@@ -67,7 +67,7 @@ ALLOWLIST = {
     "ExampleLayout.h": (4, "hand-tuned lab chrome that bypasses theme tokens; shrink, do not grow"),
     "ExampleNineSliceBorders.h": (7, "grandfathered raw colours in this screen; shrink, do not grow"),
     "ExampleText.h": (2, "grandfathered raw colours in this screen; shrink, do not grow"),
-    "ExampleTextOverflow.h": (2, "grandfathered raw colours in this screen; shrink, do not grow"),
+    "ExampleTextOverflow.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
     "ExampleTextShadow.h": (1, "grandfathered raw colours in this screen; shrink, do not grow"),
     "ExampleTextStroke.h": (4, "grandfathered raw colours in this screen; shrink, do not grow"),
     "FighterMenu.h": (25, "intentional game-art colour in a faithful inspiration remake; move it only with the reference"),

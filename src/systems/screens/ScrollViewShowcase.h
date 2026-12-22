@@ -1,10 +1,6 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../../theme_presets.h"
-#include "../ExampleScreenRegistry.h"
-#include <afterhours/ah.h>
+#include "../../plugins/screen_kit/screen_scaffold.h"
 #include <array>
 #include <cmath>
 
@@ -26,30 +22,19 @@ struct ScrollViewShowcase : ScreenSystem<UIContext<InputAction>> {
     theme.accent = {0, 101, 185, 255};
     theme.font = {25, 42, 60, 255};
     theme.font_muted = {73, 91, 109, 255};
-    context.theme = theme;
-    context.scaling_mode = ScalingMode::Proportional;
-    const float scale = std::min(context.screen_width / 1280.f, context.screen_height / 720.f);
-    const float left = (context.screen_width / scale - 1144) / 2;
-    const float top = (context.screen_height / scale - 720) / 2;
-    const auto box = [scale, left, top](float x, float y, float w, float h) {
-      return ComponentConfig{}.with_size({pixels(w * scale), pixels(h * scale)})
-          .with_absolute_position((left + x) * scale, (top + y) * scale)
-          .with_background(Theme::Usage::None).with_corner_radius(0);
-    };
-    auto root = div(context, mk(entity), ComponentConfig{}
-        .with_size({pixels(context.screen_width), pixels(context.screen_height)})
-        .with_custom_background(theme.background).with_corner_radius(0).with_debug_name("scroll_bg"));
-    const auto label = [&](int id, float x, float y, float w, float h, const std::string &value,
-                           float size, const std::string &name = "", bool muted = false) {
-      return div(context, mk(root.ent(), id), box(x, y, w, h).with_label(value)
-          .with_font("AtkinsonMock", pixels(size * scale))
-          .with_custom_text_color(muted ? theme.font_muted : theme.font)
-          .with_alignment(TextAlignment::Left).with_text_overflow(TextOverflow::Wrap)
-          .with_ignore_pointer_events().with_debug_name(name));
-    };
-    div(context, mk(root.ent()), box(0, 24, 1144, 124).with_custom_background(theme.surface).with_corner_radius(12 * scale));
-    label(1, 16, 34, 1112, 45, "Scroll View Demo", 35);
-    checkbox(context, mk(root.ent()), invert_scroll, box(16, 95, 36, 36)
+    auto frame = begin_screen(
+        context, entity, theme,
+        ScreenOptions{.background = theme.background,
+                      .ink = theme.font,
+                      .muted = theme.font_muted,
+                      .bg_name = "scroll_bg",
+                      .centered_stage = true,
+                      .stage_width = 1144,
+                      .skip_grid_snap = false});
+    const float scale = frame.s;
+    div(context, mk(frame.root.ent()), frame.layout(0, 24, 1144, 124).with_custom_background(theme.surface).with_corner_radius(12 * scale));
+    frame.text("Scroll View Demo", 16, 34, 1112, 45, 35);
+    checkbox(context, mk(frame.root.ent()), invert_scroll, frame.layout(16, 95, 36, 36)
         .with_custom_background(theme.secondary).with_checkbox_indicators("", "").with_debug_name("scroll_invert")
         .with_on_draw_fg([value = invert_scroll, color = theme.font, scale](RectangleType r) {
           afterhours::draw_rectangle_outline({r.x + 7 * scale, r.y + 7 * scale, r.width - 14 * scale, r.height - 14 * scale}, color, 2 * scale);
@@ -57,28 +42,28 @@ struct ScrollViewShowcase : ScreenSystem<UIContext<InputAction>> {
           afterhours::draw_line_ex({r.x + 11 * scale, r.y + 18 * scale}, {r.x + 16 * scale, r.y + 23 * scale}, 2.5f * scale, color);
           afterhours::draw_line_ex({r.x + 16 * scale, r.y + 23 * scale}, {r.x + 26 * scale, r.y + 12 * scale}, 2.5f * scale, color);
         }));
-    label(3, 61, 97, 479, 33, std::string("Invert both scroll axes: ") + (invert_scroll ? "On" : "Off"), 23, "scroll_invert_state");
+    frame.text(std::string("Invert both scroll axes: ") + (invert_scroll ? "On" : "Off"), 61, 97, 479, 33, 23, {.name = "scroll_invert_state"});
     int preset = -1;
     const auto action = [&](int id, float x, float w, const std::string &value, const std::string &name) {
-      return button(context, mk(root.ent(), id), box(x, 94, w, 39).with_label(value)
+      return button(context, mk(frame.root.ent(), id), frame.layout(x, 94, w, 39).with_label(value)
           .with_font("AtkinsonMock", pixels(22 * scale)).with_custom_text_color(theme.font)
           .with_custom_background(theme.secondary).with_corner_radius(4 * scale).with_debug_name(name));
     };
     if (action(4, 610, 239, "Reset position", "scroll_reset")) preset = 0;
     if (action(5, 865, 263, "Preview halfway", "scroll_halfway")) preset = 1;
     for (int i = 0; i < 2; ++i)
-      div(context, mk(root.ent(), 10 + i), box(static_cast<float>(i) * 592, 165, 552, 509)
+      div(context, mk(frame.root.ent(), 10 + i), frame.layout(static_cast<float>(i) * 592, 165, 552, 509)
           .with_custom_background(theme.surface).with_border({179, 195, 210, 255}, 1)
           .with_corner_radius(12 * scale).with_debug_name(i == 0 ? "vert_section" : "horiz_section"));
-    label(20, 20, 177, 512, 36, "Vertical Scroll / 20 items", 27);
-    label(21, 20, 222, 512, 31, "Mouse wheel or vertical trackpad swipe", 21, "", true);
-    label(30, 612, 177, 512, 36, "Horizontal Scroll / 15 items", 27);
-    label(31, 612, 222, 512, 31, "Horizontal swipe or drag the bottom scrollbar", 21, "", true);
-    auto vertical = vstack(context, mk(root.ent()), box(20, 266, 512, 300)
+    frame.text("Vertical Scroll / 20 items", 20, 177, 512, 36, 27);
+    frame.text("Mouse wheel or vertical trackpad swipe", 20, 222, 512, 31, 21, {.muted = true});
+    frame.text("Horizontal Scroll / 15 items", 612, 177, 512, 36, 27);
+    frame.text("Horizontal swipe or drag the bottom scrollbar", 612, 222, 512, 31, 21, {.muted = true});
+    auto vertical = vstack(context, mk(frame.root.ent()), frame.layout(20, 266, 512, 300)
         .with_custom_background({233, 240, 246, 255}).with_border(theme.font_muted, 1)
         .with_overflow(Overflow::Scroll, Axis::Y).with_padding(Padding::all(pixels(6 * scale)))
         .with_debug_name("vert_scroll"));
-    auto horizontal = hstack(context, mk(root.ent()), box(612, 266, 512, 110)
+    auto horizontal = hstack(context, mk(frame.root.ent()), frame.layout(612, 266, 512, 110)
         .with_custom_background({233, 240, 246, 255}).with_border(theme.font_muted, 1)
         .with_overflow(Overflow::Scroll, Axis::X).with_no_wrap().with_padding(Padding::all(pixels(6 * scale)))
         .with_debug_name("horiz_scroll"));
@@ -146,15 +131,15 @@ struct ScrollViewShowcase : ScreenSystem<UIContext<InputAction>> {
       const float offset = x_axis ? state.scroll_offset.x : state.scroll_offset.y;
       return fmt::format("{} position: {:.0f}px / {:.0f}%", x_axis ? "Horizontal" : "Vertical", offset, maximum > 0 ? offset / maximum * 100 : 0);
     };
-    label(23, 20, 579, 512, 31, range(vertical, vertical_items, false), 23, "scroll_vertical_range");
-    label(24, 20, 615, 512, 28, position(vertical, false), 21, "scroll_vertical_position", true);
-    label(25, 20, 647, 512, 22, "Partial rows at the boundary are intentional.", 18, "", true);
-    label(33, 612, 389, 512, 31, range(horizontal, horizontal_items, true), 23, "scroll_horizontal_range");
-    label(34, 612, 426, 512, 29, position(horizontal, true), 21, "scroll_horizontal_position", true);
-    label(35, 612, 477, 512, 34, "Reading the native scrollbar", 25);
-    label(36, 612, 518, 512, 58, "Thumb length shows the visible fraction. Thumb travel shows position through the content.", 22, "", true);
-    label(37, 612, 589, 512, 62, "The clipped card at the right edge continues offscreen. Scroll to reveal all 15 cards.", 22, "", true);
-    label(40, 0, 690, 1144, 24, "Reset restores both offsets. Inversion changes wheel direction on both axes; it keeps the current positions.", 19, "", true);
+    frame.text(range(vertical, vertical_items, false), 20, 579, 512, 31, 23, {.name = "scroll_vertical_range"});
+    frame.text(position(vertical, false), 20, 615, 512, 28, 21, {.name = "scroll_vertical_position", .muted = true});
+    frame.text("Partial rows at the boundary are intentional.", 20, 647, 512, 22, 18, {.muted = true});
+    frame.text(range(horizontal, horizontal_items, true), 612, 389, 512, 31, 23, {.name = "scroll_horizontal_range"});
+    frame.text(position(horizontal, true), 612, 426, 512, 29, 21, {.name = "scroll_horizontal_position", .muted = true});
+    frame.text("Reading the native scrollbar", 612, 477, 512, 34, 25);
+    frame.text("Thumb length shows the visible fraction. Thumb travel shows position through the content.", 612, 518, 512, 58, 22, {.muted = true});
+    frame.text("The clipped card at the right edge continues offscreen. Scroll to reveal all 15 cards.", 612, 589, 512, 62, 22, {.muted = true});
+    frame.text("Reset restores both offsets. Inversion changes wheel direction on both axes; it keeps the current positions.", 0, 690, 1144, 24, 19, {.muted = true});
   }
 };
 

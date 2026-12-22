@@ -1,11 +1,7 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../../theme_presets.h"
-#include "../ExampleScreenRegistry.h"
+#include "../../plugins/screen_kit/screen_scaffold.h"
 #include "DialogPresentation.h"
-#include <afterhours/ah.h>
 
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
@@ -59,30 +55,22 @@ struct StepperShowcase : ScreenSystem<UIContext<InputAction>> {
 
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
-    context.theme = afterhours::ui::theme_presets::neon_dark();
-    context.scaling_mode = ScalingMode::Proportional;
-    const float scale = std::min(context.screen_width / 1280.f, context.screen_height / 720.f);
-    const float left = (context.screen_width / scale - 1144) / 2;
-    const float top = (context.screen_height / scale - 720) / 2;
+    auto theme = theme_presets::neon_dark();
     const afterhours::Color ink{238, 244, 253, 255}, muted{182, 197, 218, 255};
     const afterhours::Color panel{25, 37, 56, 255}, field{35, 51, 74, 255};
-    const auto box = [scale, left, top](float x, float y, float w, float h) {
-      return ComponentConfig{}.with_size({pixels(w * scale), pixels(h * scale)})
-          .with_absolute_position((left + x) * scale, (top + y) * scale)
-          .with_background(Theme::Usage::None).with_corner_radius(0);
-    };
-    auto root = div(context, mk(entity), ComponentConfig{}.with_size({pixels(context.screen_width), pixels(context.screen_height)})
-        .with_custom_background({13, 22, 36, 255}).with_corner_radius(0).with_debug_name("root"));
-    const auto label = [&](int id, float x, float y, float w, float h, const std::string &value,
-                           float size, afterhours::Color color, const std::string &name = "") {
-      return div(context, mk(root.ent(), id), box(x, y, w, h).with_label(value)
-          .with_font("AtkinsonMock", pixels(size * scale)).with_custom_text_color(color)
-          .with_alignment(TextAlignment::Left).with_text_overflow(TextOverflow::Wrap)
-          .with_ignore_pointer_events().with_debug_name(name));
-    };
-    label(0, 0, 24, 1144, 44, "Stepper Showcase", 36, ink);
-    label(1, 0, 78, 865, 56, "Both variants cycle through a finite list. Every arrow wraps from the last option to the first.", 23, muted);
-    if (button(context, mk(root.ent()), box(904, 83, 240, 44).with_label("Restore defaults")
+    auto frame = begin_screen(
+        context, entity, theme,
+        ScreenOptions{.background = {{13, 22, 36, 255}},
+                      .ink = ink,
+                      .muted = muted,
+                      .bg_name = "root",
+                      .centered_stage = true,
+                      .stage_width = 1144,
+                      .skip_grid_snap = false});
+    const float scale = frame.s;
+    frame.text("Stepper Showcase", 0, 24, 1144, 44, 36);
+    frame.text("Both variants cycle through a finite list. Every arrow wraps from the last option to the first.", 0, 78, 865, 56, 23, {.muted = true});
+    if (button(context, mk(frame.root.ent()), frame.layout(904, 83, 240, 44).with_label("Restore defaults")
         .with_font("AtkinsonMock", pixels(23 * scale)).with_custom_background(field)
         .with_custom_text_color(ink).with_border({92, 112, 140, 255}, 1)
         .with_corner_radius(6 * scale).with_debug_name("step_reset"))) {
@@ -91,10 +79,10 @@ struct StepperShowcase : ScreenSystem<UIContext<InputAction>> {
       language_idx = card_idx = 0;
     }
     for (int i = 0; i < 2; ++i)
-      div(context, mk(root.ent(), 10 + i), box(static_cast<float>(i) * 592, 155, 552, 513)
+      div(context, mk(frame.root.ent(), 10 + i), frame.layout(static_cast<float>(i) * 592, 155, 552, 513)
           .with_custom_background(panel).with_corner_radius(10 * scale).with_debug_name(i == 0 ? "left_col" : "right_col"));
-    label(20, 20, 171, 512, 37, "Stepper Variants", 28, ink);
-    label(21, 612, 171, 512, 37, "Card Selector", 28, ink);
+    frame.text("Stepper Variants", 20, 171, 512, 37, 28);
+    frame.text("Card Selector", 612, 171, 512, 37, 28);
     const auto style_stepper = [&](ElementResult &result, const std::string &name, bool neighbors) {
       // Arrow restyling is shared with SettingRowShowcase via
       // DialogPresentation.h; only the neighbour-underline below is local
@@ -128,13 +116,13 @@ struct StepperShowcase : ScreenSystem<UIContext<InputAction>> {
     const auto specimen = [&](int id, int row, const std::string &title, const std::vector<std::string> &options,
                                size_t &index, size_t default_index, const std::string &name) {
       const float y = 229 + static_cast<float>(row) * 83;
-      label(30 + id, 20, y + 4, 162, 35, title, 23, ink);
-      ElementResult result = stepper(context, mk(root.ent(), 100 + id), options, index,
-          box(190, y, 342, 45).with_custom_background(field)
+      frame.text(title, 20, y + 4, 162, 35, 23, {.key = 30 + id});
+      ElementResult result = stepper(context, mk(frame.root.ent(), 100 + id), options, index,
+          frame.layout(190, y, 342, 45).with_custom_background(field)
               .with_font("AtkinsonMock", pixels(23 * scale)).with_custom_text_color(ink).with_debug_name(name));
       style_stepper(result, name, false);
-      label(50 + id, 190, y + 49, 342, 25, fmt::format("{} / {}  |  {}", index + 1, options.size(),
-            index == default_index ? "Default" : "Changed"), 19, muted, name + "_state");
+      frame.text(fmt::format("{} / {}  |  {}", index + 1, options.size(),
+            index == default_index ? "Default" : "Changed"), 190, y + 49, 342, 25, 19, {.name = name + "_state", .muted = true, .key = 50 + id});
     };
     specimen(0, 0, "Resolution", resolutions, resolution_idx, 2, "step_resolution");
     specimen(1, 1, "Quality", qualities, quality_idx, 1, "step_quality");
@@ -142,17 +130,17 @@ struct StepperShowcase : ScreenSystem<UIContext<InputAction>> {
     specimen(3, 3, "Difficulty", difficulties, difficulty_idx, 1, "step_difficulty");
     specimen(4, 4, "Framerate", framerates, framerate_idx, 1, "step_framerate");
     const auto names = card_names();
-    ElementResult selector = stepper(context, mk(root.ent()), names, card_idx,
-        box(612, 229, 512, 53).with_font("AtkinsonMock", pixels(23 * scale))
+    ElementResult selector = stepper(context, mk(frame.root.ent()), names, card_idx,
+        frame.layout(612, 229, 512, 53).with_font("AtkinsonMock", pixels(23 * scale))
             .with_custom_background(field).with_custom_text_color(ink).with_debug_name("step_class"), 3);
     style_stepper(selector, "step_class", true);
     const auto &card = cards[card_idx];
     const afterhours::Color card_ink = card_idx >= 2 ? afterhours::Color{12, 27, 18, 255} : afterhours::Color{255, 255, 255, 255};
-    div(context, mk(root.ent()), box(612, 313, 512, 242).with_custom_background(card.color)
+    div(context, mk(frame.root.ent()), frame.layout(612, 313, 512, 242).with_custom_background(card.color)
         .with_corner_radius(9 * scale).with_debug_name("card"));
-    div(context, mk(root.ent()), box(837, 285, 62, 28).with_custom_background(card.color)
+    div(context, mk(frame.root.ent()), frame.layout(837, 285, 62, 28).with_custom_background(card.color)
         .with_corner_radius(6 * scale).with_ignore_pointer_events());
-    div(context, mk(root.ent()), box(640, 343, 64, 64).with_ignore_pointer_events()
+    div(context, mk(frame.root.ent()), frame.layout(640, 343, 64, 64).with_ignore_pointer_events()
         .with_on_draw_fg([selected = card_idx, card_ink](RectangleType r) {
           const auto point = [r](float x, float y) { return raylib::Vector2{r.x + x * r.width, r.y + y * r.height}; };
           const float stroke = r.width / 16;
@@ -178,12 +166,12 @@ struct StepperShowcase : ScreenSystem<UIContext<InputAction>> {
           afterhours::draw_rectangle({r.x + r.width * .38f, r.y + r.height * .08f, r.width * .24f, r.height * .84f}, card_ink);
           afterhours::draw_rectangle({r.x + r.width * .08f, r.y + r.height * .38f, r.width * .84f, r.height * .24f}, card_ink);
         }));
-    label(123, 716, 340, 368, 47, card.title, 35, card_ink, "step_card_title");
-    label(124, 716, 378, 368, 108, card.description, 25, card_ink, "step_card_description");
-    label(125, 640, 462, 472, 30, "Selected class / " + std::to_string(card_idx + 1) + " of 4", 22, card_ink);
-    label(126, 612, 572, 512, 34, fmt::format("{} accent / #{:02X}{:02X}{:02X}", card.title, card.color.r, card.color.g, card.color.b), 22, ink);
-    label(127, 612, 618, 512, 40, "Center segment shows the selected class. Neighbors show the previous and next class.", 20, muted);
-    label(130, 0, 686, 1144, 29, "Click an arrow, or Tab to an arrow and press Enter. Every selector wraps; Restore defaults resets all six.", 21, muted);
+    frame.text(card.title, 716, 340, 368, 47, 35, {.name = "step_card_title", .color = card_ink});
+    frame.text(card.description, 716, 378, 368, 108, 25, {.name = "step_card_description", .color = card_ink});
+    frame.text("Selected class / " + std::to_string(card_idx + 1) + " of 4", 640, 462, 472, 30, 22, {.color = card_ink});
+    frame.text(fmt::format("{} accent / #{:02X}{:02X}{:02X}", card.title, card.color.r, card.color.g, card.color.b), 612, 572, 512, 34, 22);
+    frame.text("Center segment shows the selected class. Neighbors show the previous and next class.", 612, 618, 512, 40, 20, {.muted = true});
+    frame.text("Click an arrow, or Tab to an arrow and press Enter. Every selector wraps; Restore defaults resets all six.", 0, 686, 1144, 29, 21, {.muted = true});
   }
 };
 

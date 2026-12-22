@@ -1,10 +1,7 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
+#include "../../plugins/screen_kit/screen_scaffold.h"
 #include "../../rolling_number.h"
-#include "../../theme_presets.h"
-#include "../ExampleScreenRegistry.h"
 
 struct RollingNumberLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
   rolling_number::Number number;
@@ -19,45 +16,35 @@ struct RollingNumberLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
                      float dt) override {
     using namespace afterhours::ui;
     using namespace afterhours::ui::imm;
-    context.theme = theme_presets::ocean_navy();
-    context.scaling_mode = ScalingMode::Proportional;
+    auto theme = theme_presets::ocean_navy();
     if (!paused) rolling_number::advance(number, dt, reduced_motion);
-    const float s = std::min(context.screen_width / 1280.f, context.screen_height / 720.f);
-    const float left = (context.screen_width - 1144.f * s) / 2.f;
-    const float top = (context.screen_height - 720.f * s) / 2.f;
     const afterhours::Color ink{23, 36, 53, 255};
     const afterhours::Color teal{0, 101, 94, 255};
-    const auto box = [=](float x, float y, float w, float h) {
-      return ComponentConfig{}.with_size({pixels(w * s), pixels(h * s)})
-          .with_absolute_position(left + x * s, top + y * s)
-          .with_corner_radius(0).with_background(Theme::Usage::None);
-    };
-    auto root = div(context, mk(entity), ComponentConfig{}
-        .with_size({pixels(context.screen_width), pixels(context.screen_height)})
-        .with_custom_background({240, 244, 247, 255}).with_corner_radius(0)
-        .with_debug_name("rolling_root"));
+    auto frame = begin_screen(
+        context, entity, theme,
+        ScreenOptions{.background = {{240, 244, 247, 255}},
+                      .ink = ink,
+                                            .bg_name = "rolling_root",
+                      .centered_stage = true,
+                      .stage_width = 1144,
+                      .text_overflow = TextOverflow::Clip,
+                      .skip_grid_snap = false});
+    const float s = frame.s;
     int id = 0;
-    const auto label = [&](const std::string &text, float x, float y, float w,
-                           float h, float size, const std::string &name, bool bold = false) {
-      return div(context, mk(root.ent(), id++), box(x, y, w, h).with_label(text)
-          .with_font(bold ? "AtkinsonMockBold" : "AtkinsonMock", pixels(size * s))
-          .with_custom_text_color(ink).with_alignment(TextAlignment::Left)
-          .with_ignore_pointer_events().with_debug_name(name));
-    };
     const auto control = [&](const std::string &text, float x, float y, float w,
                              const std::string &name, bool primary = false) {
-      return button(context, mk(root.ent(), id++), box(x, y, w, 48).with_label(text)
+      return button(context, mk(frame.root.ent(), id++), frame.layout(x, y, w, 48).with_label(text)
           .with_font("AtkinsonMock", pixels(21 * s)).with_corner_radius(8 * s)
           .with_custom_background(primary ? teal : afterhours::Color{222, 231, 237, 255})
           .with_custom_text_color(primary ? afterhours::Color{255, 255, 255, 255} : ink)
           .with_debug_name(name));
     };
-    label("Numbers in motion", 0, 28, 1144, 48, 36, "rolling_title", true);
-    label("A new total, with a softer landing.", 0, 86, 1144, 30, 22, "rolling_subtitle");
-    div(context, mk(root.ent()), box(0, 144, 1144, 270)
+    frame.text("Numbers in motion", 0, 28, 1144, 48, 36, {.name = "rolling_title", .font = "AtkinsonMockBold", .key = id++});
+    frame.text("A new total, with a softer landing.", 0, 86, 1144, 30, 22, {.name = "rolling_subtitle", .key = id++});
+    div(context, mk(frame.root.ent()), frame.layout(0, 144, 1144, 270)
         .with_custom_background({221, 233, 230, 255}).with_corner_radius(12 * s)
         .with_ignore_pointer_events());
-    label("Total collected", 32, 162, 1080, 32, 22, "rolling_heading");
+    frame.text("Total collected", 32, 162, 1080, 32, 22, {.name = "rolling_heading", .key = id++});
     if (control("+1", 0, 444, 112, "rolling_add", true))
       rolling_number::retarget(number, number.target + 1, reduced_motion);
     if (control("-1", 128, 444, 112, "rolling_subtract"))
@@ -77,13 +64,10 @@ struct RollingNumberLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
       if (reduced_motion) rolling_number::settle(number);
     }
     if (control(blur ? "Motion blur: on" : "Motion blur: off", 336, 524, 284, "rolling_blur")) blur = !blur;
-    label(fmt::format("Target: {:06}", number.target), 648, 532, 270, 32, 22, "rolling_target");
-    label(paused ? "Paused" : number.elapsed < rolling_number::duration ? "Rolling" : "At rest",
-          944, 532, 200, 32, 22, "rolling_phase");
-    label("Try 99 + 1 or 100 - 1. Change the target while the digits are moving.",
-          0, 610, 1144, 30, 21, "rolling_help");
-    label("Reduced motion changes the total immediately. Pause holds the current position.",
-          0, 654, 1144, 28, 19, "rolling_help_motion");
+    frame.text(fmt::format("Target: {:06}", number.target), 648, 532, 270, 32, 22, {.name = "rolling_target", .key = id++});
+    frame.text(paused ? "Paused" : number.elapsed < rolling_number::duration ? "Rolling" : "At rest", 944, 532, 200, 32, 22, {.name = "rolling_phase", .key = id++});
+    frame.text("Try 99 + 1 or 100 - 1. Change the target while the digits are moving.", 0, 610, 1144, 30, 21, {.name = "rolling_help", .key = id++});
+    frame.text("Reduced motion changes the total immediately. Pause holds the current position.", 0, 654, 1144, 28, 19, {.name = "rolling_help_motion", .key = id++});
     auto *fonts = afterhours::EntityHelper::get_singleton_cmp<FontManager>();
     if (!fonts) return;
     const auto font = fonts->get_font("AtkinsonMockBold");
@@ -93,7 +77,7 @@ struct RollingNumberLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
     for (std::size_t i = 0; i < smears.size(); ++i)
       smears[i] = blur && !reduced_motion
           ? std::min(7.f, static_cast<float>(std::abs(number.to[i] - number.from[i])) * remaining * remaining * 3.f) : 0.f;
-    div(context, mk(root.ent()), box(32, 212, 1080, 154)
+    div(context, mk(frame.root.ent()), frame.layout(32, 212, 1080, 154)
         .with_debug_name("rolling_digits").with_ignore_pointer_events()
         .with_on_draw_fg([positions, smears, font, ink, s](RectangleType r) {
           afterhours::begin_scissor_mode(static_cast<int>(r.x), static_cast<int>(r.y),
