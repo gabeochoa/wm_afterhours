@@ -21,34 +21,13 @@ using afterhours::ui_motion::MotionProperty;
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-struct TransitionsLab : ScreenSystem<UIContext<InputAction>> {
-  std::shared_ptr<int> alive = std::make_shared<int>(0);
-  struct Example {
-    const char *slug;
-    const char *title;
-  };
-  struct Group {
-    const char *slug;
-    const char *title;
-    std::vector<Example> examples;
-  };
-  const std::vector<Group> groups{
-      {"controls", "Controls", {{"checkbox", "Checkbox check"}, {"toggle", "Toggle"}, {"like", "Like button"}, {"icon_swap", "Icon swap"}, {"learn_more", "Learn more hover"}, {"error_shake", "Error state shake"}, {"input_clear", "Input clear"}, {"text_swap", "Text states swap"}}},
-      {"navigation", "Navigation and overlays", {{"menu", "Menu dropdown"}, {"tooltip", "Tooltip"}, {"modal", "Modal open/close"}, {"panel", "Panel reveal"}, {"page", "Page side-by-side"}, {"tabs", "Tabs sliding"}, {"accordion", "Accordion"}, {"morph", "Dropdown menu morph"}}},
-      {"status", "Status and loading", {{"toast", "Toast open/close"}, {"badge", "Notification badge"}, {"success", "Success check"}, {"skeleton", "Skeleton loader"}, {"spinner", "Spinner to check"}, {"banners", "Banner stacking"}, {"streaming", "Streaming text"}, {"thinking", "Thinking states"}, {"reasoning", "Reasoning stream"}, {"shimmer", "Shimmer text"}}},
-      {"cards", "Cards and text", {{"card_resize", "Card resize"}, {"card_stack", "Card stack hover"}, {"avatars", "Avatar group hover"}, {"texts_reveal", "Texts reveal"}, {"matrix", "Matrix dot loader"}, {"counter", "Spinning counter"}, {"popin", "Number pop-in"}}},
-      {"effects", "Visual effects", {{"effect", "Shader effect"}, {"blur", "Blur"}, {"confetti", "Confetti burst"}, {"stars", "Star rating"}, {"smoke", "Smoke ring"}, {"pro_text", "Pro gradient text"}, {"get_pro", "Get Pro button"}, {"imagegen", "Image placeholder"}, {"dissolve", "Smoky dissolve"}, {"gooey", "Gooey plus menu"}, {"organic", "Organic shimmer"}, {"bend", "Image bend"}, {"tilt", "3D tilt"}, {"dragdrop", "Drag and drop"}}},
-      {"effect_presets", "Effect presets", {{"blur", "Blur"}, {"unblur", "Unblur"}, {"dissolve", "Dissolve"}, {"wipe", "Wipe"}, {"curtain", "Curtain"}, {"sweep", "Sweep"}, {"iris", "Iris"}, {"spotlight", "Spotlight"}, {"blinds", "Blinds"}, {"unroll", "Unroll"}, {"shear", "Shear"}, {"stretch", "Stretch"}, {"flip", "Flip"}, {"tumble", "Tumble"}, {"swing", "Swing"}, {"recede", "Recede"}, {"emerge", "Emerge"}}},
-  };
-
-  size_t group = 0;
-  std::array<size_t, 6> example{};
-  std::optional<afterhours::effects::Effect> effect_shader;
-  std::string fx_slug;
-  size_t replay_stamp = 0;
-  size_t seen_replay = 0;
-  bool seeded = false;
-
+// Everything reset_examples() puts back, declared once. The defaults are
+// the reset, so adding an example means adding a field here rather than
+// also remembering a line in a 92-line reset -- which is how fields drift
+// out of resets in the first place. Effects, the bend texture, shader
+// reloads and the tint strength live outside, because a reset shouldn't
+// drop a compiled shader or undo a toggle the reader set.
+struct TransitionsState {
   bool checked = false;
   bool toggled = false;
   bool liked = false;
@@ -85,9 +64,6 @@ struct TransitionsLab : ScreenSystem<UIContext<InputAction>> {
   bool shimmer_playing = true;
   int counter_value = 0;
   int popin_value = 1289;
-  std::optional<afterhours::effects::Effect> tint_effect;
-  int shader_reloads = 0;
-  float tint_strength = 1.f;
   bool blurred = false;
   afterhours::particles::Emitter<512> confetti;
   afterhours::particles::Emitter<64> burst;
@@ -97,23 +73,14 @@ struct TransitionsLab : ScreenSystem<UIContext<InputAction>> {
   int preview_halves = 0;
   int sparks = 0;
   int smoke_rings = 0;
-  std::optional<afterhours::effects::Effect> gradient_effect;
   int gen_phase = 0;
-  std::optional<afterhours::effects::Effect> dissolve_effect;
-  std::optional<afterhours::effects::Effect> goo_effect;
   int del_phase = 0;
   int deletes = 0;
   bool goo_open = false;
   int goo_actions = 0;
-  std::optional<afterhours::effects::Effect> shimmer_effect;
-  std::optional<afterhours::effects::Effect> bend_effect;
-  raylib::Texture2D bend_tex{};
-  bool bend_tex_loaded = false;
   bool organic_playing = true;
   bool bend_open = false;
   int bend_toggles = 0;
-  float tilt_gx = 0.f;
-  float tilt_gy = 0.f;
   bool dragging = false;
   bool drag_reset = true;
   int drops = 0;
@@ -126,6 +93,48 @@ struct TransitionsLab : ScreenSystem<UIContext<InputAction>> {
   std::vector<Banner> banners;
   int next_banner = 0;
   float banner_scroll = 0.f;
+};
+
+struct TransitionsLab : ScreenSystem<UIContext<InputAction>>, TransitionsState {
+  std::shared_ptr<int> alive = std::make_shared<int>(0);
+  struct Example {
+    const char *slug;
+    const char *title;
+  };
+  struct Group {
+    const char *slug;
+    const char *title;
+    std::vector<Example> examples;
+  };
+  const std::vector<Group> groups{
+      {"controls", "Controls", {{"checkbox", "Checkbox check"}, {"toggle", "Toggle"}, {"like", "Like button"}, {"icon_swap", "Icon swap"}, {"learn_more", "Learn more hover"}, {"error_shake", "Error state shake"}, {"input_clear", "Input clear"}, {"text_swap", "Text states swap"}}},
+      {"navigation", "Navigation and overlays", {{"menu", "Menu dropdown"}, {"tooltip", "Tooltip"}, {"modal", "Modal open/close"}, {"panel", "Panel reveal"}, {"page", "Page side-by-side"}, {"tabs", "Tabs sliding"}, {"accordion", "Accordion"}, {"morph", "Dropdown menu morph"}}},
+      {"status", "Status and loading", {{"toast", "Toast open/close"}, {"badge", "Notification badge"}, {"success", "Success check"}, {"skeleton", "Skeleton loader"}, {"spinner", "Spinner to check"}, {"banners", "Banner stacking"}, {"streaming", "Streaming text"}, {"thinking", "Thinking states"}, {"reasoning", "Reasoning stream"}, {"shimmer", "Shimmer text"}}},
+      {"cards", "Cards and text", {{"card_resize", "Card resize"}, {"card_stack", "Card stack hover"}, {"avatars", "Avatar group hover"}, {"texts_reveal", "Texts reveal"}, {"matrix", "Matrix dot loader"}, {"counter", "Spinning counter"}, {"popin", "Number pop-in"}}},
+      {"effects", "Visual effects", {{"effect", "Shader effect"}, {"blur", "Blur"}, {"confetti", "Confetti burst"}, {"stars", "Star rating"}, {"smoke", "Smoke ring"}, {"pro_text", "Pro gradient text"}, {"get_pro", "Get Pro button"}, {"imagegen", "Image placeholder"}, {"dissolve", "Smoky dissolve"}, {"gooey", "Gooey plus menu"}, {"organic", "Organic shimmer"}, {"bend", "Image bend"}, {"tilt", "3D tilt"}, {"dragdrop", "Drag and drop"}}},
+      {"effect_presets", "Effect presets", {{"blur", "Blur"}, {"unblur", "Unblur"}, {"dissolve", "Dissolve"}, {"wipe", "Wipe"}, {"curtain", "Curtain"}, {"sweep", "Sweep"}, {"iris", "Iris"}, {"spotlight", "Spotlight"}, {"blinds", "Blinds"}, {"unroll", "Unroll"}, {"shear", "Shear"}, {"stretch", "Stretch"}, {"flip", "Flip"}, {"tumble", "Tumble"}, {"swing", "Swing"}, {"recede", "Recede"}, {"emerge", "Emerge"}}},
+  };
+
+  size_t group = 0;
+  std::array<size_t, 6> example{};
+  std::optional<afterhours::effects::Effect> effect_shader;
+  std::string fx_slug;
+  size_t replay_stamp = 0;
+  size_t seen_replay = 0;
+  bool seeded = false;
+
+  std::optional<afterhours::effects::Effect> tint_effect;
+  int shader_reloads = 0;
+  float tint_strength = 1.f;
+  std::optional<afterhours::effects::Effect> gradient_effect;
+  std::optional<afterhours::effects::Effect> dissolve_effect;
+  std::optional<afterhours::effects::Effect> goo_effect;
+  std::optional<afterhours::effects::Effect> shimmer_effect;
+  std::optional<afterhours::effects::Effect> bend_effect;
+  raylib::Texture2D bend_tex{};
+  bool bend_tex_loaded = false;
+  float tilt_gx = 0.f;
+  float tilt_gy = 0.f;
 
   enum struct Key : size_t { CheckDraw, LikeFill, LearnShift, LearnSpread, Shake, ErrorHold, TooltipX, PillX, PillW, AccHeight, MorphW, MorphH, ToastHold, SuccessDraw, SkeletonLoad, SpinAngle, SpinCheck, SpinHold, CardW, CardH, StreamCount, ThinkHold, ReasonOffset, ReasonHold, ShimmerX, Reel0, Reel1, Reel2, Reel3, StarPreview, GenLoad, DissolveP, DissolveHold, GooA0, GooA1, GooA2, GooBob, OrganicP, BendP, TiltRX, TiltRY, TiltGlare, DragX, DragY, DragTilt, DropFade, DropHold, EffectPresetP };
 
@@ -152,87 +161,26 @@ struct TransitionsLab : ScreenSystem<UIContext<InputAction>> {
   }
 
   void reset_examples() {
-    checked = false;
-    toggled = false;
-    liked = false;
-    likes = 0;
-    icon_b = false;
-    error = false;
-    submits = 0;
-    cleared = false;
-    swap_index = 0;
-    menu_open = false;
-    menu_choice = "none";
-    tooltip_trigger = -1;
-    modal_open = false;
-    panel_open = false;
-    page_two = false;
-    tab_index = 0;
-    accordion_open = false;
-    morph_open = false;
-    toast_shown = false;
-    toasts = 0;
-    badge_shown = false;
-    success_shown = false;
-    skeleton_revealed = false;
-    spinner_done = false;
-    completions = 0;
-    card_expanded = true;
-    stack_order = {0, 1, 2};
-    stream_playing = false;
-    stream_runs = 0;
-    thinking_playing = true;
-    thinking_index = 0;
-    reasoning_playing = true;
-    reasoning_steps = 0;
-    shimmer_playing = true;
-    counter_value = 0;
-    popin_value = 1289;
-    blurred = false;
-    confetti.clear();
-    burst.clear();
-    smoke.clear();
-    bursts = 0;
-    rating_halves = 0;
-    preview_halves = 0;
+    static_cast<TransitionsState &>(*this) = TransitionsState{};
+    // Motion tracks are global and outlive the screen, so they still
+    // have to be reseeded by name. That half wants scoped tracks upstream.
     afterhours::motion::anim(Key::StarPreview).from(0.f);
-    sparks = 0;
-    smoke_rings = 0;
-    gen_phase = 0;
     afterhours::motion::anim(Key::GenLoad).from(0.f);
-    del_phase = 0;
-    deletes = 0;
-    goo_open = false;
-    goo_actions = 0;
     afterhours::motion::anim(Key::DissolveP).from(0.f);
     afterhours::motion::anim(Key::DissolveHold).from(0.f);
     for (int i = 0; i < 3; ++i) afterhours::motion::anim(static_cast<Key>(static_cast<size_t>(Key::GooA0) + i)).from(0.f);
     afterhours::motion::anim(Key::GooBob).from(0.f);
-    organic_playing = true;
     afterhours::motion::anim(Key::OrganicP).from(0.f);
-    bend_open = false;
-    bend_toggles = 0;
     afterhours::motion::anim(Key::BendP).from(0.f);
     afterhours::motion::anim(Key::TiltRX).from(0.f);
     afterhours::motion::anim(Key::TiltRY).from(0.f);
     afterhours::motion::anim(Key::TiltGlare).from(0.f);
     afterhours::motion::anim(Key::EffectPresetP).from(0.f);
-    dragging = false;
-    drag_reset = true;
-    drops = 0;
-    misses = 0;
-    drop_phase = 0;
-    respawns = 0;
     for (int i = 0; i < 4; ++i) afterhours::motion::anim(static_cast<Key>(static_cast<size_t>(Key::Reel0) + i)).from(0.f);
     afterhours::motion::anim(Key::ReasonOffset).from(0.f);
     afterhours::motion::anim(Key::ReasonHold).from(0.f);
     afterhours::motion::anim(Key::StreamCount).from(0.f);
     afterhours::motion::anim(Key::ThinkHold).from(0.f);
-    texts_shown = false;
-    matrix_pattern = 0;
-    banners.clear();
-    next_banner = 0;
-    banner_scroll = 0.f;
     afterhours::motion::anim(Key::SpinCheck).from(0.f);
     afterhours::motion::anim(Key::SpinHold).from(0.f);
     afterhours::motion::anim(Key::ToastHold).from(0.f);
