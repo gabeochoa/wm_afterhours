@@ -205,6 +205,60 @@ struct ScreenFrame {
             .with_corner_radius(8 * s)
             .with_debug_name(opts.name));
   }
+  // A column in design units, for screens whose shape really is a
+  // column. Children flow, so nothing below has to be replanned when a
+  // caption grows a line.
+  afterhours::ui::imm::ElementResult
+  column(afterhours::Entity &parent, float x, float y, float w, float h,
+         float gap = 12, const std::string &name = "",
+         std::optional<afterhours::Color> background = {},
+         std::source_location location = std::source_location::current()) {
+    auto config = layout(x, y, w, h)
+                      .with_gap(afterhours::ui::pixels(gap * s))
+                      .with_debug_name(name);
+    if (background)
+      config.with_custom_background(*background).with_corner_radius(12 * s);
+    return afterhours::ui::imm::vstack(
+        *context,
+        afterhours::ui::imm::mk(parent, identity(name, {}), location),
+        config);
+  }
+
+  // Text that measures itself. This is the flow default the census asked
+  // for, and it needed no library change: Dim::Text height, a pinned
+  // font size so wrapping is defined, and Wrap. The author gives a width
+  // and stops guessing how many lines the sentence takes.
+  afterhours::ui::imm::ElementResult
+  flow_text(afterhours::Entity &parent, const std::string &label, float w,
+            float size, const ScreenText &opts = {},
+            std::source_location location =
+                std::source_location::current()) {
+    auto config =
+        afterhours::ui::imm::ComponentConfig{}
+            .with_size({afterhours::ui::pixels(w * s),
+                        afterhours::ui::Size{afterhours::ui::Dim::Text, 0.f,
+                                             1.f}})
+            .with_label(label)
+            .with_font(opts.font ? opts.font : font,
+                       afterhours::ui::pixels(size * s))
+            .with_font_size(size * s)
+            .with_custom_text_color(
+                opts.color.value_or(opts.muted ? muted : ink))
+            .with_text_overflow(afterhours::ui::TextOverflow::Wrap)
+            .with_background(afterhours::ui::Theme::Usage::None)
+            .with_corner_radius(0)
+            .with_skip_grid_snap(skip_grid_snap)
+            .with_ignore_pointer_events()
+            .with_debug_name(opts.name);
+    if (opts.bold)
+      config.with_font_weight(afterhours::colors::FontWeight::Bold);
+    return afterhours::ui::imm::div(
+        *context,
+        afterhours::ui::imm::mk(parent, identity(opts.name, opts.key),
+                                location),
+        config);
+  }
+
   afterhours::ui::imm::ElementResult
   button(const std::string &label, float x, float y, float w,
          const ScreenButton &opts = {},

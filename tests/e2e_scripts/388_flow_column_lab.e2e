@@ -1,0 +1,27 @@
+# Measured flow: the intro measures itself, so making the copy longer
+# moves the controls below it without anyone replanning a y coordinate.
+goto_screen flow_column_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Flow column"
+expect_text "Short copy. The controls sit right under it."
+assert_ui flow_column_volume y=266
+assert_within_parents
+screenshot flow_column_lab
+
+click_ui flow_column_toggle
+wait 0.3
+expect_text "Short copy"
+# Four wrapped lines instead of one, and the slider followed.
+assert_ui flow_column_volume y=338
+assert_within_parents
+screenshot flow_column_lab_long
+
+click_ui flow_column_save
+wait 0.2
+expect_text "Saves: 1"
+
+resize 1024 768
+wait 0.3
+assert_within_parents
