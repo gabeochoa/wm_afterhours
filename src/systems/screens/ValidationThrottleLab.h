@@ -32,6 +32,15 @@ inline void count_layout_warnings(const char *, const char *message) {
 struct ValidationThrottleLab : ScreenSystem<UIContext<InputAction>> {
   int frames = 0;
   bool sink_installed = false;
+  // The cycler and the headless harness both destroy the screen they
+  // replace. Without this the sink keeps counting other screens' layout
+  // warnings, and a second visit opens on whatever it collected.
+  ~ValidationThrottleLab() override {
+    if (log_sink_fn == &count_layout_warnings)
+      log_sink_fn = nullptr;
+    g_layout_wrap_lines = 0;
+    g_layout_overflow_lines = 0;
+  }
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
     if (!sink_installed) {

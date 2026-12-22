@@ -13,16 +13,21 @@
 
 // Trellis Ops dashboard: live charts, logs and a runbook panel on a
 // dockable workspace. Charts keep streaming while panels move.
-struct TrellisOps : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
-  using Ctx = afterhours::ui::UIContext<InputAction>;
-  dock::Workspace<Ctx> ws;
-  bool built = false;
+struct TrellisOpsState {
   float t_accum = 0.f;
   float log_timer = 0.f;
   int log_seq = 0;
-  std::deque<std::string> logs;
+  std::deque<std::string> logs{"ops: deploy pulse-api v1.4.2 started",
+                               "ops: health checks passing (12/12)"};
   std::deque<bool> runbook_done{false, false, false, false};
   bool paused = false;
+};
+
+struct TrellisOps : ScreenSystem<afterhours::ui::UIContext<InputAction>>,
+                    TrellisOpsState {
+  using Ctx = afterhours::ui::UIContext<InputAction>;
+  dock::Workspace<Ctx> ws;
+  bool built = false;
 
   void reset_layout() {
     using dock::Node;
@@ -36,16 +41,7 @@ struct TrellisOps : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
     ws.frame_all();
   }
 
-  void seed_defaults() {
-    t_accum = 0.f;
-    log_timer = 0.f;
-    log_seq = 0;
-    logs.clear();
-    logs.push_back("ops: deploy pulse-api v1.4.2 started");
-    logs.push_back("ops: health checks passing (12/12)");
-    runbook_done = {false, false, false, false};
-    paused = false;
-  }
+  void seed_defaults() { static_cast<TrellisOpsState &>(*this) = {}; }
 
   void reset_all() {
     seed_defaults();

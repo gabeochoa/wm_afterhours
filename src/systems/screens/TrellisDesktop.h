@@ -13,14 +13,18 @@
 // Trellis Desktop: the fractal desktop rebuilt on the dock workspace.
 // Windows start floating on a wallpaper stage; dock them beside each
 // other, nest as deep as you like, double-click to zoom between levels.
-struct TrellisDesktop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
-  using Ctx = afterhours::ui::UIContext<InputAction>;
-  dock::Workspace<Ctx> ws;
-  bool built = false;
+struct TrellisDesktopState {
   float t_accum = 0.f;
   std::string note_text = "Ship the fractal desktop.";
   int counter = 0;
   bool music_playing = false;
+};
+
+struct TrellisDesktop : ScreenSystem<afterhours::ui::UIContext<InputAction>>,
+                        TrellisDesktopState {
+  using Ctx = afterhours::ui::UIContext<InputAction>;
+  dock::Workspace<Ctx> ws;
+  bool built = false;
 
   void reset_layout() {
     using dock::Node;
@@ -34,12 +38,7 @@ struct TrellisDesktop : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
     ws.frame_all();
   }
 
-  void seed_defaults() {
-    t_accum = 0.f;
-    note_text = "Ship the fractal desktop.";
-    counter = 0;
-    music_playing = false;
-  }
+  void seed_defaults() { static_cast<TrellisDesktopState &>(*this) = {}; }
 
   void reset_all() {
     seed_defaults();

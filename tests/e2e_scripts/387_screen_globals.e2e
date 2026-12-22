@@ -1,0 +1,24 @@
+# Globals a screen mutates don't follow you to the next one. The styling
+# snapshot used to miss pseudo_locale, so leaving PseudoLocaleLab in
+# double-words mode doubled every label in the app from then on.
+goto_screen pseudo_locale_lab
+resize 1280 720
+wait 0.3
+click_ui pl_double
+wait 0.2
+
+goto_screen lab_chrome_lab
+wait 0.3
+expect_text "Lab chrome"
+expect_no_text "Lab Lab chrome chrome"
+assert_within_parents
+
+# The validation lab's log sink is its own; a second visit starts its
+# counters from zero rather than from whatever other screens logged.
+goto_screen validation_throttle_lab
+wait 0.3
+goto_screen lab_chrome_lab
+wait 0.2
+goto_screen validation_throttle_lab
+wait 0.3
+screenshot screen_globals

@@ -145,19 +145,25 @@ void restore_ui_styling_defaults() {
     apply_ui_styling_defaults();
     return ui::imm::ThemeDefaults::get().theme;
   }();
+  // Every field, because the singleton won't copy. This list missed
+  // pseudo_locale, so PseudoLocaleLab's stress mode leaked into whatever
+  // screen came next; a field the library adds later belongs here too.
   struct Snapshot {
     std::map<ui::imm::ComponentType, ui::imm::ComponentConfig> configs;
     std::string font_name;
     ui::Size font_size;
     bool grid_snapping;
+    ui::PseudoLocale pseudo_locale;
+    bool sort_draws_by_layer;
     ui::ScalingMode scaling_mode;
     ui::ValidationConfig validation;
   };
   static const Snapshot pristine = [] {
     auto &sd = ui::imm::UIStylingDefaults::get();
-    return Snapshot{sd.component_configs, sd.default_font_name,
-                    sd.default_font_size, sd.enable_grid_snapping,
-                    sd.scaling_mode, sd.validation};
+    return Snapshot{sd.component_configs,   sd.default_font_name,
+                    sd.default_font_size,   sd.enable_grid_snapping,
+                    sd.pseudo_locale,       sd.sort_draws_by_layer,
+                    sd.scaling_mode,        sd.validation};
   }();
 
   // Both slots: begin_frame restores `theme` from `app_default` every frame,
@@ -169,6 +175,8 @@ void restore_ui_styling_defaults() {
   sd.default_font_name = pristine.font_name;
   sd.default_font_size = pristine.font_size;
   sd.enable_grid_snapping = pristine.grid_snapping;
+  sd.pseudo_locale = pristine.pseudo_locale;
+  sd.sort_draws_by_layer = pristine.sort_draws_by_layer;
   sd.scaling_mode = pristine.scaling_mode;
   sd.validation = pristine.validation;
 }

@@ -14,17 +14,21 @@
 // Trellis IDE ("Pulse"): explorer, editor tabs, terminal, problems and
 // outline, plus a live preview that keeps running when you move it —
 // panel state is keyed by panel id, never by tree position.
-struct TrellisIde : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
-  using Ctx = afterhours::ui::UIContext<InputAction>;
-  dock::Workspace<Ctx> ws;
-  bool built = false;
+struct TrellisIdeState {
   float t_accum = 0.f;
   int preview_ticks = 0;
-
-  std::map<std::string, std::vector<std::string>> files;
   std::string current_file = "main.cpp";
   std::vector<std::string> term_log{"pulse shell — try: help, build, clear"};
   std::string term_input;
+};
+
+struct TrellisIde : ScreenSystem<afterhours::ui::UIContext<InputAction>>,
+                    TrellisIdeState {
+  using Ctx = afterhours::ui::UIContext<InputAction>;
+  dock::Workspace<Ctx> ws;
+  bool built = false;
+
+  std::map<std::string, std::vector<std::string>> files;
 
   void reset_layout() {
     using dock::Node;
@@ -41,13 +45,7 @@ struct TrellisIde : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
     ws.frame_all();
   }
 
-  void seed_defaults() {
-    t_accum = 0.f;
-    preview_ticks = 0;
-    current_file = "main.cpp";
-    term_log = {"pulse shell — try: help, build, clear"};
-    term_input.clear();
-  }
+  void seed_defaults() { static_cast<TrellisIdeState &>(*this) = {}; }
 
   void reset_all() {
     seed_defaults();
