@@ -330,8 +330,8 @@ struct SportsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
         box(scale, 0, 0, 1280, 50)
             .with_custom_background(darker)
             .with_debug_name("sports_tabs"));
-    const auto bumper = [&](float x, float w, const std::string &key) {
-      div(context, mk(root.ent()), box(scale, x, 18, w, 14)
+    const auto bumper = [&](int id, float x, float w, const std::string &key) {
+      div(context, mk(root.ent(), id), box(scale, x, 18, w, 14)
           .with_label(key)
           .with_custom_background(afterhours::Color{232, 241, 243, 255})
           .with_font("ArchivoMockBold", pixels(9.f * scale))
@@ -339,8 +339,8 @@ struct SportsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
           .with_alignment(TextAlignment::Center)
           .with_corner_radius(3 * scale).with_ignore_pointer_events());
     };
-    bumper(69, 19, "LB");
-    bumper(474, 20, "RB");
+    bumper(10, 69, 19, "LB");
+    bumper(11, 474, 20, "RB");
     // Text-hugging tabs with 25px gaps, measured from Archivo bold at 15px.
     const std::array<float, 4> tab_x{113, 219, 292, 367};
     const std::array<float, 4> tab_w{81, 48, 50, 82};
