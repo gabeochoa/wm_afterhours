@@ -343,10 +343,11 @@ struct FlightOptionsScreen : ScreenSystem<UIContext<InputAction>> {
     label(80, editing ? option.help : browsing_help, 153, 531, 560, 24, 18, cyan, "flight_help");
     if (!status.empty()) label(81, status, 153, 497, 560, 22, 16, gold, "flight_status");
     const auto keycap = [&](int id, const std::string &key, float x, float width) {
-      div(context, mk(content.ent(), id), box(scale, x, 659, width, 26).with_label(key)
-          .with_font("ArchivoMock", pixels(11 * scale)).with_custom_text_color(bright)
-          .with_alignment(TextAlignment::Center).with_border({165, 206, 251, 255}, scale)
-          .with_corner_radius(3 * scale).with_ignore_pointer_events());
+      div(context, mk(content.ent(), id),
+          art::keycap(box(scale, x, 659, width, 26), key, scale,
+                      {.font = "ArchivoMock", .font_size = 11, .ink = bright,
+                       .border = afterhours::Color{165, 206, 251, 255},
+                       .radius = 3}));
     };
     keycap(90, "Enter", 149, 36);
     keycap(91, "Esc", 240, 26);

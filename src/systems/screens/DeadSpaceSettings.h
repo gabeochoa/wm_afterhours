@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../plugins/screen_kit/art_kit.h"
 #include "../../external.h"
 #include "../../input_mapping.h"
 #include "../ExampleScreenRegistry.h"
@@ -429,12 +430,13 @@ struct DeadSpaceSettingsScreen : ScreenSystem<UIContext<InputAction>> {
     }
     const auto keycap = [&](int id, float x, float w, const std::string &key,
                             const std::string &name) {
-      div(context, mk(front.ent(), id), box(scale, x, 449, w, 28)
-          .with_label(key).with_font("ArchivoMock", pixels(21 * scale))
-          .with_custom_background(afterhours::Color{224, 249, 249, 255})
-          .with_custom_text_color(afterhours::Color{32, 52, 63, 255})
-          .with_alignment(TextAlignment::Center).with_corner_radius(3 * scale)
-          .with_ignore_pointer_events().with_debug_name(name));
+      div(context, mk(front.ent(), id),
+          art::keycap(box(scale, x, 449, w, 28), key, scale,
+                      {.font = "ArchivoMock", .font_size = 21,
+                       .ink = {32, 52, 63, 255},
+                       .background = afterhours::Color{224, 249, 249, 255},
+                       .radius = 3},
+                      name));
     };
     keycap(153, 199, 55, "Enter", "ds_key_enter");
     keycap(154, 346, 41, "Esc", "ds_key_esc");

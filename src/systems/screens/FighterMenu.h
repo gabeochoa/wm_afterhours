@@ -106,38 +106,17 @@ struct FighterMenuScreen : ScreenSystem<UIContext<InputAction>> {
   }
 
 
-  static void draw_triangle_ccw(Vector2Type a, Vector2Type b, Vector2Type c,
-                                afterhours::Color color) {
-    if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0)
-      std::swap(b, c);
-    afterhours::draw_triangle(a, b, c, color);
-  }
 
-  // Convex polygons only, which is every slanted shape on this screen.
-  static void draw_polygon(std::initializer_list<Vector2Type> points,
-                           afterhours::Color color) {
-    const std::vector<Vector2Type> p(points);
-    for (size_t i = 1; i + 1 < p.size(); ++i)
-      draw_triangle_ccw(p[0], p[i], p[i + 1], color);
-  }
 
-  // Edges as lines, so a slanted cut keeps its slant instead of showing the
-  // square corners of a rectangle outline across it.
-  static void draw_polygon_outline(std::initializer_list<Vector2Type> points,
-                                   float thickness, afterhours::Color color) {
-    const std::vector<Vector2Type> p(points);
-    for (size_t i = 0; i < p.size(); ++i)
-      afterhours::draw_line_ex(p[i], p[(i + 1) % p.size()], thickness, color);
-  }
 
   static void draw_slanted_bar(RectangleType r, afterhours::Color color,
                                afterhours::Color bottom, float left_cut,
                                float right_cut) {
     afterhours::draw_rectangle(
         {r.x + left_cut, r.y, r.width - left_cut - right_cut, r.height}, color);
-    draw_triangle_ccw({r.x, r.y + r.height * 0.65f}, {r.x + left_cut, r.y},
+    art::triangle({r.x, r.y + r.height * 0.65f}, {r.x + left_cut, r.y},
                       {r.x + left_cut, r.y + r.height}, color);
-    draw_triangle_ccw({r.x + r.width - right_cut, r.y}, {r.x + r.width, r.y},
+    art::triangle({r.x + r.width - right_cut, r.y}, {r.x + r.width, r.y},
                       {r.x + r.width - right_cut, r.y + r.height}, color);
     afterhours::draw_rectangle({r.x + left_cut, r.y + r.height - r.height / 16,
                                 r.width - left_cut - right_cut, r.height / 16},
@@ -168,13 +147,13 @@ struct FighterMenuScreen : ScreenSystem<UIContext<InputAction>> {
           active && i == bands - 1
               ? afterhours::Color{54, 239, 25, 255}
               : afterhours::colors::lerp(top, mid, t);
-      draw_polygon({{left_at(y0), r.y + y0},
+      art::polygon({{left_at(y0), r.y + y0},
                     {r.x + r.width, r.y + y0},
                     {r.x + r.width, r.y + y1},
                     {left_at(y1), r.y + y1}},
                    fill);
     }
-    draw_polygon_outline({{r.x + cut, r.y},
+    art::polygon_outline({{r.x + cut, r.y},
                           {r.x + r.width, r.y},
                           {r.x + r.width, r.y + r.height},
                           {r.x, r.y + r.height},
@@ -275,7 +254,7 @@ struct FighterMenuScreen : ScreenSystem<UIContext<InputAction>> {
     div(context, mk(root.ent()),
         box(scale, 0, 0, 615, 160)
             .with_on_draw_bg([c = black](RectangleType r) {
-              draw_triangle_ccw({r.x, r.y}, {r.x + r.width, r.y},
+              art::triangle({r.x, r.y}, {r.x + r.width, r.y},
                                 {r.x, r.y + r.height}, c);
             })
             .with_ignore_pointer_events()
@@ -299,9 +278,9 @@ struct FighterMenuScreen : ScreenSystem<UIContext<InputAction>> {
             .with_on_draw_bg([bg = black](RectangleType r) {
               afterhours::draw_rectangle(
                   {r.x + 20.f, r.y, r.width - 40.f, r.height}, bg);
-              draw_triangle_ccw({r.x + 20.f, r.y}, {r.x, r.y + r.height},
+              art::triangle({r.x + 20.f, r.y}, {r.x, r.y + r.height},
                                 {r.x + 20.f, r.y + r.height}, bg);
-              draw_triangle_ccw({r.x + r.width - 20.f, r.y},
+              art::triangle({r.x + r.width - 20.f, r.y},
                                 {r.x + r.width, r.y},
                                 {r.x + r.width - 20.f, r.y + r.height}, bg);
               afterhours::draw_line_ex({r.x + 24.f, r.y + 3.f},
@@ -444,22 +423,22 @@ struct FighterMenuScreen : ScreenSystem<UIContext<InputAction>> {
                 const Vector2Type split_top{r.x + r.width * .62f, r.y};
                 const Vector2Type split_bottom{r.x + r.width * .30f,
                                                r.y + r.height};
-                draw_polygon({tl, tr, br, bl}, {19, 24, 27, 255});
-                draw_polygon({tl, split_top, split_bottom, bl},
+                art::polygon({tl, tr, br, bl}, {19, 24, 27, 255});
+                art::polygon({tl, split_top, split_bottom, bl},
                              {169, 191, 204, 255});
-                draw_polygon({{split_top.x - 10.f * scale, r.y},
+                art::polygon({{split_top.x - 10.f * scale, r.y},
                               split_top,
                               split_bottom,
                               {split_bottom.x - 10.f * scale,
                                r.y + r.height}},
                              {239, 253, 255, 255});
-                draw_polygon({split_top, tr, br, split_bottom},
+                art::polygon({split_top, tr, br, split_bottom},
                              {34, 43, 49, 255});
-                draw_polygon({{split_top.x + 16.f * scale, r.y}, tr, br,
+                art::polygon({{split_top.x + 16.f * scale, r.y}, tr, br,
                               {split_bottom.x + 16.f * scale,
                                r.y + r.height}},
                              {19, 24, 27, 255});
-                draw_polygon_outline({tl, tr, br, bl}, 2.f * scale,
+                art::polygon_outline({tl, tr, br, bl}, 2.f * scale,
                                      {55, 71, 82, 255});
               })
               .with_ignore_pointer_events());
@@ -492,26 +471,26 @@ struct FighterMenuScreen : ScreenSystem<UIContext<InputAction>> {
               const std::array<Vector2Type, 6> card{
                   p(70, 28), p(356, 0), p(340, 235),
                   p(285, 262), p(12, 300), p(0, 86)};
-              draw_polygon({card[0], card[1], card[2], card[3], card[4], card[5]},
+              art::polygon({card[0], card[1], card[2], card[3], card[4], card[5]},
                            fill);
               // The bright diagonal the mock's gradient makes at its middle
               // stop, trimmed to the card's own top and bottom edges.
-              draw_polygon({p(215, 14), p(260, 9), p(125, 284), p(80, 291)},
+              art::polygon({p(215, 14), p(260, 9), p(125, 284), p(80, 291)},
                            {197, 239, 255, 125});
-              draw_polygon({p(232, 12), p(247, 11), p(108, 287), p(93, 289)},
+              art::polygon({p(232, 12), p(247, 11), p(108, 287), p(93, 289)},
                            {255, 255, 255, 150});
               const std::array<Vector2Type, 6> inner{
                   p(82, 44), p(334, 20), p(322, 224),
                   p(276, 246), p(30, 280), p(18, 92)};
-              draw_polygon_outline(
+              art::polygon_outline(
                   {inner[0], inner[1], inner[2], inner[3], inner[4], inner[5]},
                   2 * scale, {167, 255, 234, 205});
               // Green outline first and wider, so the pale edge leaves about
               // three pixels of it showing on either side.
-              draw_polygon_outline(
+              art::polygon_outline(
                   {card[0], card[1], card[2], card[3], card[4], card[5]},
                   10 * scale, outline);
-              draw_polygon_outline(
+              art::polygon_outline(
                   {card[0], card[1], card[2], card[3], card[4], card[5]},
                   4 * scale, {220, 255, 215, 255});
             }).with_debug_name("fighter_holo_card"));
@@ -556,7 +535,7 @@ struct FighterMenuScreen : ScreenSystem<UIContext<InputAction>> {
             const auto p = [&](float x, float y) {
               return Vector2Type{r.x + x * scale, r.y + y * scale};
             };
-            draw_polygon({p(left_at(y0), y0), p(526, y0), p(526, y1),
+            art::polygon({p(left_at(y0), y0), p(526, y0), p(526, y1),
                           p(left_at(y1), y1)},
                          afterhours::colors::lerp(
                              afterhours::Color{41, 41, 41, 255},
@@ -565,7 +544,7 @@ struct FighterMenuScreen : ScreenSystem<UIContext<InputAction>> {
           const auto p = [&](float x, float y) {
             return Vector2Type{r.x + x * scale, r.y + y * scale};
           };
-          draw_polygon({p(100, 0), p(526, 0), p(526, 25), p(82, 25)}, strip);
+          art::polygon({p(100, 0), p(526, 0), p(526, 25), p(82, 25)}, strip);
         }).with_debug_name("fighter_description"));
     div(context, mk(root.ent(), 251), box(scale, 860, 458, 400, 25)
         .with_label(current.label).with_font("Garamond", pixels(25 * scale))
@@ -598,21 +577,22 @@ struct FighterMenuScreen : ScreenSystem<UIContext<InputAction>> {
             .with_ignore_pointer_events());
 
     const auto keycap = [&](int id, const char *label, float x, float width) {
-      return div(context, mk(root.ent(), id), box(scale, x, 679, width, 32)
-          .with_label(label).with_custom_background(white).with_border(black, 2 * scale)
-          .with_font("Garamond", pixels(23 * scale)).with_custom_text_color(black)
-          .with_alignment(TextAlignment::Center).with_ignore_pointer_events()
-          .with_debug_name("fighter_prompt_key_" + std::to_string(id)));
+      return div(context, mk(root.ent(), id),
+                 art::keycap(box(scale, x, 679, width, 32), label, scale,
+                             {.font = "Garamond", .font_size = 23, .ink = black,
+                              .background = white, .border = black,
+                              .border_width = 2, .radius = 0},
+                             "fighter_prompt_key_" + std::to_string(id)));
     };
     keycap(310, "", 250, 32);
     div(context, mk(root.ent()), box(scale, 254, 683, 24, 24)
         .with_on_draw_fg([](RectangleType r) {
           const auto p = [=](float x, float y) { return Vector2Type{r.x + r.width * x, r.y + r.height * y}; };
           const afterhours::Color c{15, 15, 15, 255};
-          draw_triangle_ccw(p(.5f, 0), p(.25f, .3f), p(.75f, .3f), c);
-          draw_triangle_ccw(p(.5f, 1), p(.25f, .7f), p(.75f, .7f), c);
-          draw_triangle_ccw(p(0, .5f), p(.3f, .25f), p(.3f, .75f), c);
-          draw_triangle_ccw(p(1, .5f), p(.7f, .25f), p(.7f, .75f), c);
+          art::triangle(p(.5f, 0), p(.25f, .3f), p(.75f, .3f), c);
+          art::triangle(p(.5f, 1), p(.25f, .7f), p(.75f, .7f), c);
+          art::triangle(p(0, .5f), p(.3f, .25f), p(.3f, .75f), c);
+          art::triangle(p(1, .5f), p(.7f, .25f), p(.7f, .75f), c);
         }).with_ignore_pointer_events());
     keycap(312, "Enter", 431, 61);
     keycap(314, "Esc", 637, 45);

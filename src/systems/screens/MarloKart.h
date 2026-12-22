@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../plugins/screen_kit/art_kit.h"
 #include "../../external.h"
 #include "../../input_mapping.h"
 #include "../ExampleScreenRegistry.h"
@@ -599,31 +600,8 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
   bool art_loaded = false;
   float scale = 1.f;
 
-  // raylib's roundness is a fraction of half the short side, so a CSS
-  // radius has to go through the rect it's applied to.
-  static float roundness(RectangleType r, float radius) {
-    return std::clamp(2.f * radius / std::min(r.width, r.height), 0.f, 1.f);
-  }
 
-  static void tri(Vector2Type a, Vector2Type b, Vector2Type c,
-                  afterhours::Color color) {
-    if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0)
-      std::swap(b, c);
-    afterhours::draw_triangle(a, b, c, color);
-  }
 
-  // There's no skew transform in afterhours, so the skewed buttons
-  // are parallelograms drawn behind rectangular widgets, the same
-  // construction KartSelect and RaceResults use.
-  static void draw_skew_plate(RectangleType r, float offset,
-                              afterhours::Color color) {
-    Vector2Type a{r.x + offset, r.y};
-    Vector2Type b{r.x + r.width, r.y};
-    Vector2Type c{r.x + r.width - offset, r.y + r.height};
-    Vector2Type d{r.x, r.y + r.height};
-    afterhours::draw_triangle(a, d, b, color);
-    afterhours::draw_triangle(b, d, c, color);
-  }
 
   // One sheared slice of the results table. Consecutive slices stay
   // flush because the paint leans by half the slice's height either
@@ -638,17 +616,6 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
     afterhours::draw_triangle(b, d, c, color);
   }
 
-  // The chevrons in the footer labels aren't in the font atlas.
-  static void draw_chevron(RectangleType r, bool points_left,
-                           afterhours::Color color) {
-    const float tip = points_left ? r.x : r.x + r.width;
-    const float arms = points_left ? r.x + r.width : r.x;
-    const float cy = r.y + r.height * .5f;
-    const float thickness = r.height * .18f;
-    afterhours::draw_line_ex({arms, r.y}, {tip, cy}, thickness, color);
-    afterhours::draw_line_ex({tip, cy}, {arms, r.y + r.height}, thickness,
-                             color);
-  }
 
   // KartSelect's driver card: 4px corners, the 135deg gradient inside
   // the border, a hard offset shadow, and for the active card a 2px
@@ -659,7 +626,7 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
     const RectangleType ring{r.x - 5.f * s, r.y - 5.f * s,
                              r.width + 10.f * s, r.height + 10.f * s};
     afterhours::draw_rectangle_rounded_lines_ex(
-        ring, roundness(ring, 8.f * s), 8, 2.5f * s, cursor_cyan);
+        ring, art::roundness(ring, 8.f * s), 8, 2.5f * s, cursor_cyan);
   }
 
   static void draw_driver_card(RectangleType r, bool selected, bool cursor,
@@ -667,18 +634,18 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
     if (selected) {
       afterhours::draw_rectangle_rounded(
           {r.x, r.y + 5.f * s, r.width, r.height},
-          roundness(r, 4.f * s), 8, active_shadow);
+          art::roundness(r, 4.f * s), 8, active_shadow);
       const RectangleType spread{r.x - 2.f * s, r.y - 2.f * s,
                                  r.width + 4.f * s,
                                  r.height + 4.f * s};
-      afterhours::draw_rectangle_rounded(spread, roundness(spread, 6.f * s),
+      afterhours::draw_rectangle_rounded(spread, art::roundness(spread, 6.f * s),
                                          8, white);
     } else {
       afterhours::draw_rectangle_rounded(
           {r.x, r.y + 4.f * s, r.width, r.height},
-          roundness(r, 4.f * s), 8, card_shadow);
+          art::roundness(r, 4.f * s), 8, card_shadow);
     }
-    afterhours::draw_rectangle_rounded(r, roundness(r, 4.f * s), 8,
+    afterhours::draw_rectangle_rounded(r, art::roundness(r, 4.f * s), 8,
                                        selected ? active_yellow : card_border);
     const float border = (selected ? 5.f : 3.f) * s;
     const RectangleType inner{r.x + border, r.y + border,
@@ -701,15 +668,15 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
       const RectangleType spread{r.x - 2.f * s, r.y - 2.f * s,
                                  r.width + 4.f * s,
                                  r.height + 4.f * s};
-      afterhours::draw_rectangle_rounded(spread, roundness(spread, 5.f * s),
+      afterhours::draw_rectangle_rounded(spread, art::roundness(spread, 5.f * s),
                                          8, vehicle_ring);
     }
     afterhours::draw_rectangle_rounded(
-        r, roundness(r, 3.f * s), 8,
+        r, art::roundness(r, 3.f * s), 8,
         selected ? vehicle_active_border : white);
     const RectangleType inner{r.x + 2.f * s, r.y + 2.f * s,
                               r.width - 4.f * s, r.height - 4.f * s};
-    afterhours::draw_rectangle_rounded(inner, roundness(inner, s), 8,
+    afterhours::draw_rectangle_rounded(inner, art::roundness(inner, s), 8,
                                        selected ? vehicle_yellow : vehicle_fill);
     if (cursor)
       draw_cursor_ring(r, s);
@@ -749,7 +716,7 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
       return Vector2Type{r.x + x * s, r.y + y * s};
     };
     if (cup == 0) {
-      tri(pt(18, 18), pt(12, 38), pt(24, 38), color);
+      art::triangle(pt(18, 18), pt(12, 38), pt(24, 38), color);
       for (const auto &p :
            {Vector2Type{18, 10}, Vector2Type{9, 21}, Vector2Type{27, 21}}) {
         const auto c = pt(p.x, p.y);
@@ -770,7 +737,7 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
           pt(18, 1),  pt(22, 16), pt(35, 20), pt(22, 24),
           pt(18, 39), pt(14, 24), pt(1, 20),  pt(14, 16)};
       for (size_t i = 0; i < star.size(); ++i)
-        tri(center, star[i], star[(i + 1) % star.size()], color);
+        art::triangle(center, star[i], star[(i + 1) % star.size()], color);
     } else {
       afterhours::draw_line_ex(pt(18, 4), pt(34, 36), 4.5f * s, color);
       afterhours::draw_line_ex(pt(34, 36), pt(2, 36), 4.5f * s, color);
@@ -848,13 +815,13 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
   static void draw_item_box(RectangleType r, float s) {
     afterhours::draw_rectangle_rounded(
         {r.x, r.y + 4.f * s, r.width, r.height},
-        roundness(r, 18.f * s), 12, item_shadow);
-    afterhours::draw_rectangle_rounded(r, roundness(r, 18.f * s), 12,
+        art::roundness(r, 18.f * s), 12, item_shadow);
+    afterhours::draw_rectangle_rounded(r, art::roundness(r, 18.f * s), 12,
                                        item_border);
     const float border = 5.f * s;
     const RectangleType inner{r.x + border, r.y + border,
                               r.width - 2.f * border, r.height - 2.f * border};
-    afterhours::draw_rectangle_rounded(inner, roundness(inner, 13.f * s),
+    afterhours::draw_rectangle_rounded(inner, art::roundness(inner, 13.f * s),
                                        12, item_fill);
   }
 
@@ -1017,7 +984,7 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
     div(c, mk(p, chevron_id),
         box(points_left ? start : start + word + 8, y + (h - 14) / 2, 10, 14)
             .with_on_draw_fg([points_left, color](RectangleType r) {
-              draw_chevron(r, points_left, color);
+              art::chevron(r, points_left, color);
             })
             .with_ignore_pointer_events());
     label(c, p, text_id, text, points_left ? start + 18 : start, y, word + 6,
@@ -1074,7 +1041,7 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
                    .with_custom_hover_bg(hover_wash)
                    .with_click_activation(ClickActivationMode::Release)
                    .with_on_draw_bg([s](RectangleType r) {
-                     draw_skew_plate(r, 7.f * s, back_blue);
+                     art::skew_plate(r, 7.f * s, back_blue);
                    })
                    .with_accessible_name(accessible)
                    .with_debug_name(name));
@@ -1093,9 +1060,9 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
                    .with_custom_hover_bg(hover_wash)
                    .with_click_activation(ClickActivationMode::Release)
                    .with_on_draw_bg([s](RectangleType r) {
-                     draw_skew_plate({r.x, r.y + 3.f * s, r.width, r.height},
+                     art::skew_plate({r.x, r.y + 3.f * s, r.width, r.height},
                                      7.f * s, next_shadow);
-                     draw_skew_plate(r, 7.f * s, next_yellow);
+                     art::skew_plate(r, 7.f * s, next_yellow);
                    })
                    .with_accessible_name(text)
                    .with_debug_name(name));
@@ -1494,10 +1461,10 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
             .with_custom_hover_bg(hover_wash)
             .with_click_activation(ClickActivationMode::Release)
             .with_on_draw_bg([s](RectangleType r) {
-              draw_skew_plate({r.x, r.y + 5.f * s, r.width, r.height},
+              art::skew_plate({r.x, r.y + 5.f * s, r.width, r.height},
                               8.5f * s, start_shadow);
-              draw_skew_plate(r, 8.5f * s, start_border);
-              draw_skew_plate(
+              art::skew_plate(r, 8.5f * s, start_border);
+              art::skew_plate(
                   {r.x + 3.f * s, r.y + 3.f * s, r.width - 6.f * s,
                    r.height - 6.f * s},
                   8.f * s, start_yellow);

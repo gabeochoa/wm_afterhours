@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../plugins/screen_kit/art_kit.h"
 #include "../../external.h"
 #include "../../input_mapping.h"
 #include "../ExampleScreenRegistry.h"
@@ -122,30 +123,7 @@ struct RaceResultsScreen : ScreenSystem<UIContext<InputAction>> {
     afterhours::draw_triangle(b, d, c, color);
   }
 
-  // The footer buttons are parallelograms behind rectangular widgets,
-  // the same construction KartSelect uses. Skewing by -8deg shears a
-  // 47px button by about 7px top to bottom.
-  static void draw_skew_plate(RectangleType r, float offset,
-                              afterhours::Color color) {
-    Vector2Type a{r.x + offset, r.y};
-    Vector2Type b{r.x + r.width, r.y};
-    Vector2Type c{r.x + r.width - offset, r.y + r.height};
-    Vector2Type d{r.x, r.y + r.height};
-    afterhours::draw_triangle(a, d, b, color);
-    afterhours::draw_triangle(b, d, c, color);
-  }
 
-  // The chevrons in the footer labels aren't in the font atlas.
-  static void draw_chevron(RectangleType r, bool points_left,
-                           afterhours::Color color) {
-    const float tip = points_left ? r.x : r.x + r.width;
-    const float arms = points_left ? r.x + r.width : r.x;
-    const float cy = r.y + r.height * .5f;
-    const float thickness = r.height * .18f;
-    afterhours::draw_line_ex({arms, r.y}, {tip, cy}, thickness, color);
-    afterhours::draw_line_ex({tip, cy}, {arms, r.y + r.height}, thickness,
-                             color);
-  }
 
   // The mock's road can't be copied literally, because its transform
   // origin sits below the screen and the 400px perspective compresses
@@ -485,7 +463,7 @@ struct RaceResultsScreen : ScreenSystem<UIContext<InputAction>> {
           box(scale, points_left ? start : start + word + 8,
               y + (height - 14) / 2, 10, 14)
               .with_on_draw_fg([points_left, color](RectangleType r) {
-                draw_chevron(r, points_left, color);
+                art::chevron(r, points_left, color);
               })
               .with_ignore_pointer_events());
       text(text_id, label, points_left ? start + 18 : start, y, word + 6,
@@ -496,7 +474,7 @@ struct RaceResultsScreen : ScreenSystem<UIContext<InputAction>> {
         button(context, mk(root.ent(), 900), box(scale, 40, 666, 96, 47)
                    .with_custom_hover_bg(hover_wash)
                    .with_on_draw_bg([scale](RectangleType r) {
-                     draw_skew_plate(r, 7.f * scale, back_blue);
+                     art::skew_plate(r, 7.f * scale, back_blue);
                    })
                    .with_accessible_name("Back")
                    .with_debug_name("race_back"));
@@ -544,10 +522,10 @@ struct RaceResultsScreen : ScreenSystem<UIContext<InputAction>> {
         button(context, mk(root.ent(), 920), box(scale, 1048, 663, 192, 53)
                    .with_custom_hover_bg(hover_wash)
                    .with_on_draw_bg([scale](RectangleType r) {
-                     draw_skew_plate(
+                     art::skew_plate(
                          {r.x, r.y + 3.f * scale, r.width, r.height},
                          7.f * scale, next_shadow);
-                     draw_skew_plate(r, 7.f * scale, next_yellow);
+                     art::skew_plate(r, 7.f * scale, next_yellow);
                    })
                    .with_accessible_name("Next race")
                    .with_debug_name("race_next"));

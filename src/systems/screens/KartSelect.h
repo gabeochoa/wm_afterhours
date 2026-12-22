@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../plugins/screen_kit/art_kit.h"
 #include "../../external.h"
 #include "../../input_mapping.h"
 #include "../ExampleScreenRegistry.h"
@@ -101,37 +102,8 @@ struct KartSelectScreen : ScreenSystem<UIContext<InputAction>> {
         .with_corner_radius(0);
   }
 
-  // raylib's roundness is a fraction of half the short side, so a CSS
-  // radius has to go through the rect it's applied to.
-  static float roundness(RectangleType r, float radius) {
-    return std::clamp(2.f * radius / std::min(r.width, r.height), 0.f, 1.f);
-  }
 
-  // There's no skew transform in afterhours, so the footer buttons are
-  // parallelograms drawn behind rectangular widgets. Skewing by -8deg
-  // shears a 47px button by about 7px top to bottom, which is the
-  // offset the callers pass.
-  static void draw_skew_plate(RectangleType r, float offset,
-                              afterhours::Color color) {
-    Vector2Type a{r.x + offset, r.y};
-    Vector2Type b{r.x + r.width, r.y};
-    Vector2Type c{r.x + r.width - offset, r.y + r.height};
-    Vector2Type d{r.x, r.y + r.height};
-    afterhours::draw_triangle(a, d, b, color);
-    afterhours::draw_triangle(b, d, c, color);
-  }
 
-  // The chevrons in "‹ Back" and "READY! ›" aren't in the font atlas.
-  static void draw_chevron(RectangleType r, bool points_left,
-                           afterhours::Color color) {
-    const float tip = points_left ? r.x : r.x + r.width;
-    const float arms = points_left ? r.x + r.width : r.x;
-    const float cy = r.y + r.height * .5f;
-    const float thickness = r.height * .18f;
-    afterhours::draw_line_ex({arms, r.y}, {tip, cy}, thickness, color);
-    afterhours::draw_line_ex({tip, cy}, {arms, r.y + r.height}, thickness,
-                             color);
-  }
 
   // 4px corners, the 135deg gradient inside the border, and the hard
   // offset shadow the cards sat without. The active card's shadows are
@@ -140,18 +112,18 @@ struct KartSelectScreen : ScreenSystem<UIContext<InputAction>> {
     if (selected) {
       afterhours::draw_rectangle_rounded(
           {r.x, r.y + 5.f * scale, r.width, r.height},
-          roundness(r, 4.f * scale), 8, active_shadow);
+          art::roundness(r, 4.f * scale), 8, active_shadow);
       const RectangleType spread{r.x - 2.f * scale, r.y - 2.f * scale,
                                  r.width + 4.f * scale,
                                  r.height + 4.f * scale};
-      afterhours::draw_rectangle_rounded(spread, roundness(spread, 6.f * scale),
+      afterhours::draw_rectangle_rounded(spread, art::roundness(spread, 6.f * scale),
                                          8, white);
     } else {
       afterhours::draw_rectangle_rounded(
           {r.x, r.y + 4.f * scale, r.width, r.height},
-          roundness(r, 4.f * scale), 8, card_shadow);
+          art::roundness(r, 4.f * scale), 8, card_shadow);
     }
-    afterhours::draw_rectangle_rounded(r, roundness(r, 4.f * scale), 8,
+    afterhours::draw_rectangle_rounded(r, art::roundness(r, 4.f * scale), 8,
                                        selected ? active_yellow : card_border);
     const float border = (selected ? 5.f : 3.f) * scale;
     const RectangleType inner{r.x + border, r.y + border,
@@ -172,15 +144,15 @@ struct KartSelectScreen : ScreenSystem<UIContext<InputAction>> {
       const RectangleType spread{r.x - 2.f * scale, r.y - 2.f * scale,
                                  r.width + 4.f * scale,
                                  r.height + 4.f * scale};
-      afterhours::draw_rectangle_rounded(spread, roundness(spread, 5.f * scale),
+      afterhours::draw_rectangle_rounded(spread, art::roundness(spread, 5.f * scale),
                                          8, vehicle_ring);
     }
     afterhours::draw_rectangle_rounded(
-        r, roundness(r, 3.f * scale), 8,
+        r, art::roundness(r, 3.f * scale), 8,
         selected ? vehicle_active_border : white);
     const RectangleType inner{r.x + 2.f * scale, r.y + 2.f * scale,
                               r.width - 4.f * scale, r.height - 4.f * scale};
-    afterhours::draw_rectangle_rounded(inner, roundness(inner, scale), 8,
+    afterhours::draw_rectangle_rounded(inner, art::roundness(inner, scale), 8,
                                        selected ? yellow : vehicle_fill);
   }
 
@@ -559,7 +531,7 @@ struct KartSelectScreen : ScreenSystem<UIContext<InputAction>> {
           box(scale, points_left ? start : start + word + 8,
               y + (height - 14) / 2, 10, 14)
               .with_on_draw_fg([points_left, color](RectangleType r) {
-                draw_chevron(r, points_left, color);
+                art::chevron(r, points_left, color);
               })
               .with_ignore_pointer_events());
       text(text_id, label, points_left ? start + 18 : start, y, word + 6,
@@ -570,7 +542,7 @@ struct KartSelectScreen : ScreenSystem<UIContext<InputAction>> {
         button(context, mk(root.ent(), 230), box(scale, 40, 666, 96, 47)
                    .with_custom_hover_bg(hover_wash)
                    .with_on_draw_bg([scale](RectangleType r) {
-                     draw_skew_plate(r, 7.f * scale, back_blue);
+                     art::skew_plate(r, 7.f * scale, back_blue);
                    })
                    .with_accessible_name("Back")
                    .with_debug_name("kart_back"));
@@ -620,10 +592,10 @@ struct KartSelectScreen : ScreenSystem<UIContext<InputAction>> {
         button(context, mk(root.ent(), 240), box(scale, 1082, 663, 158, 53)
                    .with_custom_hover_bg(hover_wash)
                    .with_on_draw_bg([scale](RectangleType r) {
-                     draw_skew_plate(
+                     art::skew_plate(
                          {r.x, r.y + 3.f * scale, r.width, r.height},
                          7.f * scale, ready_shadow);
-                     draw_skew_plate(r, 7.f * scale, ready_yellow);
+                     art::skew_plate(r, 7.f * scale, ready_yellow);
                    })
                    .with_accessible_name(ready ? "Confirmed" : "Ready")
                    .with_debug_name("kart_ready"));
