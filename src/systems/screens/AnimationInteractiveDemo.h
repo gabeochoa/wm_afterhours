@@ -1,10 +1,6 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../../theme_presets.h"
-#include "../ExampleScreenRegistry.h"
-#include <afterhours/ah.h>
+#include "../../plugins/screen_kit/screen_scaffold.h"
 #include <afterhours/src/plugins/animation.h>
 #include <array>
 
@@ -66,56 +62,46 @@ struct AnimationInteractiveDemo : ScreenSystem<UIContext<InputAction>> {
     }
 
     // Setup theme
-    context.theme = afterhours::ui::theme_presets::neon_dark();
-    context.scaling_mode = ScalingMode::Proportional;
-    const float s = std::min(context.screen_height / 720.f, context.screen_width / 1280.f);
-    if (s <= 0.f) return;
-    const float left = (context.screen_width / s - 1144.f) / 2.f;
-    const float top = (context.screen_height / s - 720.f) / 2.f;
+    auto theme = theme_presets::neon_dark();
+    if (std::min(context.screen_height / 720.f, context.screen_width / 1280.f) <= 0.f) return;
     const afterhours::Color muted{183, 194, 214, 255};
     const afterhours::Color border{75, 87, 108, 255};
-    const auto box = [s, top, left](float x, float y, float w, float h) {
-      return ComponentConfig{}.with_size({pixels(w * s), pixels(h * s)})
-          .with_absolute_position((left + x) * s, (top + y) * s)
-          .with_background(Theme::Usage::None).with_corner_radius(0);
-    };
 
-    // Background
-    auto root = div(context, mk(entity), ComponentConfig{}
-        .with_size({pixels(context.screen_width), pixels(context.screen_height)})
-        .with_custom_background(bg_dark).with_corner_radius(0).with_debug_name("interactive_canvas"));
+    auto frame = begin_screen(
+        context, entity, theme,
+        ScreenOptions{.background = bg_dark,
+                      .ink = text_light,
+                      .muted = muted,
+                      .bg_name = "interactive_canvas",
+                      .centered_stage = true,
+                      .stage_width = 1144,
+                      .text_overflow = TextOverflow::Clip,
+                      .skip_grid_snap = false});
+    const float s = frame.s;
     int id = 0;
-    const auto label = [&](const std::string &text, float x, float y, float w, float h,
-                           float size, afterhours::Color color, const std::string &name = "", bool emphasis = false) {
-      return div(context, mk(root.ent(), id++), box(x, y, w, h).with_label(text)
-          .with_font(emphasis ? "AtkinsonMockBold" : "AtkinsonMock", pixels(size * s))
-          .with_custom_text_color(color).with_alignment(TextAlignment::Left)
-          .with_ignore_pointer_events().with_debug_name(name));
-    };
-    div(context, mk(root.ent()), box(0, 24, 1144, 96)
+    div(context, mk(frame.root.ent()), frame.layout(0, 24, 1144, 96)
         .with_custom_background({36, 43, 57, 255}).with_corner_radius(12 * s));
     // Title
-    label("Interactive animations", 24, 35, 1096, 42, 34, text_light);
+    frame.text("Interactive animations", 24, 35, 1096, 42, 34, {.key = id++});
     // Subtitle
-    label("Three independent buttons. One shared press response: compress, overshoot, settle.",
-          24, 81, 1096, 27, 21, muted);
+    frame.text("Three independent buttons. One shared press response: compress, overshoot, settle.", 24, 81, 1096, 27, 21, {.muted = true, .key = id++});
 
     const std::array<afterhours::Color, 3> colors{box_blue, box_green, box_purple};
     for (size_t i = 0; i < keys.size(); ++i) {
       const float x = static_cast<float>(i) * 388.f;
       const std::string prefix = "interactive_" + std::to_string(i + 1);
-      div(context, mk(root.ent(), id++), box(x, 140, 368, 404)
+      div(context, mk(frame.root.ent(), id++), frame.layout(x, 140, 368, 404)
           .with_custom_background({32, 38, 51, 255}).with_border(border, s).with_corner_radius(12 * s));
-      label(fmt::format("0{}  {} instance", i + 1, names[i]), x + 20, 152, 328, 33, 27, colors[i]);
-      label("80 + 120 + 100 ms = 300 ms", x + 20, 194, 328, 26, 21, muted);
-      label("EaseOutQuad / every segment", x + 20, 225, 328, 26, 20, muted);
-      div(context, mk(root.ent(), id++), box(x + 134, 278, 100, 100)
+      frame.text(fmt::format("0{}  {} instance", i + 1, names[i]), x + 20, 152, 328, 33, 27, {.color = colors[i], .key = id++});
+      frame.text("80 + 120 + 100 ms = 300 ms", x + 20, 194, 328, 26, 21, {.muted = true, .key = id++});
+      frame.text("EaseOutQuad / every segment", x + 20, 225, 328, 26, 20, {.muted = true, .key = id++});
+      div(context, mk(frame.root.ent(), id++), frame.layout(x + 134, 278, 100, 100)
           .with_on_draw_fg([s](RectangleType r) {
             afterhours::draw_rectangle_rounded_lines_ex(r, .15f, 16, 2 * s, {183, 194, 214, 255});
           }).with_ignore_pointer_events());
       const float scale = get_anim_value(keys[i]);
       // Using with_scale() for smooth animations - bypasses layout recalculation
-      if (button(context, mk(root.ent(), id++), box(x + 134, 278, 100, 100)
+      if (button(context, mk(frame.root.ent(), id++), frame.layout(x + 134, 278, 100, 100)
           .with_label("Press").with_scale(scale)
           .with_font("AtkinsonMock", pixels(25 * s))
           .with_custom_background(colors[i]).with_custom_text_color({12, 23, 40, 255})
@@ -125,26 +111,24 @@ struct AnimationInteractiveDemo : ScreenSystem<UIContext<InputAction>> {
         last_pressed = static_cast<int>(i);
         animate_button_press(i);
       }
-      label("100% > 85% > 110% > 100%", x + 20, 391, 328, 27, 22, text_light);
-      div(context, mk(root.ent(), id++), box(x + 20, 430, 328, 34)
+      frame.text("100% > 85% > 110% > 100%", x + 20, 391, 328, 27, 22, {.key = id++});
+      div(context, mk(frame.root.ent(), id++), frame.layout(x + 20, 430, 328, 34)
           .with_custom_background({23, 29, 40, 255}).with_corner_radius(8 * s));
-      label(fmt::format("Scale: {:3.0f}%", get_anim_value(keys[i]) * 100),
-            x + 32, 430, 304, 34, 27, text_light, prefix + "_scale", true);
-      label(fmt::format("{} activations: {}", names[i], activation_counts[i]),
-            x + 20, 475, 328, 26, 22, text_light, prefix + "_count");
+      frame.text(fmt::format("Scale: {:3.0f}%", get_anim_value(keys[i]) * 100), x + 32, 430, 304, 34, 27, {.name = prefix + "_scale", .font = "AtkinsonMockBold", .key = id++});
+      frame.text(fmt::format("{} activations: {}", names[i], activation_counts[i]), x + 20, 475, 328, 26, 22, {.name = prefix + "_count", .key = id++});
       const bool active = track(keys[i]).active();
       const std::string phase = preview_mode[i] ? (active ? "Slow preview running / 1.20 s" : "Slow preview complete / 1.20 s")
                                               : (active ? "Press response running / 0.30 s" : "Ready / 0.30 s response");
-      label(phase, x + 20, 509, 328, 24, 19, muted, prefix + "_phase");
+      frame.text(phase, x + 20, 509, 328, 24, 19, {.name = prefix + "_phase", .muted = true, .key = id++});
     }
 
-    if (button(context, mk(root.ent(), id++), box(0, 564, 280, 42)
+    if (button(context, mk(frame.root.ent(), id++), frame.layout(0, 564, 280, 42)
         .with_label("Preview all at 1/4 speed").with_font("AtkinsonMock", pixels(21 * s))
         .with_custom_background({62, 104, 173, 255}).with_custom_text_color(text_light)
         .with_corner_radius(4 * s).with_debug_name("interactive_preview"))) {
       for (size_t i = 0; i < keys.size(); ++i) animate_button_press(i, true);
     }
-    if (button(context, mk(root.ent()), box(296, 564, 180, 42)
+    if (button(context, mk(frame.root.ent()), frame.layout(296, 564, 180, 42)
         .with_label("Reset counts").with_font("AtkinsonMock", pixels(21 * s))
         .with_custom_background({53, 70, 97, 255}).with_custom_text_color(text_light)
         .with_corner_radius(4 * s).with_debug_name("interactive_reset"))) {
@@ -153,14 +137,11 @@ struct AnimationInteractiveDemo : ScreenSystem<UIContext<InputAction>> {
     }
     // Click counter display
     const int total = activation_counts[0] + activation_counts[1] + activation_counts[2];
-    label(fmt::format("Total activations: {}", total), 504, 568, 308, 31, 25, text_light, "interactive_total");
-    label(last_pressed < 0 ? "Last pressed: none" : "Last pressed: " + std::string(names[last_pressed]),
-          824, 568, 320, 31, 23, text_light, "interactive_last");
-    label("Pointer press or keyboard activation. Preview leaves counts unchanged; Reset clears counts only.",
-          0, 622, 1144, 27, 21, muted);
+    frame.text(fmt::format("Total activations: {}", total), 504, 568, 308, 31, 25, {.name = "interactive_total", .key = id++});
+    frame.text(last_pressed < 0 ? "Last pressed: none" : "Last pressed: " + std::string(names[last_pressed]), 824, 568, 320, 31, 23, {.name = "interactive_last", .key = id++});
+    frame.text("Pointer press or keyboard activation. Preview leaves counts unchanged; Reset clears counts only.", 0, 622, 1144, 27, 21, {.muted = true, .key = id++});
     // Instructions section
-    label("with_scale() changes visual size after layout. Resting buttons are 100 x 100 px at 720p.",
-          0, 662, 1144, 28, 20, muted, "interactive_api", true);
+    frame.text("with_scale() changes visual size after layout. Resting buttons are 100 x 100 px at 720p.", 0, 662, 1144, 28, 20, {.name = "interactive_api", .muted = true, .font = "AtkinsonMockBold", .key = id++});
   }
 };
 

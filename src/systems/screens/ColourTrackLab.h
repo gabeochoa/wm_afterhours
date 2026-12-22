@@ -1,11 +1,7 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
+#include "../../plugins/screen_kit/screen_scaffold.h"
 #include "../../settings.h"
-#include "../../theme_presets.h"
-#include "../ExampleScreenRegistry.h"
-#include <afterhours/ah.h>
 #include <afterhours/src/plugins/animation_presets/effect_presets.h>
 #include <afterhours/src/plugins/ui_motion.h>
 #include <array>
@@ -55,24 +51,19 @@ struct ColourTrackLab : ScreenSystem<UIContext<InputAction>> {
 
   void for_each_with(afterhours::Entity &entity, UIContext<InputAction> &context, float) override {
     namespace motion = afterhours::motion;
-    context.theme = afterhours::ui::theme_presets::cozy_kraft();
-    context.scaling_mode = ScalingMode::Proportional;
-    const float s = std::min(context.screen_width / 1280.f, context.screen_height / 720.f);
+    auto theme = theme_presets::cozy_kraft();
     const afterhours::Color ink{55, 50, 60, 255}, muted{99, 87, 105, 255};
-    const auto box = [s](float x, float y, float w, float h) {
-      return ComponentConfig{}.with_size({pixels(w * s), pixels(h * s)})
-          .with_absolute_position(x * s, y * s).with_corner_radius(0);
-    };
-    const auto label = [&](int id, const std::string &text, float x, float y, float w, float size, bool dim = false,
-                           const std::string &debug = "") {
-      return div(context, mk(entity, id), box(x, y, w, size * 1.4f).with_label(text)
-                                              .with_font("AtkinsonMock", pixels(size * s))
-                                              .with_custom_text_color(dim ? muted : ink)
-                                              .with_alignment(TextAlignment::Left).with_background(Theme::Usage::None)
-                                              .with_ignore_pointer_events().with_debug_name(debug));
-    };
+    auto frame = begin_screen(
+        context, entity, theme,
+        ScreenOptions{.background = {{255, 245, 235, 255}},
+                      .ink = ink,
+                      .muted = muted,
+                      .bg_name = "bg",
+                      .text_overflow = TextOverflow::Clip,
+                      .skip_grid_snap = false});
+    const float s = frame.s;
     const auto swatch = [&](int id, float x, float y, ColorType c) {
-      return div(context, mk(entity, id), box(x, y, 64, 44).with_custom_background(c).with_corner_radius(6 * s)
+      return div(context, mk(frame.root.ent(), id), frame.layout(x, y, 64, 44).with_custom_background(c).with_corner_radius(6 * s)
                                               .with_ignore_pointer_events());
     };
     const auto rgb = [](ColorType c) {
@@ -90,18 +81,17 @@ struct ColourTrackLab : ScreenSystem<UIContext<InputAction>> {
     const float p = prog.value_or(0.f);
     auto &alpha_track = motion::anim<ColorType>(Key::Alpha);
 
-    div(context, mk(entity), box(0, 0, 1280, 720).with_custom_background({255, 245, 235, 255}).with_debug_name("bg"));
-    label(1, "Colour tracks: OKLab", 60, 36, 700, 30, false, "title");
-    label(2, "Colour tracks interpolate in OKLab (L, a, b) plus linear alpha. The middle swatch is the track colour, the right swatch is a per-channel sRGB lerp at the same progress.", 60, 76, 1160, 17, true);
+    frame.text("Colour tracks: OKLab", 60, 36, 700, 30 * 1.4f, 30, {.name = "title"});
+    frame.text("Colour tracks interpolate in OKLab (L, a, b) plus linear alpha. The middle swatch is the track colour, the right swatch is a per-channel sRGB lerp at the same progress.", 60, 76, 1160, 17 * 1.4f, 17, {.muted = true});
     char pbuf[40];
     std::snprintf(pbuf, sizeof pbuf, "progress: %d%%", int(std::lround(p * 100.f)));
-    label(3, pbuf, 60, 106, 300, 19, false, "progress");
-    label(4, "pair", 60, 140, 220, 16, true);
-    label(5, "from", 300, 140, 80, 16, true);
-    label(6, "track (OKLab)", 388, 140, 170, 16, true);
-    label(7, "sRGB lerp", 566, 140, 170, 16, true);
-    label(8, "to", 744, 140, 80, 16, true);
-    label(9, "midpoint rgb / expected", 840, 140, 400, 16, true);
+    frame.text(pbuf, 60, 106, 300, 19 * 1.4f, 19, {.name = "progress"});
+    frame.text("pair", 60, 140, 220, 16 * 1.4f, 16, {.muted = true});
+    frame.text("from", 300, 140, 80, 16 * 1.4f, 16, {.muted = true});
+    frame.text("track (OKLab)", 388, 140, 170, 16 * 1.4f, 16, {.muted = true});
+    frame.text("sRGB lerp", 566, 140, 170, 16 * 1.4f, 16, {.muted = true});
+    frame.text("to", 744, 140, 80, 16 * 1.4f, 16, {.muted = true});
+    frame.text("midpoint rgb / expected", 840, 140, 400, 16 * 1.4f, 16, {.muted = true});
 
     for (size_t i = 0; i < pairs.size(); ++i) {
       const Pair &pair = pairs[i];
@@ -114,35 +104,35 @@ struct ColourTrackLab : ScreenSystem<UIContext<InputAction>> {
       };
       const ColorType naive{naive_ch(pair.from.r, pair.to.r), naive_ch(pair.from.g, pair.to.g),
                             naive_ch(pair.from.b, pair.to.b), 255};
-      label(base, pair.name, 60, y + 10, 230, 18, false, "pair_" + std::to_string(i));
+      frame.text(pair.name, 60, y + 10, 230, 18 * 1.4f, 18, {.name = "pair_" + std::to_string(i), .key = base});
       swatch(base + 1, 300, y, pair.from);
       swatch(base + 2, 388, y, cur);
       swatch(base + 3, 566, y, naive);
       swatch(base + 4, 744, y, pair.to);
-      label(base + 5, rgb(cur) + " / " + pair.mid, 836, y + 12, 436, 15, false, "rgb_" + std::to_string(i));
+      frame.text(rgb(cur) + " / " + pair.mid, 836, y + 12, 436, 15 * 1.4f, 15, {.name = "rgb_" + std::to_string(i), .key = base + 5});
     }
 
     const float ay = 492.f;
-    label(200, "Alpha fades linearly: coral 255 to 60 with the same sweep.", 60, ay, 700, 18, false, "alpha_label");
+    frame.text("Alpha fades linearly: coral 255 to 60 with the same sweep.", 60, ay, 700, 18 * 1.4f, 18, {.name = "alpha_label"});
     swatch(201, 760, ay - 8, alpha_track.value_or(ColorType{255, 115, 105, 255}));
     char abuf[24];
     std::snprintf(abuf, sizeof abuf, "a: %d", int(alpha_track.value_or(ColorType{255, 115, 105, 255}).a));
-    label(202, abuf, 840, ay, 200, 18, false, "alpha_value");
+    frame.text(abuf, 840, ay, 200, 18 * 1.4f, 18, {.name = "alpha_value"});
 
-    auto spring_btn = button(context, mk(entity),
-                             box(60, 548, 300, 48).with_label(spring_on ? "Spring: blue" : "Spring: coral")
+    auto spring_btn = button(context, mk(frame.root.ent()),
+                             frame.layout(60, 548, 300, 48).with_label(spring_on ? "Spring: blue" : "Spring: coral")
                                  .with_font("AtkinsonMock", pixels(19 * s)).with_custom_text_color(ink)
                                  .with_corner_radius(10 * s).with_debug_name("spring_btn")
                                  .with(um::on_state(spring_on, {.background = {ColorType{255, 115, 105, 255}, ColorType{80, 120, 220, 255}}},
                                                     motion::Spring::smooth())));
     if (spring_btn) spring_on = !spring_on;
-    label(211, "The button background is a ui_motion colour track on a spring; toggling crosses in OKLab.", 380, 560, 820, 17, true);
-    if (button(context, mk(entity), box(60, 606, 160, 44).with_label("Replay")
+    frame.text("The button background is a ui_motion colour track on a spring; toggling crosses in OKLab.", 380, 560, 820, 17 * 1.4f, 17, {.muted = true});
+    if (button(context, mk(frame.root.ent()), frame.layout(60, 606, 160, 44).with_label("Replay")
                                              .with_font("AtkinsonMock", pixels(18 * s)).with_custom_text_color(ink)
                                              .with_custom_background({230, 220, 235, 255}).with_corner_radius(8 * s)
                                              .with_debug_name("replay_btn")))
       ++replay_stamp;
-    label(213, std::string("motion: ") + (prog.active() ? "in flight" : "settled"), 240, 616, 300, 18, false, "motion_state");
+    frame.text(std::string("motion: ") + (prog.active() ? "in flight" : "settled"), 240, 616, 300, 18 * 1.4f, 18, {.name = "motion_state"});
   }
 };
 

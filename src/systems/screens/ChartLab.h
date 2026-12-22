@@ -1,9 +1,6 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../../theme_presets.h"
-#include "../ExampleScreenRegistry.h"
+#include "../../plugins/screen_kit/screen_scaffold.h"
 #include <afterhours/src/plugins/ui/line_chart.h>
 #include <array>
 #include <cmath>
@@ -20,49 +17,42 @@ struct ChartLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
     using namespace afterhours::ui;
     using namespace afterhours::ui::imm;
     namespace charts = afterhours::charts;
-    context.theme = theme_presets::neon_dark();
-    context.theme.secondary = {67, 78, 94, 255};
-    context.scaling_mode = ScalingMode::Proportional;
+    auto theme = theme_presets::neon_dark();
+    theme.secondary = {67, 78, 94, 255};
     if (live) time += dt;
-    const float s = std::min(context.screen_height / 720.f, context.screen_width / 1280.f);
-    const float top = (context.screen_height / s - 720.f) / 2.f;
-    const float left = (context.screen_width / s - 1144.f) / 2.f;
     const auto white = afterhours::Color{238, 244, 252, 255};
     const auto muted = afterhours::Color{179, 193, 214, 255};
     const auto update_color = afterhours::Color{94, 225, 212, 255};
     const auto render_color = afterhours::Color{255, 193, 107, 255};
-    const auto box = [s, top](float x, float y, float w, float h) {
-      return ComponentConfig{}.with_size({pixels(w * s), pixels(h * s)})
-          .with_absolute_position(x * s, (y + top) * s).with_corner_radius(0)
-          .with_background(Theme::Usage::None);
-    };
-    auto root = div(context, mk(entity), ComponentConfig{}
-        .with_size({pixels(context.screen_width), pixels(context.screen_height)}).with_corner_radius(0)
-        .with_custom_background({19, 24, 34, 255}).with_debug_name("chart_root"));
+    auto frame = begin_screen(
+        context, entity, theme,
+        ScreenOptions{.background = {{19, 24, 34, 255}},
+                      .ink = white,
+                      .muted = muted,
+                      .bg_name = "chart_root",
+                      .centered_stage = true,
+                      .stage_width = 1144,
+                      .text_overflow = TextOverflow::Clip,
+                      .skip_grid_snap = false});
+    const float s = frame.s;
     int id = 0;
-    const auto label = [&](const std::string &text, float x, float y, float w, float h,
-                           float size, afterhours::Color color, const std::string &name = "") {
-      return div(context, mk(root.ent(), id++), box(left + x, y, w, h).with_label(text)
-          .with_font("AtkinsonMock", pixels(size * s)).with_custom_text_color(color)
-          .with_alignment(TextAlignment::Left).with_ignore_pointer_events().with_debug_name(name));
-    };
     const auto control = [&](float x, float y, float width, const std::string &text, const std::string &name) {
-      return box(left + x, y, width, 36).with_label(text).with_font("AtkinsonMock", pixels(20 * s))
+      return frame.layout(x, y, width, 36).with_label(text).with_font("AtkinsonMock", pixels(20 * s))
           .with_custom_background({49, 64, 88, 255}).with_custom_text_color(white)
           .with_corner_radius(7 * s).with_debug_name(name);
     };
-    div(context, mk(root.ent()), box(left, 24, 1144, 94)
+    div(context, mk(frame.root.ent()), frame.layout(0, 24, 1144, 94)
         .with_custom_background({35, 43, 57, 255}).with_corner_radius(12 * s));
-    label("Frame timing chart", 20, 34, 1104, 42, 34, white);
-    label("Synthetic demo data. Compare samples, edge cases, and two timing series.", 20, 79, 1104, 28, 21, muted);
-    label("Dataset", 20, 134, 104, 29, 22, white);
+    frame.text("Frame timing chart", 20, 34, 1104, 42, 34, {.key = id++});
+    frame.text("Synthetic demo data. Compare samples, edge cases, and two timing series.", 20, 79, 1104, 28, 21, {.muted = true, .key = id++});
+    frame.text("Dataset", 20, 134, 104, 29, 22, {.key = id++});
     constexpr std::array<const char *, 5> labels{"Empty", "Single sample", "Constant", "Negative-value test", "Multiple series"};
     constexpr std::array<float, 5> widths{100, 150, 150, 242, 198};
     float control_x = 130;
     for (int i = 0; i < 5; ++i) {
       auto config = control(control_x, 131, widths[static_cast<size_t>(i)], labels[static_cast<size_t>(i)], fmt::format("chart_case_{}", i));
       if (dataset == i) config.with_custom_background({58, 99, 156, 255}).with_border({176, 211, 255, 255}, 2 * s);
-      if (button(context, mk(root.ent(), id++), config)) {
+      if (button(context, mk(frame.root.ent(), id++), config)) {
         dataset = i;
         selected = 0;
         live = false;
@@ -70,10 +60,10 @@ struct ChartLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
       }
       control_x += widths[static_cast<size_t>(i)] + 12;
     }
-    if (button(context, mk(root.ent()), control(20, 184, 160, live ? "Pause live" : "Start live", "chart_live"))) live = !live;
-    label(live ? "Live on" : "Live off", 198, 188, 160, 28, 22, live ? update_color : muted, "chart_live_status");
-    label("Preset: " + std::string(labels[static_cast<size_t>(dataset)]), 378, 188, 430, 28, 20, white, "chart_preset");
-    if (button(context, mk(root.ent(), id++), control(846, 184, 278,
+    if (button(context, mk(frame.root.ent()), control(20, 184, 160, live ? "Pause live" : "Start live", "chart_live"))) live = !live;
+    frame.text(live ? "Live on" : "Live off", 198, 188, 160, 28, 22, {.name = "chart_live_status", .color = live ? update_color : muted, .key = id++});
+    frame.text("Preset: " + std::string(labels[static_cast<size_t>(dataset)]), 378, 188, 430, 28, 20, {.name = "chart_preset", .key = id++});
+    if (button(context, mk(frame.root.ent(), id++), control(846, 184, 278,
         budget_visible ? "120 fps budget: on" : "120 fps budget: off", "chart_budget"))) budget_visible = !budget_visible;
 
     std::vector<ChartSeries> series;
@@ -104,7 +94,7 @@ struct ChartLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
     const float label_size = 20 * s;
     const float gutter = std::max(58.f, label_size * 4.f + 10.f);
     const float vertical = std::max(28.f, label_size + 12.f);
-    const RectangleType plot{left * s + gutter, (244 + top) * s + vertical,
+    const RectangleType plot{frame.origin_x * s + gutter, (244 + frame.origin_y) * s + vertical,
                              1144 * s - gutter - 16, 312 * s - vertical * 2};
     const auto mouse = context.mouse.pos;
     const bool hovering = extent && is_mouse_inside(mouse, plot);
@@ -113,19 +103,19 @@ struct ChartLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
       const double x = std::lerp(extent->min_x, extent->max_x, static_cast<double>((mouse.x - plot.x) / plot.width));
       preview = charts::nearest_x(series.front().points, x);
     }
-    if (button(context, mk(root.ent(), id++), control(20, 579, 42, "<", "chart_previous").with_disabled(selected == 0))) --selected;
-    if (button(context, mk(root.ent(), id++), control(156, 579, 42, ">", "chart_next")
+    if (button(context, mk(frame.root.ent(), id++), control(20, 579, 42, "<", "chart_previous").with_disabled(selected == 0))) --selected;
+    if (button(context, mk(frame.root.ent(), id++), control(156, 579, 42, ">", "chart_next")
         .with_disabled(count == 0 || selected + 1 >= static_cast<size_t>(count)))) ++selected;
     const auto displayed_index = preview.value_or(selected);
     auto *fonts = afterhours::EntityHelper::get_singleton_cmp<FontManager>();
     const std::string previous_font = fonts ? fonts->active_font : std::string{};
     if (fonts) fonts->set_active("AtkinsonMock");
-    line_chart(context, mk(root.ent(), id++), series, {"ms", std::nullopt, label_size},
-        box(left, 244, 1144, 312).with_custom_background({27, 34, 46, 255})
+    line_chart(context, mk(frame.root.ent(), id++), series, {"ms", std::nullopt, label_size},
+        frame.layout(0, 244, 1144, 312).with_custom_background({27, 34, 46, 255})
             .with_corner_radius(10 * s).with_debug_name("chart_plot"));
     if (fonts) fonts->set_active(previous_font);
-    label("ms", 4, 239, 68, 25, 20, muted);
-    label("seconds", 568, 550, 124, 25, 19, muted);
+    frame.text("ms", 4, 239, 68, 25, 20, {.muted = true, .key = id++});
+    frame.text("seconds", 568, 550, 124, 25, 19, {.muted = true, .key = id++});
     if (extent) {
       const auto bounds = *extent;
       const auto position = [plot, bounds](charts::Point point) -> Vector2Type {
@@ -135,14 +125,11 @@ struct ChartLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
       for (int tick = 1; tick < 4; ++tick) {
         const double fraction = tick / 4.;
         if (bounds.min_y != bounds.max_y)
-          label(fmt::format("{:.2f}", std::lerp(bounds.max_y, bounds.min_y, fraction)),
-                4, plot.y / s - top + plot.height / s * static_cast<float>(fraction) - 13, gutter / s - 12, 26, 19, muted);
+          frame.text(fmt::format("{:.2f}", std::lerp(bounds.max_y, bounds.min_y, fraction)), 4, plot.y / s - frame.origin_y + plot.height / s * static_cast<float>(fraction) - 13, gutter / s - 12, 26, 19, {.muted = true, .key = id++});
         if (bounds.min_x != bounds.max_x)
-          label(fmt::format("{:.2f}", std::lerp(bounds.min_x, bounds.max_x, fraction)),
-                plot.x / s - left + plot.width / s * static_cast<float>(fraction) - 30,
-                (plot.y + plot.height) / s - top + 4, 82, 25, 19, muted);
+          frame.text(fmt::format("{:.2f}", std::lerp(bounds.min_x, bounds.max_x, fraction)), plot.x / s - frame.origin_x + plot.width / s * static_cast<float>(fraction) - 30, (plot.y + plot.height) / s - frame.origin_y + 4, 82, 25, 19, {.muted = true, .key = id++});
       }
-      div(context, mk(root.ent()), box(left, 244, 1144, 312)
+      div(context, mk(frame.root.ent()), frame.layout(0, 244, 1144, 312)
           .with_ignore_pointer_events().with_on_draw_fg([series, displayed_index, position, plot, s, label_size,
                                                          bounds, budget = budget_visible, update_color, render_color](RectangleType rect) {
             const float legend_y = rect.y + 16 * s;
@@ -177,26 +164,20 @@ struct ChartLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
       if (budget_visible) {
         constexpr double budget_ms = 1000. / 120.;
         const bool in_range = budget_ms >= bounds.min_y && budget_ms <= bounds.max_y;
-        label(in_range ? "Dashed line: 8.33 ms / 120 fps budget"
-                       : fmt::format("8.33 ms budget is {} this plot's range", budget_ms > bounds.max_y ? "above" : "below"),
-              594, 218, 530, 25, 18, muted, "chart_budget_status");
+        frame.text(in_range ? "Dashed line: 8.33 ms / 120 fps budget"
+                       : fmt::format("8.33 ms budget is {} this plot's range", budget_ms > bounds.max_y ? "above" : "below"), 594, 218, 530, 25, 18, {.name = "chart_budget_status", .muted = true, .key = id++});
       }
     }
-    label("Sample", 74, 583, 78, 27, 20, white);
+    frame.text("Sample", 74, 583, 78, 27, 20, {.key = id++});
     const std::string selection = count == 0 ? "No samples" : fmt::format("Sample {} of {} / {:.3f} s", displayed_index + 1, count, series.front().points[displayed_index].x);
-    label(selection, 224, 580, 396, 30, 22, white, "chart_selection");
-    label(count == 0 ? "No selection" : preview ? "Hover preview" : selected == 0 ? "First sample" : selected + 1 == static_cast<size_t>(count) ? "Last sample" : "Selected sample",
-          224, 610, 396, 23, 17, muted, "chart_selection_mode");
-    label(count == 0 ? "Update: --" : fmt::format("Update: {:.2f} ms", series.front().points[displayed_index].y),
-          646, 580, 220, 30, 22, update_color, "chart_update_value");
-    label(series.size() < 2 || count == 0 ? "Render: --" : fmt::format("Render: {:.2f} ms", series[1].points[displayed_index].y),
-          888, 580, 236, 30, 22, render_color, "chart_render_value");
-    label("Move across the plot to preview values. Tab through controls; Enter activates. Use < and > to select a sample.",
-          20, 645, 1104, 27, 19, muted);
-    label(dataset == 3 ? "Negative-value test data exercises the axis. These synthetic values are not real frame durations."
+    frame.text(selection, 224, 580, 396, 30, 22, {.name = "chart_selection", .key = id++});
+    frame.text(count == 0 ? "No selection" : preview ? "Hover preview" : selected == 0 ? "First sample" : selected + 1 == static_cast<size_t>(count) ? "Last sample" : "Selected sample", 224, 610, 396, 23, 17, {.name = "chart_selection_mode", .muted = true, .key = id++});
+    frame.text(count == 0 ? "Update: --" : fmt::format("Update: {:.2f} ms", series.front().points[displayed_index].y), 646, 580, 220, 30, 22, {.name = "chart_update_value", .color = update_color, .key = id++});
+    frame.text(series.size() < 2 || count == 0 ? "Render: --" : fmt::format("Render: {:.2f} ms", series[1].points[displayed_index].y), 888, 580, 236, 30, 22, {.name = "chart_render_value", .color = render_color, .key = id++});
+    frame.text("Move across the plot to preview values. Tab through controls; Enter activates. Use < and > to select a sample.", 20, 645, 1104, 27, 19, {.muted = true, .key = id++});
+    frame.text(dataset == 3 ? "Negative-value test data exercises the axis. These synthetic values are not real frame durations."
                       : fmt::format("{} samples / {} series / 60 samples per second / synthetic values / x: seconds / y: milliseconds",
-                                    count, series.size()),
-          20, 678, 1104, 27, 18, muted, "chart_metadata");
+                                    count, series.size()), 20, 678, 1104, 27, 18, {.name = "chart_metadata", .muted = true, .key = id++});
   }
 };
 

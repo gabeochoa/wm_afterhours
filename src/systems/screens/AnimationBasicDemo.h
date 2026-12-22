@@ -1,10 +1,6 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../../theme_presets.h"
-#include "../ExampleScreenRegistry.h"
-#include <afterhours/ah.h>
+#include "../../plugins/screen_kit/screen_scaffold.h"
 #include <afterhours/src/plugins/animation.h>
 #include <array>
 #include <optional>
@@ -85,36 +81,27 @@ struct AnimationBasicDemo : ScreenSystem<UIContext<InputAction>> {
                      UIContext<InputAction> &context, float) override {
     // Start animations on first frame
     start_animations();
-    context.theme = afterhours::ui::theme_presets::neon_dark();
-    context.scaling_mode = ScalingMode::Proportional;
-    const float s = std::min(context.screen_height / 720.f, context.screen_width / 1280.f);
-    const float top = (context.screen_height / s - 720.f) / 2.f;
-    const float left = (context.screen_width / s - 1144.f) / 2.f;
+    auto theme = theme_presets::neon_dark();
     const auto muted = afterhours::Color{183, 194, 214, 255};
     const auto border = afterhours::Color{75, 87, 108, 255};
-    const auto box = [s, top](float x, float y, float w, float h) {
-      return ComponentConfig{}.with_size({pixels(w * s), pixels(h * s)})
-          .with_absolute_position(x * s, (y + top) * s).with_corner_radius(0)
-          .with_background(Theme::Usage::None);
-    };
-    // Background
-    auto root = div(context, mk(entity), ComponentConfig{}
-        .with_size({pixels(context.screen_width), pixels(context.screen_height)}).with_corner_radius(0)
-        .with_custom_background(bg_dark).with_debug_name("basic_canvas"));
+    auto frame = begin_screen(
+        context, entity, theme,
+        ScreenOptions{.background = bg_dark,
+                      .ink = text_light,
+                      .muted = muted,
+                      .bg_name = "basic_canvas",
+                      .centered_stage = true,
+                      .stage_width = 1144,
+                      .text_overflow = TextOverflow::Clip,
+                      .skip_grid_snap = false});
+    const float s = frame.s;
     int id = 0;
-    const auto label = [&](const std::string &text, float x, float y, float w, float h,
-                           float size, afterhours::Color color, const std::string &name = "", bool emphasis = false) {
-      return div(context, mk(root.ent(), id++), box(left + x, y, w, h).with_label(text)
-          .with_font(emphasis ? "AtkinsonMockBold" : "AtkinsonMock", pixels(size * s))
-          .with_custom_text_color(color).with_alignment(TextAlignment::Left)
-          .with_ignore_pointer_events().with_debug_name(name));
-    };
-    div(context, mk(root.ent()), box(left, 24, 1144, 96)
+    div(context, mk(frame.root.ent()), frame.layout(0, 24, 1144, 96)
         .with_custom_background({36, 43, 57, 255}).with_corner_radius(12 * s));
     // Title
-    label("Animation basics", 24, 35, 1096, 42, 34, text_light);
+    frame.text("Animation basics", 24, 35, 1096, 42, 34, {.key = id++});
     // Subtitle
-    label("Slide, fade, scale. Replay together or inspect one motion at a time.", 24, 81, 1096, 27, 21, muted);
+    frame.text("Slide, fade, scale. Replay together or inspect one motion at a time.", 24, 81, 1096, 27, 21, {.muted = true, .key = id++});
     const std::array<BasicAnimKey, 3> keys{BasicAnimKey::SlideIn, BasicAnimKey::FadeIn, BasicAnimKey::ScaleUp};
     const std::array<afterhours::Color, 3> colors{box_green, box_blue, box_purple};
     const std::array<const char *, 3> titles{"01  Slide in", "02  Fade in", "03  Scale up"};
@@ -125,21 +112,21 @@ struct AnimationBasicDemo : ScreenSystem<UIContext<InputAction>> {
       const float x = i * 388.f;
       const float value = get_anim_value(keys[i]);
       const bool active = track(keys[i]).active();
-      div(context, mk(root.ent(), id++), box(left + x, 140, 368, 412)
+      div(context, mk(frame.root.ent(), id++), frame.layout(x, 140, 368, 412)
           .with_custom_background({32, 38, 51, 255}).with_border(border, s).with_corner_radius(12 * s));
-      label(titles[i], x + 20, 152, 328, 33, 27, colors[i]);
-      label(timing[i], x + 20, 193, 328, 25, 20, muted);
-      label(ranges[i], x + 20, 222, 328, 25, 19, text_light);
+      frame.text(titles[i], x + 20, 152, 328, 33, 27, {.color = colors[i], .key = id++});
+      frame.text(timing[i], x + 20, 193, 328, 25, 20, {.muted = true, .key = id++});
+      frame.text(ranges[i], x + 20, 222, 328, 25, 19, {.key = id++});
       const float base_x = x + (i == 0 ? 224.f : 124.f);
       if (i == 0) {
-        div(context, mk(root.ent(), id++), box(left + x + 24, 262, 120, 120)
+        div(context, mk(frame.root.ent(), id++), frame.layout(x + 24, 262, 120, 120)
             .with_on_draw_fg([s](RectangleType r) {
               afterhours::draw_rectangle_rounded_lines_ex(r, .15f, 16, 2 * s, {84, 131, 105, 255});
             }).with_ignore_pointer_events());
-        label("origin", x + 51, 304, 74, 28, 19, muted);
+        frame.text("origin", x + 51, 304, 74, 28, 19, {.muted = true, .key = id++});
       }
       if (i == 1) {
-        div(context, mk(root.ent(), id++), box(left + base_x - 12, 250, 144, 144)
+        div(context, mk(frame.root.ent(), id++), frame.layout(base_x - 12, 250, 144, 144)
             .with_on_draw_bg([](RectangleType r) {
               const float cell = r.width / 10;
               for (int row = 0; row < 10; ++row)
@@ -149,32 +136,31 @@ struct AnimationBasicDemo : ScreenSystem<UIContext<InputAction>> {
             }).with_ignore_pointer_events());
       }
       if (i == 2)
-        div(context, mk(root.ent(), id++), box(left + base_x - 3, 259, 126, 126)
+        div(context, mk(frame.root.ent(), id++), frame.layout(base_x - 3, 259, 126, 126)
             .with_on_draw_fg([s](RectangleType r) {
               afterhours::draw_rectangle_rounded_lines_ex(r, .17f, 16, s, {192, 158, 215, 255});
             }).with_ignore_pointer_events());
-      auto specimen = box(left + base_x + (i == 0 ? value : 0.f), 262, 120, 120)
+      auto specimen = frame.layout(base_x + (i == 0 ? value : 0.f), 262, 120, 120)
           .with_custom_background(i == 1 ? afterhours::colors::opacity_pct(colors[i], value) : colors[i])
           .with_corner_radius(8 * s).with_ignore_pointer_events().with_debug_name(std::string(names[i]) + "_box");
       if (i == 2) specimen.with_scale(value);
-      div(context, mk(root.ent(), id++), specimen);
+      div(context, mk(frame.root.ent(), id++), specimen);
       const std::string metric = i == 0 ? fmt::format("x offset: {:.0f}px", value)
                                 : i == 1 ? fmt::format("opacity: {:.0f}%", value * 100)
                                          : fmt::format("scale: {:.0f}%", value * 100);
-      div(context, mk(root.ent(), id++), box(left + x + 20, 397, 328, 32)
+      div(context, mk(frame.root.ent(), id++), frame.layout(x + 20, 397, 328, 32)
           .with_custom_background({23, 29, 40, 255}).with_corner_radius(8 * s));
-      label(metric, x + 32, 397, 304, 32, 27, text_light, std::string(names[i]) + "_metric", true);
-      if (button(context, mk(root.ent(), id++), box(left + x + 20, 439, 144, 35)
+      frame.text(metric, x + 32, 397, 304, 32, 27, {.name = std::string(names[i]) + "_metric", .font = "AtkinsonMockBold", .key = id++});
+      if (button(context, mk(frame.root.ent(), id++), frame.layout(x + 20, 439, 144, 35)
           .with_label("Replay " + std::string(names[i])).with_font("AtkinsonMock", pixels(20 * s))
           .with_custom_background({53, 70, 97, 255}).with_custom_text_color(text_light).with_corner_radius(4 * s)
           .with_debug_name("replay_" + std::string(names[i])))) start_animations(keys[i]);
-      label(active ? "Running" : "Complete", x + 184, 442, 164, 28, 19, muted,
-            std::string(names[i]) + "_phase");
+      frame.text(active ? "Running" : "Complete", x + 184, 442, 164, 28, 19, {.name = std::string(names[i]) + "_phase", .muted = true, .key = id++});
       const std::array<const char *, 3> phases{"Start", "Midpoint", "End"};
       for (int step = 0; step < 3; ++step) {
-        label(phases[step], x + 20 + step * 112, 482, 104, 23, 16, muted);
+        frame.text(phases[step], x + 20 + step * 112, 482, 104, 23, 16, {.muted = true, .key = id++});
         const float preview = step == 0 ? 0.f : step == 2 ? 1.f : i == 2 ? 1.15f * (1.f - 1.f / 36.f) : .75f;
-        div(context, mk(root.ent(), id++), box(left + x + 20 + step * 112, 509, 96, 26)
+        div(context, mk(frame.root.ent(), id++), frame.layout(x + 20 + step * 112, 509, 96, 26)
             .with_on_draw_bg([i, preview, color = colors[i]](RectangleType r) {
               afterhours::draw_rectangle(r, {23, 29, 40, 255});
               float width = r.height - 6.f;
@@ -189,15 +175,15 @@ struct AnimationBasicDemo : ScreenSystem<UIContext<InputAction>> {
     const float clock_duration = duration(clock_key);
     const float time = elapsed(clock_key);
     const std::string replay_name = !last_replayed ? "all three" : clock_key == BasicAnimKey::FadeIn ? "fade" : clock_key == BasicAnimKey::SlideIn ? "slide" : "scale";
-    label(fmt::format("Last replay: {}  /  {:.2f} of {:.1f} s", replay_name, time, clock_duration), 0, 567, 1144, 28, 21, text_light, "basic_timeline_label");
-    div(context, mk(root.ent()), box(left, 604, 1144, 8)
+    frame.text(fmt::format("Last replay: {}  /  {:.2f} of {:.1f} s", replay_name, time, clock_duration), 0, 567, 1144, 28, 21, {.name = "basic_timeline_label", .key = id++});
+    div(context, mk(frame.root.ent()), frame.layout(0, 604, 1144, 8)
         .with_custom_background({66, 79, 101, 255}).with_ignore_pointer_events()
         .with_on_draw_fg([time, clock_duration](RectangleType r) {
           afterhours::draw_rectangle({r.x, r.y, r.width * time / clock_duration, r.height}, {129, 167, 232, 255});
           afterhours::draw_circle_v({r.x + r.width * time / clock_duration, r.y + r.height / 2}, r.height * .8f, {235, 240, 250, 255});
         }));
     // ========== Restart Button ==========
-    if (button(context, mk(root.ent()), box(left, 612, 240, 40)
+    if (button(context, mk(frame.root.ent()), frame.layout(0, 612, 240, 40)
         .with_label("Replay all animations").with_font("AtkinsonMock", pixels(23 * s))
         .with_custom_background({62, 104, 173, 255}).with_custom_text_color(text_light).with_corner_radius(4 * s)
         .with_debug_name("restart_btn"))) {
@@ -206,8 +192,8 @@ struct AnimationBasicDemo : ScreenSystem<UIContext<InputAction>> {
     }
     bool running = false;
     for (auto key : keys) running |= track(key).active();
-    label(running ? "Running" : "Complete", 270, 616, 170, 30, 23, text_light, "basic_phase");
-    label("Thumbnails show 0%, 50% and 100% of each duration.", 500, 616, 644, 30, 19, muted);
+    frame.text(running ? "Running" : "Complete", 270, 616, 170, 30, 23, {.name = "basic_phase", .key = id++});
+    frame.text("Thumbnails show 0%, 50% and 100% of each duration.", 500, 616, 644, 30, 19, {.muted = true, .key = id++});
   }
 
 };

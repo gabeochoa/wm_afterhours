@@ -1,10 +1,6 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../../theme_presets.h"
-#include "../ExampleScreenRegistry.h"
-#include <afterhours/ah.h>
+#include "../../plugins/screen_kit/screen_scaffold.h"
 #include <array>
 
 using namespace afterhours::ui;
@@ -44,43 +40,33 @@ struct CircularProgressShowcase : ScreenSystem<UIContext<InputAction>> {
     theme.secondary = track_dark;
     theme.accent = accent_purple;
     theme.roundness = 0.15f;
-    context.theme = theme;
-    context.scaling_mode = ScalingMode::Proportional;
-    const float s = std::min(context.screen_height / 720.f, context.screen_width / 1280.f);
-    const float top = (context.screen_height / s - 720.f) / 2.f;
-    const float left = (context.screen_width / s - 1144.f) / 2.f;
     const afterhours::Color muted{187, 201, 220, 255};
-    const auto box = [s, top](float x, float y, float w, float h) {
-      return ComponentConfig{}.with_size({pixels(w * s), pixels(h * s)})
-          .with_absolute_position(x * s, (y + top) * s).with_corner_radius(0)
-          .with_background(Theme::Usage::None);
-    };
-    auto root = div(context, mk(entity), ComponentConfig{}
-        .with_size({pixels(context.screen_width), pixels(context.screen_height)})
-        .with_custom_background(bg_dark).with_corner_radius(0).with_debug_name("circular_canvas"));
+    auto frame = begin_screen(
+        context, entity, theme,
+        ScreenOptions{.background = bg_dark,
+                      .ink = text_light,
+                      .muted = muted,
+                      .bg_name = "circular_canvas",
+                      .centered_stage = true,
+                      .stage_width = 1144,
+                      .text_overflow = TextOverflow::Clip,
+                      .skip_grid_snap = false});
+    const float s = frame.s;
     int id = 0;
-    const auto label = [&](const std::string &value, float x, float y, float w, float h, float size,
-                           afterhours::Color color, const std::string &name = "", bool center = false) {
-      return div(context, mk(root.ent(), id++), box(left + x, y, w, h).with_label(value)
-          .with_font("AtkinsonMock", pixels(size * s)).with_custom_text_color(color)
-          .with_alignment(center ? TextAlignment::Center : TextAlignment::Left)
-          .with_ignore_pointer_events().with_debug_name(name));
-    };
     const auto ring = [&](float x, float y, float diameter, float thickness, float value,
                           afterhours::Color color, const std::string &name) {
-      return circular_progress(context, mk(root.ent(), id++), value,
-          box(left + x, y, diameter, diameter).with_custom_background(color)
+      return circular_progress(context, mk(frame.root.ent(), id++), value,
+          frame.layout(x, y, diameter, diameter).with_custom_background(color)
           .with_border(track_dark, pixels(thickness * s)).with_debug_name(name));
     };
-    div(context, mk(root.ent()), box(left, 24, 1144, 82)
+    div(context, mk(frame.root.ent()), frame.layout(0, 24, 1144, 82)
         .with_custom_background(card_dark).with_corner_radius(12 * s));
     // Title
-    label("Circular progress indicators", 20, 29, 1104, 42, 34, text_light);
+    frame.text("Circular progress indicators", 20, 29, 1104, 42, 34, {.key = id++});
     // Subtitle
-    label("Arcs fill clockwise from the top (-90 degrees). Compare diameter, stroke, color and value.",
-          20, 76, 1104, 25, 20, muted);
+    frame.text("Arcs fill clockwise from the top (-90 degrees). Compare diameter, stroke, color and value.", 20, 76, 1104, 25, 20, {.muted = true, .key = id++});
     const auto control = [&](const std::string &text, float x, float width, const std::string &name) {
-      return button(context, mk(root.ent(), id++), box(left + x, 116, width, 36)
+      return button(context, mk(frame.root.ent(), id++), frame.layout(x, 116, width, 36)
           .with_label(text).with_font("AtkinsonMock", pixels(20 * s))
           .with_custom_background({52, 68, 92, 255}).with_custom_text_color(text_light)
           .with_corner_radius(7 * s).with_debug_name(name));
@@ -92,7 +78,7 @@ struct CircularProgressShowcase : ScreenSystem<UIContext<InputAction>> {
     }
     if (control(compare_static ? "Restore original samples" : "Match static samples at 75%", 352, 310,
                 "circular_compare")) compare_static = !compare_static;
-    label("30 percentage points/s / 3.33s full cycle", 682, 121, 462, 28, 18, muted);
+    frame.text("30 percentage points/s / 3.33s full cycle", 682, 121, 462, 28, 18, {.muted = true, .key = id++});
     // Animate the progress value
     if (!paused) {
       animated_progress += dt * animation_speed;
@@ -111,29 +97,25 @@ struct CircularProgressShowcase : ScreenSystem<UIContext<InputAction>> {
     // Top row (4 cards)
     for (int i = 0; i < 4; ++i) {
       const float x = i * 290.f;
-      div(context, mk(root.ent(), id++), box(left + x, 164, 274, 180)
+      div(context, mk(frame.root.ent(), id++), frame.layout(x, 164, 274, 180)
           .with_custom_background(card_dark).with_corner_radius(10 * s)
           .with_debug_name("card_" + std::to_string((i + 1) * 10)));
       // Card title
-      label(names[i], x + 16, 172, 242, 30, 25, text_light);
+      frame.text(names[i], x + 16, 172, 242, 30, 25, {.key = id++});
       // Progress ring
       ring(x + 97, 211, 80, thicknesses[i], values[i], colors[i], "progress_" + std::to_string((i + 1) * 10));
       // Value label
-      label(fmt::format("{:.0f}%", values[i] * 100), x + 97, 236, 80, 30, 20, colors[i],
-            "circular_value_" + std::to_string(i), true);
+      frame.text(fmt::format("{:.0f}%", values[i] * 100), x + 97, 236, 80, 30, 20, {.name = "circular_value_" + std::to_string(i), .color = colors[i], .alignment = TextAlignment::Center, .key = id++});
       // Description label
-      label(fmt::format("Stroke {:.1f}px / diameter {:.0f}px", thicknesses[i] * s, 80 * s),
-            x + 12, 301, 250, 24, 17, muted);
-      label(i == 1 ? fmt::format("{} / {:.2f}s elapsed", paused ? "Paused" : "Running", elapsed)
-                   : i == 0 ? "75% / start -90 degrees" : compare_static ? "Matched: 75% / cyan" : "Original value and color",
-            x + 12, 325, 250, 18, 15, muted, "circular_state_" + std::to_string(i));
+      frame.text(fmt::format("Stroke {:.1f}px / diameter {:.0f}px", thicknesses[i] * s, 80 * s), x + 12, 301, 250, 24, 17, {.muted = true, .key = id++});
+      frame.text(i == 1 ? fmt::format("{} / {:.2f}s elapsed", paused ? "Paused" : "Running", elapsed)
+                   : i == 0 ? "75% / start -90 degrees" : compare_static ? "Matched: 75% / cyan" : "Original value and color", x + 12, 325, 250, 18, 15, {.name = "circular_state_" + std::to_string(i), .muted = true, .key = id++});
     }
 
     // "Size Variations" section header
-    label("Diameter", 0, 353, 160, 29, 24, text_light);
-    label(compare_static ? "Size comparison: 75%, cyan, shared stroke. The live ring is unchanged."
-                         : "Original samples: color, value and stroke vary. Match samples to isolate diameter.",
-          170, 354, 974, 28, 18, muted, "circular_size_mode");
+    frame.text("Diameter", 0, 353, 160, 29, 24, {.key = id++});
+    frame.text(compare_static ? "Size comparison: 75%, cyan, shared stroke. The live ring is unchanged."
+                         : "Original samples: color, value and stroke vary. Match samples to isolate diameter.", 170, 354, 974, 28, 18, {.name = "circular_size_mode", .muted = true, .key = id++});
     const std::array<float, 5> sizes{28.f, 40.f, 52.f, 64.f, 80.f};
     const std::array<afterhours::Color, 5> size_colors{accent_cyan, accent_purple, accent_green, accent_orange, accent_pink};
     const std::array<float, 5> original_values{.25f, .50f, .75f, .90f, 1.f};
@@ -143,43 +125,37 @@ struct CircularProgressShowcase : ScreenSystem<UIContext<InputAction>> {
       const float thickness = compare_static ? 3.f : std::max(3.f, sizes[i] * .1f);
       const float value = compare_static ? .75f : original_values[i];
       const auto color = compare_static ? accent_cyan : size_colors[i];
-      div(context, mk(root.ent(), id++), box(left + x, 386, 216, 150)
+      div(context, mk(frame.root.ent(), id++), frame.layout(x, 386, 216, 150)
           .with_custom_background(card_dark).with_corner_radius(10 * s)
           .with_debug_name("size_card_" + std::to_string(i)));
       // Size label
-      label(fmt::format("Diameter {:.0f}px", sizes[i] * s), x + 12, 389, 192, 26, 21, text_light,
-            "size_label_" + std::to_string(i), true);
+      frame.text(fmt::format("Diameter {:.0f}px", sizes[i] * s), x + 12, 389, 192, 26, 21, {.name = "size_label_" + std::to_string(i), .alignment = TextAlignment::Center, .key = id++});
       // Progress indicator
       ring(x + (216 - sizes[i]) / 2, 456 - sizes[i] / 2, sizes[i], thickness, value,
             color, "progress_size_" + std::to_string(i));
-      label(fmt::format("{:.0f}%{}", value * 100, value == 1.f ? " Completed" : ""),
-            x + 5, 497, 206, 21, 17, muted, "progress_label_" + std::to_string(i), true);
-      label(fmt::format("Stroke {:.1f}px", thickness * s), x + 5, 518, 206, 18, 15, muted,
-            "stroke_label_" + std::to_string(i), true);
+      frame.text(fmt::format("{:.0f}%{}", value * 100, value == 1.f ? " Completed" : ""), x + 5, 497, 206, 21, 17, {.name = "progress_label_" + std::to_string(i), .muted = true, .alignment = TextAlignment::Center, .key = id++});
+      frame.text(fmt::format("Stroke {:.1f}px", thickness * s), x + 5, 518, 206, 18, 15, {.name = "stroke_label_" + std::to_string(i), .muted = true, .alignment = TextAlignment::Center, .key = id++});
     }
 
-    div(context, mk(root.ent()), box(left, 548, 780, 156)
+    div(context, mk(frame.root.ent()), frame.layout(0, 548, 780, 156)
         .with_custom_background(card_dark).with_corner_radius(10 * s));
-    label("MAIN / diameter / stroke / value", 12, 551, 370, 26, 18, text_light);
-    label("SIZE / diameter / stroke / value", 406, 551, 362, 26, 18, text_light);
+    frame.text("MAIN / diameter / stroke / value", 12, 551, 370, 26, 18, {.key = id++});
+    frame.text("SIZE / diameter / stroke / value", 406, 551, 362, 26, 18, {.key = id++});
     for (int i = 0; i < 5; ++i) {
       if (i < 4)
-        label(fmt::format("{}  {:.0f}px / {:.1f}px / {:.0f}%", names[i], 80 * s, thicknesses[i] * s, values[i] * 100),
-              12, 578 + i * 24.f, 370, 24, 17, colors[i]);
-      label(fmt::format("{:.0f}px / {:.1f}px / {:.0f}%", sizes[i] * s,
+        frame.text(fmt::format("{}  {:.0f}px / {:.1f}px / {:.0f}%", names[i], 80 * s, thicknesses[i] * s, values[i] * 100), 12, 578 + i * 24.f, 370, 24, 17, {.color = colors[i], .key = id++});
+      frame.text(fmt::format("{:.0f}px / {:.1f}px / {:.0f}%", sizes[i] * s,
                          (compare_static ? 3.f : std::max(3.f, sizes[i] * .1f)) * s,
-                         (compare_static ? .75f : original_values[i]) * 100),
-            406, 578 + i * 24.f, 362, 24, 17, compare_static ? accent_cyan : size_colors[i]);
+                         (compare_static ? .75f : original_values[i]) * 100), 406, 578 + i * 24.f, 362, 24, 17, {.color = compare_static ? accent_cyan : size_colors[i], .key = id++});
     }
-    label(fmt::format("Live phase: {:.2f}s / 3.33s", animated_progress / animation_speed),
-          12, 674, 370, 24, 17, muted, "circular_live_phase");
-    div(context, mk(root.ent()), box(left + 796, 540, 348, 164)
+    frame.text(fmt::format("Live phase: {:.2f}s / 3.33s", animated_progress / animation_speed), 12, 674, 370, 24, 17, {.name = "circular_live_phase", .muted = true, .key = id++});
+    div(context, mk(frame.root.ent()), frame.layout(796, 540, 348, 164)
         .with_custom_background(card_dark).with_corner_radius(10 * s));
-    label("Thin detail", 808, 553, 156, 29, 23, text_light);
-    label("1.75x geometry", 808, 587, 156, 25, 19, muted);
-    label(fmt::format("{:.0f}px diameter", 140 * s), 808, 615, 156, 24, 17, muted);
-    label(fmt::format("{:.1f}px stroke", 5.2f * s), 808, 642, 156, 24, 17, muted);
-    label("Same ring component", 808, 673, 156, 23, 14, muted);
+    frame.text("Thin detail", 808, 553, 156, 29, 23, {.key = id++});
+    frame.text("1.75x geometry", 808, 587, 156, 25, 19, {.muted = true, .key = id++});
+    frame.text(fmt::format("{:.0f}px diameter", 140 * s), 808, 615, 156, 24, 17, {.muted = true, .key = id++});
+    frame.text(fmt::format("{:.1f}px stroke", 5.2f * s), 808, 642, 156, 24, 17, {.muted = true, .key = id++});
+    frame.text("Same ring component", 808, 673, 156, 23, 14, {.muted = true, .key = id++});
     ring(982, 552, 140, 5.2f, values[3], colors[3], "progress_thin_detail");
   }
 };

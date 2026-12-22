@@ -89,6 +89,10 @@ struct ScreenFrame {
   afterhours::ui::TextOverflow text_overflow =
       afterhours::ui::TextOverflow::Wrap;
   bool skip_grid_snap = true;
+  // Where the stage sits, in design units. A screen that gets a screen-
+  // space rect back from a widget needs this to place labels against it.
+  float origin_x = 0.f;
+  float origin_y = 0.f;
 
   static int identity(const std::string &name, std::optional<int> key) {
     if (key)
@@ -270,7 +274,13 @@ inline ScreenFrame begin_screen(afterhours::ui::UIContext<InputAction> &ctx,
                      .theme = theme,
                      .font = opts.font,
                      .text_overflow = opts.text_overflow,
-                     .skip_grid_snap = opts.skip_grid_snap};
+                     .skip_grid_snap = opts.skip_grid_snap,
+                     .origin_x = opts.centered_stage
+                                     ? (ctx.screen_width / s - opts.stage_width) / 2
+                                     : 0.f,
+                     .origin_y = opts.centered_stage
+                                     ? (ctx.screen_height / s - opts.stage_height) / 2
+                                     : 0.f};
 }
 
 // The art loop screens repeat (AngryBirdsSettings::load_art): one texture

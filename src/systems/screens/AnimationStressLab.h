@@ -1,11 +1,7 @@
 #pragma once
 
-#include "../../external.h"
+#include "../../plugins/screen_kit/screen_scaffold.h"
 #include "../../frame_stats.h"
-#include "../../input_mapping.h"
-#include "../../theme_presets.h"
-#include "../ExampleScreenRegistry.h"
-#include <afterhours/ah.h>
 #include <afterhours/src/plugins/animation_presets/effect_presets.h>
 #include <afterhours/src/plugins/ui/text_unit_motion.h>
 #include <afterhours/src/plugins/ui_motion.h>
@@ -33,8 +29,7 @@ struct AnimationStressLab : ScreenSystem<UIContext<InputAction>> {
   void for_each_with(afterhours::Entity &entity, UIContext<InputAction> &context,
                      float dt) override {
     namespace motion = afterhours::motion;
-    context.theme = afterhours::ui::theme_presets::neon_dark();
-    context.scaling_mode = ScalingMode::Proportional;
+    auto theme = theme_presets::neon_dark();
     if (!paused) {
       stats.push(dt);
       phaseClock += dt;
@@ -43,30 +38,21 @@ struct AnimationStressLab : ScreenSystem<UIContext<InputAction>> {
         springPhase = !springPhase;
       }
     }
-    const float s = std::min(context.screen_width / 1280.f, context.screen_height / 720.f);
     const afterhours::Color ink{232, 238, 248, 255}, muted{160, 172, 196, 255};
-    const auto box = [s](float x, float y, float w, float h) {
-      return ComponentConfig{}.with_size({pixels(w * s), pixels(h * s)})
-          .with_absolute_position(x * s, y * s).with_corner_radius(0);
-    };
-    auto root = div(context, mk(entity), ComponentConfig{}
-                        .with_size({pixels(context.screen_width), pixels(context.screen_height)})
-                        .with_custom_background({16, 20, 30, 255}).with_corner_radius(0)
-                        .with_debug_name("anim_stress_root"));
+    auto frame = begin_screen(
+        context, entity, theme,
+        ScreenOptions{.background = {{16, 20, 30, 255}},
+                      .ink = ink,
+                      .muted = muted,
+                      .bg_name = "anim_stress_root",
+                      .text_overflow = TextOverflow::Clip,
+                      .skip_grid_snap = false});
+    const float s = frame.s;
     int id = 0;
-    const auto label = [&](const std::string &text, float x, float y, float w, float size,
-                           bool dim = false, const std::string &debug = "") {
-      return div(context, mk(root.ent(), id++),
-                 box(x, y, w, size * 1.4f).with_label(text)
-                     .with_font("AtkinsonMock", pixels(size * s))
-                     .with_custom_text_color(dim ? muted : ink)
-                     .with_alignment(TextAlignment::Left).with_background(Theme::Usage::None)
-                     .with_ignore_pointer_events().with_debug_name(debug));
-    };
     const auto control = [&](const std::string &text, float x, float y, float w,
                              const std::string &debug, bool primary = false) {
-      return button(context, mk(root.ent(), id++),
-                    box(x, y, w, 40).with_label(text)
+      return button(context, mk(frame.root.ent(), id++),
+                    frame.layout(x, y, w, 40).with_label(text)
                         .with_font("AtkinsonMock", pixels(17 * s)).with_corner_radius(8 * s)
                         .with_custom_background(primary ? afterhours::Color{0, 105, 98, 255}
                                                         : afterhours::Color{44, 54, 74, 255})
@@ -84,15 +70,13 @@ struct AnimationStressLab : ScreenSystem<UIContext<InputAction>> {
     const float phase = paused ? 0.5f : motion::anim(Key::Phase).value_or(0.f);
     const int count = items();
 
-    label("Animation stress: every new animation type, at scale", 48, 28, 800, 26, false,
-          "anim_stress_title");
-    label(fmt::format("frame {:.1f} fps  avg {:.2f} ms  p95 {:.2f} ms  max {:.2f} ms  items/row "
+    frame.text("Animation stress: every new animation type, at scale", 48, 28, 800, 26 * 1.4f, 26, {.name = "anim_stress_title", .key = id++});
+    frame.text(fmt::format("frame {:.1f} fps  avg {:.2f} ms  p95 {:.2f} ms  max {:.2f} ms  items/row "
                       "{}  widgets ~{}",
-                      stats.fps, stats.avgMs, stats.p95Ms, stats.maxMs, count, count * 6),
-          48, 66, 900, 16, true, "anim_stress_stats");
-    label("Items per row", 950, 40, 140, 14, true);
-    slider(context, mk(root.ent()), itemsSlider,
-           box(950, 62, 220, 28).with_debug_name("anim_stress_items"));
+                      stats.fps, stats.avgMs, stats.p95Ms, stats.maxMs, count, count * 6), 48, 66, 900, 16 * 1.4f, 16, {.name = "anim_stress_stats", .muted = true, .key = id++});
+    frame.text("Items per row", 950, 40, 140, 14 * 1.4f, 14, {.muted = true, .key = id++});
+    slider(context, mk(frame.root.ent()), itemsSlider,
+           frame.layout(950, 62, 220, 28).with_debug_name("anim_stress_items"));
     if (control(paused ? "Resume" : "Pause", 950, 100, 104, "anim_stress_pause"))
       paused = !paused;
     if (control("Restart", 1062, 100, 108, "anim_stress_restart", true))
@@ -103,7 +87,7 @@ struct AnimationStressLab : ScreenSystem<UIContext<InputAction>> {
     const float rowX = 210.f, gap = 5.f;
     const float itemW = std::min(30.f, (1224.f - rowX) / static_cast<float>(count) - gap);
     const auto rowLabel = [&](const char *text, float y) {
-      label(text, 48, y + 8, 156, 14, true);
+      frame.text(text, 48, y + 8, 156, 14 * 1.4f, 14, {.muted = true, .key = id++});
     };
     const auto tri = [](float p) { return p < 0.5f ? p * 2.f : 2.f - p * 2.f; };
 
@@ -115,16 +99,16 @@ struct AnimationStressLab : ScreenSystem<UIContext<InputAction>> {
       std::array<float, 4> mix{};
       for (size_t k = 0; k < 4; ++k)
         mix[k] = a[k] + (b[k] - a[k]) * t;
-      div(context, mk(root.ent(), id++),
-          box(rowX + i * (itemW + gap), 168, itemW, 40)
+      div(context, mk(frame.root.ent(), id++),
+          frame.layout(rowX + i * (itemW + gap), 168, itemW, 40)
               .with_custom_background(motion::Components<ColorType>::from(mix))
               .with_corner_radius(5 * s).with_ignore_pointer_events());
     }
 
     rowLabel("Text units", 224);
     for (int i = 0; i < count; ++i) {
-      auto cell = div(context, mk(root.ent(), id++),
-                      box(rowX + i * (itemW + gap), 224, itemW, 40)
+      auto cell = div(context, mk(frame.root.ent(), id++),
+                      frame.layout(rowX + i * (itemW + gap), 224, itemW, 40)
                           .with_label("Ab").with_font("AtkinsonMock", pixels(17 * s))
                           .with_custom_text_color(ink).with_alignment(TextAlignment::Left)
                           .with_background(Theme::Usage::None).with_ignore_pointer_events()
@@ -143,8 +127,8 @@ struct AnimationStressLab : ScreenSystem<UIContext<InputAction>> {
       const auto &preset = afterhours::presets::effect_presets[static_cast<size_t>(i) % 17];
       const float t = tri(std::fmod(phase + static_cast<float>(i) * 0.05f, 1.f));
       const float x = rowX + i * (itemW + gap);
-      div(context, mk(root.ent(), id++),
-          box(x, 280, itemW, 40).with_background(Theme::Usage::None).with_ignore_pointer_events()
+      div(context, mk(frame.root.ent(), id++),
+          frame.layout(x, 280, itemW, 40).with_background(Theme::Usage::None).with_ignore_pointer_events()
               .with_on_draw_fg([preset, t](RectangleType r) {
                 const auto q = afterhours::presets::effect_quad(preset, r, t);
                 afterhours::draw_quad(q.corners, {80, 140, 220,
@@ -156,8 +140,8 @@ struct AnimationStressLab : ScreenSystem<UIContext<InputAction>> {
     for (int i = 0; i < count; ++i) {
       const auto &preset = afterhours::presets::effect_presets[0];
       const float t = tri(std::fmod(phase + static_cast<float>(i) * 0.05f, 1.f));
-      div(context, mk(root.ent(), id++),
-          box(rowX + i * (itemW + gap), 336, itemW, 40)
+      div(context, mk(frame.root.ent(), id++),
+          frame.layout(rowX + i * (itemW + gap), 336, itemW, 40)
               .with_custom_background(afterhours::Color{52, 68, 96, 255})
               .with_corner_radius(5 * s)
               .with_blur(afterhours::presets::effect_blur_radius(preset, t))
@@ -167,16 +151,16 @@ struct AnimationStressLab : ScreenSystem<UIContext<InputAction>> {
     rowLabel("Relayout", 392);
     for (int i = 0; i < count; ++i) {
       const float w = 14.f + tri(std::fmod(phase + static_cast<float>(i) * 0.08f, 1.f)) * 18.f;
-      div(context, mk(root.ent(), id++),
-          box(rowX + i * (itemW + gap), 392, w, 40)
+      div(context, mk(frame.root.ent(), id++),
+          frame.layout(rowX + i * (itemW + gap), 392, w, 40)
               .with_custom_background(afterhours::Color{46, 130, 118, 255})
               .with_corner_radius(5 * s).with_ignore_pointer_events());
     }
 
     rowLabel("ui_motion springs", 448);
     for (int i = 0; i < count; ++i) {
-      div(context, mk(root.ent(), id++),
-          box(rowX + i * (itemW + gap), 448, itemW, 40)
+      div(context, mk(frame.root.ent(), id++),
+          frame.layout(rowX + i * (itemW + gap), 448, itemW, 40)
               .with_custom_background(afterhours::Color{96, 64, 120, 255})
               .with_corner_radius(5 * s).with_ignore_pointer_events()
               .with(um::on_state(springPhase,
@@ -184,11 +168,10 @@ struct AnimationStressLab : ScreenSystem<UIContext<InputAction>> {
                                  motion::Spring::bouncy())));
     }
 
-    label("Rows: OKLab colour conversion / char text-unit batching / effect-quad corners / blur "
+    frame.text("Rows: OKLab colour conversion / char text-unit batching / effect-quad corners / blur "
           "passes / width relayout / ui_motion spring state. Restart replays text units; Reduced "
-          "makes every track instant.",
-          48, 520, 1180, 14, true);
-    label(paused ? "paused" : "running", 48, 552, 200, 15, true, "anim_stress_state");
+          "makes every track instant.", 48, 520, 1180, 14 * 1.4f, 14, {.muted = true, .key = id++});
+    frame.text(paused ? "paused" : "running", 48, 552, 200, 15 * 1.4f, 15, {.name = "anim_stress_state", .muted = true, .key = id++});
   }
 };
 

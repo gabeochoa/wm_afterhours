@@ -1,10 +1,6 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../../theme_presets.h"
-#include "../ExampleScreenRegistry.h"
-#include <afterhours/ah.h>
+#include "../../plugins/screen_kit/screen_scaffold.h"
 #include <array>
 #include <cmath>
 
@@ -36,38 +32,29 @@ struct AnimationLoopingDemo : ScreenSystem<UIContext<InputAction>> {
     if (!paused) time_elapsed += dt;
 
     // Setup theme
-    context.theme = afterhours::ui::theme_presets::neon_dark();
-    context.scaling_mode = ScalingMode::Proportional;
-    const float s = std::min(context.screen_height / 720.f, context.screen_width / 1280.f);
-    const float top = (context.screen_height / s - 720.f) / 2.f;
-    const float left = (context.screen_width / s - 1144.f) / 2.f;
+    auto theme = theme_presets::neon_dark();
     const auto muted = afterhours::Color{183, 194, 214, 255};
     const auto border = afterhours::Color{75, 87, 108, 255};
-    const auto box = [s, top](float x, float y, float w, float h) {
-      return ComponentConfig{}.with_size({pixels(w * s), pixels(h * s)})
-          .with_absolute_position(x * s, (y + top) * s).with_corner_radius(0)
-          .with_background(Theme::Usage::None);
-    };
-    // Background
-    auto root = div(context, mk(entity), ComponentConfig{}
-        .with_size({pixels(context.screen_width), pixels(context.screen_height)})
-        .with_custom_background(bg_dark).with_corner_radius(0).with_debug_name("looping_canvas"));
+    auto frame = begin_screen(
+        context, entity, theme,
+        ScreenOptions{.background = bg_dark,
+                      .ink = text_light,
+                      .muted = muted,
+                      .bg_name = "looping_canvas",
+                      .centered_stage = true,
+                      .stage_width = 1144,
+                      .text_overflow = TextOverflow::Clip,
+                      .skip_grid_snap = false});
+    const float s = frame.s;
     int id = 0;
-    const auto label = [&](const std::string &text, float x, float y, float w, float h,
-                           float size, afterhours::Color color, const std::string &name = "") {
-      return div(context, mk(root.ent(), id++), box(left + x, y, w, h).with_label(text)
-          .with_font("AtkinsonMock", pixels(size * s)).with_custom_text_color(color)
-          .with_alignment(TextAlignment::Left).with_ignore_pointer_events().with_debug_name(name));
-    };
-    div(context, mk(root.ent()), box(left, 24, 1144, 92)
+    div(context, mk(frame.root.ent()), frame.layout(0, 24, 1144, 92)
         .with_custom_background({36, 43, 57, 255}).with_corner_radius(12 * s));
     // Title
-    label("Looping animations", 24, 34, 1096, 42, 34, text_light);
+    frame.text("Looping animations", 24, 34, 1096, 42, 34, {.key = id++});
     // Subtitle
-    label("Four continuous motions. Pause to compare values, or restart every cycle at zero.",
-          24, 79, 1096, 28, 21, muted);
+    frame.text("Four continuous motions. Pause to compare values, or restart every cycle at zero.", 24, 79, 1096, 28, 21, {.muted = true, .key = id++});
     const auto control = [&](const std::string &text, float x, float width, const std::string &name) {
-      return button(context, mk(root.ent(), id++), box(left + x, 132, width, 44)
+      return button(context, mk(frame.root.ent(), id++), frame.layout(x, 132, width, 44)
           .with_label(text).with_font("AtkinsonMock", pixels(21 * s))
           .with_custom_background({53, 70, 97, 255}).with_custom_text_color(text_light)
           .with_corner_radius(4 * s).with_debug_name(name));
@@ -76,8 +63,7 @@ struct AnimationLoopingDemo : ScreenSystem<UIContext<InputAction>> {
     if (control("Restart cycles", 168, 180, "restart_cycles")) time_elapsed = 0.f;
     if (control(show_trails ? "Hide cycle samples" : "Show cycle samples", 360, 232, "toggle_cycle_samples"))
       show_trails = !show_trails;
-    label(fmt::format("{}  /  {:.2f} s", paused ? "Paused" : "Running", time_elapsed),
-          626, 140, 490, 30, 23, text_light, "looping_clock");
+    frame.text(fmt::format("{}  /  {:.2f} s", paused ? "Paused" : "Running", time_elapsed), 626, 140, 490, 30, 23, {.name = "looping_clock", .key = id++});
 
     // Use constants for cleaner math
     constexpr float kPi = 3.14159265359f;
@@ -112,21 +98,20 @@ struct AnimationLoopingDemo : ScreenSystem<UIContext<InputAction>> {
     const std::array<const char *, 4> names{"breathe", "glow", "bounce", "spin"};
     for (int i = 0; i < 4; ++i) {
       const float x = i * 290.f;
-      div(context, mk(root.ent(), id++), box(left + x, 194, 274, 416)
+      div(context, mk(frame.root.ent(), id++), frame.layout(x, 194, 274, 416)
           .with_custom_background({32, 38, 51, 255}).with_border(border, s).with_corner_radius(12 * s));
-      label(titles[i], x + 16, 207, 242, 32, 26, colors[i]);
-      label(properties[i], x + 16, 244, 242, 25, 18, muted);
-      label(fmt::format("{:.1f} s per cycle", periods[i]), x + 16, 274, 242, 25, 20, text_light);
-      label(ranges[i], x + 16, 546, 242, 25, 19, muted);
+      frame.text(titles[i], x + 16, 207, 242, 32, 26, {.color = colors[i], .key = id++});
+      frame.text(properties[i], x + 16, 244, 242, 25, 18, {.muted = true, .key = id++});
+      frame.text(fmt::format("{:.1f} s per cycle", periods[i]), x + 16, 274, 242, 25, 20, {.key = id++});
+      frame.text(ranges[i], x + 16, 546, 242, 25, 19, {.muted = true, .key = id++});
       const float phase = std::fmod(time_elapsed, periods[i]) / periods[i];
-      label(fmt::format("Phase {:05.1f}%", phase * 100.f), x + 16, 574, 134, 26, 18, text_light,
-            std::string(names[i]) + "_phase");
+      frame.text(fmt::format("Phase {:05.1f}%", phase * 100.f), x + 16, 574, 134, 26, 18, {.name = std::string(names[i]) + "_phase", .key = id++});
       const std::string value = i == 0 ? fmt::format("{:+.1f}px", pulse1_offset)
                               : i == 1 ? fmt::format("{:.0f}%", pulse2_opacity * 100.f)
                               : i == 2 ? fmt::format("{:.1f}px", bounce_offset)
                                        : fmt::format("{:.0f}deg", rotation);
-      label(value, x + 155, 574, 105, 26, 18, colors[i], std::string(names[i]) + "_value");
-      div(context, mk(root.ent(), id++), box(left + x + 77, i == 2 ? 304 : 354, 120, 120)
+      frame.text(value, x + 155, 574, 105, 26, 18, {.name = std::string(names[i]) + "_value", .color = colors[i], .key = id++});
+      div(context, mk(frame.root.ent(), id++), frame.layout(x + 77, i == 2 ? 304 : 354, 120, 120)
           .with_ignore_pointer_events().with_on_draw_bg([i, s, color = colors[i], show = show_trails](RectangleType r) {
             if (!show) return;
             const auto ghost = afterhours::colors::opacity_pct(color, .38f);
@@ -153,31 +138,31 @@ struct AnimationLoopingDemo : ScreenSystem<UIContext<InputAction>> {
     const float box_size = 120.f;
     const float box_y = 354.f;
     // ========== PULSE 1: Breathe (translate-based) ==========
-    const float pulse1_x = left + 77.f;
-    div(context, mk(root.ent()), box(pulse1_x - 3, box_y - 3, box_size + 6, box_size + 6)
+    const float pulse1_x = 77.f;
+    div(context, mk(frame.root.ent()), frame.layout(pulse1_x - 3, box_y - 3, box_size + 6, box_size + 6)
         .with_ignore_pointer_events().with_on_draw_fg([s, border](RectangleType r) {
           afterhours::draw_rectangle_rounded_lines_ex(r, .5f, 16, 2 * s, border);
         }));
-    label("Fixed center outline", 35, 508, 222, 24, 18, muted);
+    frame.text("Fixed center outline", 35, 508, 222, 24, 18, {.muted = true, .key = id++});
     // Animated box - translate moves it in/out smoothly
-    div(context, mk(root.ent()), box(pulse1_x + pulse1_offset, box_y + pulse1_offset, box_size, box_size)
+    div(context, mk(frame.root.ent()), frame.layout(pulse1_x + pulse1_offset, box_y + pulse1_offset, box_size, box_size)
         .with_custom_background(box_blue).with_corner_radius(30 * s)
         .with_ignore_pointer_events().with_debug_name("pulse1_box"));
 
     // ========== PULSE 2: Opacity Glow ==========
-    const float pulse2_x = left + 367.f;
+    const float pulse2_x = 367.f;
     // Animated box with opacity
-    div(context, mk(root.ent()), box(pulse2_x, box_y, box_size, box_size)
+    div(context, mk(frame.root.ent()), frame.layout(pulse2_x, box_y, box_size, box_size)
         .with_custom_background(afterhours::colors::opacity_pct(box_green, pulse2_opacity))
         .with_corner_radius(30 * s).with_ignore_pointer_events().with_debug_name("pulse2_box"));
-    div(context, mk(root.ent()), box(left + 310, 314, 18, 18)
+    div(context, mk(frame.root.ent()), frame.layout(310, 314, 18, 18)
         .with_custom_background(box_green).with_corner_radius(4 * s).with_ignore_pointer_events());
-    label("100% reference", 336, 308, 210, 27, 18, muted);
-    label(show_trails ? "8 samples across one cycle" : "The shape stays the same", 306, 516, 242, 24, 16, muted);
+    frame.text("100% reference", 336, 308, 210, 27, 18, {.muted = true, .key = id++});
+    frame.text(show_trails ? "8 samples across one cycle" : "The shape stays the same", 306, 516, 242, 24, 16, {.muted = true, .key = id++});
 
     // ========== BOUNCE ==========
-    const float bounce_x = left + 657.f;
-    div(context, mk(root.ent()), box(left + 798, 304, 28, 220)
+    const float bounce_x = 657.f;
+    div(context, mk(frame.root.ent()), frame.layout(798, 304, 28, 220)
         .with_ignore_pointer_events().with_on_draw_fg([s, border](RectangleType r) {
           const float x = r.x + 8 * s;
           afterhours::draw_line_ex({x, r.y}, {x, r.y + 100 * s}, 2 * s, border);
@@ -186,15 +171,15 @@ struct AnimationLoopingDemo : ScreenSystem<UIContext<InputAction>> {
           afterhours::draw_line_ex({x - 5 * s, r.y + 89 * s}, {x, r.y + 96 * s}, 2 * s, border);
           afterhours::draw_line_ex({x + 5 * s, r.y + 89 * s}, {x, r.y + 96 * s}, 2 * s, border);
         }));
-    label("0", 818, 296, 36, 24, 16, muted);
-    label("100", 818, 396, 36, 24, 16, muted);
+    frame.text("0", 818, 296, 36, 24, 16, {.muted = true, .key = id++});
+    frame.text("100", 818, 396, 36, 24, 16, {.muted = true, .key = id++});
     // Animated box (bounces down)
-    div(context, mk(root.ent()), box(bounce_x, 304 + bounce_offset, box_size, box_size)
+    div(context, mk(frame.root.ent()), frame.layout(bounce_x, 304 + bounce_offset, box_size, box_size)
         .with_custom_background(box_purple).with_corner_radius(30 * s)
         .with_ignore_pointer_events().with_debug_name("bounce_box"));
 
     // ========== SPIN ==========
-    const float rotate_x = left + 947.f;
+    const float rotate_x = 947.f;
     // Spinning indicator orbits the center
     const float angle_rad = rotation * kPi / 180.f;
     const float orbit_radius = box_size / 3.f;
@@ -204,7 +189,7 @@ struct AnimationLoopingDemo : ScreenSystem<UIContext<InputAction>> {
     const float indicator_x = orbit_center_x + std::cos(angle_rad) * orbit_radius;
     const float indicator_y = orbit_center_y + std::sin(angle_rad) * orbit_radius;
     // Outer ring (static)
-    div(context, mk(root.ent()), box(rotate_x, box_y, box_size, box_size)
+    div(context, mk(frame.root.ent()), frame.layout(rotate_x, box_y, box_size, box_size)
         .with_custom_background(afterhours::colors::opacity_pct(box_orange, .3f))
         .with_corner_radius(30 * s).with_ignore_pointer_events().with_debug_name("rotate_ring")
         .with_on_draw_fg([s](RectangleType r) {
@@ -215,19 +200,17 @@ struct AnimationLoopingDemo : ScreenSystem<UIContext<InputAction>> {
           afterhours::draw_line_ex({center.x, center.y - 5 * s}, {center.x, center.y + 5 * s}, s, guide);
         }));
     // Spinning indicator
-    div(context, mk(root.ent()), box(indicator_x, indicator_y, indicator_size, indicator_size)
+    div(context, mk(frame.root.ent()), frame.layout(indicator_x, indicator_y, indicator_size, indicator_size)
         .with_custom_background(box_orange).with_corner_radius(4 * s)
         .with_border({255, 236, 209, 255}, 2 * s).with_ignore_pointer_events().with_debug_name("rotate_indicator"));
-    label("Clockwise / fixed base", 895, 508, 234, 24, 18, muted);
+    frame.text("Clockwise / fixed base", 895, 508, 234, 24, 18, {.muted = true, .key = id++});
 
     // Info footer
-    div(context, mk(root.ent()), box(left, 626, 1144, 68)
+    div(context, mk(frame.root.ent()), frame.layout(0, 626, 1144, 68)
         .with_custom_background({36, 43, 57, 255}).with_corner_radius(12 * s));
-    label("phase = 2 pi t / period    |    Breathe: 10 sin(phase)    |    Glow: 0.5 + 0.5 sin(phase)",
-          16, 632, 1112, 25, 20, text_light);
-    label(show_trails ? "Cycle overlay: 8 equally spaced phases. Bounce: 50(1 - cos(phase)). Spin: radius 40."
-                      : "Bounce: 50(1 - cos(phase)). Spin: radius 40. Values are in design pixels; geometry scales to fit.",
-          16, 662, 1112, 24, 19, muted, "looping_formula");
+    frame.text("phase = 2 pi t / period    |    Breathe: 10 sin(phase)    |    Glow: 0.5 + 0.5 sin(phase)", 16, 632, 1112, 25, 20, {.key = id++});
+    frame.text(show_trails ? "Cycle overlay: 8 equally spaced phases. Bounce: 50(1 - cos(phase)). Spin: radius 40."
+                      : "Bounce: 50(1 - cos(phase)). Spin: radius 40. Values are in design pixels; geometry scales to fit.", 16, 662, 1112, 24, 19, {.name = "looping_formula", .muted = true, .key = id++});
   }
 };
 

@@ -1,10 +1,6 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../../theme_presets.h"
-#include "../ExampleScreenRegistry.h"
-#include <afterhours/ah.h>
+#include "../../plugins/screen_kit/screen_scaffold.h"
 #include <array>
 #include <cmath>
 
@@ -101,39 +97,29 @@ struct AnimationSpringDemo : ScreenSystem<UIContext<InputAction>> {
     time_elapsed += dt * (slow_preview ? .25f : 1.f);
 
     // Setup theme
-    context.theme = afterhours::ui::theme_presets::neon_dark();
-    context.scaling_mode = ScalingMode::Proportional;
-    const float s = std::min(context.screen_height / 720.f, context.screen_width / 1280.f);
-    const float top = (context.screen_height / s - 720.f) / 2.f;
-    const float left = (context.screen_width / s - 1144.f) / 2.f;
+    auto theme = theme_presets::neon_dark();
     const auto muted = afterhours::Color{168, 180, 202, 255};
     const auto border = afterhours::Color{54, 63, 82, 255};
-    const auto box = [s, top](float x, float y, float w, float h) {
-      return ComponentConfig{}.with_size({pixels(w * s), pixels(h * s)})
-          .with_absolute_position(x * s, (y + top) * s).with_corner_radius(0)
-          .with_background(Theme::Usage::None);
-    };
-    // Background
-    auto root = div(context, mk(entity), ComponentConfig{}
-        .with_size({pixels(context.screen_width), pixels(context.screen_height)}).with_corner_radius(0)
-        .with_custom_background(bg_dark).with_debug_name("spring_canvas"));
+    auto frame = begin_screen(
+        context, entity, theme,
+        ScreenOptions{.background = bg_dark,
+                      .ink = text_light,
+                      .muted = muted,
+                      .bg_name = "spring_canvas",
+                      .centered_stage = true,
+                      .stage_width = 1144,
+                      .text_overflow = TextOverflow::Clip,
+                      .skip_grid_snap = false});
+    const float s = frame.s;
     int id = 0;
-    const auto label = [&](const std::string &text, float x, float y, float w, float h,
-                           float size, afterhours::Color color, const std::string &name = "") {
-      return div(context, mk(root.ent(), id++), box(left + x, y, w, h).with_label(text)
-          .with_font("AtkinsonMock", pixels(size * s))
-          .with_custom_text_color(color).with_alignment(TextAlignment::Left)
-          .with_ignore_pointer_events().with_debug_name(name));
-    };
-    div(context, mk(root.ent()), box(left, 24, 1144, 116)
+    div(context, mk(frame.root.ent()), frame.layout(0, 24, 1144, 116)
         .with_custom_background({36, 43, 57, 255}).with_corner_radius(12 * s));
-    label("Springy!", 24, 34, 1096, 42, 34, text_light);
-    label("Spring animation variants", 24, 80, 1096, 26, 23, text_light);
-    label("Click a sample or focus it and press Enter to replay. Outlines mark the resting bounds.",
-          24, 108, 1096, 25, 19, muted);
+    frame.text("Springy!", 24, 34, 1096, 42, 34, {.key = id++});
+    frame.text("Spring animation variants", 24, 80, 1096, 26, 23, {.key = id++});
+    frame.text("Click a sample or focus it and press Enter to replay. Outlines mark the resting bounds.", 24, 108, 1096, 25, 19, {.muted = true, .key = id++});
 
     // ========== Restart Button ==========
-    if (button(context, mk(root.ent()), box(left, 582, 226, 46)
+    if (button(context, mk(frame.root.ent()), frame.layout(0, 582, 226, 46)
         .with_label("Restart all five").with_font("AtkinsonMock", pixels(23 * s))
         .with_custom_background({62, 104, 173, 255}).with_custom_text_color(text_light)
         .with_corner_radius(8 * s).with_debug_name("restart_btn"))) {
@@ -142,7 +128,7 @@ struct AnimationSpringDemo : ScreenSystem<UIContext<InputAction>> {
       box_click_times.fill(-10.f);
       last_sample = "All five";
     }
-    if (button(context, mk(root.ent()), box(left + 242, 582, 226, 46)
+    if (button(context, mk(frame.root.ent()), frame.layout(242, 582, 226, 46)
         .with_label(slow_preview ? "Slow preview: 0.25x" : "Slow preview: off")
         .with_font("AtkinsonMock", pixels(21 * s))
         .with_custom_background(slow_preview ? afterhours::Color{62, 104, 173, 255} : afterhours::Color{47, 60, 82, 255})
@@ -182,21 +168,21 @@ struct AnimationSpringDemo : ScreenSystem<UIContext<InputAction>> {
         dy += spring_oscillation(t, {4.f, 2.5f, 8.f});
       }
       if (i == 4) dx = pendulum_rocker(t, 12.f, 1.5f, 1.5f);
-      div(context, mk(root.ent(), id++), box(left + x, 160, 216, 396)
+      div(context, mk(frame.root.ent(), id++), frame.layout(x, 160, 216, 396)
           .with_custom_background({32, 38, 51, 255}).with_border(border, s).with_corner_radius(12 * s));
-      label(titles[i], x + 14, 171, 188, 34, 26, colors[i]);
-      label(descriptors[i], x + 14, 209, 188, 26, 16, muted);
+      frame.text(titles[i], x + 14, 171, 188, 34, 26, {.color = colors[i], .key = id++});
+      frame.text(descriptors[i], x + 14, 209, 188, 26, 16, {.muted = true, .key = id++});
       if (i == 3) {
-        div(context, mk(root.ent(), id++), box(left + x + 58, 248, 100, 100)
+        div(context, mk(frame.root.ent(), id++), frame.layout(x + 58, 248, 100, 100)
             .with_on_draw_fg([s](RectangleType r) {
               afterhours::draw_rectangle_rounded_lines_ex(r, .15f, 12, s, {96, 134, 72, 255});
             }).with_ignore_pointer_events());
-        div(context, mk(root.ent(), id++), box(left + x + 58, 252, 100, 22)
+        div(context, mk(frame.root.ent(), id++), frame.layout(x + 58, 252, 100, 22)
             .with_label("start").with_font("AtkinsonMock", pixels(15 * s))
             .with_custom_text_color({168, 214, 118, 255})
             .with_alignment(TextAlignment::Center).with_ignore_pointer_events());
       }
-      if (button(context, mk(root.ent(), id++), box(left + x + 58 + dx, 298 + dy, 100, height)
+      if (button(context, mk(frame.root.ent(), id++), frame.layout(x + 58 + dx, 298 + dy, 100, height)
           .with_scale(scale).with_custom_background(colors[i])
           .with_rounded_corners(RoundedCorners())
           .with_corner_radius(roundness[i] * std::min(100.f, height) * s / 2.f)
@@ -205,30 +191,28 @@ struct AnimationSpringDemo : ScreenSystem<UIContext<InputAction>> {
         ++activation_count;
         last_sample = names[i];
       }
-      div(context, mk(root.ent(), id++), box(left + x + 55, 295, 106, 106)
+      div(context, mk(frame.root.ent(), id++), frame.layout(x + 55, 295, 106, 106)
           .with_on_draw_fg([s](RectangleType r) {
             afterhours::draw_rectangle_rounded_lines_ex(r, .12f, 12, s, {151, 163, 184, 255});
           }).with_ignore_pointer_events());
       if (i == 4)
-        div(context, mk(root.ent(), id++), box(left + x + 94, 407, 28, 9)
+        div(context, mk(frame.root.ent(), id++), frame.layout(x + 94, 407, 28, 9)
             .with_on_draw_fg([s](RectangleType r) {
               afterhours::draw_rectangle({r.x, r.y + 4 * s, r.width, s}, {183, 194, 214, 255});
               afterhours::draw_rectangle({r.x + r.width / 2, r.y, s, r.height}, {248, 250, 252, 255});
             }).with_ignore_pointer_events());
-      label(primary[i], x + 14, 433, 188, 24, 19, text_light);
-      label(secondary[i], x + 14, 461, 188, 24, 18, muted);
-      label(tertiary[i], x + 14, 487, 188, 24, 17, muted);
+      frame.text(primary[i], x + 14, 433, 188, 24, 19, {.key = id++});
+      frame.text(secondary[i], x + 14, 461, 188, 24, 18, {.muted = true, .key = id++});
+      frame.text(tertiary[i], x + 14, 487, 188, 24, 17, {.muted = true, .key = id++});
       const bool is_moving = t >= 0.f && t < settled_after[i];
       const char *phase = t < 0.f ? "Waiting" : is_moving ? "Moving" : "Settled";
-      label(phase, x + 14, 521, 188, 24, 19, is_moving ? colors[i] : muted, "spring_phase_" + std::to_string(i + 1));
+      frame.text(phase, x + 14, 521, 188, 24, 19, {.name = "spring_phase_" + std::to_string(i + 1), .color = is_moving ? colors[i] : muted, .key = id++});
     }
     // ========== Bounce Counter ==========
-    label(fmt::format("Activations: {}", activation_count), 492, 586, 260, 33, 25, text_light, "activation_count");
-    label("Last sample: " + last_sample, 772, 586, 372, 33, 23, text_light, "last_sample");
-    label("Activations count individual sample clicks and Enter presses. Restart preserves the count.",
-          0, 640, 1144, 26, 20, muted);
-    label("Decay is per second. Settled means less than 1% of the initial motion envelope remains.",
-          0, 669, 1144, 25, 19, muted);
+    frame.text(fmt::format("Activations: {}", activation_count), 492, 586, 260, 33, 25, {.name = "activation_count", .key = id++});
+    frame.text("Last sample: " + last_sample, 772, 586, 372, 33, 23, {.name = "last_sample", .key = id++});
+    frame.text("Activations count individual sample clicks and Enter presses. Restart preserves the count.", 0, 640, 1144, 26, 20, {.muted = true, .key = id++});
+    frame.text("Decay is per second. Settled means less than 1% of the initial motion envelope remains.", 0, 669, 1144, 25, 19, {.muted = true, .key = id++});
   }
 };
 
