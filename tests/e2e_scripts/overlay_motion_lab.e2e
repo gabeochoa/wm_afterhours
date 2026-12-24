@@ -1,0 +1,339 @@
+goto_screen overlay_motion_lab
+resize 1280 720
+mouse_move 640 60
+wait 0.5
+expect_text "Overlay motion"
+assert_ui ov_menu_panel w=364 h=562
+assert_ui ov_toast_panel w=364
+assert_ui ov_modal_panel w=384
+click_ui ov_slow
+screenshot ovm_000
+wait 0.12
+screenshot ovm_001
+wait 0.12
+click_ui ov_file
+wait 0.12
+screenshot ovm_002
+wait 0.12
+screenshot ovm_003
+wait 0.12
+screenshot ovm_004
+wait 0.12
+screenshot ovm_005
+wait 0.12
+screenshot ovm_006
+wait 0.12
+screenshot ovm_007
+expect_text "Save"
+expect_text "Revert"
+click 200 381
+wait 0.12
+screenshot ovm_008
+wait 0.12
+screenshot ovm_009
+expect_text "Menu choice: Save"
+click_ui ov_file
+wait 0.12
+screenshot ovm_010
+wait 0.12
+screenshot ovm_011
+wait 0.12
+screenshot ovm_012
+wait 0.12
+screenshot ovm_013
+wait 0.12
+screenshot ovm_014
+wait 0.12
+screenshot ovm_015
+click 640 60
+wait 0.12
+screenshot ovm_016
+wait 0.12
+screenshot ovm_017
+wait 0.12
+screenshot ovm_018
+wait 0.12
+screenshot ovm_019
+wait 0.12
+screenshot ovm_020
+expect_text "fade seen"
+click_ui ov_filters
+wait 0.12
+screenshot ovm_021
+wait 0.12
+screenshot ovm_022
+wait 0.12
+screenshot ovm_023
+wait 0.12
+screenshot ovm_024
+wait 0.12
+screenshot ovm_025
+wait 0.12
+screenshot ovm_026
+click_ui ov_archived
+wait 0.12
+screenshot ovm_027
+wait 0.12
+screenshot ovm_028
+click_ui ov_apply
+wait 0.12
+screenshot ovm_029
+wait 0.12
+screenshot ovm_030
+wait 0.12
+screenshot ovm_031
+wait 0.12
+screenshot ovm_032
+wait 0.12
+screenshot ovm_033
+mouse_move 126 589
+wait 0.12
+screenshot ovm_034
+wait 0.12
+screenshot ovm_035
+wait 0.12
+screenshot ovm_036
+wait 0.12
+screenshot ovm_037
+wait 0.12
+screenshot ovm_038
+wait 0.12
+screenshot ovm_039
+wait 0.12
+screenshot ovm_040
+wait 0.12
+screenshot ovm_041
+wait 0.12
+screenshot ovm_042
+expect_text "Tooltip: Cut the selection"
+mouse_move 208 589
+wait 0.12
+screenshot ovm_043
+wait 0.12
+screenshot ovm_044
+wait 0.12
+screenshot ovm_045
+expect_text "Tooltip: Copy the selection"
+mouse_move 290 589
+wait 0.12
+screenshot ovm_046
+wait 0.12
+screenshot ovm_047
+wait 0.12
+screenshot ovm_048
+expect_text "warm 0."
+mouse_move 640 60
+wait 0.3
+click_ui ov_toast_send
+wait 0.12
+screenshot ovm_049
+wait 0.12
+screenshot ovm_050
+wait 0.12
+screenshot ovm_051
+wait 0.12
+screenshot ovm_052
+wait 0.12
+screenshot ovm_053
+wait 0.12
+screenshot ovm_054
+wait 0.12
+screenshot ovm_055
+expect_text "Toasts up: 3 (1 pinned)"
+click_ui ov_toast_dismiss
+wait 0.12
+screenshot ovm_056
+wait 0.12
+screenshot ovm_057
+wait 0.12
+screenshot ovm_058
+wait 0.12
+screenshot ovm_059
+wait 0.12
+screenshot ovm_060
+wait 0.12
+screenshot ovm_061
+wait 0.12
+screenshot ovm_062
+expect_text "Siblings glided while one faded: yes"
+mouse_move 640 626
+wait 0.08
+mouse_down 640 626
+wait 0.08
+mouse_move 662 626
+wait 0.05
+mouse_move 685 626
+wait 0.05
+screenshot ovm_063
+mouse_move 708 626
+wait 0.05
+mouse_move 730 626
+wait 0.05
+screenshot ovm_064
+mouse_move 752 626
+wait 0.05
+mouse_move 775 626
+wait 0.05
+screenshot ovm_065
+mouse_move 798 626
+wait 0.05
+mouse_move 820 626
+wait 0.05
+screenshot ovm_066
+mouse_up
+wait 0.12
+screenshot ovm_067
+wait 0.12
+screenshot ovm_068
+wait 0.12
+screenshot ovm_069
+wait 0.12
+screenshot ovm_070
+wait 0.12
+screenshot ovm_071
+wait 0.12
+screenshot ovm_072
+expect_text "Toasts up: 1 (0 pinned)"
+click_ui ov_toast_long
+wait 0.12
+screenshot ovm_073
+wait 0.12
+screenshot ovm_074
+wait 0.12
+screenshot ovm_075
+wait 0.12
+screenshot ovm_076
+wait 0.12
+screenshot ovm_077
+wait 0.12
+screenshot ovm_078
+wait 0.12
+screenshot ovm_079
+expect_text "Long message dwells"
+click_ui ov_toast_clear
+wait 0.12
+screenshot ovm_080
+wait 0.12
+screenshot ovm_081
+wait 0.12
+screenshot ovm_082
+wait 0.12
+screenshot ovm_083
+wait 0.12
+screenshot ovm_084
+wait 0.12
+screenshot ovm_085
+expect_text "Toasts up: 0"
+click_ui ov_dialog_open
+wait 0.12
+screenshot ovm_086
+wait 0.12
+screenshot ovm_087
+wait 0.12
+screenshot ovm_088
+wait 0.12
+screenshot ovm_089
+wait 0.12
+screenshot ovm_090
+wait 0.12
+screenshot ovm_091
+wait 0.12
+screenshot ovm_092
+expect_text "Export settings"
+click_ui ov_drawer_over
+wait 0.12
+screenshot ovm_093
+wait 0.12
+screenshot ovm_094
+wait 0.12
+screenshot ovm_095
+wait 0.12
+screenshot ovm_096
+wait 0.12
+screenshot ovm_097
+wait 0.12
+screenshot ovm_098
+wait 0.12
+screenshot ovm_099
+wait 0.12
+screenshot ovm_100
+wait 0.12
+screenshot ovm_101
+expect_text "Inspector"
+expect_text "One dim: dialog 0.00, drawer 1.00"
+expect_text "Covered dialog pushed to 0.9"
+screenshot ovm_102
+wait 0.12
+screenshot ovm_103
+wait 0.12
+mouse_move 1010 500
+wait 0.08
+mouse_down 1010 500
+wait 0.08
+mouse_move 1031 500
+wait 0.04
+mouse_move 1052 500
+wait 0.04
+screenshot ovm_104
+mouse_move 1074 500
+wait 0.04
+mouse_move 1095 500
+wait 0.04
+screenshot ovm_105
+mouse_move 1116 500
+wait 0.04
+mouse_move 1138 500
+wait 0.04
+screenshot ovm_106
+mouse_move 1159 500
+wait 0.04
+mouse_move 1180 500
+wait 0.04
+screenshot ovm_107
+mouse_up
+wait 0.12
+screenshot ovm_108
+wait 0.12
+screenshot ovm_109
+wait 0.12
+screenshot ovm_110
+wait 0.12
+screenshot ovm_111
+wait 0.12
+screenshot ovm_112
+wait 0.12
+screenshot ovm_113
+wait 0.12
+screenshot ovm_114
+wait 0.12
+screenshot ovm_115
+expect_text "drawer hidden"
+click_ui ov_dialog_close
+wait 0.12
+screenshot ovm_116
+wait 0.12
+screenshot ovm_117
+wait 0.12
+screenshot ovm_118
+wait 0.12
+screenshot ovm_119
+wait 0.12
+screenshot ovm_120
+wait 0.12
+screenshot ovm_121
+wait 0.12
+screenshot ovm_122
+wait 0.12
+screenshot ovm_123
+expect_text "Backdrop left before the dialog: yes"
+expect_text "Dialog hidden, drawer hidden"
+screenshot ovm_124
+wait 0.12
+screenshot ovm_125
+wait 0.12
+resize 1600 900
+wait 0.4
+assert_ui ov_menu_panel w=455
+assert_within_parents
+resize 1280 720
+wait 0.3

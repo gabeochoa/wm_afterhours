@@ -1,0 +1,209 @@
+goto_screen drag_motion_lab
+resize 1280 720
+mouse_move 640 60
+wait 0.5
+expect_text "Drag motion"
+assert_ui dr_backlog w=336 h=256
+assert_ui dr_archive w=336
+screenshot drm_000
+wait 0.12
+screenshot drm_001
+wait 0.12
+mouse_move 252 253
+wait 0.08
+mouse_down 252 253
+wait 0.08
+mouse_move 307 258
+wait 0.05
+mouse_move 363 264
+wait 0.05
+screenshot drm_002
+mouse_move 418 270
+wait 0.05
+mouse_move 474 275
+wait 0.05
+screenshot drm_003
+mouse_move 529 280
+wait 0.05
+mouse_move 585 286
+wait 0.05
+screenshot drm_004
+mouse_move 640 292
+wait 0.05
+mouse_move 695 297
+wait 0.05
+screenshot drm_005
+mouse_move 751 302
+wait 0.05
+mouse_move 806 308
+wait 0.05
+screenshot drm_006
+mouse_move 862 314
+wait 0.05
+mouse_move 917 319
+wait 0.05
+screenshot drm_007
+mouse_move 973 324
+wait 0.05
+mouse_move 1028 330
+wait 0.05
+screenshot drm_008
+expect_text "Archive refuses this card"
+wait 0.12
+screenshot drm_009
+wait 0.12
+screenshot drm_010
+mouse_up
+wait 0.12
+screenshot drm_011
+wait 0.12
+screenshot drm_012
+wait 0.12
+screenshot drm_013
+wait 0.12
+screenshot drm_014
+wait 0.12
+screenshot drm_015
+wait 0.12
+screenshot drm_016
+wait 0.12
+screenshot drm_017
+expect_text "No drop yet"
+mouse_move 252 253
+wait 0.08
+mouse_down 252 253
+wait 0.08
+mouse_move 283 259
+wait 0.05
+mouse_move 314 265
+wait 0.05
+screenshot drm_018
+mouse_move 345 271
+wait 0.05
+mouse_move 376 276
+wait 0.05
+screenshot drm_019
+mouse_move 407 282
+wait 0.05
+mouse_move 438 288
+wait 0.05
+screenshot drm_020
+mouse_move 469 294
+wait 0.05
+mouse_move 500 300
+wait 0.05
+screenshot drm_021
+screenshot drm_022
+mouse_move 545 315
+mouse_move 590 330
+mouse_move 640 345
+mouse_move 680 355
+mouse_up
+wait 0.12
+screenshot drm_023
+wait 0.12
+screenshot drm_024
+wait 0.12
+screenshot drm_025
+wait 0.12
+screenshot drm_026
+wait 0.12
+screenshot drm_027
+wait 0.12
+screenshot drm_028
+wait 0.12
+screenshot drm_029
+wait 0.12
+screenshot drm_030
+expect_text "backlog to ready"
+expect_text "Refusal seen"
+expect_text "target 472,294"
+screenshot drm_031
+wait 0.12
+screenshot drm_032
+wait 0.12
+mouse_move 783 625
+wait 0.08
+mouse_down 783 625
+wait 0.08
+mouse_move 733 625
+wait 0.05
+mouse_move 682 625
+wait 0.05
+screenshot drm_033
+mouse_move 632 625
+wait 0.05
+mouse_move 582 625
+wait 0.05
+screenshot drm_034
+mouse_move 532 625
+wait 0.05
+mouse_move 482 625
+wait 0.05
+screenshot drm_035
+mouse_move 431 625
+wait 0.05
+mouse_move 381 625
+wait 0.05
+screenshot drm_036
+mouse_move 331 625
+wait 0.05
+mouse_move 280 625
+wait 0.05
+screenshot drm_037
+mouse_move 230 625
+wait 0.05
+mouse_move 180 625
+wait 0.05
+screenshot drm_038
+mouse_up
+wait 0.12
+screenshot drm_039
+wait 0.12
+screenshot drm_040
+wait 0.12
+screenshot drm_041
+wait 0.12
+screenshot drm_042
+wait 0.12
+screenshot drm_043
+wait 0.12
+screenshot drm_044
+wait 0.12
+screenshot drm_045
+expect_text "Tab notes.md moved"
+mouse_move 1069 625
+wait 0.08
+mouse_down 1069 625
+wait 0.08
+mouse_move 1069 638
+wait 0.05
+mouse_move 1069 652
+wait 0.05
+screenshot drm_046
+mouse_move 1069 665
+wait 0.05
+mouse_move 1069 678
+wait 0.05
+screenshot drm_047
+mouse_move 1069 692
+wait 0.05
+mouse_move 1069 705
+wait 0.05
+screenshot drm_048
+mouse_up
+wait 0.12
+screenshot drm_049
+wait 0.12
+screenshot drm_050
+wait 0.12
+screenshot drm_051
+screenshot drm_052
+wait 0.12
+screenshot drm_053
+wait 0.12
+resize 1600 900
+wait 0.4
+assert_within_parents
+resize 1280 720
+wait 0.3
