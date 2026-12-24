@@ -19,8 +19,10 @@ namespace model_panel {
 // bundle without the submodule gets an empty panel and a readout that
 // says so.
 inline std::string vendored_model(const std::string &relative) {
-  const auto resources = afterhours::files::get_resource_path("", "");
-  const auto path = resources.parent_path() / "vendor" / "afterhours" /
+  const auto anchor =
+      afterhours::files::get_resource_path("images", "avatar_devteam.png");
+  const auto path = anchor.parent_path().parent_path().parent_path() /
+                    "vendor" / "afterhours" /
                     "examples" / "catalog" / "3d" / relative;
   return std::filesystem::exists(path) ? path.string() : std::string{};
 }

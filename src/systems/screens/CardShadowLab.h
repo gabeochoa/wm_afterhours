@@ -158,6 +158,7 @@ struct CardShadowLab : ScreenSystem<UIContext<InputAction>> {
     // background nor tree. Pick the crop where the most of them sit, so
     // the magnifier can't be aimed at a flattering spot by hand.
     std::vector<int> changed(static_cast<size_t>(a.count()), 0);
+    std::vector<int> empty(static_cast<size_t>(a.count()), 0);
     for (int i = 0; i < a.count(); ++i) {
       const int diff = std::abs(a.data()[i].r - b.data()[i].r) +
                        std::abs(a.data()[i].g - b.data()[i].g) +
@@ -166,6 +167,7 @@ struct CardShadowLab : ScreenSystem<UIContext<InputAction>> {
           std::abs(b.data()[i].r - sky.r) + std::abs(b.data()[i].g - sky.g) +
               std::abs(b.data()[i].b - sky.b) <=
           12;
+      empty[static_cast<size_t>(i)] = background ? 1 : 0;
       if (diff > 30 && !background) {
         changed[static_cast<size_t>(i)] = 1;
         ++partial_pixels;
@@ -174,10 +176,15 @@ struct CardShadowLab : ScreenSystem<UIContext<InputAction>> {
     long best = -1;
     for (int y = 32; y + CROP < 512; y += 32)
       for (int x = 32; x + CROP < 512; x += 32) {
-        long score = 0;
+        long score = 0, bare = 0;
         for (int j = y; j < y + CROP; ++j)
-          for (int i = x; i < x + CROP; ++i)
+          for (int i = x; i < x + CROP; ++i) {
             score += changed[static_cast<size_t>(j * 512 + i)];
+            bare += empty[static_cast<size_t>(j * 512 + i)];
+          }
+        // An edge, not a field of leaves with a corner of sky.
+        if (bare < CROP * CROP / 4 || bare > CROP * CROP * 3 / 4)
+          score = 0;
         if (score > best) {
           best = score;
           crop_x = static_cast<float>(x);
@@ -250,7 +257,7 @@ struct CardShadowLab : ScreenSystem<UIContext<InputAction>> {
     apply_wm_defaults(theme);
     const auto sky = afterhours::colors::mix(theme.accent, theme.font, 0.35f);
     const auto grass =
-        afterhours::colors::mix(theme.success, theme.font_muted, 0.35f);
+        afterhours::colors::mix(theme.success, theme.warning, 0.35f);
     ensure_loaded(sky, grass);
     auto frame = begin_screen(
         context, entity, theme,
