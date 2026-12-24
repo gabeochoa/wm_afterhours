@@ -1,0 +1,57 @@
+# Boot sequence: the default stop sits inside the camera's predicate hold,
+# so the bar is full while is_complete stays false. The stops rebuild the
+# sequence in fixed frames, which is what lets Discard and Carry disagree
+# by an exact number here.
+goto_screen boot_sequence_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Boot sequence"
+expect_text "Time fed · 5.00 s"
+expect_text "HELD · 100%"
+expect_text "OK · 100%"
+expect_text "Discard"
+expect_text "4.70 s"
+expect_text "overall_progress() 67% · elapsed() 4.70 / total() 7.00 s"
+expect_text "on_complete: CRT"
+expect_drawn rectangle_rounded min_count=6
+assert_ui boot_modules_panel w=760 h=536
+assert_ui boot_clock_panel w=360 h=536
+assert_within_parents
+screenshot toss_overlays_boot_held
+
+# Carry keeps the 0.30 s Discard threw away at the CRT boundary, so the
+# same 5.00 s of fed time becomes 5.00 s of sequence time.
+click_ui boot_policy
+wait 0.3
+expect_text "Carry"
+expect_text "overall_progress() 71% · elapsed() 5.00 / total() 7.00 s"
+click_ui boot_policy
+wait 0.3
+expect_text "elapsed() 4.70 / total() 7.00 s"
+
+# The feed comes up at 6 s; by 7 s the hands finish too.
+set_slider boot_time 0.75
+wait 0.3
+expect_text "Time fed · 7.00 s"
+expect_text "Comms"
+expect_text "on_complete: CRT, Camera, Hands"
+screenshot toss_overlays_boot_late
+
+set_slider boot_time 0.95
+wait 0.3
+expect_text "Time fed · 10.00 s"
+expect_text "finished"
+expect_text "overall_progress() 100%"
+
+set_slider boot_time 0.20
+wait 0.3
+expect_text "Time fed · 3.00 s"
+expect_text "Camera feed"
+assert_within_parents
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+resize 1280 720
+wait 0.3
