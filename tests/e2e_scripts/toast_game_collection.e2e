@@ -1,0 +1,45 @@
+# A toast scheduled while a game collection is the scoped default. The
+# toast's own text and the collection counts are the assertions, because
+# "the call returned something" is exactly what used to pass while
+# nothing reached the screen.
+goto_screen toasts
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Toast Notifications"
+expect_text "Save route, game side"
+expect_text "Active count: 0"
+assert_ui btn_game_collection x=948 y=574 w=268 h=44
+assert_no_overflow
+assert_within_parents
+screenshot mail-kart_toasts_before
+
+click_ui btn_game_collection
+wait 0.4
+expect_text "Route saved - 12 parcels"
+expect_text "Active count: 1"
+expect_text "Toasts: UI 1, game 0 of 24 stops"
+screenshot mail-kart_toasts_game_collection
+
+# The same message again from inside the game scope refreshes the live
+# toast instead of stacking a second one.
+click_ui btn_game_collection
+wait 0.4
+expect_text "Toasts: UI 1, game 0 of 24 stops"
+expect_text "Active count: 1"
+
+# Clear finds it, too. It used to query the default collection, which
+# holds no toasts at all now.
+click_ui toast_clear
+wait 0.3
+expect_text "Active count: 0"
+expect_no_text "Route saved - 12 parcels"
+
+resize 1024 768
+wait 0.3
+assert_no_overflow
+assert_within_parents
+resize 1280 720
+wait 0.3
