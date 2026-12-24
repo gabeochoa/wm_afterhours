@@ -1,8 +1,3 @@
-# The shader's own readback: the screen samples the transformed render
-# texture, so these numbers only match if the pass really ran on it.
-# Expected values are the Machado et al. severity-1.0 results the vendor
-# test computed outside the code (red 220, 40, 40 under each mode), and
-# neutral grey has to stay neutral in every one.
 goto_screen puzzle_colour_vision_lab
 resize 1280 720
 wait 0.4
@@ -33,8 +28,6 @@ expect_text "After the pass: High contrast"
 expect_text "red gem 255, 0, 0"
 screenshot puzzle_colour_vision_lab_c
 
-# Typical is the identity, and switching back has to restore the board
-# rather than stack a second pass on the transformed texture.
 click_ui colour_vision_typical
 wait 0.3
 expect_text "red gem 220, 40, 40"

@@ -10,26 +10,12 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// The accessibility pass the way a game would run it: render the board
-// into its own render texture, call apply() after the texture mode ends,
-// then present the texture. Both panels show real render textures; the
-// right one is a fresh board the shader mapped in place, not a set of CPU
-// swatches pretending to be a frame. WM ships the vendor's
-// accessibility.fs in resources/shaders/, beside blur.fs, because
-// Effect::load("accessibility") looks for it there.
 struct PuzzleColourVisionLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr int BOARD_W = 520;
   static constexpr int BOARD_H = 300;
-  // Where the readback samples, inside the red gem and the grey stone
-  // and clear of their letters.
   static constexpr int RED_X = 36, RED_Y = 68;
   static constexpr int GREY_X = 40, GREY_Y = 214;
 
-  // The puzzle's own palette is the specimen, so these are stated
-  // colours rather than theme tokens: swapping the theme shouldn't
-  // quietly change the board being checked, and the red/green pair has
-  // to be vivid enough that its convergence is visible. The chrome
-  // around them is all theme.
   struct Palette {
     afterhours::Color red;
     afterhours::Color green;
@@ -51,6 +37,7 @@ struct PuzzleColourVisionLab : ScreenSystem<UIContext<InputAction>> {
                                      {180, 190, 200, 255},
                                      {255, 255, 255, 255}};
 
+  using Vision = afterhours::accessibility::Vision;
   struct Mode {
     const char *label;
     const char *flag;
@@ -58,15 +45,9 @@ struct PuzzleColourVisionLab : ScreenSystem<UIContext<InputAction>> {
   };
   static constexpr std::array<Mode, 5> MODES{{
       {"Typical", "typical", {}},
-      {"Protanopia",
-       "protanopia",
-       {afterhours::accessibility::Vision::Protanopia, 1.f}},
-      {"Deuteranopia",
-       "deuteranopia",
-       {afterhours::accessibility::Vision::Deuteranopia, 1.f}},
-      {"Tritanopia",
-       "tritanopia",
-       {afterhours::accessibility::Vision::Tritanopia, 1.f}},
+      {"Protanopia", "protanopia", {Vision::Protanopia, 1.f}},
+      {"Deuteranopia", "deuteranopia", {Vision::Deuteranopia, 1.f}},
+      {"Tritanopia", "tritanopia", {Vision::Tritanopia, 1.f}},
       {"High contrast", "high_contrast", {}},
   }};
 
@@ -78,13 +59,6 @@ struct PuzzleColourVisionLab : ScreenSystem<UIContext<InputAction>> {
   afterhours::accessibility::PostProcess post;
   std::string red_readback;
   std::string grey_readback;
-
-  static afterhours::accessibility::Settings settings_for(int index) {
-    // high_contrast() isn't constexpr, so the table leaves it blank.
-    return index == 4
-               ? afterhours::accessibility::Settings::high_contrast()
-               : MODES[static_cast<size_t>(index)].settings;
-  }
 
   void draw_board(const Theme &theme) {
     namespace ah = afterhours;
@@ -129,22 +103,20 @@ struct PuzzleColourVisionLab : ScreenSystem<UIContext<InputAction>> {
                        shot.pixels[o + 2]);
   }
 
-  // Runs in the update, before WM opens the frame's texture pass, which
-  // is when a caller that owns its own targets would do this.
   void build_boards(const Theme &theme) {
     if (built_mode == mode)
       return;
     built_mode = mode;
-    original.ensure(BOARD_W, BOARD_H);
-    afterhours::begin_texture_mode(original.rt);
-    draw_board(theme);
-    afterhours::end_texture_mode();
-
-    transformed.ensure(BOARD_W, BOARD_H);
-    afterhours::begin_texture_mode(transformed.rt);
-    draw_board(theme);
-    afterhours::end_texture_mode();
-    post.settings = settings_for(mode);
+    for (auto *target : {&original, &transformed}) {
+      target->ensure(BOARD_W, BOARD_H);
+      afterhours::begin_texture_mode(target->rt);
+      draw_board(theme);
+      afterhours::end_texture_mode();
+    }
+    // high_contrast() isn't constexpr, so the table leaves it blank.
+    post.settings = mode == 4
+                        ? afterhours::accessibility::Settings::high_contrast()
+                        : MODES[static_cast<size_t>(mode)].settings;
     applied = post.apply(transformed.rt);
 
     const auto shot = afterhours::capture_render_texture_rgba(transformed.rt);
@@ -176,8 +148,7 @@ struct PuzzleColourVisionLab : ScreenSystem<UIContext<InputAction>> {
                         .height = 42}))
         mode = i;
     }
-    // A click lands after the boards above were built, so rebuild here
-    // rather than showing last frame's texture under this frame's label.
+    // A click above changed mode after the first build.
     build_boards(frame.theme);
 
     const auto panel = [&](float x, const std::string &title,

@@ -9,18 +9,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A node canvas whose middle node is ordinary imm. The source and the
-// door are rectangles this screen draws itself, at z 1 and z 10; the
-// delay gate between them is with_world_anchor(camera, 5), so the queue
-// sorts all three together and the gate's button tucks under the door
-// instead of floating over it or vanishing. Input follows the picture:
-// the game declares the door as an occluder, and the covered end of the
-// button stops taking clicks while the rest keeps working.
-//
-// WM had no world pass to flush that queue from, which is why this
-// screen also adds RenderWorldPass. The panel hangs off the UI root
-// rather than the screen stage, because its position is world units and
-// a centred parent's offset would count toward it.
 struct PuzzleImmWorldLab : ScreenSystem<UIContext<InputAction>>,
                            WorldScreen {
   static constexpr std::array<float, 3> ZOOMS = {0.7f, 1.f, 1.6f};
@@ -38,8 +26,6 @@ struct PuzzleImmWorldLab : ScreenSystem<UIContext<InputAction>>,
     if (panel_id < 0)
       return;
     const auto theme = theme_presets::neon_dark();
-    // The canvas is the game's, so it paints the backdrop itself. The
-    // screen background div is transparent and won't cover this.
     afterhours::draw_rectangle_rec(
         {0.f, 0.f, context.screen_width, context.screen_height},
         theme.background);
@@ -81,8 +67,7 @@ struct PuzzleImmWorldLab : ScreenSystem<UIContext<InputAction>>,
     auto frame = begin_screen(
         context, entity, theme_presets::neon_dark(),
         ScreenOptions{
-            // Transparent: the world pass already painted the canvas,
-            // and an opaque background here would bury it.
+            // Transparent, or this buries the world pass.
             .background = {{0, 0, 0, 0}},
             .bg_name = "imm_world_bg",
             .lab_defaults = true,
@@ -93,12 +78,16 @@ struct PuzzleImmWorldLab : ScreenSystem<UIContext<InputAction>>,
               {490.f, 320.f},
               ZOOMS[static_cast<size_t>(zoom_index)] * s};
 
+    const auto box = [](float x, float y, float w, float h) {
+      return ComponentConfig{}
+          .with_size({pixels(w), pixels(h)})
+          .with_absolute_position(x, y)
+          .with_skip_grid_snap(true);
+    };
+    // Off the UI root: a centred parent would offset world units.
     auto panel = div(context, mk(entity, 900),
-                     ComponentConfig{}
-                         .with_size({pixels(320), pixels(220)})
-                         .with_absolute_position(340, 220)
+                     box(340, 220, 320, 220)
                          .with_world_anchor(camera, 5.f)
-                         .with_skip_grid_snap(true)
                          .with_corner_radius(14)
                          .with_overflow(Overflow::Hidden)
                          .with_custom_background(theme.primary)
@@ -106,10 +95,7 @@ struct PuzzleImmWorldLab : ScreenSystem<UIContext<InputAction>>,
     panel_id = panel.ent().id;
     const auto world_text = [&](int key, const char *label, float y, float h,
                                 float size, bool bold) {
-      auto config = ComponentConfig{}
-                        .with_size({pixels(264), pixels(h)})
-                        .with_absolute_position(28, y)
-                        .with_skip_grid_snap(true)
+      auto config = box(28, y, 264, h)
                         .with_transparent_bg()
                         .with_label(label)
                         .with_alignment(TextAlignment::Left)
@@ -123,10 +109,7 @@ struct PuzzleImmWorldLab : ScreenSystem<UIContext<InputAction>>,
     world_text(0, "Delay gate", 18, 34, 26, true);
     world_text(1, "z 5, an imm panel", 54, 24, 18, false);
     if (button(context, mk(panel.ent(), 2),
-               ComponentConfig{}
-                   .with_size({pixels(264), pixels(56)})
-                   .with_absolute_position(28, 84)
-                   .with_skip_grid_snap(true)
+               box(28, 84, 264, 56)
                    .with_corner_radius(9)
                    .with_custom_background(theme.warning)
                    .with_label("Send pulse")
@@ -136,21 +119,14 @@ struct PuzzleImmWorldLab : ScreenSystem<UIContext<InputAction>>,
       ++sends;
     world_text(3, "Mix", 148, 22, 17, false);
     auto row = div(context, mk(panel.ent(), 4),
-                   ComponentConfig{}
-                       .with_size({pixels(264), pixels(36)})
-                       .with_absolute_position(28, 172)
-                       .with_skip_grid_snap(true)
-                       .with_transparent_bg());
+                   box(28, 172, 264, 36).with_transparent_bg());
     slider(context, mk(row.ent(), 0), mix,
            ComponentConfig{}
                .with_size({pixels(252), pixels(32)})
                .with_debug_name("imm_world_mix"),
            SliderHandleValueLabelPosition::None);
-    // Only the game knows where the door it drew is.
     context.add_world_occluder(camera, 10.f, DOOR);
 
-    // Screen chrome, painted after the canvas and first in line for the
-    // pointer however the z values read.
     div(context, mk(frame.root.ent(), 10),
         frame.layout(0, 0, 1280, 92)
             .with_custom_background(theme.surface)

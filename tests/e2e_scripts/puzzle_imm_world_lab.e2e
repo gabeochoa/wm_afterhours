@@ -1,8 +1,4 @@
-# The gate's button is world 368..632 x 304..360, and the door the game
-# draws at z 10 covers it from x 560 on. Camera offset 640,400, target
-# 490,320, so at 1.0x world 430,332 is screen 580,412 and the covered
-# world 596,332 is 746,412. Covered has to miss and uncovered has to
-# hit, at both zooms: that's the hide-when-overlapped hack this replaces.
+# Door covers the button from world x560: 746,412 covered, 580,412 not.
 goto_screen puzzle_imm_world_lab
 resize 1280 720
 wait 0.4
@@ -22,8 +18,6 @@ click 580 412
 wait 0.3
 expect_text "Pulses sent: 1"
 
-# Zoomed in, the same world points move and the pointer has to follow
-# the camera it was drawn with: covered is now 810,419, uncovered 544,419.
 click_ui imm_world_zoom_2
 wait 0.3
 screenshot puzzle_imm_world_lab_b
@@ -45,7 +39,6 @@ click_ui imm_world_zoom_1
 wait 0.3
 resize 1920 1080
 wait 0.3
-# World units don't change with the window; the camera absorbs the scale.
 assert_ui imm_world_panel x=340 y=220 w=320 h=220
 assert_ui imm_world_chrome w=1920 h=138
 expect_text "Pulses sent: 3"

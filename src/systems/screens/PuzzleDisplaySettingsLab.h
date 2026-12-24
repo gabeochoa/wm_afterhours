@@ -11,19 +11,7 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A display settings screen that changes the size from inside a frame,
-// which is what crashed Puzzle on macOS when SetWindowSize went straight
-// through. The request queues here, the size still reads as the old one
-// in the same call, and the backend applies it between passes.
-//
-// WM's click lands in the screen update, before the frame's texture
-// pass, and the headless loop applies the queue at the BeginDrawing that
-// starts post-processing. UpdateRenderTexture then adopts the backend's
-// new target, because headless skips the collector that would read a
-// real window back. The baseline can't show any of that honestly: a
-// request on load would stage the state and leak a pending resize into
-// every screen captured after this one, so it sits at rest and the e2e
-// clicks carry the proof.
+// At rest on load: a request would leak a resize into later captures.
 struct PuzzleDisplaySettingsLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr std::array<std::array<int, 2>, 3> SIZES = {
       {{{1024, 768}}, {{1280, 720}}, {{1600, 900}}}};
@@ -68,7 +56,6 @@ struct PuzzleDisplaySettingsLab : ScreenSystem<UIContext<InputAction>> {
                .font_size = 20,
                .key = 110 + i})) {
         afterhours::window_manager::set_window_size(size[0], size[1]);
-        // Read back in the same call, while the frame is still running.
         asked = true;
         asked_for = size;
         size_when_asked = {afterhours::graphics::get_screen_width(),
@@ -88,8 +75,6 @@ struct PuzzleDisplaySettingsLab : ScreenSystem<UIContext<InputAction>> {
 
     lab::card(frame, {584, 140, 560, 520}, "Preview",
               {.name = "display_settings_preview_card", .key = 200});
-    // The preview takes its shape from the size the backend reports, so
-    // a 4:3 request doesn't leave a 16:9 box claiming otherwise.
     const float aspect = current_h > 0 ? static_cast<float>(current_w) /
                                              static_cast<float>(current_h)
                                        : 1.f;
