@@ -1,0 +1,64 @@
+# Camera 3D: one rig through named stops, rebuilt and stepped at a fixed
+# 1/60 for each. The numbers are the rig's own, so following has to
+# leave exp(-3) of its lag after a second and a thud's first frame has
+# to be the whole dip.
+
+goto_screen camera_3d_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Camera 3D"
+expect_text "Camera stop · Boot roll"
+expect_text "elapsed 1.00s · lag 0.346 m"
+expect_text "camera 2.28, 2.68, 6.82"
+expect_text "target 3.23, 0.85, 0.00"
+expect_text "roll 6 degrees · up 0.14, 0.96, -0.24"
+expect_text "fovy 45.0 · rest 45 · hook +0.0"
+expect_text "tracking the ball at rate 3/s"
+expect_drawn circle_3d
+assert_ui camera_3d_viewport x=68 y=138 w=1144 h=420
+assert_no_overflow
+assert_within_parents
+screenshot toss_rock_3d_camera_3d_lab
+
+# Rest is the fixed camera, with the boot push-in still whole. The hook
+# adds five degrees rather than five a frame.
+set_slider camera_3d_stop 0.02
+wait 0.3
+expect_text "Camera stop · Rest"
+expect_text "elapsed 0.00s · lag 0.000 m"
+expect_text "camera 0.00, 3.20, 13.00"
+expect_text "fovy 50.0 · rest 45 · hook +5.0"
+expect_text "not tracking anything yet"
+screenshot toss_rock_3d_camera_rest
+
+set_slider camera_3d_stop 0.29
+wait 0.3
+expect_text "Camera stop · Following the ball · 0.50s"
+expect_text "elapsed 0.50s · lag 1.551 m"
+expect_text "fovy 47.5 · rest 45 · hook +2.5"
+
+# The hit, then rung out to exactly nothing.
+set_slider camera_3d_stop 0.71
+wait 0.3
+expect_text "Camera stop · Thud · the hit"
+expect_text "camera 2.28, 2.18, 6.82"
+expect_text "thud 0.500 · offset y -0.500 m"
+screenshot toss_rock_3d_camera_thud
+set_slider camera_3d_stop 0.98
+wait 0.3
+expect_text "Camera stop · Thud · rung out"
+expect_text "elapsed 2.50s · lag 0.004 m"
+expect_text "thud 0.000 · offset y +0.000 m"
+assert_no_overflow
+assert_within_parents
+
+resize 1920 1080
+wait 0.3
+assert_ui camera_3d_viewport x=102 y=207 w=1716 h=630
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Camera 3D"
