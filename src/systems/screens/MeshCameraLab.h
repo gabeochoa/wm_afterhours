@@ -26,7 +26,7 @@ struct MeshCameraLab : ScreenSystem<UIContext<InputAction>> {
   long hud_one = 0, hud_live = 0;
 
   void render_model(model_panel::Panel &panel, const raylib::Model &model,
-                    afterhours::Color sky) {
+                    afterhours::Color sky, afterhours::Color grass) {
     panel.create(784, 472);
     afterhours::Camera3D camera{};
     camera.position = {5.f, 3.8f, 8.5f};
@@ -37,6 +37,7 @@ struct MeshCameraLab : ScreenSystem<UIContext<InputAction>> {
     raylib::BeginTextureMode(panel.target);
     raylib::ClearBackground(sky);
     raylib::BeginMode3D(camera);
+    raylib::DrawPlane({0, 0, 0}, {40.f, 40.f}, grass);
     afterhours::draw_model(model, {0, 0, 0}, 20.f, {1, 1, 1});
     raylib::EndMode3D();
     raylib::EndTextureMode();
@@ -60,7 +61,8 @@ struct MeshCameraLab : ScreenSystem<UIContext<InputAction>> {
       const raylib::Model *models[] = {&tree, &middle, &heavy};
       for (int i = 0; i < 3; ++i) {
         triangles[i] = afterhours::model_triangle_count(*models[i]);
-        render_model(levels[i], *models[i], sky);
+        render_model(levels[i], *models[i], sky,
+                     afterhours::colors::mix(theme.success, theme.warning, 0.35f));
       }
 
       const auto identity =
@@ -76,14 +78,16 @@ struct MeshCameraLab : ScreenSystem<UIContext<InputAction>> {
 
       arch_panel.create(1280, 480);
       afterhours::Camera3D camera{};
-      camera.position = {8.f, 5.5f, 10.f};
-      camera.target = {0, 1.6f, 0.5f};
+      camera.position = {5.5f, 3.6f, 7.5f};
+      camera.target = {0, 1.6f, 0.8f};
       camera.up = {0, 1, 0};
       camera.fovy = 42.f;
       camera.projection = raylib::CAMERA_PERSPECTIVE;
       raylib::BeginTextureMode(arch_panel.target);
       raylib::ClearBackground(sky);
       raylib::BeginMode3D(camera);
+      raylib::DrawPlane({0, 0, 0}, {40.f, 40.f},
+                        afterhours::colors::mix(theme.success, theme.warning, 0.35f));
       afterhours::draw_model(arch, {0, 0, 0}, 0.f, {1, 1, 1});
       const afterhours::ModelRayHit hits[] = {pillar, opening, other_pillar};
       const afterhours::Color colors[] = {theme.error, theme.accent,
