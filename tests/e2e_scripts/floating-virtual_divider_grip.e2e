@@ -1,0 +1,71 @@
+# A 1px divider: the press lands 4px below the line, over the history
+# header button, and the grip still takes the drag.
+goto_screen divider_grip_lab
+resize 1280 720
+wait 0.4
+click_ui dg_reset
+wait 0.2
+
+expect_text "Files and history"
+expect_text "Divider at 412 · 7 files · 6 commits"
+assert_ui dg_divider x=68 y=412 w=460 h=1
+assert_ui dg_history y=413
+assert_within_parents
+screenshot floating-virtual_divider_grip
+
+# 4px below the line is inside the expanded grip and over the header.
+mouse_down 260 416
+wait 0.2
+mouse_move 260 476
+wait 0.3
+mouse_up
+wait 0.2
+expect_text "Divider at 472 · 9 files · 4 commits"
+# The header under the grip never saw that press.
+expect_text "COMMIT HISTORY · newest first"
+# Moving the pointer after release must not move the divider.
+mouse_move 260 620
+wait 0.3
+expect_text "Divider at 472"
+
+# Past the bottom clamp, then back without releasing.
+mouse_down 260 476
+wait 0.2
+mouse_move 260 700
+wait 0.3
+expect_text "Divider at 548"
+mouse_move 260 660
+wait 0.3
+mouse_up
+wait 0.2
+expect_text "Divider at 508"
+screenshot floating-virtual_divider_clamp
+
+# The header still works when you actually click it.
+click_ui dg_history_header
+wait 0.2
+expect_text "COMMIT HISTORY · oldest first"
+expect_text "5383fc6"
+
+click_ui dg_reset
+wait 0.2
+expect_text "Divider at 412"
+# And the top clamp, across the file rows above.
+mouse_down 260 416
+wait 0.2
+mouse_move 260 40
+wait 0.3
+mouse_up
+wait 0.2
+expect_text "Divider at 260"
+
+click_ui dg_reset
+wait 0.2
+click_ui dg_file_2
+wait 0.2
+expect_text "src/plugins/ui/source_selection.h"
+
+resize 1024 768
+wait 0.3
+assert_ui dg_divider h=1
+assert_within_parents
