@@ -1,11 +1,7 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../../theme_presets.h"
 #include "../ExampleScreenRegistry.h"
 #include "../shapes.h"
-#include <afterhours/ah.h>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -18,17 +14,8 @@ using namespace afterhours::ui::imm;
 
 #include "../../plugins/screen_kit/screen_scaffold.h"
 
-// TextureOptions. The live field on the left is stretched and rewritten and
-// never minifies, so it has one level and builds nothing; the checker on
-// the right asked for a chain, and the amber patch is a 64x64 rect update
-// that has to reach the minified draw beside it. Levels and options in the
-// captions are read back off the textures. The counts that prove the cheap
-// paths are in the library test, because a mip chain nobody built looks
-// exactly like one somebody did.
 struct TextureOptionsLab : ScreenSystem<UIContext<InputAction>> {
-  afterhours::OwnedTexture live;
-  afterhours::OwnedTexture mipped;
-  afterhours::OwnedTexture resolved;
+  afterhours::OwnedTexture live, mipped, resolved;
   bool loaded = false;
   int rewrite = 0;
   int applied_rewrite = 0;
@@ -42,34 +29,37 @@ struct TextureOptionsLab : ScreenSystem<UIContext<InputAction>> {
     pixels.insert(pixels.end(), {color.r, color.g, color.b, color.a});
   }
 
+  template <typename Color>
+  static std::vector<uint8_t> make(int n, Color color) {
+    std::vector<uint8_t> out;
+    out.reserve(n * n * 4);
+    for (int y = 0; y < n; ++y)
+      for (int x = 0; x < n; ++x)
+        push(out, color(x, y));
+    return out;
+  }
+  static afterhours::RectangleType patch_rect(size_t i) {
+    return {static_cast<float>(PATCHES[i][0]),
+            static_cast<float>(PATCHES[i][1]), 64, 64};
+  }
+
   static std::vector<uint8_t> field_pixels(const Theme &theme, int phase) {
-    std::vector<uint8_t> pixels;
-    pixels.reserve(256 * 256 * 4);
-    for (int y = 0; y < 256; ++y)
-      for (int x = 0; x < 256; ++x) {
-        const float u = static_cast<float>(x) / 255.f;
-        const float v = static_cast<float>(y) / 255.f;
-        const float a = .5f + .5f * std::sin(6.f * u + 4.f * v +
-                                             static_cast<float>(phase) * 1.7f);
-        const float b =
-            .5f + .5f * std::cos(5.f * v - 3.f * u - static_cast<float>(phase));
-        push(pixels,
-             afterhours::colors::mix(
-                 afterhours::colors::mix(theme.primary, theme.success, a),
-                 theme.warning, b * .35f));
-      }
-    return pixels;
+    return make(256, [&](int x, int y) {
+      const float u = x / 255.f, v = y / 255.f;
+      const float a = .5f + .5f * std::sin(6.f * u + 4.f * v + phase * 1.7f);
+      const float b = .5f + .5f * std::cos(5.f * v - 3.f * u - phase);
+      return afterhours::colors::mix(
+          afterhours::colors::mix(theme.primary, theme.success, a),
+          theme.warning, b * .35f);
+    });
   }
 
   static std::vector<uint8_t> checker_pixels(const Theme &theme) {
-    std::vector<uint8_t> pixels;
-    pixels.reserve(256 * 256 * 4);
-    for (int y = 0; y < 256; ++y)
-      for (int x = 0; x < 256; ++x)
-        push(pixels, x % 64 < 2 || y % 64 < 2  ? theme.font
-                     : ((x / 8) + (y / 8)) % 2 ? theme.accent
-                                               : theme.secondary);
-    return pixels;
+    return make(256, [&](int x, int y) {
+      return x % 64 < 2 || y % 64 < 2  ? theme.font
+             : ((x / 8) + (y / 8)) % 2 ? theme.accent
+                                       : theme.secondary;
+    });
   }
 
   static std::vector<uint8_t> rect_of(const std::vector<uint8_t> &pixels,
@@ -83,15 +73,12 @@ struct TextureOptionsLab : ScreenSystem<UIContext<InputAction>> {
   }
 
   void apply_patch(const Theme &theme, size_t index) {
-    std::vector<uint8_t> patch;
-    for (int y = 0; y < 64; ++y)
-      for (int x = 0; x < 64; ++x)
-        push(patch, (x - 32) * (x - 32) + (y - 32) * (y - 32) < 18 * 18
-                        ? theme.error
-                        : theme.warning);
-    mipped.update(patch, afterhours::RectangleType{
-                             static_cast<float>(PATCHES[index][0]),
-                             static_cast<float>(PATCHES[index][1]), 64, 64});
+    mipped.update(make(64, [&](int x, int y) {
+                    return (x - 32) * (x - 32) + (y - 32) * (y - 32) < 18 * 18
+                               ? theme.error
+                               : theme.warning;
+                  }),
+                  patch_rect(index));
   }
 
   void ensure_loaded(const Theme &theme) {
@@ -107,15 +94,12 @@ struct TextureOptionsLab : ScreenSystem<UIContext<InputAction>> {
                                    afterhours::TextureWrap::Clamp});
     apply_patch(theme, 0);
 
-    // Trilinear with no chain is an incomplete texture, which GL samples
-    // black, so the options resolve to bilinear and say so.
-    std::vector<uint8_t> strip;
-    for (int y = 0; y < 16; ++y)
-      for (int x = 0; x < 16; ++x)
-        push(strip, afterhours::colors::mix(theme.primary, theme.warning,
-                                            static_cast<float>(x) / 15.f));
+    // Trilinear with no chain resolves to bilinear, not black.
     resolved = afterhours::OwnedTexture::from_rgba(
-        strip, 16, 16,
+        make(16, [&](int x, int) {
+          return afterhours::colors::mix(theme.primary, theme.warning, x / 15.f);
+        }),
+        16, 16,
         afterhours::TextureOptions{false, afterhours::TextureFilter::Trilinear,
                                    afterhours::TextureWrap::Clamp});
   }
@@ -137,9 +121,7 @@ struct TextureOptionsLab : ScreenSystem<UIContext<InputAction>> {
     if (applied_patch != patch_index) {
       mipped.update(rect_of(checker_pixels(theme), PATCHES[applied_patch][0],
                             PATCHES[applied_patch][1]),
-                    afterhours::RectangleType{
-                        static_cast<float>(PATCHES[applied_patch][0]),
-                        static_cast<float>(PATCHES[applied_patch][1]), 64, 64});
+                    patch_rect(applied_patch));
       apply_patch(theme, patch_index);
       applied_patch = patch_index;
     }
@@ -234,13 +216,13 @@ struct TextureOptionsLab : ScreenSystem<UIContext<InputAction>> {
     text("The chain, halving", 72, 460, 400, 30, 20, "", false, true);
     text("Resolved, not black", 864, 460, 344, 30, 20, "", false, true);
 
-    const std::array<float, 5> sizes{{128.f, 64.f, 32.f, 16.f, 8.f}};
-    const std::array<float, 5> lefts{{72.f, 264.f, 392.f, 488.f, 568.f}};
-    for (size_t i = 0; i < sizes.size(); ++i) {
-      image(lefts[i], 616 - sizes[i], sizes[i], sizes[i], mipped.handle,
-            {0, 0, 256, 256}, std::format("options_chain_{}", i));
-      text(std::format("{:.0f}", sizes[i]), lefts[i], 626, 80, 24, 15, "",
-           true);
+    const std::array<std::array<float, 2>, 5> chain{
+        {{{72, 128}}, {{264, 64}}, {{392, 32}}, {{488, 16}}, {{568, 8}}}};
+    for (size_t i = 0; i < chain.size(); ++i) {
+      const auto [x, size] = chain[i];
+      image(x, 616 - size, size, size, mipped.handle, {0, 0, 256, 256},
+            std::format("options_chain_{}", i));
+      text(std::format("{:.0f}", size), x, 626, 80, 24, 15, "", true);
     }
 
     image(864, 516, 344, 72, resolved.handle, {0, 0, 16, 16},

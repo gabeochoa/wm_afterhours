@@ -1,7 +1,3 @@
-# Texture options lab: a live field that never minifies, a mipped checker
-# whose 64x64 patch has to reach the chain, and options that resolve
-# instead of sampling black. Levels are read back off the textures.
-
 goto_screen texture_options_lab
 resize 1280 720
 wait 0.5
@@ -20,8 +16,6 @@ assert_ui options_resolved w=344 h=72
 assert_within_parents
 screenshot texture_options_lab
 
-# A whole-field rewrite keeps the one level it was created with, and a rect
-# edit moves without the chain being asked for again.
 click_ui options_rewrite
 wait 0.2
 expect_text "1 mip level, bilinear, clamp, rewrite 1"
