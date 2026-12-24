@@ -9,11 +9,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// The overlays, moving: a menu and a popover grow out of their triggers,
-// tooltips stay warm along a toolbar, toasts arrive and leave on fixed
-// tracks, and a drawer slides over a dialog that steps back behind it.
-// Slow motion stretches the durations the library exposes, because 200ms
-// is the right length to use and the wrong length to inspect.
 struct OverlayMotionLab : ScreenSystem<UIContext<InputAction>> {
   bool slow = false;
   float clock = 0.f;
@@ -49,8 +44,7 @@ struct OverlayMotionLab : ScreenSystem<UIContext<InputAction>> {
     namespace motion = afterhours::motion;
     using toast = afterhours::toast;
     clock += dt;
-    // Before anything is built: a query after the toast buttons would
-    // miss the entities they just created, and the query says so loudly.
+    // Query before building; later it misses toasts the buttons created.
     const auto notices =
         afterhours::EntityQuery().whereHasComponent<toast::Toast>().gen();
     auto frame = begin_screen(
@@ -61,9 +55,7 @@ struct OverlayMotionLab : ScreenSystem<UIContext<InputAction>> {
                       .lab_defaults = true});
     const float s = frame.s;
 
-    // Tooltip motion is global in the library, since one tooltip shows at
-    // a time. This screen sets it every frame it runs; WM has no
-    // on-leave hook to hand it back with.
+    // Global tooltip motion, set every frame: WM has no on-leave hook.
     tooltip_motion() =
         slow ? TooltipMotion{.enter_seconds = 0.55f,
                              .warm_seconds = 0.5f,
@@ -88,6 +80,12 @@ struct OverlayMotionLab : ScreenSystem<UIContext<InputAction>> {
       frame.text(text, x, y, w, 24, 16, {.name = name, .muted = muted});
     };
 
+    const auto column_button = [&](const char *label, float x, float y, float w,
+                              const char *name, bool primary = false) {
+      return frame.button(label, x, y, w,
+                          {.name = name, .primary = primary, .height = 42});
+    };
+
     lab::section(frame, {0, 138, 364, 562}, "Menu and tooltips",
                  {.name = "ov_menu_panel"});
     lab::section(frame, {380, 138, 364, 562}, "Toasts",
@@ -95,7 +93,6 @@ struct OverlayMotionLab : ScreenSystem<UIContext<InputAction>> {
     lab::section(frame, {760, 138, 384, 562}, "Dialog and drawer",
                  {.name = "ov_modal_panel"});
 
-    // --- Menu, popover and a warm toolbar -----------------------------
     caption("The panel grows from its trigger, not from its own middle. "
             "Choosing a row closes at once; dismissing it fades.",
             20, 188, 324, "ov_menu_caption");
@@ -104,12 +101,10 @@ struct OverlayMotionLab : ScreenSystem<UIContext<InputAction>> {
                           .exit_seconds = 0.5f,
                           .from_scale = 0.88f}
              : MenuMotion{};
-    auto file_trigger = frame.button("File", 20, 244, 150,
-                                     {.name = "ov_file", .height = 42});
+    auto file_trigger = column_button("File", 20, 244, 150, "ov_file");
     if (file_trigger)
       menu_open = !menu_open;
-    auto filters_trigger = frame.button("Filters", 182, 244, 150,
-                                        {.name = "ov_filters", .height = 42});
+    auto filters_trigger = column_button("Filters", 182, 244, 150, "ov_filters");
     if (filters_trigger)
       popover_open = !popover_open;
 
@@ -208,8 +203,6 @@ struct OverlayMotionLab : ScreenSystem<UIContext<InputAction>> {
                  .with_tooltip(tools[i][1], 0.5f)
                  .with_debug_name(tools[i][2]));
 
-    // Measure the tooltip wait rather than asserting it: how long the
-    // state sat on an element before it started showing.
     std::string tooltip_now = "none";
     if (auto *state =
             afterhours::EntityHelper::get_singleton_cmp<TooltipState>()) {
@@ -235,7 +228,6 @@ struct OverlayMotionLab : ScreenSystem<UIContext<InputAction>> {
                      tooltip_warm),
          20, 660, 340, "ov_tooltip_waits");
 
-    // --- Toasts --------------------------------------------------------
     caption("Presence, dwell and slot are separate tracks, so a leaving "
             "toast fades while the ones above glide into its place.",
             400, 188, 324, "ov_toast_caption");
@@ -251,20 +243,17 @@ struct OverlayMotionLab : ScreenSystem<UIContext<InputAction>> {
       ++toasts_sent;
       return toast::send(context, level, message, opts);
     };
-    if (frame.button("Send three toasts", 400, 244, 324,
-                     {.name = "ov_toast_send", .primary = true, .height = 42})) {
+    if (column_button("Send three toasts", 400, 244, 324, "ov_toast_send", true)) {
       send(toast::Level::Success, "Draft saved", {.duration = 30.f});
       send(toast::Level::Info, "Export ready", {.duration = 30.f});
       send(toast::Level::Warning, "Pinned: swipe me away",
            {.pinned = true});
     }
-    if (frame.button("Dismiss the middle one", 400, 294, 324,
-                     {.name = "ov_toast_dismiss", .height = 42}))
+    if (column_button("Dismiss the middle one", 400, 294, 324, "ov_toast_dismiss"))
       for (afterhours::Entity &notice : notices)
         if (notice.get<toast::Toast>().message.contains("Export ready"))
           notice.get<toast::Toast>().dismiss();
-    if (frame.button("Long message, longer dwell", 400, 344, 324,
-                     {.name = "ov_toast_long", .height = 42})) {
+    if (column_button("Long message, longer dwell", 400, 344, 324, "ov_toast_long")) {
       auto notice = send(
           toast::Level::Info,
           "This export kept the original layers, so anyone opening it "
@@ -272,8 +261,7 @@ struct OverlayMotionLab : ScreenSystem<UIContext<InputAction>> {
           {.duration = 3.f, .length_scaled_duration = true});
       long_dwell = notice.ent().get<toast::Toast>().duration;
     }
-    if (frame.button("Clear toasts", 400, 394, 324,
-                     {.name = "ov_toast_clear", .height = 42}))
+    if (column_button("Clear toasts", 400, 394, 324, "ov_toast_clear"))
       for (afterhours::Entity &notice : notices)
         notice.get<toast::Toast>().dismiss();
 
@@ -305,15 +293,12 @@ struct OverlayMotionLab : ScreenSystem<UIContext<InputAction>> {
                      : "Siblings glided while one faded: not yet",
          400, 504, 324, "ov_toast_glide", true);
 
-    // --- Dialog and drawer ---------------------------------------------
     caption("One dim covers both panels. The covered dialog steps back, "
             "and the drawer can be thrown out by its edge.",
             780, 188, 344, "ov_modal_caption");
-    if (frame.button("Open the dialog", 780, 244, 344,
-                     {.name = "ov_dialog_open", .primary = true, .height = 42}))
+    if (column_button("Open the dialog", 780, 244, 344, "ov_dialog_open", true))
       dialog_open = true;
-    if (frame.button("Open the drawer alone", 780, 294, 344,
-                     {.name = "ov_drawer_open", .height = 42}))
+    if (column_button("Open the drawer alone", 780, 294, 344, "ov_drawer_open"))
       drawer_open = true;
 
     const float enter_s = slow ? 0.8f : 0.25f;
@@ -390,8 +375,6 @@ struct OverlayMotionLab : ScreenSystem<UIContext<InputAction>> {
         drawer_open = false;
     }
 
-    // Read the panels back: modifiers and backdrop opacity are what the
-    // library actually painted with.
     const auto &dialog_state = dialog.ent().get<afterhours::modal::Modal>();
     const auto &drawer_state = drawer.ent().get<afterhours::modal::Modal>();
     const auto backdrop_alpha = [](afterhours::EntityID id) {

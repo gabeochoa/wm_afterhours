@@ -1,5 +1,3 @@
-# Tree identity and chevrons, the virtual list empty slot, and a split
-# pane glide with a divider drag past its clamp. Frames every 0.12s.
 goto_screen tree_split_motion_lab
 resize 1280 720
 mouse_move 640 60

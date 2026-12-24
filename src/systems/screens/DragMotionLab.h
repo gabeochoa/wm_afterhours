@@ -8,27 +8,25 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Named drag groups and the composite that moves them. Archive refuses
-// every drop, so no gap opens there at all; Ready takes cards from the
-// backlog, the gap grows, siblings glide, and a thrown card lands with
-// the pointer's velocity in it. The tab strip at the bottom is a group
-// of its own, drag-out included.
 struct DragMotionLab : ScreenSystem<UIContext<InputAction>> {
   struct Card {
     std::string key;
     std::string title;
     std::string badge;
   };
-  std::map<std::string, std::vector<Card>> board = {
-      {"backlog",
-       {{"notes", "Ship notes", "docs"},
-        {"icons", "Refresh the icons", "art"},
-        {"search", "Index old builds", "search"}}},
-      {"ready",
-       {{"export", "Export layers", "core"},
-        {"shortcuts", "Shortcut sheet", "help"}}},
-      {"archive", {{"launch", "2024 launch", "done"}}},
-  };
+  static std::map<std::string, std::vector<Card>> initial_board() {
+    return {
+        {"backlog",
+         {{"notes", "Ship notes", "docs"},
+          {"icons", "Refresh the icons", "art"},
+          {"search", "Index old builds", "search"}}},
+        {"ready",
+         {{"export", "Export layers", "core"},
+          {"shortcuts", "Shortcut sheet", "help"}}},
+        {"archive", {{"launch", "2024 launch", "done"}}},
+    };
+  }
+  std::map<std::string, std::vector<Card>> board = initial_board();
   std::vector<std::string> tabs = {"main.cpp", "ui.cpp", "notes.md",
                                    "build.log"};
   size_t active_tab = 0;
@@ -43,16 +41,7 @@ struct DragMotionLab : ScreenSystem<UIContext<InputAction>> {
   float tilt_seen = 0.f;
 
   void reset() {
-    board = {
-        {"backlog",
-         {{"notes", "Ship notes", "docs"},
-          {"icons", "Refresh the icons", "art"},
-          {"search", "Index old builds", "search"}}},
-        {"ready",
-         {{"export", "Export layers", "core"},
-          {"shortcuts", "Shortcut sheet", "help"}}},
-        {"archive", {{"launch", "2024 launch", "done"}}},
-    };
+    board = initial_board();
     tabs = {"main.cpp", "ui.cpp", "notes.md", "build.log"};
     active_tab = 0;
     last_drop = "No drop yet. Drag a card, or a tab.";
@@ -62,35 +51,36 @@ struct DragMotionLab : ScreenSystem<UIContext<InputAction>> {
                      UIContext<InputAction> &context, float) override {
     auto *state =
         afterhours::EntityHelper::get_singleton_cmp<DragGroupState>();
-    // Consume before building, the way an app does: the flying preview
-    // points at the card, and mk_item keeps that card the same entity
-    // whichever column it lands in.
     if (state) {
+      // Consume before building: mk_item keeps the card the same entity.
+      const auto move_item = []<typename T>(std::vector<T> &from,
+                                            std::vector<T> &to, int source,
+                                            int target, T &moved, int &at) {
+        if (source < 0 || source >= static_cast<int>(from.size()))
+          return false;
+        moved = from[static_cast<size_t>(source)];
+        from.erase(from.begin() + source);
+        at = std::clamp(target, 0, static_cast<int>(to.size()));
+        to.insert(to.begin() + at, moved);
+        return true;
+      };
       for (const auto &e : state->events) {
         if (e.source_group_id == "drag_lab_tabs") {
-          if (e.source_index < 0 ||
-              e.source_index >= static_cast<int>(tabs.size()))
+          std::string moved;
+          int at = 0;
+          if (!move_item(tabs, tabs, e.source_index, e.target_index, moved,
+                         at))
             continue;
-          std::string moved = tabs[static_cast<size_t>(e.source_index)];
-          tabs.erase(tabs.begin() + e.source_index);
-          const int at =
-              std::clamp(e.target_index, 0, static_cast<int>(tabs.size()));
-          tabs.insert(tabs.begin() + at, moved);
           active_tab = static_cast<size_t>(at);
           last_drop = std::format("Tab {} moved to position {}", moved,
                                   at + 1);
         } else if (board.contains(e.source_group_id) &&
                    board.contains(e.target_group_id)) {
-          auto &from = board[e.source_group_id];
-          if (e.source_index < 0 ||
-              e.source_index >= static_cast<int>(from.size()))
+          Card moved;
+          int at = 0;
+          if (!move_item(board[e.source_group_id], board[e.target_group_id],
+                         e.source_index, e.target_index, moved, at))
             continue;
-          Card moved = from[static_cast<size_t>(e.source_index)];
-          from.erase(from.begin() + e.source_index);
-          auto &to = board[e.target_group_id];
-          const int at =
-              std::clamp(e.target_index, 0, static_cast<int>(to.size()));
-          to.insert(to.begin() + at, moved);
           last_drop = std::format("{}: {} to {}, position {}", moved.title,
                                   e.source_group_id, e.target_group_id,
                                   at + 1);
@@ -183,8 +173,6 @@ struct DragMotionLab : ScreenSystem<UIContext<InputAction>> {
                 .with_text_inset(16 * s, 0)
                 .with_skip_grid_snap()
                 .with_debug_name(std::format("dr_card_{}", card.key)));
-        // A child, so the preview has to carry the subtree rather than a
-        // flat copy of the card.
         div(context, mk(card_ui.ent(), 0),
             ComponentConfig{}
                 .with_size({pixels(74 * s), pixels(24 * s)})

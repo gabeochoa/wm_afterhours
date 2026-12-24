@@ -1,7 +1,3 @@
-# Overlay motion: menu and popover presence, warm tooltips, toast tracks,
-# and a drawer thrown out over a dialog. Screenshot steps are the GIF:
-# one frame every 0.12s of simulated time unless a drag says otherwise,
-# with slow motion on, because the real durations are too quick to read.
 goto_screen overlay_motion_lab
 resize 1280 720
 mouse_move 640 60

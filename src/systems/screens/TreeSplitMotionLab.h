@@ -7,10 +7,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Identity and goals. Tree rows belong to their node rather than to the
-// line they happen to sit on, an empty virtual list gets a real slot in
-// the middle of itself, and a split pane treats a ratio the code sets as
-// somewhere to go. Dragging the divider still tracks the hand exactly.
 struct TreeSplitMotionLab : ScreenSystem<UIContext<InputAction>> {
   bool inbox = false;
   bool seeded = false;
@@ -53,7 +49,6 @@ struct TreeSplitMotionLab : ScreenSystem<UIContext<InputAction>> {
     lab::section(frame, {0, 502, 1144, 198}, "Split pane",
                  {.name = "ts_split_panel"});
 
-    // --- Tree ------------------------------------------------------------
     caption("Insert a root above everything. Notes moves down a line and "
             "keeps its row, its selection and its chevron state.",
             20, 188, 300, "ts_tree_caption");
@@ -93,7 +88,6 @@ struct TreeSplitMotionLab : ScreenSystem<UIContext<InputAction>> {
     tree_config.indent_width = 24 * s;
     tree_config.row_height = 30 * s;
     tree_config.animate_chevron = true;
-    // The library's 150ms is right to use and too quick to look at.
     tree_config.chevron_seconds = 0.6f;
     tree_config.get_label = [](const Node &n) { return n.label; };
     tree_config.get_id = [](const Node &n) { return n.id; };
@@ -117,7 +111,6 @@ struct TreeSplitMotionLab : ScreenSystem<UIContext<InputAction>> {
                      slot_of("notes"), slot_of("projects")),
          20, 446, 460, "ts_tree_state");
 
-    // --- Virtual list ------------------------------------------------------
     caption("240 rows, a bounded pool. Clear it and the list builds the "
             "empty slot itself, button included.",
             536, 188, 400, "ts_list_caption");
@@ -146,24 +139,23 @@ struct TreeSplitMotionLab : ScreenSystem<UIContext<InputAction>> {
             .with_corner_radius(8 * s)
             .with_debug_name("ts_list")
             .with_empty_state([&](afterhours::Entity &slot) {
-              div(context, mk(slot, 0),
-                  ComponentConfig{}
-                      .with_size({pixels(360 * s), pixels(30 * s)})
-                      .with_label("No builds match this filter")
-                      .with_font(frame.font, pixels(19 * s))
-                      .with_alignment(TextAlignment::Center)
-                      .with_custom_text_color(frame.ink)
-                      .with_ignore_pointer_events()
-                      .with_debug_name("ts_empty_message"));
-              div(context, mk(slot, 1),
-                  ComponentConfig{}
-                      .with_size({pixels(360 * s), pixels(26 * s)})
-                      .with_label("The scroll position went back to the top.")
-                      .with_font(frame.font, pixels(15 * s))
-                      .with_alignment(TextAlignment::Center)
-                      .with_custom_text_color(frame.muted)
-                      .with_ignore_pointer_events()
-                      .with_debug_name("ts_empty_note"));
+              const auto empty_text = [&](int id, float h, const char *label,
+                                          float size, afterhours::Color color,
+                                          const char *name) {
+                div(context, mk(slot, id),
+                    ComponentConfig{}
+                        .with_size({pixels(360 * s), pixels(h * s)})
+                        .with_label(label)
+                        .with_font(frame.font, pixels(size * s))
+                        .with_alignment(TextAlignment::Center)
+                        .with_custom_text_color(color)
+                        .with_ignore_pointer_events()
+                        .with_debug_name(name));
+              };
+              empty_text(0, 30, "No builds match this filter", 19, frame.ink,
+                         "ts_empty_message");
+              empty_text(1, 26, "The scroll position went back to the top.",
+                         15, frame.muted, "ts_empty_note");
               if (button(context, mk(slot, 2),
                          ComponentConfig{}
                              .with_size({pixels(190 * s), pixels(40 * s)})
@@ -180,7 +172,6 @@ struct TreeSplitMotionLab : ScreenSystem<UIContext<InputAction>> {
               : "0 rows, empty slot built by the list",
          536, 446, 500, "ts_list_state");
 
-    // --- Split pane ----------------------------------------------------------
     caption("A preset is a goal the pane glides to over 0.9s. Grab the "
             "divider mid-glide and the drag takes over from what you see.",
             20, 552, 520, "ts_split_caption");

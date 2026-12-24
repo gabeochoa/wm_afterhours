@@ -1,6 +1,3 @@
-# Named drag groups, the drag composite, and draggable tabs. Every drag
-# here is a held mouse moved in steps, with frames taken during the drag
-# and during the flight after release; nothing jumps state.
 goto_screen drag_motion_lab
 resize 1280 720
 mouse_move 640 60
