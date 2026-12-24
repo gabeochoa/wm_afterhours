@@ -1,0 +1,54 @@
+# One clock, re-simulated from zero at every stop. The middle pad fills,
+# fires exactly once, cools down, and then latches because somebody is
+# still standing in it.
+goto_screen world_labels_lab
+resize 1280 720
+wait 0.4
+mouse_move 20 20
+wait 0.2
+
+expect_text "World labels"
+expect_text "Time · 1.4s"
+expect_text "Idle · 0% · fired 0 · 0 in it"
+expect_text "Filling · 70% · fired 0 · 1 in it"
+expect_text "Cooldown · 85% · fired 1 · 1 in it"
+expect_text "4 bubbles · 2 floaters · 3 bars"
+expect_text "x 1247 · y 305"
+expect_text "x 1104 to 1216"
+assert_ui wl_viewport x=48 y=138 w=1184 h=392
+assert_ui wl_clock_panel x=48 y=546 w=430 h=150
+expect_drawn triangle min_count=4
+assert_no_overflow
+assert_within_parents
+screenshot pharm_world_labels_filling
+
+set_slider wl_time 0.05
+wait 0.3
+expect_text "Time · 0.0s"
+expect_text "0 floaters"
+
+# Two seconds of dwell is the fill, so at 2.1 the middle pad has fired
+# and its bar is the cooldown draining.
+set_slider wl_time 0.43
+wait 0.3
+expect_text "Time · 2.1s"
+expect_text "Cooldown · 98% · fired 1 · 1 in it"
+screenshot pharm_world_labels_cooldown
+
+# Cooldowns end, but nobody left, so both pads latch instead of refiring.
+set_slider wl_time 0.95
+wait 0.3
+expect_text "Time · 5.2s"
+expect_text "Latched · 0% · fired 1 · 1 in it"
+expect_text "4 bubbles · 1 floaters · 3 bars"
+assert_no_overflow
+assert_within_parents
+screenshot pharm_world_labels_latched
+
+resize 1920 1080
+wait 0.3
+assert_ui wl_viewport x=72 y=207 w=1776 h=588
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "World labels"
