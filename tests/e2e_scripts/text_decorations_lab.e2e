@@ -1,0 +1,31 @@
+# afterhours #805. The rules are paint, so the screenshot holds those; the
+# assertions hold the half a screenshot can't: a scripted Dim::Text box
+# comes out narrower than the flat one, and the wrapped link takes three
+# lines.
+goto_screen text_decorations_lab
+resize 1280 720
+wait 0.5
+expect_text "Text decorations"
+expect_text "Read the field guide before the crossing."
+expect_text "Ferry fare $48  $36 today"
+assert_ui dec_flat w=136
+assert_ui dec_scripted w=124
+assert_ui dec_wrapped_link h=72
+expect_text "The scripted box is 124px against 136px flat"
+assert_within_parents
+screenshot text_decorations_lab
+
+click_ui dec_rules
+wait 0.2
+expect_text "Rules: off"
+assert_ui dec_scripted w=124
+screenshot text_decorations_lab_no_rules
+click_ui dec_rules
+wait 0.2
+expect_text "Rules: on"
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+screenshot text_decorations_lab_narrow
+resize 1280 720
