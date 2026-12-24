@@ -184,7 +184,7 @@ struct MarloKartScreen : ScreenSystem<UIContext<InputAction>> {
     }
   };
 
-  static Size strict_w1280(float px) { return screen_pct(px / 1280.f, 1.f); }
+  static afterhours::ui::Size strict_w1280(float px) { return screen_pct(px / 1280.f, 1.f); }
 
   Phase phase = Phase::Title;
   int engine = 2;
