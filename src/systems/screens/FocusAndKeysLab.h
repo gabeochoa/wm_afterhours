@@ -70,8 +70,8 @@ struct FocusAndKeysLab : ScreenSystem<UIContext<InputAction>> {
     control(15, "Landing spot", 260, 306, 200, "focus_keys_landing");
     if (control(16, "Reset", 500, 306, 140, "focus_keys_reset"))
       self_disabled = false;
-    frame.text("Press Enter on Disable me and focus hands itself to "
-               "Landing spot, rather than stranding Tab.",
+    frame.text("Enter should land on Landing spot. This pin returns to "
+               "Start: #842 gap.",
                20, 358, 660, 24, 16, {.muted = true, .key = 17});
 
     frame.text("With with_slider_keys()", 20, 452, 360, 26, 19,
