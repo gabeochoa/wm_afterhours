@@ -1,0 +1,35 @@
+# The tooltip is on the row and the path that ellipsized is its child.
+# Keyboard focus holds the baseline state: no pointer, tooltip up.
+goto_screen row_tooltip_lab
+resize 1280 720
+wait 0.6
+
+expect_text "Row tooltips"
+expect_text "Tooltip showing"
+expect_focused row_tooltip_long
+assert_ui row_tooltip_long_label truncated=true w=340
+assert_ui row_tooltip_context_label truncated=false
+screenshot floating_focus_text_row_tooltip
+
+# A row whose path fits has nothing to add, so its tooltip stays down.
+# Clicking, not just hovering: a hover with no tooltip leaves the focused
+# row's tooltip up, which is the focus path doing its job.
+click_ui row_tooltip_context
+wait 0.5
+expect_text "Tooltip hidden"
+
+# The hash row's tooltip is not its label. set_tooltip_label named the
+# label that decides, and that label ellipsized.
+mouse_move_ui row_tooltip_commit
+wait 0.5
+expect_text "Tooltip showing"
+assert_ui row_tooltip_commit_label truncated=true
+
+click_ui row_tooltip_systems
+wait 0.4
+expect_text "systems.h selected"
+expect_text "Tooltip hidden"
+
+resize 1024 768
+wait 0.3
+expect_text "Changed files"
