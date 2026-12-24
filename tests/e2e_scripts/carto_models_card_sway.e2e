@@ -1,0 +1,40 @@
+# The phase is stated and only the button moves it, so a capture at
+# 1.3 s / 3.9 s repeats exactly.
+goto_screen card_sway_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Card sway and shadows"
+expect_text "Phase: 1.3 s / 3.9 s"
+expect_text "t = 1.3 s"
+expect_text "t = 3.9 s"
+expect_text "Blob shadows: cast and receive"
+assert_ui card_sway_viewport w=800 h=500
+assert_within_parents
+screenshot carto_models_card_sway
+
+click_ui card_sway_step
+wait 0.2
+expect_text "Phase: 2.3 s / 4.9 s"
+screenshot carto_models_card_sway_stepped
+
+click_ui card_sway_shadows
+wait 0.2
+expect_text "Blob shadows: off"
+click_ui card_sway_wind
+wait 0.2
+expect_text "Wind: calm"
+screenshot carto_models_card_sway_calm
+
+click_ui card_sway_shadows
+wait 0.2
+click_ui card_sway_wind
+wait 0.2
+expect_text "Blob shadows: cast and receive"
+expect_text "Wind: on"
+assert_within_parents
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+screenshot carto_models_card_sway_small
