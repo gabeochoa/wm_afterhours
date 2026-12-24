@@ -1,0 +1,81 @@
+# The palette overlay over a document. The keyboard steps over the
+# File header and the disabled Export to reach Save, the callback runs
+# after the palette closes, and Export can run on the next opening
+# because there is now a saved document to export.
+goto_screen command_palette_lab
+resize 1280 720
+wait 0.4
+
+expect_text "winter-ferry.md"
+assert_ui palette_lab x=240 y=86 w=800 h=540
+expect_focused palette_lab_search
+assert_ui palette_lab_header_0 text="Edit"
+assert_ui palette_lab_header_1 text="File"
+assert_ui palette_lab_header_2 text="View"
+expect_text "Export PDF"
+expect_text "Needs a saved document"
+expect_text "Unsaved changes"
+assert_ui palette_lab accessible_value="Find"
+assert_ui palette_lab_preview_title text="Find"
+expect_text "Highlights every match for harbor"
+assert_within_parents
+screenshot command_palette_lab_a
+
+key DOWN
+wait 0.3
+assert_ui palette_lab accessible_value="Fix spelling"
+# Past the File header and the disabled Export, onto Save.
+key DOWN
+wait 0.3
+assert_ui palette_lab accessible_value="Save"
+assert_ui palette_lab_preview_title text="Save"
+expect_text "Writes the document back to winter-ferry.md"
+screenshot command_palette_lab_b
+
+key ENTER
+wait 0.3
+expect_no_ui palette_lab
+expect_text "Saved winter-ferry.md"
+screenshot command_palette_lab_c
+
+# The table was rebuilt before this opening, so Export can run now.
+click_ui palette_lab_commands
+wait 0.3
+type "export"
+wait 0.3
+assert_ui palette_lab accessible_value="Export PDF"
+expect_no_text "Fix spelling"
+screenshot command_palette_lab_d
+key ENTER
+wait 0.3
+expect_no_ui palette_lab
+expect_text "Exported winter-ferry.pdf"
+screenshot command_palette_lab_e
+
+# Escape closes without running anything.
+click_ui palette_lab_commands
+wait 0.3
+assert_ui palette_lab accessible_value="Find"
+key ESCAPE
+wait 0.3
+expect_no_ui palette_lab
+expect_text "Exported winter-ferry.pdf"
+
+# A query with no answer says so, and Enter has nothing to run.
+click_ui palette_lab_commands
+wait 0.3
+type "zzzz"
+wait 0.3
+expect_text "No matching commands"
+key ENTER
+wait 0.3
+expect_text "Exported winter-ferry.pdf"
+key ESCAPE
+wait 0.3
+
+resize 1024 768
+wait 0.3
+click_ui palette_lab_commands
+wait 0.3
+assert_ui palette_lab_header_0 text="Edit"
+assert_within_parents
