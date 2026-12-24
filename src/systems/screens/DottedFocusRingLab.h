@@ -7,12 +7,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A paragraph dialog in the classic chrome a word processor asked for:
-// the focus rect is dotted and sits inside the control. One widget holds
-// visual focus at a time, so the baseline shows the one honest ring --
-// Left, focused the way the dialog would open -- and Tab carries it
-// through the rounded styles to Save, which never asked for dots and
-// keeps the solid default.
 struct DottedFocusRingLab : ScreenSystem<UIContext<InputAction>> {
   int alignment = 0;
   int style = 2;
@@ -22,11 +16,7 @@ struct DottedFocusRingLab : ScreenSystem<UIContext<InputAction>> {
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
     auto theme = theme_presets::neon_dark();
-    // Inside the control, where the classic rect lives. Style stays the
-    // theme's solid default; the dialog's controls ask for dots
-    // themselves, and an app that wants them everywhere sets
-    // theme.focus_ring_dotted instead.
-    theme.focus_ring_offset = 6.f;
+    theme.focus_ring_offset = 6.f; // inside, where the classic rect lives
     auto frame = begin_screen(context, entity, theme,
                               ScreenOptions{.bg_name = "dotted_focus_bg",
                                             .centered_stage = true,

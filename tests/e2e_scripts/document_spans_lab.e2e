@@ -1,7 +1,3 @@
-# One article carrying both span features. The heights are the proof:
-# a plain two-line paragraph is 46, so the opening's 129 for four lines
-# is the large initial growing only its own line, and the price's 39 for
-# one line is the raised cents being held.
 goto_screen document_spans_lab
 resize 1280 720
 wait 0.4
@@ -20,9 +16,6 @@ assert_ui document_spans_price y=602 h=39
 assert_within_parents
 screenshot document_spans_lab_a
 
-# The page follows the window at the same type size, so the wrap moves.
-# The highlight still starts on one line and finishes on the next, and
-# the opening loses a whole line while keeping its tall first one.
 resize 1600 720
 wait 0.4
 assert_ui document_spans_page w=1464

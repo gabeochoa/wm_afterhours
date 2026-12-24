@@ -1,7 +1,3 @@
-# The ring is dotted on square and rounded controls, and Save keeps the
-# solid default. One widget holds visual focus at a time, so this script
-# tabs the ring through the whole dialog rather than posing three rings
-# at once.
 goto_screen dotted_focus_ring_lab
 resize 1280 720
 wait 0.4
@@ -11,8 +7,6 @@ expect_text "Paragraph"
 assert_ui dotted_focus_align_0 x=100 y=244 w=208 h=64
 assert_ui dotted_focus_style_0 x=100 y=378 w=208 h=64
 assert_ui dotted_focus_save x=520 y=528 w=240 h=64
-# The dialog opens with Left focused, which is the one ring the baseline
-# can honestly show.
 expect_focused dotted_focus_align_0
 assert_within_parents
 screenshot dotted_focus_ring_lab_a
@@ -25,8 +19,6 @@ wait 0.2
 expect_focused dotted_focus_align_2
 key TAB
 wait 0.2
-# Off the square row and onto a rounded control, where the dots have to
-# follow the corner as one run.
 expect_focused dotted_focus_style_0
 screenshot dotted_focus_ring_lab_b
 
@@ -41,7 +33,6 @@ wait 0.2
 expect_focused dotted_focus_cancel
 key TAB
 wait 0.2
-# Save never asked for dots.
 expect_focused dotted_focus_save
 screenshot dotted_focus_ring_lab_c
 
@@ -49,8 +40,6 @@ shift_tab
 wait 0.2
 expect_focused dotted_focus_cancel
 
-# Keyboard activation still works through the dotted controls, and the
-# preview follows the alignment that was chosen.
 focus_ui dotted_focus_align_1
 wait 0.2
 key ENTER
