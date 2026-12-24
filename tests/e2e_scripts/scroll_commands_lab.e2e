@@ -1,6 +1,3 @@
-# E2E scrolling by geometry. Every move here is one of the new commands,
-# and every landing is asserted on the live scroll offset, because a
-# command that quietly did nothing would still leave a plausible picture.
 goto_screen scroll_commands_lab
 resize 1280 720
 mouse_move 20 20
@@ -12,7 +9,6 @@ expect_text "Record 0000"
 expect_no_text "Record 1500"
 screenshot scroll_commands_lab
 
-# A row nobody built: 1500 rows at 28 px.
 scroll_to_row sc_records 1500
 wait 0.3
 assert_ui sc_records scroll_y=42000
@@ -20,7 +16,6 @@ expect_text "Showing records 1500 to 1511 of 2,000"
 expect_text "Record 1500"
 screenshot scroll_commands_row_1500
 
-# The measured end, then the top again.
 scroll_to sc_records bottom
 wait 0.3
 assert_ui sc_records scroll_y=55664
@@ -30,7 +25,6 @@ scroll_to sc_records top
 wait 0.3
 assert_ui sc_records scroll_y=0
 
-# An offset, and an offset past the end, which clamps to the end.
 scroll_to sc_records 0 14000
 wait 0.3
 assert_ui sc_records scroll_y=14000
@@ -39,8 +33,6 @@ scroll_to sc_records 0 999999
 wait 0.3
 assert_ui sc_records scroll_y=55664
 
-# The plain list: the smallest scroll that shows entry 28 in full, which
-# is 756, and asking again scrolls nothing.
 scroll_into_view sc_entry_27
 wait 0.3
 assert_ui sc_plain scroll_y=756

@@ -8,11 +8,7 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// The new scroll view, beside the old one where the difference matters.
-// ScrollViewShowcase still covers plain vertical and horizontal scrolling,
-// and SyncScrollLab covers groups; this is the feel and the targeting. The
-// readouts remember the peak velocity and the deepest stretch, because
-// both are over by the time anyone looks at a screenshot.
+// Peak/stretch are remembered: both are over before a screenshot.
 struct ScrollPhysicsLab : ScreenSystem<UIContext<InputAction>> {
   float hook_progress = 0.f;
   int entered = 0;
@@ -61,7 +57,6 @@ struct ScrollPhysicsLab : ScreenSystem<UIContext<InputAction>> {
           .with_debug_name(name);
     };
 
-    // --- physics, keys, and the view reporting itself ---------------------
     lab::section(frame, {0, 138, 384, 550}, "Momentum + rubber band",
                  {.name = "sp_physics_section"});
     frame.text("Point at the list and press Page Down, or flick the wheel "
@@ -108,7 +103,6 @@ struct ScrollPhysicsLab : ScreenSystem<UIContext<InputAction>> {
                20, 660, 344, 22, 16,
                {.name = "sp_physics_stretch", .muted = true});
 
-    // --- the default target, at real size ---------------------------------
     lab::section(frame, {400, 138, 360, 550}, "The bar you grab",
                  {.name = "sp_target_section"});
     frame.text("The pink line sits 12 px in from the edge. Press on it and "
@@ -159,7 +153,6 @@ struct ScrollPhysicsLab : ScreenSystem<UIContext<InputAction>> {
                "so the target grows inward. Nothing drawn moved.",
                420, 622, 320, 58, 16, {.muted = true});
 
-    // --- a panel that opted out, beside a live one ------------------------
     lab::section(frame, {776, 138, 368, 550}, "Panels that opt out",
                  {.name = "sp_optout_section"});
     frame.text("The same list twice. Wheel both, and try both thumbs.",
