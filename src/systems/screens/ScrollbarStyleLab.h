@@ -10,8 +10,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// ScrollbarStyle on the config. Four panes -- no opinion, a preset thumb,
-// a track inset from the view, and a wide slot with a narrow thumb in it.
 struct ScrollbarStyleLab : ScreenSystem<UIContext<InputAction>> {
   std::optional<float> pending_fraction;
 
@@ -44,36 +42,39 @@ struct ScrollbarStyleLab : ScreenSystem<UIContext<InputAction>> {
           .with_corner_radius(6 * s).with_debug_name("sbs_preset_" + std::to_string(i))))
         pending_fraction = static_cast<float>(i) / 2;
     }
-    const std::array<const char *, 4> names{"Default theme", "Accent thumb", "Inset track", "Wide slot"};
-    const std::array<const char *, 4> tokens{"No opinion in the config", "Preset accent thumb", "Track 44px down, 16px short, 4px in", "14px slot / 6px thumb"};
+    struct Pane {
+      const char *name, *token;
+      std::optional<ScrollbarStyle> style;
+    };
+    const std::array<Pane, 4> panes{{
+        {"Default theme", "No opinion in the config", std::nullopt},
+        {"Accent thumb", "Preset accent thumb",
+         ScrollbarStyle{.thumb_color = context.theme.accent}},
+        {"Inset track", "Track 44px down, 16px short, 4px in",
+         ScrollbarStyle{.thickness = pixels(10 * s),
+                        .min_thumb = pixels(32 * s),
+                        .track_color = afterhours::Color{60, 30, 30, 255},
+                        .thumb_color = afterhours::Color{235, 120, 90, 255},
+                        .track_inset_begin = pixels(44 * s),
+                        .track_inset_end = pixels(16 * s),
+                        .track_inset_edge = pixels(4 * s),
+                        .thumb_inset = pixels(2 * s)}},
+        {"Wide slot", "14px slot / 6px thumb",
+         ScrollbarStyle{.thickness = pixels(14 * s),
+                        .track_color = context.theme.secondary,
+                        .thumb_color = context.theme.primary,
+                        .thumb_inset = pixels(4 * s)}},
+    }};
     for (int i = 0; i < 4; ++i) {
       const float x = 16 + static_cast<float>(i) * 316;
       const int id = 20 + i * 20;
-      label(id, names[static_cast<size_t>(i)], x, 104, 300, 30, 23);
+      label(id, panes[i].name, x, 104, 300, 30, 23);
       auto view_config = box(x, 144, 300, 340)
           .with_background(Theme::Usage::Surface).with_border({48, 62, 84, 255}, s)
           .with_corner_radius(6 * s).with_overflow(Overflow::Scroll, Axis::Y)
           .with_padding(Padding::all(pixels(6 * s))).with_debug_name("sbs_view_" + std::to_string(i));
-      // Stated here, not poked into HasScrollView after building.
-      if (i == 1)
-        view_config.with_scrollbar(
-            ScrollbarStyle{.thumb_color = context.theme.accent});
-      if (i == 2)
-        view_config.with_scrollbar(ScrollbarStyle{
-            .thickness = pixels(10 * s),
-            .min_thumb = pixels(32 * s),
-            .track_color = afterhours::Color{60, 30, 30, 255},
-            .thumb_color = afterhours::Color{235, 120, 90, 255},
-            .track_inset_begin = pixels(44 * s),
-            .track_inset_end = pixels(16 * s),
-            .track_inset_edge = pixels(4 * s),
-            .thumb_inset = pixels(2 * s)});
-      if (i == 3)
-        view_config.with_scrollbar(ScrollbarStyle{
-            .thickness = pixels(14 * s),
-            .track_color = context.theme.secondary,
-            .thumb_color = context.theme.primary,
-            .thumb_inset = pixels(4 * s)});
+      if (panes[i].style)
+        view_config.with_scrollbar(*panes[i].style);
       auto view = div(context, mk(root.ent(), id + 1), view_config);
       auto &scroll = view.ent().get<HasScrollView>();
       if (pending_fraction && scroll.viewport_size) {
@@ -94,7 +95,7 @@ struct ScrollbarStyleLab : ScreenSystem<UIContext<InputAction>> {
       const float ratio = scroll.viewport_size && scroll.content_size.y > 0
           ? scroll.viewport_size->y / scroll.content_size.y : 0;
       label(id + 3, fmt::format("Viewport / content: {:.0f}%", ratio * 100), x, 518, 300, 28, 18, true);
-      label(id + 4, tokens[static_cast<size_t>(i)], x, 556, 300, 48, 17, true)
+      label(id + 4, panes[i].token, x, 556, 300, 48, 17, true)
           .ent().get<HasLabel>().text_overflow = TextOverflow::Wrap;
       const auto track = scroll.scrollbar_track_color.value_or(context.theme.from_usage(scroll.scrollbar_track_usage));
       const auto thumb = scroll.scrollbar_thumb_color.value_or(context.theme.from_usage(scroll.scrollbar_thumb_usage));

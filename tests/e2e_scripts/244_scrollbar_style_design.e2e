@@ -8,9 +8,6 @@ expect_text "Track: 60, 30, 30, 255"
 expect_text "Thumb: 235, 120, 90, 255"
 expect_text "Track 44px down, 16px short, 4px in"
 expect_text "14px slot / 6px thumb"
-# The bars as drawn. Inset track: 44px down its 340px view, 16px short,
-# 4px in from the edge, thumb 2px inside it. Wide slot: 14px track with
-# a 6px thumb centred in it.
 expect_drawn_at rectangle_rounded x=934 y=188 w=10 h=280 tol=2 color=#3c1e1e
 expect_drawn_at rectangle_rounded x=936 y=188 w=6 h=162 tol=2 color=#eb785a
 expect_drawn_at rectangle_rounded x=1250 y=144 w=14 h=340 tol=2 color=#321e5f
@@ -27,8 +24,6 @@ focus_ui sbs_preset_2
 key ENTER
 wait 0.3
 expect_text "24 rows / Offset 248px"
-# At the end the thumb is flush with the shortened track's end
-# (188 + 280), not an inset short of it.
 expect_drawn_at rectangle_rounded x=936 y=306 w=6 h=162 tol=2 color=#eb785a
 screenshot scrollbar_style_end
 click_ui sbs_preset_0
