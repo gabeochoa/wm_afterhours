@@ -7,20 +7,10 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A div's texture, painted inside the div. position_texture() hands back
-// the bottom-right corner, and its Left and Right arms used to be written
-// as though that were the top-left, so a plain div.with_texture(tex) put
-// the picture one full texture width outside the box layout had centred
-// for it. Every div here carries a pale background of its own, because an
-// empty box with the stamp hanging off it is the whole diagnosis.
-//
-// The readouts come from position_texture() itself and from the rects
-// layout produced, so they'd say "outside" again if the arms went back.
+// position_texture() returns the bottom-right corner, not the top-left.
 struct TextureDivLab : ScreenSystem<UIContext<InputAction>> {
   using Alignment = afterhours::texture_manager::HasTexture::Alignment;
 
-  // The stamp is the specimen, so its colours are named here rather than
-  // taken from a theme that could hide the edge.
   static constexpr afterhours::Color STAMP{214, 64, 170, 255};
   static constexpr afterhours::Color PAPER{245, 240, 230, 255};
   static constexpr afterhours::Color SEA{58, 96, 150, 255};
@@ -35,8 +25,6 @@ struct TextureDivLab : ScreenSystem<UIContext<InputAction>> {
     auto image = afterhours::gen_image_color(w, h, STAMP);
     if (!image)
       return {};
-    // The edge colour runs all the way round, so where the magenta stops
-    // is where the texture stops.
     afterhours::draw_rectangle(*image, 10, 10, w - 20, h - 20, PAPER);
     afterhours::draw_rectangle(*image, 22, 22, w - 44, h - 44, SEA);
     afterhours::draw_circle(*image, w / 2, h / 2,
@@ -53,9 +41,6 @@ struct TextureDivLab : ScreenSystem<UIContext<InputAction>> {
     square = make_stamp(120, 120);
   }
 
-  // Where the renderer will paint the texture, in stage coordinates. The
-  // size is the one the renderer derives -- the image scaled to the div's
-  // height -- and position_texture() supplies the bottom-right corner.
   static RectangleType painted_rect(TextureType texture, RectangleType div_rect,
                                     Alignment alignment) {
     if (div_rect.height <= 0.f || texture.height <= 0)
@@ -105,8 +90,6 @@ struct TextureDivLab : ScreenSystem<UIContext<InputAction>> {
                      {.name = "td_narrow", .height = action.h}))
       narrow = !narrow;
 
-    // Mailboy's shape: a fixed-size texture div, no alignment named,
-    // directly inside Column + AlignItems::Center.
     lab::section(frame, {0, 138, 500, 538}, "The centred column",
                  {.name = "td_column_panel"});
     const float column_w = narrow ? 340.f : 452.f;
@@ -123,17 +106,23 @@ struct TextureDivLab : ScreenSystem<UIContext<InputAction>> {
                 .with_gap(pixels(18 * s))
                 .with_skip_grid_snap()
                 .with_debug_name("td_container"));
-    div(context, mk(container.ent(), 0),
-        ComponentConfig{}
-            .with_size({pixels(300 * s), pixels(34 * s)})
-            .with_background(Theme::Usage::None)
-            .with_label("Column + Center")
-            .with_alignment(TextAlignment::Center)
-            .with_font("AtkinsonMock", pixels(22 * s))
-            .with_custom_text_color(frame.theme.font)
-            .with_ignore_pointer_events()
-            .with_skip_grid_snap()
-            .with_debug_name("td_column_label"));
+    const auto column_text = [&](int id, const char *label, float h,
+                                 float size, afterhours::Color color,
+                                 const char *name) {
+      div(context, mk(container.ent(), id),
+          ComponentConfig{}
+              .with_size({pixels(300 * s), pixels(h * s)})
+              .with_background(Theme::Usage::None)
+              .with_label(label)
+              .with_alignment(TextAlignment::Center)
+              .with_font("AtkinsonMock", pixels(size * s))
+              .with_custom_text_color(color)
+              .with_ignore_pointer_events()
+              .with_skip_grid_snap()
+              .with_debug_name(name));
+    };
+    column_text(0, "Column + Center", 34, 22, frame.theme.font,
+                "td_column_label");
     auto centred = div(context, mk(container.ent(), 1),
                        ComponentConfig{}
                            .with_size({pixels(200 * s), pixels(150 * s)})
@@ -142,43 +131,26 @@ struct TextureDivLab : ScreenSystem<UIContext<InputAction>> {
                            .with_texture(stamp.handle)
                            .with_skip_grid_snap()
                            .with_debug_name("td_centred"));
-    div(context, mk(container.ent(), 2),
-        ComponentConfig{}
-            .with_size({pixels(300 * s), pixels(30 * s)})
-            .with_background(Theme::Usage::None)
-            .with_label("div.with_texture(tex), 200 x 150")
-            .with_alignment(TextAlignment::Center)
-            .with_font("AtkinsonMock", pixels(18 * s))
-            .with_custom_text_color(frame.theme.font_muted)
-            .with_ignore_pointer_events()
-            .with_skip_grid_snap()
-            .with_debug_name("td_column_caption"));
+    column_text(2, "div.with_texture(tex), 200 x 150", 30, 18,
+                frame.theme.font_muted, "td_column_caption");
     const RectangleType box = container.cmp().rect();
     const RectangleType centred_rect = centred.cmp().rect();
     const RectangleType centred_painted =
         painted_rect(stamp.handle, centred_rect, Alignment::None);
+    const auto centre = [&](RectangleType r) {
+      return r.width > 0
+                 ? fmt::format("{:.0f}", r.x + r.width / 2 - root_rect.x)
+                 : "laying out";
+    };
     const std::array<std::pair<std::string, std::string>, 3> rows{{
-        {"container centre",
-         box.width > 0 ? fmt::format("{:.0f}", box.x + box.width / 2 - root_rect.x)
-                       : "laying out"},
-        {"div centre",
-         centred_rect.width > 0
-             ? fmt::format("{:.0f}",
-                           centred_rect.x + centred_rect.width / 2 - root_rect.x)
-             : "laying out"},
-        {"painted centre",
-         centred_painted.width > 0
-             ? fmt::format("{:.0f}", centred_painted.x +
-                                         centred_painted.width / 2 - root_rect.x)
-             : "laying out"},
+        {"container centre", centre(box)},
+        {"div centre", centre(centred_rect)},
+        {"painted centre", centre(centred_painted)},
     }};
     lab::readouts(frame, 24, 578, 452, rows,
                   {.row_h = 27, .size = 17, .label_w = 190,
                    .name_prefix = "td_centre", .key = 500});
 
-    // The three arms of the same function, in divs wider than the texture
-    // the renderer derives from their height. Center was the only one that
-    // was ever right.
     lab::section(frame, {524, 138, 620, 538}, "Left, Center, Right",
                  {.name = "td_align_panel"});
     const float div_w = narrow ? 360.f : 500.f;

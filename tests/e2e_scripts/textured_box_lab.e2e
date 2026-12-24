@@ -1,5 +1,3 @@
-# Textured boxes and a quad. expect_drawn carries the tiling the draw
-# actually recorded, so this doesn't rest on the labels under the room.
 goto_screen textured_box_lab
 resize 1280 720
 wait 0.5

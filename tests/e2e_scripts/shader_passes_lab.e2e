@@ -1,6 +1,3 @@
-# Named shader passes. Order is proved by the probe pixel read back from
-# the result target, not by the list beside it: the two channel passes
-# don't invert, so reversing the chain has to move that pixel.
 goto_screen shader_passes_lab
 resize 1280 720
 wait 0.5
@@ -24,8 +21,6 @@ assert_no_overflow
 assert_within_parents
 screenshot mail-kart_shader_passes_lab
 
-# Reversed, the same passes land somewhere else. Scale-then-swap on
-# 200,100,50 is 100,50,50, and the unloaded pass still leaves no trace.
 click_ui sp_reverse
 wait 0.4
 expect_text "1. blur_v"
@@ -34,14 +29,11 @@ expect_text "blur_h -> scale_red -> swap_rg"
 expect_text "result 100,50,50"
 screenshot mail-kart_shader_passes_reversed
 
-# Turning the vertical blur on takes it out of the skipped count.
 click_ui sp_toggle_blur_v
 wait 0.4
 expect_text "blur_v -> blur_h -> scale_red -> swap_rg"
 expect_text "result 100,50,50"
 
-# With everything off, apply() hands the input itself back rather than an
-# empty target, so the result is the source.
 click_ui sp_toggle_blur_v
 wait 0.2
 click_ui sp_toggle_blur_h

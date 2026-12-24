@@ -1,6 +1,3 @@
-# A div's texture inside the div. The spans come from position_texture()
-# and the rects layout produced, so the old arms would read OUTSIDE here
-# as well as looking wrong in the screenshot.
 goto_screen texture_div_lab
 resize 1280 720
 wait 0.5
@@ -19,8 +16,6 @@ assert_no_overflow
 assert_within_parents
 screenshot mail-kart_texture_div_lab
 
-# Narrower boxes: the texture keeps the size its div's height gives it
-# and stays inside, and the centred column stays centred.
 click_ui td_narrow
 wait 0.4
 expect_text "div 548..908 · painted 548..640 · inside"

@@ -9,18 +9,7 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// draw_textured_cube and draw_textured_quad_3d from low_level_draw.h, as a
-// mail room rather than a checker: a carpet that wants eighteen copies
-// across without smearing its thin edge, walls tiled on one axis only,
-// parcels, and a plaque quad. One parcel goes through the matrix stack,
-// because a tumbling parcel is exactly what the stack is there for.
-//
-// The camera projection is the full screen and the scissor only clips, so
-// the viewport runs the width of the stage and the room is posed around
-// where the screen centre actually is.
 struct TexturedBoxLab : ScreenSystem<UIContext<InputAction>> {
-  // The room's own colours. A checker would prove the UVs and tell a reader
-  // nothing about whether this is what a carpet wanted.
   static constexpr afterhours::Color CARPET{122, 42, 54, 255};
   static constexpr afterhours::Color CARPET_DARK{92, 30, 42, 255};
   static constexpr afterhours::Color CARPET_LINE{196, 150, 96, 255};
@@ -44,7 +33,6 @@ struct TexturedBoxLab : ScreenSystem<UIContext<InputAction>> {
   int tiling_index = 0;
   float parcel_angle = 28.f;
 
-  // What the carpet asks for, in the order the button walks through it.
   static constexpr std::array<std::array<float, 3>, 3> TILINGS{{
       {18.f, 1.f, 14.f},
       {6.f, 1.f, 5.f},
@@ -53,8 +41,7 @@ struct TexturedBoxLab : ScreenSystem<UIContext<InputAction>> {
 
   static afterhours::OwnedTexture finish(afterhours::Image &image) {
     auto texture = afterhours::texture_from_image(image, 0);
-    // Tiling past 1 needs a repeating sampler, and that lives on the
-    // texture. Without this the carpet stretches its edge texels.
+    // Without repeat wrap on the texture, tiling stretches edge texels.
     texture.set_wrap(afterhours::TEXTURE_WRAP_REPEAT);
     return texture;
   }
@@ -83,8 +70,6 @@ struct TexturedBoxLab : ScreenSystem<UIContext<InputAction>> {
       afterhours::draw_rectangle(*image, 0, 122, 128, 6, CARD_DARK);
       afterhours::draw_rectangle(*image, 0, 0, 6, 128, CARD_DARK);
       afterhours::draw_rectangle(*image, 122, 0, 6, 128, CARD_DARK);
-      // Tape across the middle, and a shipping label that breaks every
-      // symmetry a flipped V would otherwise hide behind.
       afterhours::draw_rectangle(*image, 56, 0, 16, 128, TAPE);
       afterhours::draw_rectangle(*image, 14, 18, 34, 26, LABEL);
       afterhours::draw_rectangle(*image, 18, 24, 26, 4, INK);
@@ -98,7 +83,6 @@ struct TexturedBoxLab : ScreenSystem<UIContext<InputAction>> {
       for (int i = 0; i < 4; ++i)
         afterhours::draw_circle(*image, 20 + (i % 2) * 216,
                                 20 + (i / 2) * 56, 5, LABEL);
-      // Engraved lines where the route name goes.
       afterhours::draw_rectangle(*image, 58, 34, 140, 10, LABEL);
       afterhours::draw_rectangle(*image, 82, 56, 92, 7, TAPE);
       plaque = finish(*image);
@@ -108,34 +92,26 @@ struct TexturedBoxLab : ScreenSystem<UIContext<InputAction>> {
   void draw_room() const {
     using namespace afterhours;
     const auto tile = TILINGS[static_cast<size_t>(tiling_index)];
-    // Carpet: eighteen copies one way, fourteen the other, one through the
-    // thickness. The thin faces don't smear a differently scaled copy.
     draw_textured_cube(carpet.handle, {0, -1.06f, 0}, {10, 0.12f, 8}, NO_TINT,
                        tile[0], tile[1], tile[2]);
-    // Walls tile on the axis that runs along them and nowhere else.
     draw_textured_cube(wall.handle, {0, 1.4f, -4.05f}, {10, 5, 0.12f}, NO_TINT,
                        5, 2, 1);
     draw_textured_cube(wall.handle, {-5.05f, 1.4f, 0}, {0.12f, 5, 8},
                        {226, 220, 210, 255}, 1, 2, 4);
-    // Parcels, stacked the way parcels get stacked.
-    draw_textured_cube(parcel.handle, {-2.7f, -0.25f, -2.4f}, {1.6f, 1.5f, 1.6f},
-                       NO_TINT);
-    draw_textured_cube(parcel.handle, {-2.6f, 1.05f, -2.5f}, {1.2f, 1.1f, 1.2f},
-                       {244, 232, 214, 255});
-    draw_textured_cube(parcel.handle, {2.9f, -0.45f, -2.8f}, {1.9f, 1.1f, 1.3f},
-                       NO_TINT);
-    draw_textured_cube(parcel.handle, {3.4f, -0.65f, -0.7f}, {1.1f, 0.7f, 1.1f},
-                       {232, 218, 198, 255});
-    // One parcel on the matrix stack. The call itself doesn't know where it
-    // ended up, which is the same arrangement a cart already relies on.
+    for (const auto &[at, size, tint] :
+         std::initializer_list<
+             std::tuple<Vector3Type, Vector3Type, afterhours::Color>>{
+             {{-2.7f, -0.25f, -2.4f}, {1.6f, 1.5f, 1.6f}, NO_TINT},
+             {{-2.6f, 1.05f, -2.5f}, {1.2f, 1.1f, 1.2f}, {244, 232, 214, 255}},
+             {{2.9f, -0.45f, -2.8f}, {1.9f, 1.1f, 1.3f}, NO_TINT},
+             {{3.4f, -0.65f, -0.7f}, {1.1f, 0.7f, 1.1f}, {232, 218, 198, 255}}})
+      draw_textured_cube(parcel.handle, at, size, tint);
     push_matrix();
     translatef(0.2f, -0.15f, -0.4f);
     rotatef(parcel_angle, 0, 1, 0);
     rotatef(12, 1, 0, 0);
     draw_textured_cube(parcel.handle, {0, 0, 0}, {1.7f, 1.4f, 1.7f}, NO_TINT);
     pop_matrix();
-    // The plaque: one quad, corners running round it with the image's
-    // top-left first, sitting just proud of the back wall.
     draw_textured_quad_3d(plaque.handle, {-1.7f, 2.35f, -3.96f},
                           {-1.7f, 1.45f, -3.96f}, {1.1f, 1.45f, -3.96f},
                           {1.1f, 2.35f, -3.96f}, NO_TINT);
@@ -178,9 +154,7 @@ struct TexturedBoxLab : ScreenSystem<UIContext<InputAction>> {
                   static_cast<int>(r.width), static_cast<int>(r.height));
               {
                 afterhours::ScopedMode3D scope(cam);
-                // Depth and culling are the caller's state, so this asks
-                // for both and gives them back. Leaving either on would
-                // reach whatever draws next.
+                // Caller's depth/culling state: ask, then give it back.
                 afterhours::enable_depth_test();
                 afterhours::enable_depth_mask();
                 afterhours::enable_backface_culling();

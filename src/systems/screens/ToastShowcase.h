@@ -18,9 +18,6 @@ struct ToastShowcase : ScreenSystem<UIContext<InputAction>> {
   int notifications_sent = 0;
   std::string last_notification = "None yet";
   bool sample_deleted = false;
-  // Game-side state in its own collection, which no UI pass iterates. A
-  // toast scheduled while this is the scoped default still has to land
-  // where the UI looks, or it never shows up.
   struct MailStop : afterhours::BaseComponent {
     int parcels = 0;
   };
@@ -32,9 +29,7 @@ struct ToastShowcase : ScreenSystem<UIContext<InputAction>> {
                      UIContext<InputAction> &context, float) override {
     using toast = afterhours::toast;
     toast::MAX_VISIBLE = 5;
-    // Toasts live in the UI collection now, whatever was default when they
-    // were scheduled. Querying the default collection here found none of
-    // them, so the active count sat at zero and Clear cleared nothing.
+    // Toasts live in the UI collection; the default collection holds none.
     const auto notices = afterhours::EntityQuery(UICollectionHolder::get().collection, {.force_merge = true}).whereHasComponent<toast::Toast>().gen();
     auto theme = afterhours::ui::theme_presets::neon_dark();
     context.theme = theme;
@@ -180,8 +175,6 @@ struct ToastShowcase : ScreenSystem<UIContext<InputAction>> {
     text(74, "Active count: " + std::to_string(active_count), 948, 411, 268, 32, 21, "toast_active");
     text(75, "Last notification", 948, 457, 268, 28, 19);
     text(76, last_notification, 948, 483, 268, 78, 20, "toast_last");
-    // A game system reporting what it just did: it scopes its own
-    // collection for the call, the way mailboy's route code does.
     if (button(context, mk(root.ent(), 80), at(948, 574, 268, 44)
         .with_label("Save route, game side").with_font("AtkinsonMock", pixels(19 * s))
         .with_background(Theme::Usage::Primary).with_corner_radius(6 * s)

@@ -6,12 +6,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// HasWidgetParts: a progress fill, a slider knob, a switch knob and a radio
-// ring are painted by the widget that owns them, not built as children.
-// Nothing on the right is typed in from anywhere else. The entity counts
-// walk the live subtrees this screen just built, and the rectangles come
-// from widget_part_rect(), which is what replaced finding "slider_handle"
-// as an entity.
 struct WidgetPartsLab : ScreenSystem<UIContext<InputAction>> {
   float xp = 0.37f;
   float compact_value = 0.25f;
@@ -23,9 +17,6 @@ struct WidgetPartsLab : ScreenSystem<UIContext<InputAction>> {
   size_t quality = 1;
   bool second_pose = false;
 
-  // UI entities in one widget's subtree, the widget included. Children are
-  // cleared and rebuilt each frame, so this is what the pipeline carries
-  // now, not a number that was true once.
   static int count_entities(afterhours::Entity &entity) {
     int total = entity.has<UIComponent>() ? 1 : 0;
     if (!entity.has<UIComponent>())
@@ -37,9 +28,7 @@ struct WidgetPartsLab : ScreenSystem<UIContext<InputAction>> {
     return total;
   }
 
-  // A descendant by debug name, inside one widget only: every slider calls
-  // its background "slider_background", so a global search would just find
-  // whichever one came first.
+  // Scoped to one widget: every slider reuses the same part names.
   static afterhours::Entity *find_part(afterhours::Entity &entity,
                                        const std::string &name) {
     if (entity.has<UIComponentDebug>() &&
@@ -57,8 +46,6 @@ struct WidgetPartsLab : ScreenSystem<UIContext<InputAction>> {
     return nullptr;
   }
 
-  // A painted part, as an offset from its owner, so the numbers mean the
-  // same thing wherever the stage lands.
   static std::string part_text(afterhours::Entity *owner,
                                const char *part) {
     if (!owner)
@@ -72,25 +59,13 @@ struct WidgetPartsLab : ScreenSystem<UIContext<InputAction>> {
   }
 
   void apply_pose() {
-    if (second_pose) {
-      xp = 0.82f;
-      compact_value = 0.75f;
-      volume = 0.30f;
-      music = 0.20f;
-      knob_value = 0.90f;
-      music_on = false;
-      sfx_on = true;
-      quality = 2;
-    } else {
-      xp = 0.37f;
-      compact_value = 0.25f;
-      volume = 0.62f;
-      music = 0.70f;
-      knob_value = 0.45f;
-      music_on = true;
-      sfx_on = false;
-      quality = 1;
-    }
+    std::tie(xp, compact_value, volume, music, knob_value, music_on, sfx_on,
+             quality) =
+        second_pose
+            ? std::tuple{0.82f, 0.75f, 0.30f, 0.20f, 0.90f, false, true,
+                         size_t{2}}
+            : std::tuple{0.37f, 0.25f, 0.62f, 0.70f, 0.45f, true, false,
+                         size_t{1}};
   }
 
   void for_each_with(afterhours::Entity &entity,
@@ -115,8 +90,7 @@ struct WidgetPartsLab : ScreenSystem<UIContext<InputAction>> {
     }
 
     lab::section(frame, {0, 138, 736, 538}, "", {.name = "wp_specimens"});
-    // A widget under test keeps a fresh config: the frame's transparent
-    // background can erase exactly the tint this screen exists to show.
+    // Fresh config: the frame's transparency can erase the tint on show.
     const auto at = [&](float x, float y, float w, float h) {
       return ComponentConfig{}
           .with_size({pixels(w * s), pixels(h * s)})
@@ -128,18 +102,16 @@ struct WidgetPartsLab : ScreenSystem<UIContext<InputAction>> {
     };
 
     heading("Progress bars", 156, "wp_progress_heading");
-    auto empty = progress_bar(context, mk(frame.root.ent(), 10), 0.f,
-                              at(24, 188, 688, 26)
-                                  .with_label("Empty")
-                                  .with_debug_name("wp_empty"));
-    auto bar = progress_bar(context, mk(frame.root.ent(), 11), xp,
-                            at(24, 222, 688, 26)
-                                .with_label("XP")
-                                .with_debug_name("wp_xp"));
-    auto done = progress_bar(context, mk(frame.root.ent(), 12), 1.f,
-                             at(24, 256, 688, 26)
-                                 .with_label("Done")
-                                 .with_debug_name("wp_done"));
+    const auto progress = [&](int id, float value, float y, const char *label,
+                              const char *name) {
+      return progress_bar(context, mk(frame.root.ent(), id), value,
+                          at(24, y, 688, 26)
+                              .with_label(label)
+                              .with_debug_name(name));
+    };
+    auto empty = progress(10, 0.f, 188, "Empty", "wp_empty");
+    auto bar = progress(11, xp, 222, "XP", "wp_xp");
+    auto done = progress(12, 1.f, 256, "Done", "wp_done");
 
     heading("Sliders", 298, "wp_sliders_heading");
     auto compact = slider(context, mk(frame.root.ent(), 20), compact_value,
@@ -163,9 +135,6 @@ struct WidgetPartsLab : ScreenSystem<UIContext<InputAction>> {
                               .with_debug_name("wp_balance"),
                           SliderHandleValueLabelPosition::OnHandle);
 
-    // Toggles on the left, the radio group on the right. radio_group()
-    // doesn't forward an absolute position to its tray, so it gets a
-    // wrapper to sit in.
     auto toggle = toggle_switch(context, mk(frame.root.ent(), 30), music_on,
                                 at(24, 532, 300, 42)
                                     .with_label("Music")
@@ -185,26 +154,23 @@ struct WidgetPartsLab : ScreenSystem<UIContext<InputAction>> {
 
     lab::section(frame, {756, 138, 388, 538}, "Measured this frame",
                  {.name = "wp_measurements"});
+    int total = 0;
+    for (auto *e : {&empty.ent(), &bar.ent(), &done.ent(), &compact.ent(),
+                    &labelled.ent(), &music_slider.ent(), &on_knob.ent(),
+                    &toggle.ent(), &toggle_sfx.ent(), &radio.ent()})
+      total += count_entities(*e);
+    const auto count = [](auto &widget) {
+      return fmt::format("{}", count_entities(widget.ent()));
+    };
     const std::array<std::pair<std::string, std::string>, 8> counts{{
-        {"progress bar", fmt::format("{}", count_entities(bar.ent()))},
-        {"slider, compact", fmt::format("{}", count_entities(compact.ent()))},
-        {"slider, labelled", fmt::format("{}", count_entities(labelled.ent()))},
-        {"slider, styled",
-         fmt::format("{}", count_entities(music_slider.ent()))},
-        {"value on the knob", fmt::format("{}", count_entities(on_knob.ent()))},
-        {"toggle switch", fmt::format("{}", count_entities(toggle.ent()))},
-        {"radio group, 3", fmt::format("{}", count_entities(radio.ent()))},
-        {"these specimens",
-         fmt::format("{} entities",
-                     count_entities(empty.ent()) + count_entities(bar.ent()) +
-                         count_entities(done.ent()) +
-                         count_entities(compact.ent()) +
-                         count_entities(labelled.ent()) +
-                         count_entities(music_slider.ent()) +
-                         count_entities(on_knob.ent()) +
-                         count_entities(toggle.ent()) +
-                         count_entities(toggle_sfx.ent()) +
-                         count_entities(radio.ent()))},
+        {"progress bar", count(bar)},
+        {"slider, compact", count(compact)},
+        {"slider, labelled", count(labelled)},
+        {"slider, styled", count(music_slider)},
+        {"value on the knob", count(on_knob)},
+        {"toggle switch", count(toggle)},
+        {"radio group, 3", count(radio)},
+        {"these specimens", fmt::format("{} entities", total)},
     }};
     frame.text("UI entities per widget", 776, 188, 348, 26, 18,
                {.name = "wp_counts_label", .muted = true});

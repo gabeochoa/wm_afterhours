@@ -8,28 +8,13 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// effects::ShaderPasses over a scene rendered once. The chain is the point,
-// so the passes aren't invertible and the flat patch in the corner is a
-// probe: swapping channels and then quartering red lands somewhere else
-// than quartering red first, and the readout samples that pixel back from
-// the target instead of predicting it.
-//
-// All target work happens in for_each_with, where nothing is bound. WM runs
-// its UI through the batched renderer with the main render texture bound,
-// and raylib targets don't nest, so a pass that ran inside on_draw_fg would
-// leave the default framebuffer bound and eat the rest of the frame. The
-// draw closures below only blit what update already produced.
+// Targets don't nest: run passes in update, let the UI only blit.
 struct ShaderPassesLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr int SCENE_W = 336;
   static constexpr int SCENE_H = 210;
-  // The probe's centre, far enough from its edges that the blur can't
-  // reach it.
   static constexpr int PROBE_X = 54;
   static constexpr int PROBE_Y = 45;
 
-  // Specimen colours for the little kart scene, named rather than themed:
-  // the passes are what's being looked at, and a theme change shouldn't
-  // quietly move the probe.
   static constexpr afterhours::Color SKY{86, 148, 206, 255};
   static constexpr afterhours::Color SUN{248, 216, 112, 255};
   static constexpr afterhours::Color CLOUD{240, 246, 250, 255};
@@ -97,7 +82,6 @@ void main() {
                               TRACK);
     afterhours::draw_rectangle(RectangleType{180, 140, 7, 22}, LINE);
     afterhours::draw_rectangle(RectangleType{172, 176, 9, 30}, LINE);
-    // The kart: body, seat, wing, wheels.
     afterhours::draw_ellipse(168, 188, 46, 7, {40, 40, 48, 255});
     afterhours::draw_rectangle_rounded(RectangleType{132, 158, 74, 20}, 0.5f,
                                        8, KART);
@@ -121,27 +105,22 @@ void main() {
     render_scene();
     namespace fx = afterhours::effects;
     chain.add("swap_rg", fx::Effect::load_from_memory("swap_rg", {"", swap_glsl()}));
-    // An Effect that never loaded. Deliberately broken GLSL can't stand
-    // here: Effect::reload() reports it with log_error, which WM's logger
-    // turns into an assert, so the app dies before ShaderPasses ever gets
-    // to skip the pass or describe it. This is the failed pass a WM screen
-    // can actually reach.
+    // Broken GLSL asserts in WM's logger; unloaded is the reachable failure.
     chain.add("unloaded", fx::Effect{});
     chain.add("scale_red",
               fx::Effect::load_from_memory("scale_red", {"", scale_red_glsl()}),
               [](fx::Effect &e, int, int) { e.set("amount", 0.25f); });
-    // The shipped blur, once per axis. The callback gets the target size
-    // right before the pass draws, which is what a texel step needs.
-    chain.add("blur_h", fx::Effect::load("blur"),
-              [](fx::Effect &e, int w, int) {
-                e.set("direction",
-                      Vector2Type{8.f / 6.46f / static_cast<float>(w), 0.f});
-              });
-    chain.add("blur_v", fx::Effect::load("blur"),
-              [](fx::Effect &e, int, int h) {
-                e.set("direction",
-                      Vector2Type{0.f, 8.f / 6.46f / static_cast<float>(h)});
-              });
+    const auto add_blur = [&](const char *name, bool horizontal) {
+      chain.add(name, fx::Effect::load("blur"),
+                [horizontal](fx::Effect &e, int w, int h) {
+                  const float step =
+                      8.f / 6.46f / static_cast<float>(horizontal ? w : h);
+                  e.set("direction", horizontal ? Vector2Type{step, 0.f}
+                                                : Vector2Type{0.f, step});
+                });
+    };
+    add_blur("blur_h", true);
+    add_blur("blur_v", false);
     chain.set_enabled("blur_v", false);
   }
 
@@ -154,8 +133,6 @@ void main() {
     return {capture.pixels[i], capture.pixels[i + 1], capture.pixels[i + 2]};
   }
 
-  // The chain reruns only when its own description changes, so a toggle or
-  // a reversal costs one apply() and steady frames just blit.
   void apply_if_changed() {
     if (chain.describe() == rendered && result)
       return;
@@ -171,14 +148,14 @@ void main() {
   }
 
   static const char *detail_for(const std::string &name) {
-    if (name == "swap_rg")
-      return "memory GLSL · red and green trade places";
-    if (name == "unloaded")
-      return "never loaded · skipped, never a fallback draw";
-    if (name == "scale_red")
-      return "memory GLSL · amount = 0.25, set per apply";
-    if (name == "blur_h")
-      return "shaders/blur.fs · horizontal texel step";
+    static constexpr std::array<std::pair<const char *, const char *>, 4> D{{
+        {"swap_rg", "memory GLSL · red and green trade places"},
+        {"unloaded", "never loaded · skipped, never a fallback draw"},
+        {"scale_red", "memory GLSL · amount = 0.25, set per apply"},
+        {"blur_h", "shaders/blur.fs · horizontal texel step"}}};
+    for (const auto &[key, detail] : D)
+      if (name == key)
+        return detail;
     return "shaders/blur.fs · vertical texel step";
   }
 
@@ -207,8 +184,6 @@ void main() {
     frame.text("chain.apply(source)", 380, 186, 336, 24, 18,
                {.name = "sp_result_label", .muted = true});
 
-    // Blits only. Negative source height, because render textures are
-    // stored bottom-up and apply() already lands each pass upright.
     const auto blit = [&](afterhours::graphics::RenderTextureType *target,
                           float x, const char *name) {
       div(context,
