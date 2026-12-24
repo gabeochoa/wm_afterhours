@@ -1,0 +1,62 @@
+# A turned card clips a feed that's bigger than it on every side.
+# The control's geometry pins the leak the clip has to stop: a 580x380
+# feed in a 420x260 card, with a nested card hanging past two edges.
+goto_screen puzzle_rotated_clip_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Rotated clip"
+expect_text "Turned 18 degrees"
+expect_text "The same card, unturned"
+expect_text "STUDIO FEED"
+assert_ui puzzle_rotated_clip_control_card x=720 y=258 w=420 h=260
+assert_ui puzzle_rotated_clip_control_feed x=640 y=198 w=580 h=380
+assert_ui puzzle_rotated_clip_control_nested x=1006 y=416 w=170 h=128
+assert_within_parents
+screenshot puzzle_rotated_clip_lab
+
+click_ui puzzle_rotated_clip_back
+wait 0.2
+click_ui puzzle_rotated_clip_back
+wait 0.2
+click_ui puzzle_rotated_clip_back
+wait 0.3
+expect_text "Turned 0 degrees"
+screenshot puzzle_rotated_clip_lab_a
+
+click_ui puzzle_rotated_clip_more
+wait 0.3
+expect_text "Turned 6 degrees"
+screenshot puzzle_rotated_clip_lab_b
+
+click_ui puzzle_rotated_clip_more
+wait 0.3
+expect_text "Turned 12 degrees"
+screenshot puzzle_rotated_clip_lab_c
+
+click_ui puzzle_rotated_clip_more
+wait 0.3
+expect_text "Turned 18 degrees"
+screenshot puzzle_rotated_clip_lab_d
+
+click_ui puzzle_rotated_clip_more
+wait 0.3
+expect_text "Turned 24 degrees"
+assert_within_parents
+screenshot puzzle_rotated_clip_lab_e
+
+# The top of the range holds, then the keyboard brings it back.
+click_ui puzzle_rotated_clip_more
+wait 0.3
+expect_text "Turned 24 degrees"
+focus_element puzzle_rotated_clip_back
+key ENTER
+wait 0.3
+expect_text "Turned 18 degrees"
+
+resize 1024 768
+wait 0.3
+assert_ui puzzle_rotated_clip_control_card w=336 h=208
+assert_within_parents
+resize 1280 720
+wait 0.3
