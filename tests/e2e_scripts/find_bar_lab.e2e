@@ -1,0 +1,57 @@
+# Cmd+F and text-field doors (AH #858, #910). The shortcut is the real
+# chord, and the fold is not built until its hit becomes current.
+goto_screen find_bar_lab
+resize 1280 720
+wait 0.5
+disable_animations
+
+expect_text "Find in the harbour log"
+expect_no_text "filed under winter stores"
+screenshot find_bar_lab
+
+key SUPER+F
+wait 0.4
+expect_text "1 / 4"
+expect_focused find_bar_field
+expect_selected_text find_bar_field "invoice"
+screenshot find_bar_open
+
+key ENTER
+wait 0.3
+expect_text "2 / 4"
+key ENTER
+wait 0.4
+expect_text "3 / 4"
+expect_text "filed under winter stores"
+screenshot find_bar_fold
+key ENTER
+wait 0.3
+expect_text "4 / 4"
+key SHIFT+ENTER
+wait 0.3
+expect_text "3 / 4"
+key ESCAPE
+wait 0.3
+expect_text "Find is closed."
+
+click_ui open_rename
+wait 0.4
+expect_input_text rename_field "Invoice for rope"
+expect_focused rename_field
+expect_selected_text rename_field "rope"
+expect_input_selection rename_field 12 16
+screenshot find_bar_doors
+type "paint"
+wait 0.3
+expect_input_text rename_field "Invoice for paint"
+click_ui rename_select_all
+wait 0.3
+expect_input_selection rename_field 0 17
+click_ui rename_caret
+wait 0.3
+expect_input_selection rename_field 0 0
+
+resize 1024 768
+wait 0.4
+assert_within_parents
+enable_animations
