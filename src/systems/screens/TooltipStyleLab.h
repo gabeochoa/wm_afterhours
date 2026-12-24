@@ -7,11 +7,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A word processor's square, pale tooltips, set once on the theme. One
-// control changes only its edge and corners, so the rest of its tooltip
-// still comes from the theme. Only one tooltip can be up at a time, and
-// none is up until something is hovered, so the resting screen shows the
-// controls and the hover captures show the paint.
 struct TooltipStyleLab : ScreenSystem<UIContext<InputAction>> {
   bool theme_style = true;
 
@@ -19,10 +14,7 @@ struct TooltipStyleLab : ScreenSystem<UIContext<InputAction>> {
                      UIContext<InputAction> &context, float) override {
     auto theme = theme_presets::neon_dark();
     if (theme_style) {
-      // Pale amber from the theme's own warning token. The foreground
-      // stays unset on purpose: the library judges it against the
-      // background that actually got picked, so dark text lands on the
-      // pale box even under a dark theme.
+      // Foreground stays unset: the library judges it against the box.
       theme.tooltip_style = TooltipStyle{
           .background =
               afterhours::colors::mix(theme.warning, theme.font, 0.68f),
@@ -69,11 +61,8 @@ struct TooltipStyleLab : ScreenSystem<UIContext<InputAction>> {
                     config);
     };
 
-    div(context, mk(frame.root.ent()),
-        frame.layout(0, 140, 560, 216)
-            .with_custom_background(frame.theme.surface)
-            .with_corner_radius(12 * s)
-            .with_debug_name("tooltip_style_theme_panel"));
+    lab::section(frame, {0, 140, 560, 216}, "",
+                 {.name = "tooltip_style_theme_panel"});
     frame.text("Theme style", 24, 160, 400, 30, 22, {.bold = true});
     frame.text(theme_style ? "Square, pale amber, dark edge. Nobody set a "
                              "text colour."
@@ -87,11 +76,8 @@ struct TooltipStyleLab : ScreenSystem<UIContext<InputAction>> {
     trigger("Link", 320, 262, 132, "tooltip_style_link",
              "Link to a harbour record");
 
-    div(context, mk(frame.root.ent()),
-        frame.layout(584, 140, 560, 216)
-            .with_custom_background(frame.theme.surface)
-            .with_corner_radius(12 * s)
-            .with_debug_name("tooltip_style_widget_panel"));
+    lab::section(frame, {584, 140, 560, 216}, "",
+                 {.name = "tooltip_style_widget_panel"});
     frame.text("Widget override", 608, 160, 400, 30, 22, {.bold = true});
     frame.text("This control changes only the edge and the corners. Its "
                "background and text still come from the theme.",
@@ -113,11 +99,8 @@ struct TooltipStyleLab : ScreenSystem<UIContext<InputAction>> {
                0, 372, 1144, 28, 17,
                {.name = "tooltip_style_up", .muted = true});
 
-    div(context, mk(frame.root.ent()),
-        frame.layout(0, 416, 1144, 260)
-            .with_custom_background(frame.theme.surface)
-            .with_corner_radius(12 * s)
-            .with_debug_name("tooltip_style_document"));
+    lab::section(frame, {0, 416, 1144, 260}, "",
+                 {.name = "tooltip_style_document"});
     frame.text("harbour-ledger.txt", 236, 436, 500, 28, 20, {.bold = true});
     const std::array<const char *, 6> lines = {
         "The harbour office kept its ledger by hand long after the rest of "

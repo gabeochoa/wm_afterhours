@@ -9,15 +9,9 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A manuscript opened halfway through a line. The document is an ordinary
-// scroll view and the gutter beside it is imm::line_gutter pointed at that
-// view, so the two can't drift apart: the widget reads the rendered offset
-// each frame and builds only the slots the viewport touches.
 struct LineGutterLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr size_t LINE_COUNT = 256;
   static constexpr float LINE_HEIGHT = 26.f;
-  // Half a line past line 101 (zero based), which leaves a partial row at
-  // both edges of the 442px editor.
   static constexpr float OPENING_OFFSET = 101.f * LINE_HEIGHT + 13.f;
 
   std::set<size_t> breakpoints{101, 106, 113, 118};
@@ -83,11 +77,8 @@ struct LineGutterLab : ScreenSystem<UIContext<InputAction>> {
                      {.name = "line_gutter_return", .height = action.h}))
       return_requested = true;
 
-    div(context, mk(frame.root.ent()),
-        frame.layout(0, 140, 820, 536)
-            .with_custom_background(frame.theme.surface)
-            .with_corner_radius(12 * s)
-            .with_debug_name("line_gutter_editor_panel"));
+    lab::section(frame, {0, 140, 820, 536}, "",
+                 {.name = "line_gutter_editor_panel"});
     frame.text("harbour-ledger.txt", 20, 156, 400, 28, 20, {.bold = true});
     frame.text("256 lines", 660, 158, 140, 26, 17,
                {.muted = true, .alignment = TextAlignment::Right});
@@ -98,27 +89,28 @@ struct LineGutterLab : ScreenSystem<UIContext<InputAction>> {
             .with_custom_background(frame.theme.background)
             .with_border(frame.theme.control_border(), 1.f)
             .with_debug_name("line_gutter_editor"));
-    // Reserve the document first. Its entity has to exist for the gutter to
-    // read a scroll offset from, while layout order still puts the gutter
-    // on the left.
+    // Reserve first: the gutter reads its offset, layout keeps it right.
     auto document_pair = mk(editor.ent(), 1);
     auto [document_entity, document_parent] = deref(document_pair);
     (void)document_parent;
 
+    const auto slot_box = [](const std::string &name = "") {
+      return ComponentConfig{}
+          .with_size(ComponentSize{percent(1.f), percent(1.f)})
+          .with_transparent_bg()
+          .with_ignore_pointer_events()
+          .with_skip_tabbing(true)
+          .with_debug_name(name);
+    };
     GutterColumn marks;
     marks.name = "breakpoints";
     marks.width = 20 * s;
-    marks.render = [this, &context, &frame, s](afterhours::Entity &slot,
+    marks.render = [this, &context, &frame, s, slot_box](afterhours::Entity &slot,
                                                 size_t line) {
       if (!breakpoints.contains(line))
         return;
       div(context, mk(slot, 0),
-          ComponentConfig{}
-              .with_size(ComponentSize{percent(1.f), percent(1.f)})
-              .with_transparent_bg()
-              .with_ignore_pointer_events()
-              .with_skip_tabbing(true)
-              .with_debug_name(std::format("gutter_dot_{}", line))
+          slot_box(std::format("gutter_dot_{}", line))
               .with_on_draw_fg([s, color = frame.theme.error](
                                    RectangleType r) {
                 afterhours::draw_circle_v(
@@ -129,20 +121,14 @@ struct LineGutterLab : ScreenSystem<UIContext<InputAction>> {
     GutterColumn folds;
     folds.name = "folds";
     folds.width = 18 * s;
-    // Decorations, not controls: this editor doesn't fold text, so the
-    // chevrons must not promise a click.
     folds.clickable = false;
-    folds.render = [&context, &frame, s](afterhours::Entity &slot,
+    folds.render = [&context, &frame, s, slot_box](afterhours::Entity &slot,
                                           size_t line) {
       if (line != 101 && line != 108 && line != 115 && line != 118)
         return;
       const bool open = line != 115;
       div(context, mk(slot, 0),
-          ComponentConfig{}
-              .with_size(ComponentSize{percent(1.f), percent(1.f)})
-              .with_transparent_bg()
-              .with_ignore_pointer_events()
-              .with_skip_tabbing(true)
+          slot_box()
               .with_on_draw_fg(
                   [open, s, color = frame.theme.font_muted](RectangleType r) {
                     afterhours::polyline::draw_chevron_in_rect(
@@ -159,7 +145,6 @@ struct LineGutterLab : ScreenSystem<UIContext<InputAction>> {
         LineGutterConfig{
             .line_count = LINE_COUNT,
             .line_height = LINE_HEIGHT * s,
-            // First frame only, before the document has a scroll view.
             .scroll_offset = OPENING_OFFSET * s,
             .scroll_source = &document_entity,
             .current_line = current_line,
@@ -173,9 +158,7 @@ struct LineGutterLab : ScreenSystem<UIContext<InputAction>> {
     if (gutter) {
       if (gutter.click->column_name == "breakpoints") {
         const size_t line = gutter.click->line;
-        if (breakpoints.contains(line))
-          breakpoints.erase(line);
-        else
+        if (!breakpoints.erase(line))
           breakpoints.insert(line);
       } else if (gutter.click->column_name == "line_numbers") {
         current_line = gutter.click->line;
@@ -197,8 +180,7 @@ struct LineGutterLab : ScreenSystem<UIContext<InputAction>> {
         posed = true;
         return_requested = false;
       } else if (s != last_scale && last_scale > 0.f) {
-        // Line height is in design units, the offset is in resolved
-        // pixels. Rescaling keeps the same line at the top after a resize.
+        // Offset is pixels, line height design units: rescale on resize.
         const float ratio = s / last_scale;
         scroll.scroll_to(
             {scroll.scroll_offset.x * ratio, scroll.scroll_offset.y * ratio});
@@ -228,11 +210,8 @@ struct LineGutterLab : ScreenSystem<UIContext<InputAction>> {
               .with_debug_name(std::format("line_gutter_doc_{}", i)));
     }
 
-    div(context, mk(frame.root.ent()),
-        frame.layout(844, 140, 300, 536)
-            .with_custom_background(frame.theme.surface)
-            .with_corner_radius(12 * s)
-            .with_debug_name("line_gutter_side"));
+    lab::section(frame, {844, 140, 300, 536}, "",
+                 {.name = "line_gutter_side"});
     frame.text("What the gutter built", 868, 160, 252, 30, 21,
                {.bold = true});
     const std::array<std::pair<std::string, std::string>, 4> rows = {{

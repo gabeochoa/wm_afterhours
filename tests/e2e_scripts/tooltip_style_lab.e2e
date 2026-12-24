@@ -1,7 +1,3 @@
-# Theme tooltip paint with one widget override. A tooltip isn't layout,
-# so the screen's readout comes from TooltipState and the captures carry
-# the paint itself: theme, override, then the same control with the
-# theme style turned off.
 goto_screen tooltip_style_lab
 resize 1280 720
 wait 0.4
@@ -9,8 +5,6 @@ wait 0.4
 expect_text "Tooltip style"
 expect_text "Theme style"
 expect_text "Widget override"
-# Nothing is hovered, so nothing is up. The resting baseline is honest
-# about that instead of posing a tooltip the app never showed.
 assert_ui tooltip_style_up text="Tooltip up: none"
 assert_ui tooltip_style_bold x=92 y=262 w=132 h=44
 assert_ui tooltip_style_track x=676 y=262 w=200 h=44
@@ -30,8 +24,6 @@ wait 0.6
 assert_ui tooltip_style_up text="Tooltip up: Record every edit to the ledger"
 screenshot tooltip_style_lab_c
 
-# An empty theme style is today's tooltip exactly, which is the bump
-# promise, so the same Bold control goes back to the raised surface.
 mouse_move 20 20
 wait 0.2
 click_ui tooltip_style_toggle

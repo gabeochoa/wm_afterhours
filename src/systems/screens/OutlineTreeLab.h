@@ -8,11 +8,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// One novel outline, driven both ways. The tree takes arrows, Home/End
-// and Shift ranges while it holds focus, and a row can also be dragged to
-// a line between rows. The widget never edits the outline itself, so this
-// screen applies each queued drop to its own roots, the way any consumer
-// would.
 struct OutlineTreeLab : ScreenSystem<UIContext<InputAction>> {
   struct Entry {
     std::string id;
@@ -56,8 +51,6 @@ struct OutlineTreeLab : ScreenSystem<UIContext<InputAction>> {
 
   static void seed(HasTreeViewState &state) {
     state.expanded_nodes = {"chapter_1", "chapter_2"};
-    // A restored session with two scenes picked. select_only can't say
-    // this, so the fields are set together and stay consistent.
     state.selected_node_ids = {"scene_2", "scene_3"};
     state.selected_node_id = "scene_3";
     state.cursor_node_id = "scene_3";
@@ -78,9 +71,7 @@ struct OutlineTreeLab : ScreenSystem<UIContext<InputAction>> {
     return {};
   }
 
-  // The caller's half of a drop. target_index counts the sibling list
-  // without the dragged node, so this is an erase and an insert with no
-  // adjustment for which way the node travelled.
+  // target_index excludes the dragged node: erase, then insert as given.
   static bool apply_drop(std::vector<Node> &roots,
                          const TreeDropEvent &event) {
     std::function<std::vector<Node> *(std::vector<Node> &,
@@ -141,21 +132,16 @@ struct OutlineTreeLab : ScreenSystem<UIContext<InputAction>> {
                      {.name = "outline_reset", .height = action.h}))
       reset_requested = true;
 
-    div(context, mk(frame.root.ent()),
-        frame.layout(0, 140, 712, 536)
-            .with_custom_background(frame.theme.surface)
-            .with_corner_radius(12 * s)
-            .with_debug_name("outline_panel"));
+    lab::section(frame, {0, 140, 712, 536}, "",
+                 {.name = "outline_panel"});
     frame.text("Harbour ledger", 20, 156, 400, 28, 20, {.bold = true});
     frame.text("Words", 592, 158, 100, 26, 17,
                {.muted = true, .alignment = TextAlignment::Right});
-    // The frame sits behind the tree rather than on its config, because a
-    // config border is inherited by every row.
     div(context, mk(frame.root.ent()),
         frame.layout(16, 198, 680, 452)
             .with_custom_background(frame.theme.background)
             .with_border(frame.theme.control_border(), 1.f)
-            .with_debug_name("outline_tree_frame"));
+            .with_debug_name("outline_tree_frame")); // rows inherit borders
 
     auto tree_pair = mk(frame.root.ent());
     auto [tree_entity, tree_parent] = deref(tree_pair);
@@ -181,22 +167,28 @@ struct OutlineTreeLab : ScreenSystem<UIContext<InputAction>> {
     config.render_row = [&context, &frame, s](afterhours::Entity &row,
                                                const Entry &entry,
                                                const TreeRowInfo &info) {
-      auto title = ComponentConfig{}
-                       .with_size(ComponentSize{expand(), percent(1.f)})
-                       .with_label(entry.title)
-                       .with_alignment(TextAlignment::Left)
-                       .with_text_inset(26.f * s, 0.f)
-                       .with_font(frame.font, pixels(18 * s))
-                       .with_text_overflow(TextOverflow::Ellipsis)
-                       .with_custom_text_color(frame.theme.font)
-                       .with_auto_text_color(false)
-                       .with_transparent_bg()
-                       .with_skip_tabbing(true)
-                       .with_ignore_pointer_events()
-                       .with_debug_name("outline_row_" + entry.id);
-      if (info.expandable)
+      const auto cell = [&](ComponentSize size, const std::string &label,
+                            TextAlignment align, float inset, float size_px,
+                            afterhours::Color colour) {
+        return ComponentConfig{}
+            .with_size(size)
+            .with_label(label)
+            .with_alignment(align)
+            .with_text_inset(inset * s, 0.f)
+            .with_font(frame.font, pixels(size_px * s))
+            .with_custom_text_color(colour)
+            .with_auto_text_color(false)
+            .with_transparent_bg()
+            .with_skip_tabbing(true)
+            .with_ignore_pointer_events();
+      };
+      auto title =
+          cell({expand(), percent(1.f)}, entry.title, TextAlignment::Left,
+               26.f, 18, frame.theme.font)
+              .with_text_overflow(TextOverflow::Ellipsis)
+              .with_debug_name("outline_row_" + entry.id);
+      if (info.expandable) {
         title.with_font_weight(afterhours::colors::FontWeight::Bold);
-      if (info.expandable)
         title.with_on_draw_fg([s, open = info.expanded,
                                color = frame.theme.font_muted](
                                   RectangleType r) {
@@ -207,20 +199,12 @@ struct OutlineTreeLab : ScreenSystem<UIContext<InputAction>> {
                    : afterhours::polyline::ChevronDirection::Right,
               2.f * s, color);
         });
+      }
       div(context, mk(row, 0), title);
       div(context, mk(row, 1),
-          ComponentConfig{}
-              .with_size(ComponentSize{pixels(92 * s), percent(1.f)})
-              .with_label(entry.words)
-              .with_alignment(TextAlignment::Right)
-              .with_text_inset(14.f * s, 0.f)
-              .with_font(frame.font, pixels(16 * s))
-              .with_custom_text_color(info.selected ? frame.theme.font
-                                                    : frame.theme.font_muted)
-              .with_auto_text_color(false)
-              .with_transparent_bg()
-              .with_skip_tabbing(true)
-              .with_ignore_pointer_events());
+          cell({pixels(92 * s), percent(1.f)}, entry.words,
+               TextAlignment::Right, 14.f, 16,
+               info.selected ? frame.theme.font : frame.theme.font_muted));
     };
     tree_view(context, tree_pair, roots, config,
               frame.layout(17, 199, 678, 450)
@@ -238,11 +222,8 @@ struct OutlineTreeLab : ScreenSystem<UIContext<InputAction>> {
           event.kind == TreeDropKind::Reparent ? "reparent" : "reorder");
     }
 
-    div(context, mk(frame.root.ent()),
-        frame.layout(736, 140, 408, 536)
-            .with_custom_background(frame.theme.surface)
-            .with_corner_radius(12 * s)
-            .with_debug_name("outline_side"));
+    lab::section(frame, {736, 140, 408, 536}, "",
+                 {.name = "outline_side"});
 
     const auto rows = tree_visible_rows(roots, config, state);
     std::string selected;
