@@ -1,6 +1,3 @@
-# Prompt atlas: one generated texture carries every key and button, the
-# prompt bar draws sprites at keycap height, and a chord and a stick axis
-# keep their text instead of borrowing a sprite.
 goto_screen puzzle_prompt_atlas_lab
 resize 1280 720
 wait 0.4
@@ -11,16 +8,13 @@ expect_text "Prompt atlas"
 expect_text "122 prompts in one generated texture"
 expect_text "Ctrl+Q"
 expect_text "Left stick X +"
-# Trimmed source rects keep each cap's shape at one height.
 assert_ui puzzle_prompt_up w=70 h=72
 assert_ui puzzle_prompt_enter w=101 h=72
 assert_ui puzzle_prompt_space w=112 h=72
 assert_ui puzzle_prompt_face w=72 h=72
-# In the bar they draw at keycap height, Enter still wider than Up.
 assert_ui prompt_keycap_0 w=27 h=28 under=puzzle_prompt_keyboard
 assert_ui prompt_keycap_1 w=39 h=28 under=puzzle_prompt_keyboard
 assert_ui prompt_keycap_0 w=28 h=28 under=puzzle_prompt_pad
-# The chord and the stick keep text keycaps, sized to what they say.
 assert_ui prompt_keycap_0 w=68 h=28 text="Ctrl+Q" under=puzzle_prompt_fallback
 assert_ui prompt_keycap_1 w=123 h=28 text="Left stick X +" under=puzzle_prompt_fallback
 assert_within_parents
@@ -36,8 +30,6 @@ assert_within_parents
 
 resize 1024 768
 wait 0.3
-# The art scales with the stage; the bar's keycap height is the library's
-# 28px either way.
 assert_ui puzzle_prompt_up w=56 h=58
 assert_ui prompt_keycap_1 h=28 under=puzzle_prompt_keyboard
 assert_within_parents

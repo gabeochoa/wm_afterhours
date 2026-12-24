@@ -10,9 +10,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// ValueUp/ValueDown with WM's own bindings. Down still moves the tray and
-// still leaves a stepper, because the brackets are the keys that change a
-// value; the mapping explains why they aren't Page Up and Page Down here.
 struct PuzzleValueKeysLab : ScreenSystem<UIContext<InputAction>> {
   bool initial_focus = true;
   int volume = 5;
@@ -21,8 +18,7 @@ struct PuzzleValueKeysLab : ScreenSystem<UIContext<InputAction>> {
 
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
-    // WM's mapping is layered, so the frame loop can't check it for
-    // collisions. Asking about the active layer is the app's job.
+    // Layered mapping: the frame loop can't check it for collisions.
     refresh_layered_value_actions(context);
     auto frame = begin_screen(
         context, entity, theme_presets::neon_dark(),
@@ -37,6 +33,17 @@ struct PuzzleValueKeysLab : ScreenSystem<UIContext<InputAction>> {
                 "The brackets change a value. The arrows keep navigating.",
                 {.title_name = "puzzle_value_title"});
 
+    const auto raised = [&](float x, float y, float w, float h,
+                            const std::string &name,
+                            bool primary = false) {
+      return frame.layout(x, y, w, h)
+          .with_font(frame.font, pixels(22 * s))
+          .with_custom_background(primary ? frame.theme.primary
+                                          : frame.theme.raised_surface())
+          .with_border(frame.theme.subtle_border(), 1.f)
+          .with_corner_radius(8 * s)
+          .with_debug_name(name);
+    };
     std::vector<std::pair<afterhours::EntityID, std::string>> names;
     auto difficulty = tray(
         context, mk(frame.root.ent(), 0),
@@ -61,17 +68,11 @@ struct PuzzleValueKeysLab : ScreenSystem<UIContext<InputAction>> {
     for (int i = 0; i < 3; ++i) {
       auto result = button(
           context, mk(difficulty.ent(), i),
-          frame.layout(20, 108 + static_cast<float>(i) * 84, 420, 68)
+          raised(20, 108 + static_cast<float>(i) * 84, 420, 68,
+                 std::format("puzzle_value_level_{}", i), i == chosen)
               .with_label(LEVELS[static_cast<size_t>(i)])
-              .with_font(frame.font, pixels(22 * s))
               .with_alignment(TextAlignment::Left)
-              .with_text_inset(16 * s, 0)
-              .with_custom_background(i == chosen
-                                          ? frame.theme.primary
-                                          : frame.theme.raised_surface())
-              .with_border(frame.theme.subtle_border(), 1.f)
-              .with_corner_radius(8 * s)
-              .with_debug_name(std::format("puzzle_value_level_{}", i)));
+              .with_text_inset(16 * s, 0));
       names.emplace_back(result.ent().id, LEVELS[static_cast<size_t>(i)]);
     }
 
@@ -88,13 +89,8 @@ struct PuzzleValueKeysLab : ScreenSystem<UIContext<InputAction>> {
     frame.text(panel.ent(), "Volume", 20, 116, 220, 32, 20, {.key = 92});
     auto volume_result = integer_stepper(
         context, mk(panel.ent(), 0), volume, 0, 10,
-        frame.layout(260, 108, 360, 56)
-            .with_accessible_name("Volume")
-            .with_font(frame.font, pixels(22 * s))
-            .with_custom_background(frame.theme.raised_surface())
-            .with_border(frame.theme.subtle_border(), 1.f)
-            .with_corner_radius(8 * s)
-            .with_debug_name("puzzle_value_volume"));
+        raised(260, 108, 360, 56, "puzzle_value_volume")
+            .with_accessible_name("Volume"));
     names.emplace_back(volume_result.ent().id, "Volume");
     for (const auto child : volume_result.cmp().children)
       names.emplace_back(child, "Volume arrow");
@@ -110,8 +106,6 @@ struct PuzzleValueKeysLab : ScreenSystem<UIContext<InputAction>> {
                                            .handle_size = pixels(22 * s),
                                            .track_thickness = pixels(8 * s)})
             .with_debug_name("puzzle_value_music"));
-    // The slider's value listener lives on its background, and that's also
-    // the entity Tab lands on.
     for (const auto child : music_result.cmp().children)
       names.emplace_back(child, "Music");
     names.emplace_back(music_result.ent().id, "Music");
@@ -120,20 +114,13 @@ struct PuzzleValueKeysLab : ScreenSystem<UIContext<InputAction>> {
                {.key = 94});
     auto tokens = div(
         context, mk(panel.ent(), 2),
-        frame.layout(260, 308, 360, 56)
+        raised(260, 308, 360, 56, "puzzle_value_hints")
             .with_label(std::format("{} tokens", hints))
-            .with_font(frame.font, pixels(22 * s))
-            .with_alignment(TextAlignment::Center)
-            .with_custom_background(frame.theme.raised_surface())
-            .with_border(frame.theme.subtle_border(), 1.f)
-            .with_corner_radius(8 * s)
-            .with_debug_name("puzzle_value_hints"));
-    // A caller-built control opts in the way sliders and steppers do. The
-    // callback is rebound every frame, since the entity can outlive this
-    // screen instance.
+            .with_alignment(TextAlignment::Center));
     const auto adjust = [this](afterhours::Entity &, int dir) {
       hints = std::clamp(hints + dir, 0, 9);
     };
+    // Rebound each frame: the entity can outlive this screen.
     tokens.ent().addComponentIfMissing<HasValueListener>(adjust);
     tokens.ent().get<HasValueListener>().cb = adjust;
     names.emplace_back(tokens.ent().id, "Hint tokens");

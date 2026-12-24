@@ -7,10 +7,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Menu rows with a name on the left and a count, best time or shortcut on
-// the far edge. One widget carries both now, and the label gives up space
-// first: the harbour row ellipsizes while its meta keeps the exact place
-// and width the short row above it has.
 struct PuzzleMetaSlotLab : ScreenSystem<UIContext<InputAction>> {
   std::string selected = "Lighthouse at dusk";
   int exports = 0;
@@ -64,14 +60,21 @@ struct PuzzleMetaSlotLab : ScreenSystem<UIContext<InputAction>> {
               .with_debug_name(name));
     };
 
-    auto puzzles = panel(0, 740, "Your puzzles", "puzzle_meta_puzzles", 0);
     struct Entry {
       const char *label;
       const char *meta;
       const char *name;
     };
-    // The first two metas match on purpose: the e2e can then say the long
-    // label left its meta in the identical place, not just a similar one.
+    const auto entries = [&](afterhours::Entity &parent, const auto &table,
+                             float w, bool accent = false) {
+      for (int i = 0; i < static_cast<int>(table.size()); ++i) {
+        const auto &entry = table[static_cast<size_t>(i)];
+        if (row(parent, i, i, w, entry.label, entry.meta, entry.name, accent))
+          selected = entry.label;
+      }
+    };
+    auto puzzles = panel(0, 740, "Your puzzles", "puzzle_meta_puzzles", 0);
+    // First two metas match, so e2e can pin identical placement.
     static constexpr std::array<Entry, 6> PUZZLES{{
         {"Lighthouse at dusk", "1,000 pieces", "puzzle_meta_lighthouse"},
         {"The harbour in late autumn, with every boat still in the water and "
@@ -82,11 +85,7 @@ struct PuzzleMetaSlotLab : ScreenSystem<UIContext<InputAction>> {
         {"Daily puzzle", "7 day streak", "puzzle_meta_daily"},
         {"Winter set", "Locked", "puzzle_meta_winter"},
     }};
-    for (int i = 0; i < 6; ++i) {
-      const auto &entry = PUZZLES[static_cast<size_t>(i)];
-      if (row(puzzles.ent(), i, i, 700, entry.label, entry.meta, entry.name))
-        selected = entry.label;
-    }
+    entries(puzzles.ent(), PUZZLES, 700);
 
     auto shortcuts =
         panel(764, 380, "Shortcuts", "puzzle_meta_shortcuts", 1);
@@ -96,14 +95,7 @@ struct PuzzleMetaSlotLab : ScreenSystem<UIContext<InputAction>> {
         {"Use a hint", "H", "puzzle_meta_hint"},
         {"Quit", "Ctrl+Q", "puzzle_meta_quit"},
     }};
-    for (int i = 0; i < 4; ++i) {
-      const auto &entry = KEYS[static_cast<size_t>(i)];
-      if (row(shortcuts.ent(), i, i, 340, entry.label, entry.meta,
-              entry.name, true))
-        selected = entry.label;
-    }
-    // Content-sized, so both halves measure their text and the button fits
-    // label, gap and meta exactly rather than expanding into nothing.
+    entries(shortcuts.ent(), KEYS, 340, true);
     if (button(context, mk(shortcuts.ent(), 9),
                frame.layout(20, 340, 200, 52)
                    .with_size(ComponentSize{children(), pixels(52 * s)})

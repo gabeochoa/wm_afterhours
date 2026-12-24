@@ -1,6 +1,3 @@
-# Meta slot: the long harbour label truncates in the space its meta leaves,
-# so both 1,000-piece metas sit in the identical place at the identical
-# width. Clicking a meta still clicks its row.
 goto_screen puzzle_meta_slot_lab
 resize 1280 720
 wait 0.4
@@ -11,22 +8,18 @@ expect_text "Meta slot"
 expect_text "4:12 best"
 expect_text "Ctrl+S"
 assert_ui puzzle_meta_lighthouse x=88 y=204 w=700 h=52 accessible_name="Lighthouse at dusk" accessible_value="1,000 pieces"
-# 665 + 107 is the row's right edge less its padding. The harbour label
-# gets the same 545px the lighthouse does, and truncates inside it.
 assert_ui puzzle_meta_lighthouse_label x=104 w=545 h=52
 assert_ui puzzle_meta_lighthouse_meta x=665 w=107 h=52 text="1,000 pieces"
 assert_ui puzzle_meta_harbour_label x=104 w=545 h=52
 assert_ui puzzle_meta_harbour_meta x=665 w=107 h=52 text="1,000 pieces"
 assert_ui puzzle_meta_market_meta x=698 w=75 text="4:12 best"
 assert_ui puzzle_meta_save_meta x=1125 w=51 text="Ctrl+S"
-# Export fits itself: 16 padding + 52 label + 20 gap + 49 meta + 16.
 assert_ui puzzle_meta_export x=852 w=153 h=52
 assert_ui puzzle_meta_export_label w=52
 assert_ui puzzle_meta_export_meta w=49
 assert_within_parents
 screenshot puzzle_meta_slot_lab
 
-# The children ignore the pointer, so this click lands on the row.
 click_ui puzzle_meta_market_meta
 wait 0.2
 expect_text "Selected: Sunday market"
@@ -34,7 +27,6 @@ click_ui puzzle_meta_save
 wait 0.2
 expect_text "Selected: Save game"
 
-# Keyboard works on the row itself.
 focus_ui puzzle_meta_daily
 wait 0.2
 key ENTER

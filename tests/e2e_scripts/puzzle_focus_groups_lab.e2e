@@ -1,7 +1,3 @@
-# Focus groups: three Tab stops for three panels, arrows that wrap inside
-# a group, group memory, and a tray item the pointer can focus itself.
-# The readout names the entity holding focus, which is what separates the
-# tray holding focus after Tab from Broadcast holding it after a hover.
 goto_screen puzzle_focus_groups_lab
 resize 1280 720
 wait 0.4
@@ -17,8 +13,6 @@ assert_ui puzzle_focus_broadcast x=864 y=280 w=328 h=56
 assert_within_parents
 screenshot puzzle_focus_groups_lab_a
 
-# Down skips the locked puzzle, reaches the market, then wraps past the
-# disabled row instead of escaping into Options.
 key DOWN
 wait 0.2
 expect_focused puzzle_focus_harbour
@@ -39,7 +33,6 @@ key DOWN
 wait 0.2
 expect_focused puzzle_focus_harbour
 
-# One Tab leaves the whole Puzzles group, not one row of it.
 key TAB
 wait 0.2
 expect_focused puzzle_focus_option_0
@@ -51,7 +44,6 @@ wait 0.2
 expect_text "Reduce motion: on"
 screenshot puzzle_focus_groups_lab_c
 
-# Tab lands on the tray itself, then cycles back to where Puzzles was left.
 key TAB
 wait 0.2
 expect_focused puzzle_focus_tray
@@ -64,8 +56,6 @@ key SHIFT+TAB
 wait 0.2
 expect_focused puzzle_focus_tray
 
-# The pointer focuses Broadcast itself and syncs the tray selection;
-# arrows then move focus and selection together, skipping Expert.
 mouse_move 1028 308
 wait 0.3
 expect_focused puzzle_focus_broadcast
@@ -78,7 +68,6 @@ expect_focused puzzle_focus_live
 expect_text "Difficulty: Live"
 screenshot puzzle_focus_groups_lab_f
 
-# Locked and disabled tray rows refuse the pointer.
 mouse_move 1028 376
 wait 0.3
 expect_focused puzzle_focus_live
@@ -87,7 +76,6 @@ wait 0.3
 expect_focused puzzle_focus_live
 expect_text "Difficulty: Live"
 
-# Tab leaves from the tray's place in the order, back to the harbour.
 key TAB
 wait 0.2
 expect_focused puzzle_focus_harbour

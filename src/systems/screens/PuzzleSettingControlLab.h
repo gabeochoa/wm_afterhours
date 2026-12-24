@@ -8,9 +8,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// The settings screen that used to hand-build every row. Difficulty is a
-// readout and three chips the app builds itself, sitting in the same row
-// chrome as the toggle, slider and display rows underneath it.
 struct PuzzleSettingControlLab : ScreenSystem<UIContext<InputAction>> {
   int difficulty = 1;
   int tournament = 1;
@@ -49,18 +46,13 @@ struct PuzzleSettingControlLab : ScreenSystem<UIContext<InputAction>> {
                                 .right = pixels(16 * s)})
           .with_debug_name(name);
     };
-    const auto row_style = [&] {
-      SettingRowConfig config;
-      config.row_spacing = 0;
-      config.slider_width = 320 * s;
-      config.slider_height = 40 * s;
-      return config;
-    };
+    const SettingRowConfig row_style{.row_spacing = 0,
+                                     .slider_width = 320 * s,
+                                     .slider_height = 40 * s};
 
     static constexpr std::array<const char *, 3> LEVELS{"Easy", "Normal",
                                                         "Hard"};
-    // Changed means the value moved. Clicking the chip that's already
-    // selected returns false, and only the app can know that.
+    // Only the app knows a re-clicked chip didn't move the value.
     const auto chips = [&](int &level, const std::string &prefix) {
       return [&, prefix](auto &ctx, afterhours::Entity &slot,
                          const SettingRowControl &ctl) {
@@ -103,20 +95,18 @@ struct PuzzleSettingControlLab : ScreenSystem<UIContext<InputAction>> {
                            chips(difficulty, "puzzle_setting"), "",
                            frame.theme.primary,
                            row_box(0, "puzzle_setting_difficulty_row"),
-                           row_style()))
+                           row_style))
       ++difficulty_changes;
-    // The same control in a disabled row. The row governs what the
-    // callback built, so these chips take neither a click nor Tab.
     setting_row_custom(context, mk(panel.ent(), 1), "Tournament difficulty",
                        chips(tournament, "puzzle_setting_tournament"), "",
                        frame.theme.primary,
                        row_box(1, "puzzle_setting_tournament_row")
                            .with_disabled(true),
-                       row_style());
+                       row_style);
     setting_row_toggle(context, mk(panel.ent(), 2), "Music", music, "",
                        frame.theme.primary,
-                       row_box(2, "puzzle_setting_music_row"), row_style());
-    auto slider_style = row_style();
+                       row_box(2, "puzzle_setting_music_row"), row_style);
+    auto slider_style = row_style;
     slider_style.with_control_config(ComponentConfig{}.with_slider_style(
         SliderStyle{.track = frame.theme.subtle_border(),
                     .fill = frame.theme.primary,
@@ -128,7 +118,7 @@ struct PuzzleSettingControlLab : ScreenSystem<UIContext<InputAction>> {
                        row_box(3, "puzzle_setting_volume_row"), slider_style);
     setting_row_display(context, mk(panel.ent(), 4), "Best time", "4:12", "",
                         frame.theme.primary,
-                        row_box(4, "puzzle_setting_best_row"), row_style());
+                        row_box(4, "puzzle_setting_best_row"), row_style);
 
     frame.text(
         std::format("Difficulty: {}   ·   Changes: {}   ·   Tournament: "

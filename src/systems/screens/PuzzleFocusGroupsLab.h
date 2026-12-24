@@ -9,10 +9,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A puzzle menu with the section navigation puzzle used to hand-roll.
-// Puzzles and Options are focus groups, so each is one Tab stop and the
-// arrows wrap inside it, while Difficulty stays a tray: the pointer can
-// now focus one of its items directly, and the locked row still refuses.
 struct PuzzleFocusGroupsLab : ScreenSystem<UIContext<InputAction>> {
   bool initial_focus = true;
   std::array<bool, 5> options{true, false, false, true, true};
@@ -20,8 +16,7 @@ struct PuzzleFocusGroupsLab : ScreenSystem<UIContext<InputAction>> {
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
     auto theme = theme_presets::neon_dark();
-    // A game menu lets the mouse drive the ring on purpose. In Split mode
-    // the tray item below would take focus without ever showing it.
+    // Split mode would focus the tray item without ever showing it.
     theme.highlight_mode = HighlightMode::FollowsMostRecentInput;
     auto frame = begin_screen(
         context, entity, theme,
@@ -92,10 +87,9 @@ struct PuzzleFocusGroupsLab : ScreenSystem<UIContext<InputAction>> {
         {"Winter set", "puzzle_focus_winter", false, true},
     }};
     for (int i = 0; i < 5; ++i) {
-      auto result = row(puzzles.ent(), i, i, PUZZLES[static_cast<size_t>(i)].label,
-                        PUZZLES[static_cast<size_t>(i)].name,
-                        PUZZLES[static_cast<size_t>(i)].locked,
-                        PUZZLES[static_cast<size_t>(i)].disabled);
+      const auto &puzzle = PUZZLES[static_cast<size_t>(i)];
+      auto result = row(puzzles.ent(), i, i, puzzle.label, puzzle.name,
+                        puzzle.locked, puzzle.disabled);
       if (i == 0 && initial_focus) {
         context.set_focus(result.ent().id);
         initial_focus = false;
@@ -115,8 +109,7 @@ struct PuzzleFocusGroupsLab : ScreenSystem<UIContext<InputAction>> {
         options[index] = !options[index];
     }
 
-    // The tray itself is the panel, because a direct child of an entity
-    // with HasTray is what the pointer rule reads.
+    // The tray is the panel: the pointer rule reads its direct children.
     auto tray_panel = tray(
         context, mk(frame.root.ent(), 2),
         frame.layout(776, 140, 368, 440)
@@ -134,17 +127,15 @@ struct PuzzleFocusGroupsLab : ScreenSystem<UIContext<InputAction>> {
         {"Live", "puzzle_focus_live", false, false},
         {"Tournament", "puzzle_focus_tournament", false, true},
     }};
-    // Only the three reachable rows are navigable, so the selection index
-    // counts those and not the rows on screen.
+    // Selection counts reachable rows, not rows on screen.
     static constexpr std::array<int, 3> NAVIGABLE{0, 1, 3};
-    const int chosen = std::clamp(
-        tray_panel.ent().get<HasTray>().selection_index, 0, 2);
-    for (int i = 0; i < 5; ++i)
-      row(tray_panel.ent(), i, i, LEVELS[static_cast<size_t>(i)].label,
-          LEVELS[static_cast<size_t>(i)].name,
-          LEVELS[static_cast<size_t>(i)].locked,
-          LEVELS[static_cast<size_t>(i)].disabled,
-          i == NAVIGABLE[static_cast<size_t>(chosen)]);
+    const int chosen = NAVIGABLE[static_cast<size_t>(std::clamp(
+        tray_panel.ent().get<HasTray>().selection_index, 0, 2))];
+    for (int i = 0; i < 5; ++i) {
+      const auto &level = LEVELS[static_cast<size_t>(i)];
+      row(tray_panel.ent(), i, i, level.label, level.name, level.locked,
+          level.disabled, i == chosen);
+    }
 
     std::string focused = "nothing";
     for (const auto &[id, label] : names)
@@ -152,9 +143,7 @@ struct PuzzleFocusGroupsLab : ScreenSystem<UIContext<InputAction>> {
         focused = label;
     frame.text(
         std::format("Focus: {}   ·   Difficulty: {}", focused,
-                    LEVELS[static_cast<size_t>(
-                               NAVIGABLE[static_cast<size_t>(chosen)])]
-                        .label),
+                    LEVELS[static_cast<size_t>(chosen)].label),
         0, 604, 1144, 32, 21, {.name = "puzzle_focus_readout"});
     lab::status(frame,
                 "Down skips the locked puzzle and wraps in its group. Tab "

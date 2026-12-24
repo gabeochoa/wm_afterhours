@@ -10,10 +10,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Control prompts without any shipped artwork. The library draws every
-// key and gamepad button into one texture at runtime, the prompt bar picks
-// the region for each binding, and a chord or a stick keeps its text,
-// because no single sprite would be honest for either one.
 struct PuzzlePromptAtlasLab : ScreenSystem<UIContext<InputAction>> {
   std::optional<afterhours::prompt_atlas::Atlas> generated;
   afterhours::prompt_atlas::Atlas empty;
@@ -27,14 +23,12 @@ struct PuzzlePromptAtlasLab : ScreenSystem<UIContext<InputAction>> {
       tried = true;
       auto *fonts =
           afterhours::EntityHelper::get_singleton_cmp<FontManager>();
-      afterhours::prompt_atlas::Style style;
+      afterhours::prompt_atlas::Style style{
+          .cap = theme.font, .edge = theme.font_muted,
+          .text = theme.darkfont, .accent = theme.primary,
+          .quiet = theme.font_muted};
       if (fonts)
         style.font = fonts->get_font("AtkinsonMock");
-      style.cap = theme.font;
-      style.edge = theme.font_muted;
-      style.text = theme.darkfont;
-      style.accent = theme.primary;
-      style.quiet = theme.font_muted;
       generated = afterhours::prompt_atlas::generate(style);
     }
     const auto &atlas = generated ? *generated : empty;
@@ -47,6 +41,8 @@ struct PuzzlePromptAtlasLab : ScreenSystem<UIContext<InputAction>> {
             .lab_defaults = true,
         });
     const float s = frame.s;
+    namespace keys = afterhours::keys;
+    namespace pad = afterhours::gamepad_buttons;
     lab::header(frame, "Prompt atlas",
                 "Generated keyboard and gamepad art, with text where a "
                 "sprite wouldn't be honest.",
@@ -65,8 +61,6 @@ struct PuzzlePromptAtlasLab : ScreenSystem<UIContext<InputAction>> {
       return result;
     };
 
-    // The art at a size you can judge. Source rects trim to each cap, so
-    // Enter and Space stay wide instead of squeezing into the arrow's cell.
     auto art = panel(140, 176, "Generated art", "puzzle_prompt_art", 0);
     struct Specimen {
       afterhours::prompt_atlas::Resolved resolved;
@@ -74,18 +68,13 @@ struct PuzzlePromptAtlasLab : ScreenSystem<UIContext<InputAction>> {
       const char *name;
     };
     const std::array<Specimen, 6> specimens{{
-        {atlas.key(afterhours::keys::UP), "Up arrow",
-         "puzzle_prompt_up"},
-        {atlas.key(afterhours::keys::ENTER), "Enter",
-         "puzzle_prompt_enter"},
-        {atlas.key(afterhours::keys::SPACE), "Space",
-         "puzzle_prompt_space"},
-        {atlas.button(afterhours::gamepad_buttons::RIGHT_FACE_DOWN),
-         "Face down", "puzzle_prompt_face"},
-        {atlas.button(afterhours::gamepad_buttons::LEFT_FACE_UP),
-         "D-pad up", "puzzle_prompt_dpad"},
-        {atlas.button(afterhours::gamepad_buttons::LEFT_TRIGGER_1), "L1",
-         "puzzle_prompt_l1"},
+        {atlas.key(keys::UP), "Up arrow", "puzzle_prompt_up"},
+        {atlas.key(keys::ENTER), "Enter", "puzzle_prompt_enter"},
+        {atlas.key(keys::SPACE), "Space", "puzzle_prompt_space"},
+        {atlas.button(pad::RIGHT_FACE_DOWN), "Face down",
+         "puzzle_prompt_face"},
+        {atlas.button(pad::LEFT_FACE_UP), "D-pad up", "puzzle_prompt_dpad"},
+        {atlas.button(pad::LEFT_TRIGGER_1), "L1", "puzzle_prompt_l1"},
     }};
     for (int i = 0; i < 6; ++i) {
       const auto &specimen = specimens[static_cast<size_t>(i)];
@@ -129,44 +118,29 @@ struct PuzzlePromptAtlasLab : ScreenSystem<UIContext<InputAction>> {
           ComponentConfig{}.with_size(
               ComponentSize{pixels(112 * s), children()}));
     };
-    const auto press = [this](const std::string &what) {
-      return [this, what] { last = what; };
+    const auto item = [this](auto resolved, const char *label) {
+      return prompt_item(resolved, label, [this, label] { last = label; });
     };
     bar(0, 64, "Keyboard", "puzzle_prompt_keyboard",
-        {prompt_item(atlas.key(afterhours::keys::UP), "Navigate",
-                     press("Navigate")),
-         prompt_item(atlas.key(afterhours::keys::ENTER), "Confirm",
-                     press("Confirm")),
-         prompt_item(atlas.key(afterhours::keys::ESCAPE), "Back",
-                     press("Back")),
-         prompt_item(atlas.key(afterhours::keys::R), "Rotate",
-                     press("Rotate"))});
+        {item(atlas.key(keys::UP), "Navigate"),
+         item(atlas.key(keys::ENTER), "Confirm"),
+         item(atlas.key(keys::ESCAPE), "Back"),
+         item(atlas.key(keys::R), "Rotate")});
     bar(1, 128, "Gamepad", "puzzle_prompt_pad",
-        {prompt_item(
-             atlas.button(afterhours::gamepad_buttons::RIGHT_FACE_DOWN),
-             "Confirm", press("Confirm")),
-         prompt_item(
-             atlas.button(afterhours::gamepad_buttons::LEFT_FACE_UP),
-             "Navigate", press("Navigate")),
-         prompt_item(
-             atlas.button(afterhours::gamepad_buttons::LEFT_TRIGGER_1),
-             "Previous", press("Previous")),
-         prompt_item(
-             atlas.button(afterhours::gamepad_buttons::RIGHT_THUMB),
-             "Camera", press("Camera"))});
+        {item(atlas.button(pad::RIGHT_FACE_DOWN), "Confirm"),
+         item(atlas.button(pad::LEFT_FACE_UP), "Navigate"),
+         item(atlas.button(pad::LEFT_TRIGGER_1), "Previous"),
+         item(atlas.button(pad::RIGHT_THUMB), "Camera")});
     bar(2, 192, "Still text", "puzzle_prompt_fallback",
-        {prompt_item(atlas.binding(afterhours::input::AnyInput{
-                         afterhours::input::KeyChord{
-                             afterhours::keys::Q,
-                             afterhours::input::KeyChord::MOD_CTRL}}),
-                     "Quit", press("Quit")),
-         prompt_item(
-             atlas.binding(afterhours::input::AnyInput{
-                 afterhours::input::GamepadAxisWithDir{
-                     static_cast<afterhours::input::GamepadAxis>(0), 1}}),
-             "Steer", press("Steer")),
-         prompt_item(atlas.key(afterhours::keys::F9), "Screenshot",
-                     press("Screenshot"))});
+        {item(atlas.binding(afterhours::input::AnyInput{
+                  afterhours::input::KeyChord{
+                      keys::Q, afterhours::input::KeyChord::MOD_CTRL}}),
+              "Quit"),
+         item(atlas.binding(afterhours::input::AnyInput{
+                  afterhours::input::GamepadAxisWithDir{
+                      static_cast<afterhours::input::GamepadAxis>(0), 1}}),
+              "Steer"),
+         item(atlas.key(keys::F9), "Screenshot")});
 
     frame.text(std::format("{} prompts in one generated texture   ·   "
                            "Last prompt: {}",
