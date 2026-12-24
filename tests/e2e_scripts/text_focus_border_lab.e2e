@@ -1,0 +1,70 @@
+# A focused field keeps the edge it was given (afterhours #1026). Only one
+# field can hold focus, so this moves real focus through them in turn --
+# pointer first, then the keyboard -- and the screenshots are the GIF.
+goto_screen text_focus_border_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Focus keeps the field's edge"
+expect_text "Sunken"
+expect_text "Default"
+assert_ui text_focus_sunken_title x=92 y=228 w=516 h=52
+assert_ui text_focus_sunken_body x=92 y=342 w=516 h=152
+assert_ui text_focus_default_title x=672 y=228 w=516 h=52
+assert_ui text_focus_default_body x=672 y=342 w=516 h=152
+assert_ui text_focus_dotted x=92 y=598 w=400 h=52
+assert_within_parents
+
+# The screen opens with focus in the sunken title, selected, bevel intact.
+expect_text "sunken title"
+screenshot text_focus_border_lab_a
+
+# The default field still gets the accent border the widgets hard-coded.
+click_ui text_focus_default_title
+wait 0.3
+expect_text "default title"
+screenshot text_focus_border_lab_b
+
+# The sunken area takes focus and typing without gaining an outline.
+click_ui text_focus_sunken_body
+wait 0.3
+expect_text "sunken paragraph"
+key END
+wait 0.2
+screenshot text_focus_border_lab_c
+
+click_ui text_focus_default_body
+wait 0.3
+expect_text "default paragraph"
+screenshot text_focus_border_lab_d
+
+# A field can state its own border, dotted included.
+click_ui text_focus_dotted
+wait 0.3
+expect_text "dotted export name"
+key END
+wait 0.2
+type "2"
+wait 0.2
+expect_input_text text_focus_dotted "harbour-notes.docx2"
+screenshot text_focus_border_lab_e
+
+# Disabled doesn't take focus from the field that had it.
+click_ui text_focus_disabled
+wait 0.3
+expect_text "dotted export name"
+expect_input_text text_focus_disabled "Locked by Mara"
+
+# Keyboard travel too: Tab moves from the sunken title into its paragraph.
+focus_ui text_focus_sunken_title
+wait 0.2
+expect_text "sunken title"
+key TAB
+wait 0.3
+expect_text "sunken paragraph"
+assert_within_parents
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+screenshot text_focus_border_lab_narrow
