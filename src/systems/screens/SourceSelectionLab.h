@@ -180,8 +180,13 @@ struct SourceSelectionLab : ScreenSystem<UIContext<InputAction>> {
                               });
     const float s = frame.s;
     const auto &theme = frame.theme;
-    const auto well =
-        afterhours::colors::mix(theme.surface, theme.background, 0.55f);
+    // Surface, not a dark well: against a near-black pane the unselected
+    // tail of a selected line reads as a redaction block.
+    const auto well = theme.surface;
+    // Opaque, because a translucent highlight leaves the captured frame
+    // semi-transparent and viewers composite it into dark blocks.
+    auto selection = afterhours::colors::mix(well, theme.selection, 0.65f);
+    selection.a = 255;
     lab::header(frame, "imm_virtual_list.h",
                 std::format("src/plugins/ui · {} lines · drag to select",
                             controller.source.line_count),
@@ -227,7 +232,7 @@ struct SourceSelectionLab : ScreenSystem<UIContext<InputAction>> {
                                 pixels(highlight.rect.height)})
                     .with_absolute_position(highlight.rect.x, highlight.rect.y)
                     .with_skip_grid_snap(true)
-                    .with_custom_background(theme.selection)
+                    .with_custom_background(selection)
                     .with_corner_radius(2 * s)
                     .with_ignore_pointer_events()
                     .with_debug_name(std::format("ss_highlight_{}", i)));
