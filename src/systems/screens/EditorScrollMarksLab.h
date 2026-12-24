@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../../plugins/screen_kit/lab_chrome.h"
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <format>
@@ -8,11 +9,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// One document wearing classic scrollbars: raised thumbs and arrow
-// buttons over a sunken track, with the search's matches, the spell
-// checker's errors and a bookmark painted into the track itself. The
-// marks are stated in content pixels where their lines sit, so the
-// track stays a map of the document however the view moves.
 struct EditorScrollMarksLab : ScreenSystem<UIContext<InputAction>> {
   bool posed = false;
 
@@ -63,11 +59,6 @@ struct EditorScrollMarksLab : ScreenSystem<UIContext<InputAction>> {
       "The last ferry crossed a black harbor under a sky full of stars.",
   };
 
-  template <size_t N>
-  static bool listed(const std::array<int, N> &lines, int line) {
-    return std::find(lines.begin(), lines.end(), line) != lines.end();
-  }
-
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
     auto frame = begin_screen(context, entity, Theme{},
@@ -82,15 +73,8 @@ struct EditorScrollMarksLab : ScreenSystem<UIContext<InputAction>> {
                 "carries the document's marks.",
                 {.title_name = "editor_scroll_title"});
 
-    // The editor window. Both bars come from one ScrollbarStyle; the
-    // end inset is the bar's own thickness, so neither bar runs under
-    // the other and the corner stays empty the way classic chrome left
-    // it.
-    div(context, mk(frame.root.ent()),
-        frame.layout(0, 140, 800, 540)
-            .with_custom_background(theme.surface)
-            .with_corner_radius(12 * s)
-            .with_debug_name("editor_scroll_window"));
+    lab::section(frame, {0, 140, 800, 540}, "",
+                 {.name = "editor_scroll_window"});
     frame.text("harbor-lights.md", 20, 154, 400, 30, 21,
                {.name = "editor_scroll_file", .bold = true});
     frame.text("8 matches for harbor", 560, 156, 220, 28, 18,
@@ -99,14 +83,15 @@ struct EditorScrollMarksLab : ScreenSystem<UIContext<InputAction>> {
                 .alignment = TextAlignment::Right});
 
     std::vector<ScrollMark> marks;
+    const auto mark = [&](int line, afterhours::Color colour) {
+      marks.push_back({static_cast<float>(line) * LINE_H * s, LINE_H * s,
+                       colour, Axis::Y});
+    };
     for (const int line : HITS)
-      marks.push_back({static_cast<float>(line) * LINE_H * s, LINE_H * s,
-                       theme.warning, Axis::Y});
+      mark(line, theme.warning);
     for (const int line : ERRORS)
-      marks.push_back({static_cast<float>(line) * LINE_H * s, LINE_H * s,
-                       theme.error, Axis::Y});
-    marks.push_back({static_cast<float>(BOOKMARK) * LINE_H * s, LINE_H * s,
-                     theme.primary, Axis::Y});
+      mark(line, theme.error);
+    mark(BOOKMARK, theme.primary);
 
     auto view = div(
         context, mk(frame.root.ent()),
@@ -132,8 +117,6 @@ struct EditorScrollMarksLab : ScreenSystem<UIContext<InputAction>> {
             .with_debug_name("editor_scroll_view"));
     auto &scroll = view.ent().get<HasScrollView>();
     if (!posed) {
-      // Mid-document, where a hit, an error and the bookmark are all
-      // on screen and neither vertical arrow sits at its limit.
       scroll.scroll_to({0, 8 * LINE_H * s});
       posed = true;
     }
@@ -149,12 +132,10 @@ struct EditorScrollMarksLab : ScreenSystem<UIContext<InputAction>> {
                      .with_corner_radius(0)
                      .with_skip_grid_snap(true)
                      .with_debug_name(std::format("editor_scroll_line_{}", i));
-      // The same state the marks report, washed into the line itself,
-      // so a reader can check the track against the document.
-      if (listed(HITS, line))
+      if (std::ranges::contains(HITS, line))
         row.with_custom_background(
             afterhours::colors::opacity_pct(theme.warning, 0.22f));
-      else if (listed(ERRORS, line))
+      else if (std::ranges::contains(ERRORS, line))
         row.with_custom_background(
             afterhours::colors::opacity_pct(theme.error, 0.20f));
       else if (line == BOOKMARK)

@@ -8,19 +8,10 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A Format menu over a selection that disagrees with itself. Bold holds
-// throughout, italic holds in one paragraph of three and underline
-// nowhere, so one real menu has to say yes, partly and no in the same
-// column -- with the alignment radios underneath. Choosing the dash is
-// how the selection starts agreeing, so it comes back as a check.
 struct MixedMenuMarkLab : ScreenSystem<UIContext<InputAction>> {
   enum class Italic { None, Mixed, All };
 
-  // Open by default through the menu's own state: it takes focus on the
-  // first frame and keeps it, so the baseline is a frame an interactive
-  // run reaches. Escape, an outside press and choosing a row all close
-  // it from here.
-  bool menu_open = true;
+  bool menu_open = true; // through the menu's own state
   bool bold = true;
   Italic italic = Italic::Mixed;
   bool underline = false;
@@ -49,8 +40,6 @@ struct MixedMenuMarkLab : ScreenSystem<UIContext<InputAction>> {
       status = bold ? "Bold throughout again."
                     : "Bold removed from the selection.";
     } else if (picked == 1) {
-      // A mixed row stays choosable because choosing it is the point:
-      // the first press makes the whole selection italic.
       italic = italic == Italic::All ? Italic::None : Italic::All;
       status = italic == Italic::All
                    ? "Italic throughout now, so the dash becomes a check."
@@ -81,11 +70,8 @@ struct MixedMenuMarkLab : ScreenSystem<UIContext<InputAction>> {
                 "Format says so with a dash.",
                 {.title_name = "mixed_menu_title"});
 
-    div(context, mk(frame.root.ent()),
-        frame.layout(0, 140, 1144, 540)
-            .with_custom_background(theme.surface)
-            .with_corner_radius(12 * s)
-            .with_debug_name("mixed_menu_window"));
+    lab::section(frame, {0, 140, 1144, 540}, "",
+                 {.name = "mixed_menu_window"});
     bool reopen = false;
     if (frame.button("Format", 20, 158, 150,
                      {.name = "mixed_menu_format", .height = 44})) {
@@ -95,9 +81,6 @@ struct MixedMenuMarkLab : ScreenSystem<UIContext<InputAction>> {
     frame.text("winter-ferry.md", 192, 166, 300, 28, 18,
                {.name = "mixed_menu_file", .muted = true});
 
-    // The page, with the selection washed in. Its alignment and weight
-    // are the state the menu reports, so choosing a row visibly changes
-    // the document and not just a readout.
     div(context, mk(frame.root.ent()),
         frame.layout(476, 224, 644, 428)
             .with_custom_background(theme.background)

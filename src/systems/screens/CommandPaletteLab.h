@@ -2,22 +2,15 @@
 
 #include "../../plugins/screen_kit/lab_chrome.h"
 #include <afterhours/src/plugins/command_picker/command_picker.h>
+#include <algorithm>
 #include <array>
 #include <format>
 
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A document app with no console, using the palette overlay for its
-// commands. They're ordinary callbacks -- Save writes the file, Export
-// stays disabled until there's a saved document to export -- and the
-// overlay groups what the ranking matched, previews the selection and
-// steps the keyboard over headers and disabled rows.
 struct CommandPaletteLab : ScreenSystem<UIContext<InputAction>> {
   afterhours::command_picker::Palette palette;
-  // Open by default through the overlay's own state: the first frame
-  // focuses its field, so the baseline is one an interactive run
-  // reaches. Escape, an outside press and running a command close it.
   bool palette_open = true;
   bool saved = false;
   bool spelling_fixed = false;
@@ -28,8 +21,7 @@ struct CommandPaletteLab : ScreenSystem<UIContext<InputAction>> {
 
   CommandPaletteLab() { build_commands(); }
 
-  // Rebuilt before each opening, the way the overlay asks: whether
-  // Export can run depends on state the last command changed.
+  // Rebuilt each opening: Export depends on what the last command did.
   void build_commands() {
     using Item = afterhours::command_picker::PaletteItem;
     palette.set_items(std::vector<Item>{
@@ -107,8 +99,6 @@ struct CommandPaletteLab : ScreenSystem<UIContext<InputAction>> {
 
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
-    // No lab header: the overlay sits near the top of the screen by
-    // design, so the honest consumer is the editor window itself.
     auto frame = begin_screen(context, entity, Theme{},
                               ScreenOptions{.bg_name = "palette_lab_bg",
                                             .centered_stage = true,
@@ -117,11 +107,8 @@ struct CommandPaletteLab : ScreenSystem<UIContext<InputAction>> {
     const float s = frame.s;
     const auto &theme = frame.theme;
 
-    div(context, mk(frame.root.ent()),
-        frame.layout(0, 24, 1144, 672)
-            .with_custom_background(theme.surface)
-            .with_corner_radius(12 * s)
-            .with_debug_name("palette_lab_window"));
+    lab::section(frame, {0, 24, 1144, 672}, "",
+                 {.name = "palette_lab_window"});
     frame.text("winter-ferry.md", 20, 40, 400, 32, 22,
                {.name = "palette_lab_file", .bold = true});
     if (frame.button("Commands", 944, 36, 180,
@@ -161,9 +148,7 @@ struct CommandPaletteLab : ScreenSystem<UIContext<InputAction>> {
                         ? "The manifest listed separate crates for the island."
                         : "The manifest listed seprate crates for the island.")
                  : LINES[i];
-      if (searched &&
-          std::find(HITS.begin(), HITS.end(), static_cast<int>(i)) !=
-              HITS.end())
+      if (searched && std::ranges::contains(HITS, static_cast<int>(i)))
         div(context, mk(frame.root.ent(), static_cast<int>(i)),
             frame.layout(72, y - 3, 1000, 34)
                 .with_custom_background(
@@ -185,9 +170,7 @@ struct CommandPaletteLab : ScreenSystem<UIContext<InputAction>> {
                 .muted = true,
                 .alignment = TextAlignment::Right});
 
-    // The overlay measures itself in screen pixels against the screen
-    // height, so the panel the app states does the same instead of
-    // borrowing the letterboxed stage scale.
+    // The overlay measures in screen pixels, not stage scale.
     const float unit = context.screen_height / 720.f;
     afterhours::command_picker::PaletteConfig config;
     config.panel = ComponentConfig{}

@@ -1,6 +1,3 @@
-# Classic scrollbar chrome and track marks on one document. The arrows,
-# the wheel and the thumb all move the same view, while the marks stay
-# where their lines sit in the content.
 goto_screen editor_scroll_marks_lab
 resize 1280 720
 wait 0.4
@@ -9,22 +6,15 @@ expect_text "Scrollbars that know the document"
 assert_ui editor_scroll_view x=84 y=196 w=768 h=468
 expect_text "Top line 9 of 36"
 expect_text "Across 0px"
-# The posed view shows a hit, an error and the bookmark, and the track
-# carries each in its own colour: line 10's match, line 17's error and
-# line 13's bookmark, between the arrow buttons at x=830.
 expect_text "13   Here the draft turns"
 expect_drawn_at rectangle x=830 y=318 w=22 h=11 tol=2 color=#b27417
 expect_drawn_at rectangle x=830 y=397 w=22 h=11 tol=2 color=#c03947
 expect_drawn_at rectangle x=830 y=352 w=22 h=11 tol=2 color=#3565c9
-# A raised button catches the light on its top edge; the sunken track
-# does the opposite.
 expect_drawn_at rectangle x=830 y=196 w=22 h=1 tol=1 color=#ebf0f7
 expect_drawn_at rectangle x=830 y=218 w=22 h=1 tol=1 color=#19202c
 assert_within_parents
 screenshot editor_scroll_marks_lab_a
 
-# One press on the down arrow steps the stated two lines, and the right
-# arrow moves only the other axis.
 click 841 631
 wait 0.3
 expect_text "Top line 11 of 36"
@@ -35,14 +25,11 @@ expect_text "Top line 11 of 36"
 expect_text "Across 68px"
 screenshot editor_scroll_marks_lab_b
 
-# The wheel moves the same view the arrows left behind.
 mouse_move 400 400
 scroll_wheel 0 -2
 wait 0.3
 expect_text "Top line 12 of 36"
 
-# Dragging the thumb past the end clamps at the last line. The marks
-# have not moved a pixel: the thumb travelled past them.
 mouse_down 841 420
 mouse_move 841 700
 wait 0.2
@@ -54,7 +41,6 @@ expect_drawn_at rectangle x=830 y=318 w=22 h=11 tol=2 color=#b27417
 expect_drawn_at rectangle x=830 y=352 w=22 h=11 tol=2 color=#3565c9
 screenshot editor_scroll_marks_lab_c
 
-# The begin arrows step back, each on its own axis.
 click 841 207
 wait 0.3
 expect_text "Top line 21 of 36"

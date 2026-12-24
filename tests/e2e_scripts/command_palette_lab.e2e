@@ -1,7 +1,3 @@
-# The palette overlay over a document. The keyboard steps over the
-# File header and the disabled Export to reach Save, the callback runs
-# after the palette closes, and Export can run on the next opening
-# because there is now a saved document to export.
 goto_screen command_palette_lab
 resize 1280 720
 wait 0.4
@@ -24,7 +20,6 @@ screenshot command_palette_lab_a
 key DOWN
 wait 0.3
 assert_ui palette_lab accessible_value="Fix spelling"
-# Past the File header and the disabled Export, onto Save.
 key DOWN
 wait 0.3
 assert_ui palette_lab accessible_value="Save"
@@ -38,7 +33,6 @@ expect_no_ui palette_lab
 expect_text "Saved winter-ferry.md"
 screenshot command_palette_lab_c
 
-# The table was rebuilt before this opening, so Export can run now.
 click_ui palette_lab_commands
 wait 0.3
 type "export"
@@ -52,7 +46,6 @@ expect_no_ui palette_lab
 expect_text "Exported winter-ferry.pdf"
 screenshot command_palette_lab_e
 
-# Escape closes without running anything.
 click_ui palette_lab_commands
 wait 0.3
 assert_ui palette_lab accessible_value="Find"
@@ -61,7 +54,6 @@ wait 0.3
 expect_no_ui palette_lab
 expect_text "Exported winter-ferry.pdf"
 
-# A query with no answer says so, and Enter has nothing to run.
 click_ui palette_lab_commands
 wait 0.3
 type "zzzz"
