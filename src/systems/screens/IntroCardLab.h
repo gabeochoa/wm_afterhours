@@ -11,12 +11,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// The cards a game shows before it has loaded anything, drawn with the
-// font it has at that moment: none. Intro themes carry a viewport size
-// but no origin, so the sequence renders into its own target during
-// update and the screen only blits it. The target gets painted bright
-// pink first, which is how the faded card proves its background didn't
-// fade with it.
 struct IntroCardLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr int CARD_W = 800;
   static constexpr int CARD_H = 450;
@@ -44,14 +38,11 @@ struct IntroCardLab : ScreenSystem<UIContext<InputAction>> {
     logo = afterhours::texture_from_image(*image, 0);
   }
 
-  // All four steps, in the order a game would run them. The theme's font
-  // stays zero on purpose: that's the state a loading screen is actually
-  // in, and draw and measure now substitute the same default face.
   void build(afterhours::IntroSequence &seq,
              afterhours::intro::Loading &load) {
     ensure_logo();
     afterhours::intro::Theme theme;
-    theme.font = afterhours::Font{};
+    theme.font = afterhours::Font{}; // zero on purpose: that's the loading state
     theme.viewport = [] {
       return afterhours::Vector2Type{static_cast<float>(CARD_W),
                                      static_cast<float>(CARD_H)};
@@ -80,11 +71,8 @@ struct IntroCardLab : ScreenSystem<UIContext<InputAction>> {
     for (int i = 0; i < card_i; ++i)
       sequence.skip();
     loading.set(sequence, percent, status);
-    // Fade stops land inside the fade-in, except the last one, which steps
-    // into the hold.
-    sequence.update(alpha >= 1.f ? 0.4f : 0.35f * alpha);
-    // Nothing is bound during update, so the target is safe here. Doing
-    // this in a draw closure would unbind the frame's own target.
+    sequence.update(alpha >= 1.f ? 0.4f : 0.35f * alpha); // last stop: the hold
+    // Update only: in a draw closure this would unbind the frame's target.
     afterhours::RenderTarget::Scope scope(target);
     const afterhours::Color game = {235, 60, 170, 255};
     afterhours::graphics::clear_background(game);
@@ -129,23 +117,21 @@ struct IntroCardLab : ScreenSystem<UIContext<InputAction>> {
            frame.layout(884, 504, 328, 28)
                .with_corner_radius(8 * s)
                .with_debug_name("ic_fade"));
-    static constexpr std::array<float, 4> PERCENTS{{0.f, 0.35f, 0.62f, 1.f}};
-    static constexpr std::array<const char *, 4> STATUSES{
-        {"Starting up", "Loading furniture", "Loading furniture", "Ready"}};
+    static constexpr std::array<std::pair<float, const char *>, 4> STOPS{{
+        {0.f, "Starting up"}, {0.35f, "Loading furniture"},
+        {0.62f, "Loading furniture"}, {1.f, "Ready"}}};
     static constexpr std::array<float, 3> FADES{{0.f, 0.7f, 1.f}};
-    const int percent_i =
-        std::clamp(static_cast<int>(std::lround(percent_t * 3.f)), 0, 3);
-    const int fade_i =
-        std::clamp(static_cast<int>(std::lround(fade_t * 2.f)), 0, 2);
-    percent_t = static_cast<float>(percent_i) / 3.f;
-    fade_t = static_cast<float>(fade_i) / 2.f;
-    const float percent = PERCENTS[static_cast<size_t>(percent_i)];
+    auto stepped = [](float &t, int n) {
+      const int i = std::clamp(static_cast<int>(std::lround(t * n)), 0, n);
+      t = static_cast<float>(i) / static_cast<float>(n);
+      return i;
+    };
+    const int percent_i = stepped(percent_t, 3);
+    const int fade_i = stepped(fade_t, 2);
+    const auto [percent, status] = STOPS[static_cast<size_t>(percent_i)];
     const float alpha = FADES[static_cast<size_t>(fade_i)];
-    render_if_needed(percent_i, fade_i, percent,
-                     STATUSES[static_cast<size_t>(percent_i)], alpha);
+    render_if_needed(percent_i, fade_i, percent, status, alpha);
 
-    // The blit is the only thing draw time does, with the Y flip raylib
-    // targets need.
     afterhours::TextureType texture = target.texture();
     div(context, mk(frame.root.ent()),
         frame.layout(48, 138, 800, 450)
@@ -155,12 +141,10 @@ struct IntroCardLab : ScreenSystem<UIContext<InputAction>> {
               afterhours::draw_texture_pro(
                   texture,
                   {0.f, 0.f, static_cast<float>(CARD_W),
-                   -static_cast<float>(CARD_H)},
+                   -static_cast<float>(CARD_H)}, // targets are upside down
                   r, {0.f, 0.f}, 0.f, {255, 255, 255, 255});
             }));
 
-    // One line through a zero font, outside the target as well, because
-    // that's the door a game reaches for directly.
     const afterhours::Color ink = frame.theme.font;
     div(context, mk(frame.root.ent()),
         frame.layout(72, 620, 520, 40)
@@ -199,16 +183,12 @@ struct IntroCardLab : ScreenSystem<UIContext<InputAction>> {
     frame.text(fmt::format("Fade · {:.0f}%", alpha * 100.f), 884, 472, 328, 24,
                17, {.name = "ic_fade_value"});
 
-    // A second sequence takes the thirty seconds the visible one can't,
-    // because the visible one is posed inside its fade.
     afterhours::IntroSequence probe;
     afterhours::intro::Loading probe_loading;
     build(probe, probe_loading);
-    probe.skip();
-    probe.skip();
-    probe.skip();
-    probe_loading.set(probe, percent,
-                      STATUSES[static_cast<size_t>(percent_i)]);
+    for (int i = 0; i < 3; ++i) // second sequence: visible one is posed
+      probe.skip();
+    probe_loading.set(probe, percent, status);
     probe.update(30.f);
     const std::array<std::pair<std::string, std::string>, 2> hold_rows{{
         {"Bar and hold",

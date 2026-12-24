@@ -10,11 +10,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// One pine, drawn every way the model code offers: tinted instances in a
-// pass that flushes itself, the same mesh plain in the middle of that
-// pass, an unknown name as the magenta cube, and a registered model nobody
-// has paid for yet. WM had no model files, so resources/models/pine.obj is
-// a tiny authored trunk and three cones, not a borrowed binary.
 struct InstancePassLab : ScreenSystem<UIContext<InputAction>> {
   afterhours::InstanceBatcher batcher;
   bool registered = false;
@@ -22,25 +17,18 @@ struct InstancePassLab : ScreenSystem<UIContext<InputAction>> {
   bool duplicate_refused = false;
   std::string load_next_answer = "not called yet";
   float lean_t = 1.f / 3.f;
-  // The draw fills these in, so the next frame's readouts are what the
-  // batcher actually held rather than what this file meant to add.
-  size_t copies_before_flush = 0;
+  size_t copies_before_flush = 0; // draw fills these; readouts lag a frame
   size_t groups_before_flush = 0;
   size_t copies_after_scope = 0;
 
   static afterhours::Camera3D camera() {
-    afterhours::Camera3D cam{};
-    cam.position = {2.5f, 4.5f, 11.5f};
-    cam.target = {0.f, 1.1f, 0.f};
-    cam.up = {0.f, 1.f, 0.f};
-    cam.fovy = 40.f;
-    cam.projection = afterhours::camera::PERSPECTIVE;
-    return cam;
+    return {.position = {2.5f, 4.5f, 11.5f},
+            .target = {0.f, 1.1f, 0.f},
+            .up = {0.f, 1.f, 0.f},
+            .fovy = 40.f,
+            .projection = afterhours::camera::PERSPECTIVE};
   }
 
-  // Registration names two models and loads neither. The pine loads on
-  // its first ask below; the spare waits in the queue
-  // until somebody presses the button, which is the whole point of lazy.
   void ensure_registered() {
     if (registered)
       return;
@@ -53,10 +41,7 @@ struct InstancePassLab : ScreenSystem<UIContext<InputAction>> {
     duplicate_refused =
         !models.register_lazy(pine.c_str(), "instance_lab_pine");
     (void)models.get_and_load_if_needed("instance_lab_pine");
-    // The magenta cube comes from an unknown name, asked once because
-    // every ask logs again. A registered missing file can't reach the
-    // fallback here: ModelLibrary::load reports it with log_error, and
-    // WM's logging asserts on errors, so the process aborts first.
+    // Unknown name, asked once (every ask logs); missing file asserts in WM.
     ghost_model = &models.get_and_load_if_needed("instance_lab_ghost");
   }
 
@@ -73,16 +58,13 @@ struct InstancePassLab : ScreenSystem<UIContext<InputAction>> {
                 "missing model shows up magenta.",
                 {.title_name = "ip_title", .x = 48, .w = 1184});
 
-    // Leaning one copy about X is what model_transform_ex is for; the
-    // stops keep the baseline a value somebody chose.
     static constexpr std::array<float, 4> LEANS{{0.f, 14.f, 28.f, 42.f}};
     const int lean_i =
         std::clamp(static_cast<int>(std::lround(lean_t * 3.f)), 0, 3);
     lean_t = static_cast<float>(lean_i) / 3.f;
     const float lean = LEANS[static_cast<size_t>(lean_i)];
 
-    // Controls first in code, so a press lands in this frame's scene and
-    // readouts instead of the next one's.
+    // Controls first: a press lands in this frame's scene.
     lab::section(frame, {48, 546, 430, 150}, "ScopedInstancePass",
                  {.name = "ip_pass_panel"});
     lab::section(frame, {494, 546, 360, 150}, "ModelLibrary",
@@ -119,9 +101,7 @@ struct InstancePassLab : ScreenSystem<UIContext<InputAction>> {
               auto &lib = afterhours::ModelLibrary::get();
               const auto &pine = lib.get_and_load_if_needed("instance_lab_pine");
               const auto &ghost = *ghost_model;
-              // The scissor clips; the camera still sees the full screen,
-              // so the scene is posed around screen centre, not panel
-              // centre.
+              // Scissor clips; camera sees full screen, scene is centred there.
               afterhours::ScopedScissor clip(
                   static_cast<int>(r.x), static_cast<int>(r.y),
                   static_cast<int>(r.width), static_cast<int>(r.height));
@@ -148,7 +128,6 @@ struct InstancePassLab : ScreenSystem<UIContext<InputAction>> {
                           pine, copy.at, {0.f, 1.f, 0.f}, copy.yaw,
                           {copy.scale, copy.scale, copy.scale}),
                       0, copy.tint);
-                // One copy leans about X, which model_transform couldn't say.
                 batcher.add(pine,
                             afterhours::model_transform_ex(
                                 pine, {0.7f, 0.f, 0.7f}, {1.f, 0.f, 0.f},
@@ -156,9 +135,7 @@ struct InstancePassLab : ScreenSystem<UIContext<InputAction>> {
                             0, {255, 125, 175, 255});
                 copies_before_flush = batcher.copies();
                 groups_before_flush = batcher.group_count();
-                pass.flush_now();
-                // The same mesh, plain, straight after the instanced draw:
-                // a VAO left with its instance attributes on would eat it.
+                pass.flush_now(); // plain mesh next: stale VAO attrs would eat it
                 afterhours::draw_model(pine, {1.9f, 0.f, -0.2f}, 25.f,
                                        {1.f, 1.f, 1.f});
                 afterhours::draw_model(ghost, {3.3f, 0.55f, 0.2f}, 30.f,
@@ -171,15 +148,12 @@ struct InstancePassLab : ScreenSystem<UIContext<InputAction>> {
                   afterhours::draw_circle_3d({4.8f, 0.02f, 0.f}, 0.75f,
                                              {0.f, 1.f, 0.f}, 0.f,
                                              {150, 170, 200, 255});
-                // Added after flush_now, so only the scope exit draws it.
-                batcher.add(pine, {-1.0f, 0.f, 1.7f}, 20.f,
+                batcher.add(pine, {-1.0f, 0.f, 1.7f}, 20.f, // scope exit only
                             {0.8f, 0.8f, 0.8f}, 0, {255, 230, 170, 255});
               }
               copies_after_scope = batcher.copies();
             }));
 
-    // Labels sit where the same projection puts their models, so they
-    // can't drift away from the scene they name.
     const auto label = [&](const std::string &text,
                            afterhours::Vector3Type at, float w,
                            const std::string &name) {

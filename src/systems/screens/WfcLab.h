@@ -11,10 +11,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A seeded island, solved for real and drawn from the result. The two
-// questions stay separate on screen because the library keeps them
-// separate: whether every adjacency is legal, and whether anybody can
-// actually reach the register. One of the seeds answers yes and then no.
 struct WfcLab : ScreenSystem<UIContext<InputAction>> {
   enum class Tile { Water, Sand, Grass, Forest, Rock, Register };
   static constexpr std::array<const char *, 4> SEEDS{
@@ -39,19 +35,17 @@ struct WfcLab : ScreenSystem<UIContext<InputAction>> {
   float seed_t = 0.f;
 
   WfcLab() {
-    tileset.add(Tile::Water, 2.0)
-        .add(Tile::Sand, 1.5)
-        .add(Tile::Grass, 5.0)
-        .add(Tile::Forest, 2.0)
-        .add(Tile::Rock, 0.7)
-        .add(Tile::Register, 0.01);
-    tileset.allow(Tile::Water, Tile::Water).allow(Tile::Water, Tile::Sand);
-    tileset.allow(Tile::Sand, Tile::Sand).allow(Tile::Sand, Tile::Grass);
-    tileset.allow(Tile::Grass, Tile::Grass).allow(Tile::Grass, Tile::Forest);
-    tileset.allow(Tile::Forest, Tile::Forest).allow(Tile::Forest, Tile::Rock);
-    tileset.allow(Tile::Rock, Tile::Rock);
-    tileset.allow(Tile::Register, Tile::Grass)
-        .allow(Tile::Register, Tile::Register);
+    constexpr std::array<double, 6> weights{{2.0, 1.5, 5.0, 2.0, 0.7, 0.01}};
+    for (size_t i = 0; i < weights.size(); ++i)
+      tileset.add(static_cast<Tile>(i), weights[i]);
+    using T = Tile;
+    for (auto [a, b] : std::array<std::pair<T, T>, 10>{{
+             {T::Water, T::Water}, {T::Water, T::Sand}, {T::Sand, T::Sand},
+             {T::Sand, T::Grass}, {T::Grass, T::Grass}, {T::Grass, T::Forest},
+             {T::Forest, T::Forest}, {T::Forest, T::Rock}, {T::Rock, T::Rock},
+             {T::Register, T::Grass}}})
+      tileset.allow(a, b);
+    tileset.allow(T::Register, T::Register);
   }
 
   static afterhours::wfc::Options<Tile> options() {
@@ -67,8 +61,7 @@ struct WfcLab : ScreenSystem<UIContext<InputAction>> {
     const char *seed = SEEDS[static_cast<size_t>(seed_i)];
     map = afterhours::wfc::solve(tileset, 24, 16, afterhours::RNGStream(seed),
                                  options());
-    // The determinism claim gets checked here, not repeated from a caption.
-    same_seed_identical =
+    same_seed_identical = // checked here, not repeated from a caption
         afterhours::wfc::solve(tileset, 24, 16, afterhours::RNGStream(seed),
                                options())
             .cells == map->cells;
@@ -145,8 +138,6 @@ struct WfcLab : ScreenSystem<UIContext<InputAction>> {
                   if (tile == Tile::Register)
                     afterhours::draw_circle_v(centre, cell * 0.24f,
                                               {255, 230, 160, 255});
-                  // A pale dot means you can walk there from the entrance,
-                  // which is validation's flood fill and nothing else.
                   if (validation &&
                       validation->reachable[static_cast<size_t>(y) *
                                                 static_cast<size_t>(map->width) +
@@ -193,8 +184,8 @@ struct WfcLab : ScreenSystem<UIContext<InputAction>> {
         }
     for (const auto &[pin, tile] : options().pins)
       pins_held += map->at(pin.first, pin.second) == tile;
-    for (bool cell : validation->reachable)
-      reachable += cell;
+    reachable = static_cast<int>(std::count(validation->reachable.begin(),
+                                            validation->reachable.end(), true));
     const std::array<std::pair<std::string, std::string>, 4> validation_rows{{
         {"Adjacencies", fmt::format("{} of {} legal", legal, pairs)},
         {"Pins held", fmt::format("{} of {}", pins_held, options().pins.size())},

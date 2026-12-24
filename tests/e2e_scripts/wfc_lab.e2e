@@ -1,5 +1,3 @@
-# Legal and playable are different questions, and one seed here answers
-# them differently. Every number comes from the solve and the flood fill.
 goto_screen wfc_lab
 resize 1280 720
 wait 0.4
@@ -24,8 +22,6 @@ assert_no_overflow
 assert_within_parents
 screenshot pharm_world_wfc_layout
 
-# Same tileset, same pins, every adjacency still legal -- and the
-# entrance reaches eight cells.
 set_slider wfc_seed 0.67
 wait 0.3
 expect_text "Seed · pharmasea"

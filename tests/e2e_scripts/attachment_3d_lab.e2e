@@ -1,6 +1,3 @@
-# Sockets and nesting. The drink's readout is the relation's answer, so
-# dropping it and then turning the figure is the real test: an attached
-# drink would follow, and this one mustn't.
 goto_screen attachment_3d_lab
 resize 1280 720
 wait 0.4
@@ -19,8 +16,6 @@ assert_no_overflow
 assert_within_parents
 screenshot pharm_world_attachment_held
 
-# detach_inheriting writes the world pose and the swing, so neither readout
-# moves when the relation goes.
 click_ui at_drop
 wait 0.3
 expect_text "dropped, keeping its swing"
@@ -29,15 +24,11 @@ expect_text "-0.88, 1.15, -0.19"
 expect_text "0.21, 0.00, -1.65 a second"
 screenshot pharm_world_attachment_dropped
 
-# Turning to 90 degrees moves the figure and the hat. The dropped drink
-# stays exactly where it fell.
 set_slider at_yaw 0.95
 wait 0.3
 expect_text "Yaw · 90°"
 expect_text "-0.88, 1.15, -0.19"
 
-# Picking it up puts it in the turned hand, which is a different place in
-# the world and carries the swing of that arm.
 click_ui at_drop
 wait 0.3
 expect_text "drink in the hand socket"

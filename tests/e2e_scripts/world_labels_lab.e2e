@@ -1,6 +1,3 @@
-# One clock, re-simulated from zero at every stop. The middle pad fills,
-# fires exactly once, cools down, and then latches because somebody is
-# still standing in it.
 goto_screen world_labels_lab
 resize 1280 720
 wait 0.4
@@ -27,15 +24,12 @@ wait 0.3
 expect_text "Time · 0.0s"
 expect_text "0 floaters"
 
-# Two seconds of dwell is the fill, so at 2.1 the middle pad has fired
-# and its bar is the cooldown draining.
 set_slider wl_time 0.43
 wait 0.3
 expect_text "Time · 2.1s"
 expect_text "Cooldown · 98% · fired 1 · 1 in it"
 screenshot pharm_world_labels_cooldown
 
-# Cooldowns end, but nobody left, so both pads latch instead of refiring.
 set_slider wl_time 0.95
 wait 0.3
 expect_text "Time · 5.2s"

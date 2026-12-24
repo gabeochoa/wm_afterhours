@@ -1,6 +1,3 @@
-# Intro cards drawn with no font, because that's when they run. The target
-# starts bright pink, so the zero-fade stop is the background proof: the
-# card is gone and the backdrop is still solid.
 goto_screen intro_card_lab
 resize 1280 720
 wait 0.4
@@ -20,8 +17,6 @@ assert_no_overflow
 assert_within_parents
 screenshot pharm_world_intro_loading
 
-# Thirty seconds at 62% holds; thirty seconds at 100% finishes. The bar
-# and the hold move in one call, so they can't disagree.
 set_slider ic_percent 0.95
 wait 0.3
 expect_text "Percent · 100%"
@@ -41,7 +36,6 @@ click_ui ic_card_2
 wait 0.3
 expect_text "Step 2 of 4 · alpha 0.70"
 
-# Full fade-in, then none of it. The pink behind the card stays hidden.
 set_slider ic_fade 0.95
 wait 0.3
 expect_text "Fade · 100%"

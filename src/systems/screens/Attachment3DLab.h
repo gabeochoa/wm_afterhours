@@ -10,11 +10,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A figure holding a drink by a named socket, and a rope that is just
-// nesting: each segment hangs off the one before it. Turning the figure
-// moves everything attached to it because the relation is the only place
-// the pose lives, and dropping the drink writes its world pose and swing
-// back before the relation goes.
 struct Attachment3DLab : ScreenSystem<UIContext<InputAction>> {
   struct Drink : afterhours::BaseComponent {};
   struct Crate : afterhours::BaseComponent {};
@@ -38,13 +33,11 @@ struct Attachment3DLab : ScreenSystem<UIContext<InputAction>> {
     return {at, yaw_quat(yaw), {1.f, 1.f, 1.f}};
   }
   static afterhours::Camera3D camera() {
-    afterhours::Camera3D cam{};
-    cam.position = {2.f, 3.4f, 8.5f};
-    cam.target = {0.2f, 1.0f, 0.f};
-    cam.up = {0.f, 1.f, 0.f};
-    cam.fovy = 40.f;
-    cam.projection = afterhours::camera::PERSPECTIVE;
-    return cam;
+    return {.position = {2.f, 3.4f, 8.5f},
+            .target = {0.2f, 1.0f, 0.f},
+            .up = {0.f, 1.f, 0.f},
+            .fovy = 40.f,
+            .projection = afterhours::camera::PERSPECTIVE};
   }
 
   void ensure_scene() {
@@ -72,19 +65,19 @@ struct Attachment3DLab : ScreenSystem<UIContext<InputAction>> {
 
     (void)afterhours::attachment::attach_to_socket(ec, *drink, *player, "hand");
     (void)afterhours::attachment::attach_to_socket(ec, *hat, *player, "head");
-    // Probes run once, while the hand is certainly full. Running the
-    // occupied probe every frame would attach the second drink the moment
-    // somebody drops the first one.
+    // Once, while hand is full: per frame would attach after a drop.
     occupied_refused =
         !afterhours::attachment::attach_to_socket(ec, second, *player, "hand");
     unknown_refused =
         !afterhours::attachment::attach_to_socket(ec, second, *player, "elbow");
-    (void)afterhours::attachment::attach_3d(ec, *rope[0], *crate,
-                                             pose({-0.85f, 0.3f, 0.f}));
-    (void)afterhours::attachment::attach_3d(ec, *rope[1], *rope[0],
-                                             pose({-0.75f, 0.02f, 0.12f}));
-    (void)afterhours::attachment::attach_3d(ec, *rope[2], *rope[1],
-                                             pose({-0.75f, -0.3f, 0.f}));
+    afterhours::Entity *parent = crate;
+    for (auto [segment, at] : std::array{
+             std::pair{rope[0], afterhours::Vec3{-0.85f, 0.3f, 0.f}},
+             std::pair{rope[1], afterhours::Vec3{-0.75f, 0.02f, 0.12f}},
+             std::pair{rope[2], afterhours::Vec3{-0.75f, -0.3f, 0.f}}}) {
+      (void)afterhours::attachment::attach_3d(ec, *segment, *parent, pose(at));
+      parent = segment;
+    }
     cycle_refused = !afterhours::attachment::attach_3d(ec, *crate, *rope[2]);
   }
 
@@ -153,9 +146,7 @@ struct Attachment3DLab : ScreenSystem<UIContext<InputAction>> {
               afterhours::ScopedScissor clip(
                   static_cast<int>(r.x), static_cast<int>(r.y),
                   static_cast<int>(r.width), static_cast<int>(r.height));
-              // Pose3D has no matrix of its own, so the body and crate go
-              // through math3d's TRS. Axis-aligned cubes would hide the
-              // turn this lab exists to show.
+              // TRS, not cubes: axis-aligned would hide the turn.
               const auto box = [](afterhours::Pose3D at,
                                   afterhours::Vec3 size,
                                   afterhours::Color color) {
@@ -168,6 +159,13 @@ struct Attachment3DLab : ScreenSystem<UIContext<InputAction>> {
                                     afterhours::Vec3 at) {
                 return afterhours::attachment::compose(
                     parent, {at, {0.f, 0.f, 0.f, 1.f}, {1.f, 1.f, 1.f}});
+              };
+              const auto column = [](afterhours::Vec3 at, float lo, float hi,
+                                     float r1, float r2, int sides,
+                                     afterhours::Color color) {
+                afterhours::draw_cylinder_ex({at.x, at.y + lo, at.z},
+                                             {at.x, at.y + hi, at.z}, r1, r2,
+                                             sides, color);
               };
               afterhours::ScopedMode3D scope(cam);
               afterhours::draw_grid(14, 1.f);
@@ -182,8 +180,6 @@ struct Attachment3DLab : ScreenSystem<UIContext<InputAction>> {
                     local(player_pose, {0.f, 0.42f, side}).position,
                     local(player_pose, {0.08f, 0.02f, side * 1.6f}).position,
                     0.09f, 0.07f, 10, {45, 55, 85, 255});
-              // The arm reaches for the socket whether or not the drink
-              // is still in it.
               afterhours::draw_cylinder_ex(
                   local(player_pose, {0.1f, 1.18f, 0.28f}).position,
                   socket_pose.position, 0.07f, 0.06f, 10, {240, 205, 170, 255});
@@ -193,24 +189,12 @@ struct Attachment3DLab : ScreenSystem<UIContext<InputAction>> {
                   0.06f, 10, {240, 205, 170, 255});
               afterhours::draw_sphere(socket_pose.position, 0.09f,
                                       {255, 220, 130, 255});
-              // Hat and drink sit exactly where their sockets put them.
-              afterhours::draw_cylinder_ex(
-                  {hat_pose.position.x, hat_pose.position.y - 0.03f,
-                   hat_pose.position.z},
-                  {hat_pose.position.x, hat_pose.position.y + 0.03f,
-                   hat_pose.position.z},
-                  0.38f, 0.38f, 18, {235, 170, 70, 255});
-              afterhours::draw_cylinder_ex(
-                  hat_pose.position,
-                  {hat_pose.position.x, hat_pose.position.y + 0.24f,
-                   hat_pose.position.z},
-                  0.24f, 0.2f, 18, {210, 140, 55, 255});
-              afterhours::draw_cylinder_ex(
-                  {drink_pose.position.x, drink_pose.position.y - 0.05f,
-                   drink_pose.position.z},
-                  {drink_pose.position.x, drink_pose.position.y + 0.38f,
-                   drink_pose.position.z},
-                  0.11f, 0.14f, 14, {235, 85, 75, 255});
+              column(hat_pose.position, -0.03f, 0.03f, 0.38f, 0.38f, 18,
+                     {235, 170, 70, 255});
+              column(hat_pose.position, 0.f, 0.24f, 0.24f, 0.2f, 18,
+                     {210, 140, 55, 255});
+              column(drink_pose.position, -0.05f, 0.38f, 0.11f, 0.14f, 14,
+                     {235, 85, 75, 255});
               afterhours::draw_cylinder_ex(
                   local(drink_pose, {0.f, 0.3f, 0.f}).position,
                   local(drink_pose, {0.18f, 0.62f, 0.f}).position, 0.025f,

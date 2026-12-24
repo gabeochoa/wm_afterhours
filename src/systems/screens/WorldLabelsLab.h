@@ -13,11 +13,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A bar with orders over it and dwell pads in front. The clock is a slider
-// stop and the whole scene re-simulates from zero in fixed steps, so the
-// pads, the floaters and the baseline can't disagree about what time it
-// is. The customer at the right edge is the interesting one: his bubble
-// clamps inside the margin and its tail still points at him.
 struct WorldLabelsLab : ScreenSystem<UIContext<InputAction>> {
   using Dwell = afterhours::trigger_volume::DwellTrigger;
   using Phase = afterhours::trigger_volume::DwellPhase;
@@ -40,19 +35,14 @@ struct WorldLabelsLab : ScreenSystem<UIContext<InputAction>> {
   }};
 
   static afterhours::Camera3D camera() {
-    afterhours::Camera3D cam{};
-    cam.position = {2.5f, 4.8f, 12.f};
-    cam.target = {0.f, 1.1f, 0.f};
-    cam.up = {0.f, 1.f, 0.f};
-    cam.fovy = 40.f;
-    cam.projection = afterhours::camera::PERSPECTIVE;
-    return cam;
+    return {.position = {2.5f, 4.8f, 12.f},
+            .target = {0.f, 1.1f, 0.f},
+            .up = {0.f, 1.f, 0.f},
+            .fovy = 40.f,
+            .projection = afterhours::camera::PERSPECTIVE};
   }
 
-  // Nobody stands in the left pad, the middle one takes two seconds, and
-  // the right one fired long ago. That's what lets one still frame show
-  // idle, filling and cooldown without posing any of them by hand.
-  static Sim simulate(float seconds, float s) {
+  static Sim simulate(float seconds, float s) { // from zero: pads/clock can't disagree
     Sim out;
     const std::array<afterhours::trigger_volume::DwellConfig, 3> configs{{
         {.fill_seconds = 2.f, .cooldown_seconds = 3.f},
@@ -82,44 +72,41 @@ struct WorldLabelsLab : ScreenSystem<UIContext<InputAction>> {
           out.floaters.spawn({PAD_AT[i].x, 2.2f, PAD_AT[i].z}, prizes[i],
                              {255, 220, 120, 255}, 2.4f, 27.f * s);
       }
-      if (std::abs(now - 0.9f) < DT / 2)
-        out.floaters.spawn({-0.8f, 2.35f, -1.f}, "+$8", {140, 240, 170, 255},
-                           2.4f, 27.f * s);
-      if (std::abs(now - 3.4f) < DT / 2)
-        out.floaters.spawn({2.f, 2.35f, -1.f}, "+$6", {140, 240, 170, 255},
-                           2.4f, 27.f * s);
+      for (auto [when, at, text] :
+           std::array{std::tuple{0.9f,
+                                 afterhours::Vector3Type{-0.8f, 2.35f, -1.f},
+                                 "+$8"},
+                      std::tuple{3.4f, afterhours::Vector3Type{2.f, 2.35f, -1.f},
+                                 "+$6"}})
+        if (std::abs(now - when) < DT / 2)
+          out.floaters.spawn(at, text, {140, 240, 170, 255}, 2.4f, 27.f * s);
       out.floaters.update(DT);
     }
     return out;
   }
 
-  // Four order icons in one texture, painted here because the icons are
-  // the specimen and WM has no atlas of drinks.
   void ensure_atlas() {
     if (atlas.valid())
       return;
     auto image = afterhours::gen_image_color(128, 32, {0, 0, 0, 0});
     if (!image)
       return;
-    // Mojito: a green glass with a straw.
-    afterhours::draw_rectangle(*image, 7, 8, 18, 20, {90, 205, 140, 255});
-    afterhours::draw_rectangle(*image, 7, 8, 18, 5, {190, 245, 205, 255});
-    afterhours::draw_line_ex(*image, {20, 9}, {27, 1}, 3.f, {250, 240, 210, 255});
-    // Soup: an orange bowl under a pale rim.
+    auto glass = [&](int x, afterhours::Color body, afterhours::Color top) {
+      afterhours::draw_rectangle(*image, x, 8, 18, 20, body);
+      afterhours::draw_rectangle(*image, x, 8, 18, 5, top);
+      afterhours::draw_line_ex(*image, {float(x + 13), 9}, {float(x + 20), 1},
+                               3.f, {250, 240, 210, 255});
+    };
+    glass(7, {90, 205, 140, 255}, {190, 245, 205, 255});
     afterhours::draw_circle(*image, 48, 17, 12.f, {240, 150, 70, 255});
     afterhours::draw_rectangle(*image, 34, 4, 28, 9, {0, 0, 0, 0});
     afterhours::draw_rectangle(*image, 35, 11, 26, 4, {250, 235, 215, 255});
-    // Taco: a yellow half-moon with filling.
     afterhours::draw_circle(*image, 80, 20, 13.f, {245, 200, 90, 255});
     afterhours::draw_rectangle(*image, 66, 21, 28, 11, {0, 0, 0, 0});
     afterhours::draw_circle(*image, 73, 13, 4.f, {90, 180, 90, 255});
     afterhours::draw_circle(*image, 82, 10, 4.f, {220, 80, 70, 255});
     afterhours::draw_circle(*image, 89, 14, 4.f, {90, 180, 90, 255});
-    // The edge customer's drink, pink.
-    afterhours::draw_rectangle(*image, 103, 8, 18, 20, {240, 130, 180, 255});
-    afterhours::draw_rectangle(*image, 103, 8, 18, 5, {250, 210, 230, 255});
-    afterhours::draw_line_ex(*image, {116, 9}, {123, 1}, 3.f,
-                             {250, 240, 210, 255});
+    glass(103, {240, 130, 180, 255}, {250, 210, 230, 255});
     atlas = afterhours::texture_from_image(*image, 0);
   }
 
@@ -138,9 +125,7 @@ struct WorldLabelsLab : ScreenSystem<UIContext<InputAction>> {
       return {170, 130, 240, 255};
     return {130, 145, 170, 255};
   }
-  // progress() is dwell over fill time, which is zero all through a
-  // cooldown, so the draining bar has to come from the state instead.
-  static float bar_pct(const Dwell &pad) {
+  static float bar_pct(const Dwell &pad) { // progress() is 0 through cooldown
     return pad.phase() == Phase::Cooldown
                ? pad.state.cooldown / pad.config.cooldown_seconds
                : pad.progress();
@@ -198,7 +183,6 @@ struct WorldLabelsLab : ScreenSystem<UIContext<InputAction>> {
       label.font_size = 20.f * s;
       label.bubble = true;
       label.bubble_padding = 10.f * s;
-      // Pale bubbles, so the tail reads against the dark scene.
       label.bubble_color = {238, 240, 248, 245};
       label.color = {24, 30, 44, 255};
       label.icon = atlas.handle;
@@ -218,11 +202,7 @@ struct WorldLabelsLab : ScreenSystem<UIContext<InputAction>> {
             .with_debug_name("wl_viewport")
             .with_on_draw_fg([this, cam, make_label, viewport_w,
                               viewport_h, s](RectangleType r) mutable {
-              // One projection for everything: the scene draws with the
-              // full-screen camera and the scissor only clips it, so the
-              // labels and bars take that same camera and the full
-              // viewport. Handing them the panel instead would put every
-              // bubble somewhere its customer isn't.
+              // Full-screen camera for all; scissor only clips.
               const auto figure = [](afterhours::Vector3Type at,
                                      afterhours::Color body) {
                 afterhours::draw_cube_v({at.x, 0.75f, at.z},
@@ -260,9 +240,7 @@ struct WorldLabelsLab : ScreenSystem<UIContext<InputAction>> {
                 figure(PAD_AT[1], {90, 200, 150, 255});
                 figure(PAD_AT[2], {240, 190, 90, 255});
               }
-              // Bars and labels clip to the panel too, or a floater
-              // that's risen far enough ends up in the header.
-              afterhours::ScopedScissor panel_clip(
+              afterhours::ScopedScissor panel_clip( // floaters must not reach header
                   static_cast<int>(r.x), static_cast<int>(r.y),
                   static_cast<int>(r.width), static_cast<int>(r.height));
               bars_drawn = 0;
@@ -286,8 +264,6 @@ struct WorldLabelsLab : ScreenSystem<UIContext<InputAction>> {
 
     frame.text(fmt::format("Time · {:.1f}s", seconds), 68, 594, 112, 24, 17,
                {.name = "wl_time_value"});
-    // The HUD door of the same bar, under the clock: continuous for the
-    // middle pad, and counted segments for how often it has fired.
     const Dwell &middle = sim->pads[1];
     const float middle_pct = bar_pct(middle);
     const int middle_fired = middle.state.times_fired;
@@ -325,9 +301,7 @@ struct WorldLabelsLab : ScreenSystem<UIContext<InputAction>> {
     lab::readouts(frame, 514, 590, 320, pad_rows,
                   {.name_prefix = "wl_pad_row", .label_w = 72});
 
-    // draw_world_label only says whether it drew, so the clamp readout
-    // re-projects the edge label at the size the draw will use.
-    const auto edge = make_label(CUSTOMERS[3]);
+    const auto edge = make_label(CUSTOMERS[3]); // draw only says whether
     const auto text_size = afterhours::measure_text(
         afterhours::get_default_font(), edge.text.c_str(), edge.font_size, 1.f);
     const afterhours::Vector2Type label_size{
