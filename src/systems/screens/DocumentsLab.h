@@ -12,12 +12,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Nine documents, one strip that can't hold them all. The strip keeps
-// readable tabs and puts the rest in its menu, closing stays a request
-// this screen answers, and a tab dragged clear of the bar reaches the
-// host callback below. That host records the request and says no,
-// because WM has one window and inventing a second one out of a card
-// would be a picture of a feature, not the feature.
 struct DocumentsLab : ScreenSystem<UIContext<InputAction>> {
   struct Content {
     const char *id;
@@ -101,15 +95,15 @@ struct DocumentsLab : ScreenSystem<UIContext<InputAction>> {
   }};
 
   static std::vector<TabItem> initial_documents() {
-    return {{"outline", "Outline", false, true},
-            {"chapter-3", "Chapter 3", false, true},
-            {"chapter-4", "Chapter 4", true, true},
-            {"letters", "Letters", false, true},
-            {"chapter-5", "Chapter 5", true, true},
-            {"research", "Research", false, true},
-            {"notes", "Notes", true, true},
-            {"epilogue", "Epilogue", false, true},
-            {"appendix", "Appendix", true, true}};
+    return {{"outline", "Outline", false},
+            {"chapter-3", "Chapter 3", false},
+            {"chapter-4", "Chapter 4", true},
+            {"letters", "Letters", false},
+            {"chapter-5", "Chapter 5", true},
+            {"research", "Research", false},
+            {"notes", "Notes", true},
+            {"epilogue", "Epilogue", false},
+            {"appendix", "Appendix", true}};
   }
 
   std::vector<TabItem> documents = initial_documents();
@@ -119,11 +113,13 @@ struct DocumentsLab : ScreenSystem<UIContext<InputAction>> {
   std::optional<TabDetachRequest> detach_request;
   std::string detach_answer;
 
+  auto find_document(const std::string &id) {
+    return std::find_if(documents.begin(), documents.end(),
+                        [&](const TabItem &tab) { return tab.id == id; });
+  }
+
   void close_document(const std::string &id) {
-    const auto it = std::find_if(documents.begin(), documents.end(),
-                                 [&](const TabItem &tab) {
-                                   return tab.id == id;
-                                 });
+    const auto it = find_document(id);
     if (it == documents.end())
       return;
     const std::string label = it->label;
@@ -136,10 +132,7 @@ struct DocumentsLab : ScreenSystem<UIContext<InputAction>> {
       active = 0;
       return;
     }
-    const auto open = std::find_if(documents.begin(), documents.end(),
-                                   [&](const TabItem &tab) {
-                                     return tab.id == open_id;
-                                   });
+    const auto open = find_document(open_id);
     active = open == documents.end()
                  ? std::min(active, documents.size() - 1)
                  : static_cast<size_t>(open - documents.begin());
@@ -163,10 +156,7 @@ struct DocumentsLab : ScreenSystem<UIContext<InputAction>> {
     if (frame.button("Reset documents", action.x, action.y, action.w,
                      {.name = "documents_reset", .height = action.h})) {
       documents = initial_documents();
-      // Outline, not Chapter 4: the strip slides its window as little
-      // as it can, so reopening a tab that's already in view would
-      // leave the front of the strip hidden.
-      active = 0;
+      active = 0; // in view already, or the strip will not slide back
       pending_close.clear();
       notice.clear();
       detach_request.reset();
@@ -177,8 +167,6 @@ struct DocumentsLab : ScreenSystem<UIContext<InputAction>> {
     strip.min_tab_width = 168.f * s;
     strip.max_tab_width = 210.f * s;
     strip.overflow_width = 52.f * s;
-    // A clean document just closes. An unsaved one is the app's
-    // decision, which is why the strip only asks.
     strip.on_close = [&](const TabCloseRequest &request) {
       if (request.dirty)
         pending_close = request.id;
@@ -207,8 +195,7 @@ struct DocumentsLab : ScreenSystem<UIContext<InputAction>> {
               ? std::get<TabDetachUnsupported>(result).reason
               : "the host didn't take it";
     };
-    // The page goes down first so the strip's menu and detach card,
-    // which hang below it, keep the paint order the library gave them.
+    // Page first, so the strip's menu keeps the library's paint order.
     div(context, mk(frame.root.ent()),
         frame.layout(0, 186, 1144, 462)
             .with_custom_background(frame.theme.surface)
@@ -238,16 +225,13 @@ struct DocumentsLab : ScreenSystem<UIContext<InputAction>> {
                       {.name = "documents_open_title", .bold = true});
       frame.flow_text(page.ent(), open.meta, 692, 15,
                       {.name = "documents_open_meta", .muted = true});
-      frame.flow_text(page.ent(), open.first, 692, 18,
-                      {.name = "documents_open_first"});
-      frame.flow_text(page.ent(), open.second, 692, 18,
-                      {.name = "documents_open_second"});
-      frame.flow_text(page.ent(), open.third, 692, 18,
-                      {.name = "documents_open_third"});
+      for (const auto &[paragraph, name] :
+           {std::pair{open.first, "documents_open_first"},
+            {open.second, "documents_open_second"},
+            {open.third, "documents_open_third"}})
+        frame.flow_text(page.ent(), paragraph, 692, 18, {.name = name});
     }
 
-    // What the host was asked for, kept where a reader can check it
-    // against the drag they just did.
     frame.panel(772, 216, 336, 396, "documents_host");
     frame.text("Detach requests", 796, 236, 288, 30, 20,
                {.name = "documents_host_title", .bold = true});
@@ -285,11 +269,7 @@ struct DocumentsLab : ScreenSystem<UIContext<InputAction>> {
     }
 
     if (!pending_close.empty()) {
-      const auto pending =
-          std::find_if(documents.begin(), documents.end(),
-                       [&](const TabItem &tab) {
-                         return tab.id == pending_close;
-                       });
+      const auto pending = find_document(pending_close);
       const std::string label =
           pending == documents.end() ? pending_close : pending->label;
       frame.text(std::format("{} has unsaved changes. Close it anyway?",

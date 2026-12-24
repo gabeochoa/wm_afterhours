@@ -9,11 +9,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// One editor, two docked panels. The outline takes the left edge and
-// Problems nests along the bottom of whatever room is left, so dragging
-// the outline wider really does narrow the bottom panel too. This screen
-// owns nothing but the two DockPanelStates and the open chapter -- the
-// drag signs, the minima and the collapse strip are the library's.
 struct DockPanelLab : ScreenSystem<UIContext<InputAction>> {
   struct Chapter {
     const char *title;
@@ -93,9 +88,7 @@ struct DockPanelLab : ScreenSystem<UIContext<InputAction>> {
   DockPanelState outline{248.f, false};
   DockPanelState problems{140.f, false};
   size_t chapter = 1;
-  // The states hold real pixels, the way a settings file would, while
-  // the rest of the lab thinks in 720p design units.
-  float last_scale = 1.f;
+  float last_scale = 1.f; // panel states hold real pixels
 
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
@@ -123,13 +116,18 @@ struct DockPanelLab : ScreenSystem<UIContext<InputAction>> {
       problems = {140.f * s, false};
     }
 
-    // Text that takes the panel's width, because that width is the one
-    // thing on this screen nobody gets to know in advance.
+    const auto plain = [] {
+      return ComponentConfig{}
+          .with_background(Theme::Usage::None)
+          .with_corner_radius(0)
+          .with_skip_grid_snap()
+          .with_ignore_pointer_events();
+    };
     auto text = [&](afterhours::Entity &parent, int key,
                     const std::string &label, float size, bool muted,
                     const std::string &name = "", bool bold = false,
                     float inset = 0.f) {
-      auto config = ComponentConfig{}
+      auto config = plain()
                         .with_size({percent(1.f),
                                     Size{Dim::Text, 0.f, 1.f}})
                         .with_label(label)
@@ -139,10 +137,6 @@ struct DockPanelLab : ScreenSystem<UIContext<InputAction>> {
                                                       : frame.ink)
                         .with_text_overflow(TextOverflow::Wrap)
                         .with_text_inset(inset * s, 0.f)
-                        .with_background(Theme::Usage::None)
-                        .with_corner_radius(0)
-                        .with_skip_grid_snap()
-                        .with_ignore_pointer_events()
                         .with_debug_name(name);
       if (bold)
         config.with_font_weight(afterhours::colors::FontWeight::Bold);
@@ -152,7 +146,7 @@ struct DockPanelLab : ScreenSystem<UIContext<InputAction>> {
                       const std::string &name) {
       return div(
           context, mk(parent, 0),
-          ComponentConfig{}
+          plain()
               .with_size({percent(1.f), percent(1.f)})
               .with_flex_direction(FlexDirection::Column)
               .with_padding(Padding{.top = pixels(inset * s),
@@ -160,37 +154,30 @@ struct DockPanelLab : ScreenSystem<UIContext<InputAction>> {
                                     .bottom = pixels(inset * s),
                                     .right = pixels(inset * s)})
               .with_gap(pixels(12.f * s))
-              .with_background(Theme::Usage::None)
-              .with_corner_radius(0)
-              .with_skip_grid_snap()
-              .with_ignore_pointer_events()
               .with_debug_name(name));
     };
 
     const auto &open = CHAPTERS[chapter];
+    const auto dock_config = [&](DockEdge edge, const char *title, float min,
+                                 float max, float min_content) {
+      return DockPanelConfig{.edge = edge,
+                             .title = title,
+                             .min_size = min * s,
+                             .max_size = max * s,
+                             .min_content_size = min_content * s,
+                             .collapsed_size = 32.f * s,
+                             .header_height = 38.f * s,
+                             .divider_thickness = 4.f * s,
+                             .panel_color = frame.theme.raised_surface()};
+    };
     dock_panel(
         context, mk(frame.root.ent()), outline,
-        DockPanelConfig{.edge = DockEdge::Left,
-                        .title = "Outline",
-                        .min_size = 160.f * s,
-                        .max_size = 420.f * s,
-                        .min_content_size = 420.f * s,
-                        .collapsed_size = 32.f * s,
-                        .header_height = 38.f * s,
-                        .divider_thickness = 4.f * s,
-                        .panel_color = frame.theme.raised_surface()},
+        dock_config(DockEdge::Left, "Outline", 160, 420, 420),
         [&](afterhours::Entity &body) {
           div(context, mk(body, 40),
-              ComponentConfig{}
-                  .with_size({percent(1.f), pixels(12.f * s)})
-                  .with_background(Theme::Usage::None)
-                  .with_corner_radius(0)
-                  .with_skip_grid_snap()
-                  .with_ignore_pointer_events());
+              plain().with_size({percent(1.f), pixels(12.f * s)}));
           text(body, 0, "The harbour office", 15, true,
                "dock_outline_book", false, 16);
-          // Chapters are the outline's whole job, so picking one really
-          // does change the document and its checks.
           for (size_t i = 0; i < CHAPTERS.size(); ++i) {
             const bool selected = i == chapter;
             auto config =
@@ -220,15 +207,7 @@ struct DockPanelLab : ScreenSystem<UIContext<InputAction>> {
         [&](afterhours::Entity &content) {
           dock_panel(
               context, mk(content, 0), problems,
-              DockPanelConfig{.edge = DockEdge::Bottom,
-                              .title = "Problems",
-                              .min_size = 76.f * s,
-                              .max_size = 240.f * s,
-                              .min_content_size = 220.f * s,
-                              .collapsed_size = 32.f * s,
-                              .header_height = 38.f * s,
-                              .divider_thickness = 4.f * s,
-                              .panel_color = frame.theme.raised_surface()},
+              dock_config(DockEdge::Bottom, "Problems", 76, 240, 220),
               [&](afterhours::Entity &body) {
                 auto inner = padded(body, 14, "dock_problems_inner");
                 text(inner.ent(), 0, open.spelling, 16, true,
@@ -264,8 +243,6 @@ struct DockPanelLab : ScreenSystem<UIContext<InputAction>> {
             .with_custom_background(frame.theme.surface)
             .with_debug_name("dock_outline"));
 
-    // The sizes are the lab's point, and the collapsed wording says the
-    // preference survived rather than leaving a reader to guess.
     auto describe = [&](const char *name, const DockPanelState &state) {
       const long size = std::lround(state.size / s);
       return state.collapsed
