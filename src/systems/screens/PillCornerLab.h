@@ -9,11 +9,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// AH #744 (with_pill), #832 (the corner-bit mapping) and #831 (the pure
-// auto-text fallback). The chips at the top are the same chip three ways,
-// the grid asks all sixteen masks instead of trusting top-left, and the
-// greys at the bottom are the ones where neither theme colour reaches
-// 4.5:1, so the fallback is what you're reading.
 struct PillCornerLab : ScreenSystem<UIContext<InputAction>> {
   bool tall = false;
   bool notifications = true;
@@ -55,33 +50,25 @@ struct PillCornerLab : ScreenSystem<UIContext<InputAction>> {
                  {.name = "pill_panel"});
     const float chip_h = tall ? 64.f : 52.f;
     // with_pill after layout(), which sets a sharp radius on purpose.
-    auto pill_config = frame.layout(30, 188, 250, chip_h)
-                           .with_label("with_pill()")
-                           .with_font("AtkinsonMock", pixels(18 * s))
-                           .with_custom_background(frame.theme.font)
-                           .with_custom_text_color(frame.theme.darkfont)
-                           .with_pill()
-                           .with_debug_name("pill_chip");
-    auto pill = button(context, mk(frame.root.ent(), 100), pill_config);
-    auto fraction =
-        button(context, mk(frame.root.ent(), 101),
-               frame.layout(310, 188, 250, chip_h)
-                   .with_label("fraction 0.5")
-                   .with_font("AtkinsonMock", pixels(18 * s))
-                   .with_custom_background(frame.theme.font)
-                   .with_custom_text_color(frame.theme.darkfont)
-                   .with_roundness_fraction(0.5f)
-                   .with_rounded_corners(std::bitset<4>(0b1111))
-                   .with_debug_name("fraction_chip"));
+    const auto chip = [&](float x, const char *label, const char *name) {
+      return frame.layout(x, 188, 250, chip_h)
+          .with_label(label)
+          .with_font("AtkinsonMock", pixels(18 * s))
+          .with_custom_background(frame.theme.font)
+          .with_custom_text_color(frame.theme.darkfont)
+          .with_debug_name(name);
+    };
+    auto pill = button(context, mk(frame.root.ent(), 100),
+                       chip(30, "with_pill()", "pill_chip").with_pill());
+    auto fraction = button(
+        context, mk(frame.root.ent(), 101),
+        chip(310, "fraction 0.5", "fraction_chip")
+            .with_roundness_fraction(0.5f)
+            .with_rounded_corners(std::bitset<4>(0b1111)));
     button(context, mk(frame.root.ent(), 102),
-           frame.layout(590, 188, 250, chip_h)
-               .with_label("corner_radius(12)")
-               .with_font("AtkinsonMock", pixels(18 * s))
-               .with_custom_background(frame.theme.font)
-               .with_custom_text_color(frame.theme.darkfont)
+           chip(590, "corner_radius(12)", "fixed_chip")
                .with_rounded_corners(std::bitset<4>(0b1111))
-               .with_corner_radius(12 * s)
-               .with_debug_name("fixed_chip"));
+               .with_corner_radius(12 * s));
     toggle_switch(context, mk(frame.root.ent(), 110), notifications,
                   frame.layout(880, 196, 234, 44)
                       .with_label("Track is a capsule")
@@ -135,26 +122,21 @@ struct PillCornerLab : ScreenSystem<UIContext<InputAction>> {
     lab::section(frame, {0, 558, 1144, 142},
                  "Auto text where the theme colours miss 4.5:1",
                  {.name = "auto_text_panel"});
-    struct Swatch {
-      const char *hex;
-      const char *note;
-    };
-    const std::array<Swatch, 4> swatches{{
+    const std::pair<const char *, const char *> swatches[]{
         {"#737373", "both theme colours miss"},
         {"#777777", "both miss, black wins"},
         {"#505050", "theme font already passes"},
-        {"#969696", "theme dark font passes"},
-    }};
-    for (size_t i = 0; i < swatches.size(); ++i) {
-      const auto bg = afterhours::ui::theme_io::parse_color(swatches[i].hex)
+        {"#969696", "theme dark font passes"}};
+    for (size_t i = 0; i < 4; ++i) {
+      const auto bg = afterhours::ui::theme_io::parse_color(swatches[i].first)
                           .value_or(frame.theme.surface);
       const float x = 30 + static_cast<float>(i) * 276;
-      // No text colour on purpose: the label's own auto-contrast picks it.
+      // No text colour: auto-contrast picks it.
       div(context, mk(frame.root.ent(), 300 + static_cast<int>(i)),
           frame.layout(x, 612, 252, 52)
               .with_custom_background(bg)
               .with_corner_radius(8 * s)
-              .with_label(std::format("Aa {}", swatches[i].hex))
+              .with_label(std::format("Aa {}", swatches[i].first))
               .with_font("AtkinsonMock", pixels(20 * s))
               .with_alignment(TextAlignment::Center)
               .with_auto_text_color(true)
@@ -164,7 +146,7 @@ struct PillCornerLab : ScreenSystem<UIContext<InputAction>> {
           bg, frame.theme.font, frame.theme.darkfont);
       frame.text(
           std::format("{:.2f}:1  {}", afterhours::colors::contrast_ratio(ink, bg),
-                      swatches[i].note),
+                      swatches[i].second),
           x, 668, 252, 24, 15,
           {.name = std::format("auto_text_note_{}", i),
            .muted = true,

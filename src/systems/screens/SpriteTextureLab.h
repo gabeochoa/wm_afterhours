@@ -11,11 +11,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// AH #756 (sprite ink) and #852 (inner texture alignment, stepper
-// neighbors) on art WM already ships. ImageShowcase hand-codes these
-// icons' visible bounds; here the library measures icons.png once at load,
-// so asking for a 48px mark is arithmetic instead of build, measure,
-// repeat.
 struct SpriteTextureLab : ScreenSystem<UIContext<InputAction>> {
   artwork::Atlas atlas;
   std::optional<afterhours::Image> cpu_pixels;
@@ -54,7 +49,6 @@ struct SpriteTextureLab : ScreenSystem<UIContext<InputAction>> {
     gear = afterhours::load_texture((dir + "gear.png").c_str());
   }
 
-  // The stepper's labels, found the way a consumer inspecting it would.
   static void collect(afterhours::Entity &entity, const std::string &name,
                       std::vector<afterhours::Entity *> &out) {
     if (!entity.has<UIComponent>())
@@ -128,15 +122,13 @@ struct SpriteTextureLab : ScreenSystem<UIContext<InputAction>> {
                      landed.height * k},
                     2 * s, ink_line);
               }));
-      // The friction-log question, three times: this much ink, centred.
-      const std::array<float, 3> heights{24, 48, 96};
-      const std::array<float, 3> centers{320, 430, 570};
+      const std::pair<float, float> asks[]{{24, 320}, {48, 430}, {96, 570}};
       div(context, mk(frame.root.ent(), 130),
           frame.layout(260, 242, 420, 200)
               .with_ignore_pointer_events()
-              .with_on_draw_fg([centers, cell_line, s](RectangleType r) {
+              .with_on_draw_fg([asks, cell_line, s](RectangleType r) {
                 const float k = r.width / 420.f;
-                for (const float cx : centers) {
+                for (const auto &[height, cx] : asks) {
                   const float x = r.x + (cx - 260) * k;
                   const float y = r.y + 98 * k;
                   afterhours::draw_line_ex({x - 44 * s, y}, {x + 44 * s, y},
@@ -145,15 +137,15 @@ struct SpriteTextureLab : ScreenSystem<UIContext<InputAction>> {
                                            1 * s, cell_line);
                 }
               }));
-      for (size_t i = 0; i < heights.size(); ++i) {
+      for (size_t i = 0; i < 3; ++i) {
         const RectangleType dest =
-            ink->dest_for_ink_height(heights[i], {centers[i], 340});
+            ink->dest_for_ink_height(asks[i].first, {asks[i].second, 340});
         sprite(context, mk(frame.root.ent(), 140 + static_cast<int>(i)),
                spr.texture, spr.source,
                frame.layout(dest.x, dest.y, dest.width, dest.height)
                    .with_ignore_pointer_events()
                    .with_debug_name(std::format("sprite_asked_{}", i)));
-        frame.text(std::format("{:.0f}px ink", heights[i]), centers[i] - 50,
+        frame.text(std::format("{:.0f}px ink", asks[i].first), asks[i].second - 50,
                    412, 100, 24, 16,
                    {.muted = true,
                     .alignment = TextAlignment::Center,
@@ -186,16 +178,14 @@ struct SpriteTextureLab : ScreenSystem<UIContext<InputAction>> {
     lab::section(frame, {724, 140, 420, 368}, "Textures inside their box",
                  {.name = "texture_align_panel"});
     using Align = afterhours::texture_manager::HasTexture::Alignment;
-    const std::array<std::pair<Align, const char *>, 4> aligns{{
+    const std::pair<Align, const char *> aligns[]{
         {Align::InnerLeft, "InnerLeft"},
         {Align::Center, "Center"},
         {Align::InnerRight, "InnerRight"},
-        {Align::Left, "Left (beside the box)"},
-    }};
-    for (size_t i = 0; i < aligns.size(); ++i) {
+        {Align::Left, "Left (beside the box)"}};
+    for (size_t i = 0; i < 4; ++i) {
       const float y = 190 + static_cast<float>(i) * 78;
-      // position_texture is the one the renderer uses; the caption is its
-      // answer for a 48px texture in this 260px box, not a number I typed.
+      // Caption is position_texture's answer, not a typed number.
       const auto placed = position_texture(
           gear, {48, 48}, {0, 0, 260, 48}, aligns[i].first);
       frame.text(std::format("{} - texture ends at {:.0f}px",

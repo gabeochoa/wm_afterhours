@@ -9,10 +9,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// AH #851 (ElementResult in a container) and #813 (with_order). One loop
-// builds the chips into an array and a map, a stored result outlives the
-// guest chip it came from, and the two composers below are built in exactly
-// the same source order -- only the second says with_order.
 struct StoredResultsLab : ScreenSystem<UIContext<InputAction>> {
   int selected = 2;
   bool guest_present = true;
@@ -62,7 +58,6 @@ struct StoredResultsLab : ScreenSystem<UIContext<InputAction>> {
       if (chips[i])
         selected = static_cast<int>(i);
     }
-    // The containers a reference ruled out, asked real questions.
     std::vector<ElementResult> grown;
     grown.resize(chips.size());
     std::map<std::string, ElementResult> by_name;
@@ -136,21 +131,21 @@ struct StoredResultsLab : ScreenSystem<UIContext<InputAction>> {
             .with_skip_grid_snap()
             .with_debug_name(name);
       };
-      // Built first, both times.
-      if (button(context, mk(column.ent(), 0),
-                 row_config(56, "Input", frame.theme.background,
-                            std::format("{}_input", prefix), 0)))
-        last_clicked = std::format("{} input", prefix);
-      // Built second, and the one a composer wants above the input.
-      if (button(context, mk(column.ent(), 1),
-                 row_config(38, "Meter", frame.theme.primary,
-                            std::format("{}_meter", prefix), lifted)))
-        last_clicked = std::format("{} meter", prefix);
-      // Built third, tied with the meter, so it stays behind it.
-      if (button(context, mk(column.ent(), 2),
-                 row_config(38, "Chips", frame.theme.secondary,
-                            std::format("{}_chips", prefix), lifted)))
-        last_clicked = std::format("{} chips", prefix);
+      // Same build order both times: input, meter, tied chips.
+      const struct {
+        float h;
+        const char *label, *slug;
+        afterhours::Color bg;
+        int order;
+      } rows[]{{56, "Input", "input", frame.theme.background, 0},
+               {38, "Meter", "meter", frame.theme.primary, lifted},
+               {38, "Chips", "chips", frame.theme.secondary, lifted}};
+      for (int i = 0; i < 3; ++i)
+        if (button(context, mk(column.ent(), i),
+                   row_config(rows[i].h, rows[i].label, rows[i].bg,
+                              std::format("{}_{}", prefix, rows[i].slug),
+                              rows[i].order)))
+          last_clicked = std::format("{} {}", prefix, rows[i].slug);
     }
     frame.text(std::format("Tab order and clicks follow the screen, not the "
                            "source. Last clicked: {}.",

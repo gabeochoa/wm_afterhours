@@ -1,6 +1,3 @@
-# AH #851/#813 in WM: chips stored in an array and a map, a retired result
-# that says so, and two composers built in the same source order where only
-# the second says with_order.
 goto_screen stored_results_lab
 resize 1280 720
 wait 0.5
@@ -13,11 +10,9 @@ assert_ui stored_chip_3 x=98 h=50
 expect_text "Stored guest result: live"
 expect_text "A result nothing built: not live"
 
-# Plain composer keeps build order: input, meter, chips.
 assert_ui plain_input y=508 h=56
 assert_ui plain_meter y=574 h=38
 assert_ui plain_chips y=622 h=38
-# The ordered one lifts the tied pair above the input, meter still first.
 assert_ui ordered_meter y=508 h=38
 assert_ui ordered_chips y=556 h=38
 assert_ui ordered_input y=604 h=56
@@ -28,8 +23,6 @@ click_ui stored_chip_4
 wait 0.2
 expect_text "Selected: Travel"
 
-# Tab order follows the screen. From the lifted meter, Tab reaches the
-# chips under it and then the input, not the source order.
 click_ui ordered_meter
 wait 0.2
 expect_text "Tab order and clicks follow the screen, not the source. Last clicked: ordered meter."
@@ -40,8 +33,6 @@ key TAB
 wait 0.2
 expect_focused ordered_input
 
-# Stop building the guest and the retirement sweep takes it. The stored
-# result has to say not live rather than point at a recycled shell.
 click_ui stored_guest_toggle
 wait 3
 expect_text "The guest chip isn't built any more."

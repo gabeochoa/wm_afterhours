@@ -7,43 +7,31 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// AH #731 (badge) and #732 (drawn button icons), as a toolbar a person
-// would use rather than two specimen sheets. The badges are the library's:
-// capped text, a dot, a hidden zero, in-flow rows and every corner. The
-// send circle has no atlas cell and no label; its callback draws the arrow
-// from the rect and control state the button hands it.
 struct BadgeIconLab : ScreenSystem<UIContext<InputAction>> {
   int unread = 3;
   int sends = 0;
   int saves = 0;
-  // Filled by the send icon's draw callback, so the readout says what the
-  // button actually handed it on the last rendered frame.
   std::optional<IconDrawContext> send_icon;
 
-  static void arrow_up(const IconDrawContext &icon) {
+  static void stroke(const IconDrawContext &icon, afterhours::Color c,
+                     float x1, float y1, float x2, float y2) {
     const RectangleType r = icon.rect;
-    const float cx = r.x + r.width / 2.f;
-    const float t = std::max(2.f, r.width * 0.13f);
+    afterhours::draw_line_ex({r.x + r.width * x1, r.y + r.height * y1},
+                             {r.x + r.width * x2, r.y + r.height * y2},
+                             std::max(2.f, r.width * 0.13f), c);
+  }
+  static void arrow_up(const IconDrawContext &icon) {
     const afterhours::Color c =
         icon.hovered && !icon.disabled
             ? afterhours::colors::lighten(icon.color, 0.35f)
             : icon.color;
-    afterhours::draw_line_ex({cx, r.y + r.height * 0.88f},
-                             {cx, r.y + r.height * 0.14f}, t, c);
-    afterhours::draw_line_ex({r.x + r.width * 0.12f, r.y + r.height * 0.46f},
-                             {cx, r.y + r.height * 0.12f}, t, c);
-    afterhours::draw_line_ex({r.x + r.width * 0.88f, r.y + r.height * 0.46f},
-                             {cx, r.y + r.height * 0.12f}, t, c);
+    stroke(icon, c, .5f, .88f, .5f, .14f);
+    stroke(icon, c, .12f, .46f, .5f, .12f);
+    stroke(icon, c, .88f, .46f, .5f, .12f);
   }
   static void check_mark(const IconDrawContext &icon) {
-    const RectangleType r = icon.rect;
-    const float t = std::max(2.f, r.width * 0.13f);
-    afterhours::draw_line_ex({r.x + r.width * 0.08f, r.y + r.height * 0.55f},
-                             {r.x + r.width * 0.40f, r.y + r.height * 0.88f},
-                             t, icon.color);
-    afterhours::draw_line_ex({r.x + r.width * 0.40f, r.y + r.height * 0.88f},
-                             {r.x + r.width * 0.94f, r.y + r.height * 0.16f},
-                             t, icon.color);
+    stroke(icon, icon.color, .08f, .55f, .40f, .88f);
+    stroke(icon, icon.color, .40f, .88f, .94f, .16f);
   }
 
   void for_each_with(afterhours::Entity &entity,
@@ -59,9 +47,7 @@ struct BadgeIconLab : ScreenSystem<UIContext<InputAction>> {
                 "itself.",
                 {.title_name = "badge_icon_title"});
 
-    // The library default is an 18px pill in real pixels. WM lays out in
-    // design units, so the toolbar asks for a scaled 24; the readout
-    // under the corner card keeps one badge at the default.
+    // Library default is 18 real px; scaled 24 here, tucked keeps default.
     const auto scaled = [&](const std::string &name) {
       return ComponentConfig{}
           .with_font("AtkinsonMock", pixels(14 * s))
@@ -75,23 +61,19 @@ struct BadgeIconLab : ScreenSystem<UIContext<InputAction>> {
     lab::section(frame, {0, 140, 1144, 196}, "A toolbar with counts",
                  {.name = "badge_toolbar_panel"});
     struct Nav {
-      const char *label;
-      const char *name;
+      const char *label, *name;
       int count;
       BadgeOptions options;
       const char *caption;
     };
-    const std::array<Nav, 5> nav{{
+    const Nav nav[]{
         {"Inbox", "inbox", unread, {}, "your count, below"},
         {"Alerts", "alerts", 140, {}, "140, capped"},
         {"Queue", "queue", 12, {.max_count = 9}, "12, cap of 9"},
         {"Deploys", "deploys", 1, {.dot = true}, "something new"},
-        {"Quiet", "quiet", 0, {}, "zero hides in place"},
-    }};
-    ElementResult inbox_badge;
-    ElementResult alerts_badge;
-    ElementResult quiet_badge;
-    for (size_t i = 0; i < nav.size(); ++i) {
+        {"Quiet", "quiet", 0, {}, "zero hides in place"}};
+    ElementResult marks[5];
+    for (size_t i = 0; i < 5; ++i) {
       const float x = 30 + static_cast<float>(i) * 221;
       auto item = button(
           context, mk(frame.root.ent(), 100 + static_cast<int>(i)),
@@ -107,14 +89,8 @@ struct BadgeIconLab : ScreenSystem<UIContext<InputAction>> {
         config.with_size(ComponentSize{pixels(13 * s), pixels(13 * s)})
             .with_min_width(pixels(13 * s))
             .with_corner_radius(6.5f * s);
-      auto mark = badge(context, mk(item.ent()), nav[i].count, config,
-                        nav[i].options);
-      if (i == 0)
-        inbox_badge = mark;
-      if (i == 1)
-        alerts_badge = mark;
-      if (i == 4)
-        quiet_badge = mark;
+      marks[i] = badge(context, mk(item.ent()), nav[i].count, config,
+                       nav[i].options);
       frame.text(nav[i].caption, x, 268, 200, 24, 16,
                  {.muted = true,
                   .alignment = TextAlignment::Center,
@@ -130,33 +106,30 @@ struct BadgeIconLab : ScreenSystem<UIContext<InputAction>> {
                      {.name = "badge_clear", .height = 32}))
       unread = 0;
     const std::string spoken =
-        alerts_badge.ent().has<HasAccessibility>()
-            ? alerts_badge.ent().get<HasAccessibility>().name
+        marks[1].ent().has<HasAccessibility>()
+            ? marks[1].ent().get<HasAccessibility>().name
             : "?";
     frame.text(
         std::format("Inbox \"{}\"{}   Alerts 99+ says \"{}\"   Quiet "
                     "result: {}",
                     badge_text(unread),
-                    inbox_badge ? "" : " hidden", spoken,
-                    quiet_badge ? "true" : "false"),
+                    marks[0] ? "" : " hidden", spoken,
+                    marks[4] ? "true" : "false"),
         450, 300, 664, 28, 17, {.name = "badge_readout", .muted = true});
 
-    // In flow, at the end of a row.
     lab::section(frame, {0, 352, 560, 196}, "The same badge in flow",
                  {.name = "badge_flow_panel"});
     struct Row {
-      const char *label;
-      const char *name;
+      const char *label, *name;
       int count;
       BadgeOptions options;
     };
-    const std::array<Row, 3> rows{{
+    const Row rows[]{
         {"Design review", "review", 12, {.anchored = false}},
         {"Release notes", "notes", 2, {.anchored = false}},
         {"On-call handoff", "handoff", 0,
-         {.show_zero = true, .anchored = false}},
-    }};
-    for (size_t i = 0; i < rows.size(); ++i) {
+         {.show_zero = true, .anchored = false}}};
+    for (size_t i = 0; i < 3; ++i) {
       auto row = div(context, mk(frame.root.ent(), 200 + static_cast<int>(i)),
                      frame.layout(24, 410 + static_cast<float>(i) * 46, 512,
                                   40)
@@ -181,48 +154,40 @@ struct BadgeIconLab : ScreenSystem<UIContext<InputAction>> {
             rows[i].options);
     }
 
-    // Every corner on one card, plus a tucked badge at library size.
     lab::section(frame, {584, 352, 560, 196}, "Corners and overlap",
                  {.name = "badge_corner_panel"});
-    auto card = div(context, mk(frame.root.ent(), 300),
-                    frame.layout(664, 416, 240, 96)
-                        .with_custom_background(frame.theme.raised_surface())
-                        .with_border(frame.theme.control_border(), 1.f)
-                        .with_corner_radius(10 * s)
-                        .with_label("Workspace")
-                        .with_font("AtkinsonMock", pixels(20 * s))
-                        .with_custom_text_color(frame.ink)
-                        .with_alignment(TextAlignment::Center)
-                        .with_debug_name("badge_corner_card"));
-    const std::array<std::pair<AbsoluteAnchor, const char *>, 4> corners{{
+    const auto host_card = [&](int id, float x, float w, const char *label,
+                               float size, const char *name) {
+      return div(context, mk(frame.root.ent(), id),
+                 frame.layout(x, 416, w, 96)
+                     .with_custom_background(frame.theme.raised_surface())
+                     .with_border(frame.theme.control_border(), 1.f)
+                     .with_corner_radius(10 * s)
+                     .with_label(label)
+                     .with_font("AtkinsonMock", pixels(size * s))
+                     .with_custom_text_color(frame.ink)
+                     .with_alignment(TextAlignment::Center)
+                     .with_debug_name(name));
+    };
+    auto card = host_card(300, 664, 240, "Workspace", 20, "badge_corner_card");
+    const std::pair<AbsoluteAnchor, const char *> corners[]{
         {AbsoluteAnchor::LeadingTop, "lt"},
         {AbsoluteAnchor::TrailingTop, "tt"},
         {AbsoluteAnchor::LeadingBottom, "lb"},
-        {AbsoluteAnchor::TrailingBottom, "tb"},
-    }};
-    for (size_t i = 0; i < corners.size(); ++i)
+        {AbsoluteAnchor::TrailingBottom, "tb"}};
+    for (size_t i = 0; i < 4; ++i)
       badge(context, mk(card.ent(), static_cast<int>(i)),
             static_cast<int>(i) + 1,
             scaled(std::format("badge_corner_{}", corners[i].second)),
             {.corner = corners[i].first, .overlap = 8 * s});
     auto tucked_host =
-        div(context, mk(frame.root.ent(), 310),
-            frame.layout(936, 416, 168, 96)
-                .with_custom_background(frame.theme.raised_surface())
-                .with_border(frame.theme.control_border(), 1.f)
-                .with_corner_radius(10 * s)
-                .with_label("Tucked in")
-                .with_font("AtkinsonMock", pixels(18 * s))
-                .with_custom_text_color(frame.ink)
-                .with_alignment(TextAlignment::Center)
-                .with_debug_name("badge_tucked_card"));
+        host_card(310, 936, 168, "Tucked in", 18, "badge_tucked_card");
     badge(context, mk(tucked_host.ent()), 7,
           ComponentConfig{}.with_debug_name("badge_tucked"),
           {.overlap = -6.f});
     frame.text("Unpadded it straddles; button padding pulls it inside.",
                608, 516, 512, 26, 16, {.muted = true});
 
-    // Drawn icons: a composer strip, its disabled twin, and a label.
     lab::section(frame, {0, 564, 1144, 140}, "Icons the button draws",
                  {.name = "icon_draw_panel"});
     div(context, mk(frame.root.ent(), 400),
@@ -235,11 +200,14 @@ struct BadgeIconLab : ScreenSystem<UIContext<InputAction>> {
             .with_text_inset(24 * s, 0)
             .with_ignore_pointer_events()
             .with_debug_name("icon_composer"));
+    const auto send_circle = [&](float x) {
+      return frame.layout(x, 632, 48, 48)
+          .with_background(Theme::Usage::Primary)
+          .with_pill()
+          .with_custom_text_color(frame.theme.font);
+    };
     if (button(context, mk(frame.root.ent(), 401),
-               frame.layout(330, 632, 48, 48)
-                   .with_background(Theme::Usage::Primary)
-                   .with_pill()
-                   .with_custom_text_color(frame.theme.font)
+               send_circle(330)
                    .with_icon_draw(
                        [this](const IconDrawContext &icon) {
                          send_icon = icon;
@@ -251,10 +219,7 @@ struct BadgeIconLab : ScreenSystem<UIContext<InputAction>> {
                    .with_debug_name("icon_send")))
       ++sends;
     button(context, mk(frame.root.ent(), 402),
-           frame.layout(414, 632, 48, 48)
-               .with_background(Theme::Usage::Primary)
-               .with_pill()
-               .with_custom_text_color(frame.theme.font)
+           send_circle(414)
                .with_disabled(true)
                .with_icon_draw(arrow_up, "Send, unavailable")
                .with_icon_size(ComponentSize{pixels(22 * s), pixels(22 * s)})
