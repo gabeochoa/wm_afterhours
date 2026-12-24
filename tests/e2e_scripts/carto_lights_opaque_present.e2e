@@ -1,0 +1,25 @@
+# The same translucent frame over three canvases. The opaque sky keeps
+# its measured colour each time; the blended one doesn't.
+goto_screen opaque_present_lab
+resize 1280 720
+wait 0.5
+expect_text "Opaque present"
+expect_text "Blended again"
+expect_text "blended 125, 131, 134"
+expect_text "opaque 112, 96, 53"
+assert_ui present_opaque w=560 h=396
+assert_within_parents
+screenshot opaque_present_lab
+
+click_ui present_red
+wait 0.3
+expect_no_text "blended 125, 131, 134"
+expect_text "opaque 112, 96, 53"
+screenshot opaque_present_red
+
+click_ui present_blue
+wait 0.3
+resize 1024 768
+wait 0.3
+assert_within_parents
+screenshot opaque_present_small
