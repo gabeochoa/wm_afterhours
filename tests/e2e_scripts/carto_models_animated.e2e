@@ -1,5 +1,3 @@
-# The blend figure moves its forearm as the fade steps, and the readout
-# is the posed bone rather than the button's opinion.
 goto_screen animated_model_lab
 resize 1280 720
 wait 0.5

@@ -9,11 +9,6 @@ using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 namespace hoc = afterhours::house_of_cards;
 
-// A village street of impostor cards, baked from the library's example
-// models at load. The atlas draws all sixty cards in one instanced call;
-// the toggle draws the same street from each model's own Cards, and the
-// call count comes from capture::calls() either way, so the readout
-// can't claim a saving the draw didn't make.
 struct CardAtlasLab : ScreenSystem<UIContext<InputAction>> {
   hoc::Atlas atlas;
   std::vector<hoc::Cards> cards;
@@ -68,8 +63,6 @@ struct CardAtlasLab : ScreenSystem<UIContext<InputAction>> {
     card_shader = hoc::load_shader();
     atlas_shader = hoc::load_atlas_shader();
 
-    // Sixty cards in a deterministic scatter, each model scaled to a
-    // chosen height so a lantern isn't the size of a tree.
     const float heights[5] = {7.f, 6.f, 3.2f, 6.f, 6.f};
     per_model.assign(5, {});
     for (int i = 0; i < 60; i++) {
@@ -95,12 +88,7 @@ struct CardAtlasLab : ScreenSystem<UIContext<InputAction>> {
 
   void render_scene(const Theme &theme) {
     const float yaw = static_cast<float>(camera_step) * 30.f * DEG2RAD;
-    afterhours::Camera3D camera{};
-    camera.position = {std::sin(yaw) * 27.f, 8.f, -11.f + std::cos(yaw) * 27.f};
-    camera.target = {0.f, 2.5f, -11.f};
-    camera.up = {0.f, 1.f, 0.f};
-    camera.fovy = 50.f;
-    camera.projection = raylib::CAMERA_PERSPECTIVE;
+    const auto camera = model_lab::camera({std::sin(yaw) * 27.f, 8.f, -11.f + std::cos(yaw) * 27.f}, {0.f, 2.5f, -11.f}, 50.f);
 
     const bool was_capturing = afterhours::capture::enabled();
     const size_t before = afterhours::capture::frame_clear_pending()
@@ -136,11 +124,7 @@ struct CardAtlasLab : ScreenSystem<UIContext<InputAction>> {
 
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
-    auto frame = begin_screen(context, entity, theme_presets::neon_dark(),
-                              ScreenOptions{.bg_name = "card_atlas_bg",
-                                            .centered_stage = true,
-                                            .stage_width = 1144,
-                                            .lab_defaults = true});
+    auto frame = model_lab::begin(context, entity, "card_atlas_bg");
     ensure_loaded();
     lab::header(frame, "Card atlas",
                 "Five baked models packed into one atlas, drawn as one "
@@ -181,9 +165,7 @@ struct CardAtlasLab : ScreenSystem<UIContext<InputAction>> {
                     atlas.tile),
         std::format("Camera: {} degrees", camera_step * 30),
     };
-    for (size_t i = 0; i < std::size(rows); i++)
-      frame.text(rows[i], x, 382 + static_cast<float>(i) * 32, 280, 26, 17,
-                 {.name = std::format("card_atlas_row_{}", i)});
+    model_lab::rows(frame, rows, 382, "card_atlas");
     frame.text("The count comes from capture::calls(), not from which "
                "button you pressed.",
                x, 556, 280, 64, 16, {.muted = true});

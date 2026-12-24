@@ -11,11 +11,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// WM has no skinned model anyone can vendor, so this lab writes the same
-// eleven-bone figure the library test generates: a box per bone, with
-// wave and bow clips. It's a simple block figure, and that's the honest
-// trade for exercising real skinning rather than faking a pose with
-// transforms.
 namespace animated_model_lab {
 
 using afterhours::Color;
@@ -102,8 +97,6 @@ inline std::vector<float> quat(Vec3 axis, float degrees) {
   return {q.x, q.y, q.z, q.w};
 }
 
-// Rotation-only tracks are all this figure needs: (bone, axis, degrees at
-// start/middle/end).
 inline std::string
 clip(Builder &b, const char *name, float duration,
      const std::vector<std::tuple<int, Vec3, float>> &tracks) {
@@ -217,7 +210,6 @@ inline std::filesystem::path write_figure(const afterhours::ui::Theme &theme) {
   while (json.size() % 4)
     json.push_back(' ');
 
-  // A unique name, since screenshot runs can overlap; the bytes don't vary.
   const auto path =
       std::filesystem::temp_directory_path() /
       std::format("wm_animated_model_lab_{}.glb", std::random_device{}());
@@ -255,16 +247,8 @@ struct AnimatedModelLab : ScreenSystem<UIContext<InputAction>> {
     ready = figure.load(animated_model_lab::write_figure(theme).string());
   }
 
-  // The two reference figures sit at the times their clips had reached
-  // during the fade, because the old clip keeps playing while it fades
-  // out. Comparing against frozen poses would flatter the blend.
   void render_scene(const Theme &theme) {
-    afterhours::Camera3D camera{};
-    camera.position = {0.f, 2.3f, 7.4f};
-    camera.target = {0.f, 1.25f, 0.f};
-    camera.up = {0.f, 1.f, 0.f};
-    camera.fovy = 42.f;
-    camera.projection = raylib::CAMERA_PERSPECTIVE;
+    const auto camera = model_lab::camera({0.f, 2.3f, 7.4f}, {0.f, 1.25f, 0.f}, 42.f);
     const float elapsed = static_cast<float>(fade_percent) / 100.f * .4f;
     const std::array<float, 3> places{-2.3f, 0.f, 2.3f};
     viewport.render(camera, model_lab::sky(theme), [&] {
@@ -299,11 +283,7 @@ struct AnimatedModelLab : ScreenSystem<UIContext<InputAction>> {
 
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
-    auto frame = begin_screen(context, entity, theme_presets::neon_dark(),
-                              ScreenOptions{.bg_name = "animated_model_bg",
-                                            .centered_stage = true,
-                                            .stage_width = 1144,
-                                            .lab_defaults = true});
+    auto frame = model_lab::begin(context, entity, "animated_model_bg");
     ensure_loaded(frame.theme);
     lab::header(frame, "Animated models",
                 "Wave crossfading into bow, blended bone by bone between "
@@ -357,9 +337,7 @@ struct AnimatedModelLab : ScreenSystem<UIContext<InputAction>> {
         std::format("Bow time: {:.2f} s", .4f + elapsed),
         std::format("Blended forearm y: {:.2f}", blend_forearm.y),
     };
-    for (size_t i = 0; i < std::size(rows); i++)
-      frame.text(rows[i], x, 352 + static_cast<float>(i) * 32, 280, 26, 17,
-                 {.name = std::format("animated_model_row_{}", i)});
+    model_lab::rows(frame, rows, 352, "animated_model");
     frame.text("A generated eleven-bone GLB, written at load and skinned "
                "by raylib. Nothing here is a transform trick.",
                x, 540, 280, 80, 16, {.muted = true});

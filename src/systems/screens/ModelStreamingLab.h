@@ -8,11 +8,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Five models stream in through ModelLibrary's deferred queue. Every
-// slice is a button with a stated budget and the grace clock only moves
-// when you tick it, so the screen never depends on how fast the machine
-// happened to load a file. Pending models draw as the box their glTF
-// header already describes.
 struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
   struct Entry {
     const char *key;
@@ -35,29 +30,15 @@ struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
   bool ready = false;
   std::string status;
 
-  // The library keeps this shader on its models, so the lab doesn't own
-  // its lifetime and unloading it on a screen switch would dangle.
+  // Library keeps this shader; the lab must not unload it.
   static raylib::Shader lit_shader() {
     static raylib::Shader shader = afterhours::load_lit_shader();
     return shader;
   }
 
   static const char *state_name(afterhours::ModelLibrary::ModelState state) {
-    using State = afterhours::ModelLibrary::ModelState;
-    switch (state) {
-    case State::PENDING:
-      return "pending";
-    case State::RESIDENT:
-      return "resident";
-    case State::FAILED:
-      return "failed";
-    case State::EVICTED:
-      return "evicted";
-    case State::UNKNOWN:
-      return "unknown";
-    default:
-      return "unknown";
-    }
+    return std::array{"unknown", "pending", "resident", "failed",
+                      "evicted"}[size_t(state)];
   }
 
   void describe_slice(const afterhours::ModelLibrary::PumpResult &slice) {
@@ -83,7 +64,6 @@ struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
     for (const auto &entry : ENTRIES)
       models.load_deferred(model_lab::vendor_model(entry.path).string().c_str(),
                            entry.key, lit_shader());
-    // Start mid-stream, with real models and header boxes side by side.
     describe_slice(models.pump(
         afterhours::ModelLibrary::PumpBudget{.ms = 1000.0, .max_models = 2}));
     ready = true;
@@ -91,12 +71,7 @@ struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
 
   void render_scene(const Theme &theme) {
     auto &models = afterhours::ModelLibrary::get();
-    afterhours::Camera3D camera{};
-    camera.position = {0.f, 4.6f, 12.5f};
-    camera.target = {0.f, 1.4f, 0.f};
-    camera.up = {0.f, 1.f, 0.f};
-    camera.fovy = 45.f;
-    camera.projection = raylib::CAMERA_PERSPECTIVE;
+    const auto camera = model_lab::camera({0.f, 4.6f, 12.5f}, {0.f, 1.4f, 0.f}, 45.f);
     viewport.render(camera, model_lab::sky(theme), [&] {
       afterhours::draw_plane({0.f, 0.f, -2.f}, {34.f, 20.f},
                              model_lab::ground(theme));
@@ -118,7 +93,6 @@ struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
                                  {scale, scale, scale});
           continue;
         }
-        // Pending, evicted and failed models still know their size.
         const auto header = models.header_bounds(entry.key);
         if (!header || header->size().y <= 0.f)
           continue;
@@ -139,11 +113,7 @@ struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
 
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
-    auto frame = begin_screen(context, entity, theme_presets::neon_dark(),
-                              ScreenOptions{.bg_name = "model_streaming_bg",
-                                            .centered_stage = true,
-                                            .stage_width = 1144,
-                                            .lab_defaults = true});
+    auto frame = model_lab::begin(context, entity, "model_streaming_bg");
     ensure_loaded();
     auto &models = afterhours::ModelLibrary::get();
     lab::header(frame, "Model streaming",

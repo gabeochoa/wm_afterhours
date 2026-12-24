@@ -1,5 +1,3 @@
-# Sixty cards of five models, with the call count read back from
-# capture::calls() on both draw paths.
 goto_screen card_atlas_lab
 resize 1280 720
 wait 0.5

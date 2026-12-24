@@ -1,14 +1,10 @@
 #pragma once
 
-// Shared furniture for the 3D model labs: where the vendored example
-// models live, a render target the scene can draw into during update,
-// and the panel that shows it. Rendering to a target is what frames the
-// camera on the panel; raylib's BeginMode3D otherwise centres its
-// projection on the whole screen and a scissor only clips the result.
-
 #include "lab_chrome.h"
 #include <afterhours/src/drawing_helpers_3d.h>
 #include <filesystem>
+#include <format>
+#include <span>
 
 namespace model_lab {
 
@@ -18,9 +14,6 @@ inline constexpr float VIEWPORT_H = 500.f;
 inline constexpr float SIDE_X = 824.f;
 inline constexpr float SIDE_W = 320.f;
 
-// The example models ship with the library, so the labs load them from
-// the vendor tree rather than copying binaries into WM. A packaged app
-// without that tree gets the labs' missing-model state instead.
 inline std::filesystem::path vendor_model(const std::string &relative) {
   const auto resources =
       afterhours::files::get_resource_path("", "gamecontrollerdb.txt")
@@ -49,7 +42,7 @@ struct Viewport {
       raylib::UnloadRenderTexture(target);
   }
 
-  // Runs in update, before the UI render pass opens its own target.
+  // Target, not scissor: BeginMode3D centres on the whole screen.
   template <typename Draw>
   void render(afterhours::Camera3D camera, afterhours::Color clear,
               Draw &&draw) {
@@ -66,11 +59,9 @@ struct Viewport {
     raylib::EndTextureMode();
   }
 
-  void paint(RectangleType rect) const {
+  void paint(RectangleType rect) const { // negative height: targets are upside down
     if (target.id == 0)
       return;
-    // Render targets come out upside down; raylib wants a negative
-    // source height for that.
     afterhours::draw_texture_pro(
         target.texture, RectangleType{0.f, 0.f, VIEWPORT_W, -VIEWPORT_H}, rect,
         Vector2Type{0.f, 0.f}, 0.f, afterhours::colors::white());
@@ -92,8 +83,6 @@ show(ScreenFrame &frame, Viewport &viewport, const std::string &name,
               [&viewport](RectangleType rect) { viewport.paint(rect); }));
 }
 
-// frame.button plus a disabled state, which the model labs need for
-// queues that have drained and fades that have reached an end.
 inline bool
 button(ScreenFrame &frame, const std::string &label, float x, float y, float w,
        const std::string &name, bool disabled = false, bool primary = false,
@@ -115,6 +104,31 @@ button(ScreenFrame &frame, const std::string &label, float x, float y, float w,
 
 inline void side_panel(ScreenFrame &frame, const std::string &name) {
   frame.panel(SIDE_X, CONTENT_Y, SIDE_W, VIEWPORT_H, name);
+}
+
+inline ScreenFrame begin(afterhours::ui::UIContext<InputAction> &context,
+                         afterhours::Entity &entity, const char *bg) {
+  return begin_screen(context, entity, afterhours::ui::theme_presets::neon_dark(),
+                      ScreenOptions{.bg_name = bg,
+                                    .centered_stage = true,
+                                    .stage_width = 1144,
+                                    .lab_defaults = true});
+}
+
+inline afterhours::Camera3D camera(Vector3Type position, Vector3Type target,
+                                   float fovy) {
+  return {.position = position,
+          .target = target,
+          .up = {0.f, 1.f, 0.f},
+          .fovy = fovy,
+          .projection = raylib::CAMERA_PERSPECTIVE};
+}
+
+inline void rows(ScreenFrame &frame, std::span<const std::string> values,
+                 float y, const char *prefix) {
+  for (size_t i = 0; i < values.size(); i++)
+    frame.text(values[i], SIDE_X + 20, y + float(i) * 32, 280, 26, 17,
+               {.name = std::format("{}_row_{}", prefix, i)});
 }
 
 } // namespace model_lab
