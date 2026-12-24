@@ -1,0 +1,114 @@
+# Both clamped ends, reached by keyboard and by pointer, with the change
+# counter as the witness: a press at an end must move nothing and report
+# nothing.
+goto_screen clamped_stepper_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Clamped steppers"
+expect_text "Body 9 pt, title 32 pt, pages 1 to 12"
+expect_text "Changes reported: 0"
+expect_text "View: Normal"
+assert_ui clamped_body x=264 y=240 w=380 h=60
+assert_ui clamped_body_previous x=264 w=48 h=60
+assert_ui clamped_body_next x=596 w=48
+assert_ui clamped_title x=264 y=328 w=380 h=60
+assert_ui clamped_from y=416 w=380
+assert_ui clamped_to y=504 w=380
+assert_ui clamped_view x=808 y=204 w=384 h=60
+assert_within_parents
+screenshot clamped_stepper_lab_a
+
+# The dead arrow first, then the keyboard at the same end. Neither counts.
+click_ui clamped_body_previous
+wait 0.3
+focus_ui clamped_body
+key LEFT
+wait 0.3
+expect_text "Changes reported: 0"
+expect_text "Body 9 pt, title 32 pt, pages 1 to 12"
+
+# Keyboard to the far end, and one press past it.
+key RIGHT
+wait 0.2
+key RIGHT
+wait 0.2
+key RIGHT
+wait 0.2
+key RIGHT
+wait 0.3
+expect_text "Body 14 pt, title 32 pt, pages 1 to 12"
+expect_text "Changes reported: 4"
+key RIGHT
+wait 0.3
+expect_text "Body 14 pt, title 32 pt, pages 1 to 12"
+expect_text "Changes reported: 4"
+screenshot clamped_stepper_lab_b
+
+# Pointer back off that end.
+click_ui clamped_body_previous
+wait 0.3
+expect_text "Body 12 pt, title 32 pt, pages 1 to 12"
+expect_text "Changes reported: 5"
+
+# Title starts on its last size, so its right arrow is the dead one.
+click_ui clamped_title_next
+wait 0.3
+focus_ui clamped_title
+key RIGHT
+wait 0.3
+expect_text "Changes reported: 5"
+key LEFT
+wait 0.2
+key LEFT
+wait 0.2
+key LEFT
+wait 0.2
+key LEFT
+wait 0.3
+expect_text "Body 12 pt, title 18 pt, pages 1 to 12"
+expect_text "Changes reported: 9"
+key LEFT
+wait 0.3
+expect_text "Changes reported: 9"
+screenshot clamped_stepper_lab_c
+
+# The integer range stops at page 1 and page 12, not at each other.
+click_ui clamped_from_next
+wait 0.3
+expect_text "Body 12 pt, title 18 pt, pages 2 to 12"
+click_ui clamped_from_previous
+wait 0.3
+click_ui clamped_from_previous
+wait 0.3
+expect_text "Body 12 pt, title 18 pt, pages 1 to 12"
+expect_text "Changes reported: 11"
+click_ui clamped_to_previous
+wait 0.3
+expect_text "Body 12 pt, title 18 pt, pages 1 to 11"
+click_ui clamped_to_next
+wait 0.3
+click_ui clamped_to_next
+wait 0.3
+expect_text "Body 12 pt, title 18 pt, pages 1 to 12"
+expect_text "Changes reported: 13"
+
+# The view stepper never opted in, so it still cycles in both directions.
+click_ui clamped_view_previous
+wait 0.3
+expect_text "View: Print"
+expect_text "Changes reported: 14"
+screenshot clamped_stepper_lab_d
+click_ui clamped_view_next
+wait 0.3
+expect_text "View: Normal"
+focus_ui clamped_view
+key RIGHT
+wait 0.3
+expect_text "View: Outline"
+expect_text "Changes reported: 16"
+
+resize 1920 1080
+wait 0.3
+assert_ui clamped_body x=396 y=360 w=570 h=90
+assert_within_parents
