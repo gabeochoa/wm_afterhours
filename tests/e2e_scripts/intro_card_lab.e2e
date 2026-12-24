@@ -1,0 +1,63 @@
+# Intro cards drawn with no font, because that's when they run. The target
+# starts bright pink, so the zero-fade stop is the background proof: the
+# card is gone and the backdrop is still solid.
+goto_screen intro_card_lab
+resize 1280 720
+wait 0.4
+mouse_move 20 20
+wait 0.2
+
+expect_text "Intro cards"
+expect_text "Step 3 of 4 · alpha 0.70"
+expect_text "Percent · 62%"
+expect_text "62% and 62%"
+expect_text "still on step 3"
+expect_text "ensure_default_font: Bundled"
+expect_text "378px"
+assert_ui ic_card x=48 y=138 w=800 h=450
+assert_ui ic_card_panel x=864 y=138 w=368 h=196
+assert_no_overflow
+assert_within_parents
+screenshot pharm_world_intro_loading
+
+# Thirty seconds at 62% holds; thirty seconds at 100% finishes. The bar
+# and the hold move in one call, so they can't disagree.
+set_slider ic_percent 0.95
+wait 0.3
+expect_text "Percent · 100%"
+expect_text "100% and 100%"
+expect_text "finished"
+screenshot pharm_world_intro_ready
+
+click_ui ic_card_0
+wait 0.3
+expect_text "Step 0 of 4 · alpha 0.70"
+screenshot pharm_world_intro_logo
+click_ui ic_card_1
+wait 0.3
+expect_text "Step 1 of 4 · alpha 0.70"
+screenshot pharm_world_intro_texture
+click_ui ic_card_2
+wait 0.3
+expect_text "Step 2 of 4 · alpha 0.70"
+
+# Full fade-in, then none of it. The pink behind the card stays hidden.
+set_slider ic_fade 0.95
+wait 0.3
+expect_text "Fade · 100%"
+expect_text "alpha 1.00"
+set_slider ic_fade 0.05
+wait 0.3
+expect_text "Fade · 0%"
+expect_text "alpha 0.00"
+assert_no_overflow
+assert_within_parents
+screenshot pharm_world_intro_zero_fade
+
+resize 1920 1080
+wait 0.3
+assert_ui ic_card x=72 y=207 w=1200 h=675
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Intro cards"
