@@ -1,0 +1,42 @@
+# Rounded-corner defaults: the same rectangle through the raw calls,
+# so only the argument that wasn't passed can explain the difference.
+goto_screen rounded_default_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Rounded corners by default"
+expect_text "(rect, 0.60f, 12, amber)"
+expect_text "(rect, 0.60f, 12, amber, {})"
+expect_text "(rect, 0.60f, 12, amber, top)"
+expect_text "Square, because you asked."
+assert_ui rounded_default_card_0 x=68 y=138 w=368 h=292
+assert_ui rounded_default_none x=92 y=188 w=320 h=168
+assert_ui rounded_default_top x=868 y=188 w=320 h=168
+# The draws themselves, not just their hosts: three amber fills at the
+# same size, the outline, and the rotated form with nothing given.
+expect_drawn_at rectangle_rounded x=108 y=202 w=288 h=140 tol=2 color=#b27417
+expect_drawn_at rectangle_rounded x=496 y=202 w=288 h=140 tol=2 color=#b27417
+expect_drawn_at rectangle_rounded x=884 y=202 w=288 h=140 tol=2 color=#b27417
+expect_drawn_at rectangle_rounded_lines x=116 y=516 w=272 h=108 tol=2 color=#e6faff
+expect_drawn_at rectangle_rounded x=504 y=516 w=272 h=108 tol=2 color=#b27417
+assert_within_parents
+screenshot rounded_default_lab
+
+click_ui rounded_default_toggle
+wait 0.3
+expect_text "(rect, 0.25f, 12, amber)"
+expect_text "More round"
+screenshot rounded_default_lab_less
+
+focus_element rounded_default_toggle
+key ENTER
+wait 0.3
+expect_text "(rect, 0.60f, 12, amber)"
+expect_text "Less round"
+
+resize 1024 768
+wait 0.3
+assert_ui rounded_default_none w=256 h=134
+assert_within_parents
+resize 1280 720
+wait 0.3
