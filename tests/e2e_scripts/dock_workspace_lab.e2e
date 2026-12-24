@@ -1,7 +1,3 @@
-# The promoted dock workspace: a tab reorder in its strip, a tab floated
-# out of its panel, a header dragged to a split, a divider, and the
-# camera framing a panel. Held mouse drags throughout; frames during
-# each drag show the preview that says what will happen.
 goto_screen dock_workspace_lab
 resize 1280 720
 mouse_move 640 60

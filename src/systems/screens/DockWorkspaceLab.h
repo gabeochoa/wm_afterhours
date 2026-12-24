@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../plugins/screen_kit/lab_chrome.h"
+#include "../../plugins/screen_kit/screen_scaffold.h"
 #include <afterhours/src/plugins/dock_workspace/dock_workspace.h>
 #include <format>
 #include <map>
@@ -8,10 +8,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// The promoted dock workspace on its own, in a lab that isn't Trellis. The
-// Trellis screens still run their local copy, which has moved on since the
-// donor was taken, so this screen shows what the plugin does today rather
-// than pretending the two are the same code.
 struct DockWorkspaceLab : ScreenSystem<UIContext<InputAction>> {
   using Ctx = UIContext<InputAction>;
   afterhours::dock::Workspace<Ctx> ws;
@@ -40,23 +36,19 @@ struct DockWorkspaceLab : ScreenSystem<UIContext<InputAction>> {
 
     if (!ready) {
       ready = true;
-      const std::array<std::tuple<const char *, const char *, const char *>, 5>
-          panels{{
-              {"files", "Files", "src/\n  main.cpp\n  ui.cpp\nnotes.md\nbuild.log"},
-              {"editor", "Editor", "int main() {\n  return run();\n}"},
-              {"notes", "Notes", "The camera remembers\nwhere it has been."},
-              {"build", "Build", "3 targets\n0 warnings worth reading"},
-              {"preview", "Preview", "Drag a header onto me.\nThe preview says what\nwill happen first."},
-          }};
-      const std::array<afterhours::Color, 5> colors{
-          frame.theme.secondary, frame.theme.primary, frame.theme.accent,
-          frame.theme.warning, frame.theme.success};
-      for (size_t i = 0; i < panels.size(); ++i) {
-        const std::string id = std::get<0>(panels[i]);
-        const std::string body = std::get<2>(panels[i]);
+      struct Panel { const char *id, *title, *body; afterhours::Color color; };
+      const Panel panels[]{
+          {"files", "Files", "src/\n  main.cpp\n  ui.cpp\nnotes.md\nbuild.log", frame.theme.secondary},
+          {"editor", "Editor", "int main() {\n  return run();\n}", frame.theme.primary},
+          {"notes", "Notes", "The camera remembers\nwhere it has been.", frame.theme.accent},
+          {"build", "Build", "3 targets\n0 warnings worth reading", frame.theme.warning},
+          {"preview", "Preview",
+           "Drag a header onto me.\nThe preview says what\nwill happen first.", frame.theme.success}};
+      for (const Panel &panel : panels) {
+        const std::string id = panel.id, body = panel.body;
         ws.defs[id] = {
-            .title = std::get<1>(panels[i]),
-            .color = colors[i],
+            .title = panel.title,
+            .color = panel.color,
             .draw = [this, id, body](Ctx &ctx, afterhours::Entity &parent,
                                      RectangleType content, float) {
               div(ctx, mk(parent, 0),
@@ -94,8 +86,7 @@ struct DockWorkspaceLab : ScreenSystem<UIContext<InputAction>> {
                48, 70, 700, 28, 17,
                {.name = "dock_lab_subtitle", .muted = true});
 
-    // The workspace takes screen coordinates, so it hangs off the entity
-    // rather than the centred stage.
+    // Screen coordinates, so the workspace hangs off entity, not the stage.
     const float ox = frame.origin_x * s;
     const float oy = frame.origin_y * s;
     ws.toolbar(context, entity, ox + 730 * s, oy + 34 * s,
@@ -103,13 +94,12 @@ struct DockWorkspaceLab : ScreenSystem<UIContext<InputAction>> {
     ws.render(context, entity,
               {ox + 48 * s, oy + 112 * s, 1184 * s, 500 * s}, dt);
 
-    const std::string layout = afterhours::dock::serialize_doc(ws.doc);
     frame.text(ws.dragging && ws.drag_moved
                    ? std::format("Drop preview: {}", ws.drop_label())
                    : std::format("Focused: {}",
                                  ws.focused.empty() ? "nothing" : ws.focused),
                48, 628, 700, 26, 17, {.name = "dock_lab_status"});
-    frame.text(layout, 48, 660, 1184, 26, 15,
+    frame.text(afterhours::dock::serialize_doc(ws.doc), 48, 660, 1184, 26, 15,
                {.name = "dock_lab_layout", .muted = true});
     frame.text("Panel state lives here, keyed by id, so the click counts "
                "survive every move.",
