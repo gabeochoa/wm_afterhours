@@ -1,11 +1,5 @@
 #pragma once
 
-// One procedural village for the lighting labs, so sixteen lanterns, a
-// shadow map and a clock are all judged on geometry a game would ship
-// rather than on a box over a plane. It owns placement only: colours come
-// from the caller's theme, and every screen draws the pieces through its
-// own shader path (mesh and material, shadow receiver, or unlit glow).
-
 #include <afterhours/ah.h>
 #include <afterhours/src/drawing_helpers_3d.h>
 #include <afterhours/src/plugins/effects.h>
@@ -50,47 +44,24 @@ struct Village {
 };
 
 struct Meshes {
-  afterhours::MeshType plane{};
-  afterhours::MeshType cube{};
-  afterhours::MeshType roof{};
-  afterhours::MeshType cylinder{};
-  afterhours::MeshType cone{};
-  afterhours::MeshType sphere{};
+  std::array<afterhours::MeshType, 6> meshes{};
   bool loaded = false;
 
   void ensure() {
     if (loaded)
       return;
     loaded = true;
-    plane = afterhours::upload_mesh(afterhours::mesh_plane(1.f, 1.f, 1, 1));
-    cube = afterhours::upload_mesh(afterhours::mesh_cube(1.f, 1.f, 1.f));
-    roof = afterhours::upload_mesh(gable_roof());
-    cylinder =
+    meshes[size_t(MeshKind::Plane)] = afterhours::upload_mesh(afterhours::mesh_plane(1.f, 1.f, 1, 1));
+    meshes[size_t(MeshKind::Cube)] = afterhours::upload_mesh(afterhours::mesh_cube(1.f, 1.f, 1.f));
+    meshes[size_t(MeshKind::Roof)] = afterhours::upload_mesh(gable_roof());
+    meshes[size_t(MeshKind::Cylinder)] =
         afterhours::upload_mesh(afterhours::mesh_cylinder(.5f, .5f, 1.f, 10));
-    cone = afterhours::upload_mesh(afterhours::mesh_cone(.5f, 1.f, 12));
-    sphere = afterhours::upload_mesh(afterhours::mesh_sphere(.5f, 12, 18));
+    meshes[size_t(MeshKind::Cone)] = afterhours::upload_mesh(afterhours::mesh_cone(.5f, 1.f, 12));
+    meshes[size_t(MeshKind::Sphere)] = afterhours::upload_mesh(afterhours::mesh_sphere(.5f, 12, 18));
   }
 
-  afterhours::MeshType &get(MeshKind kind) {
-    switch (kind) {
-    case MeshKind::Plane:
-      return plane;
-    case MeshKind::Roof:
-      return roof;
-    case MeshKind::Cylinder:
-      return cylinder;
-    case MeshKind::Cone:
-      return cone;
-    case MeshKind::Sphere:
-      return sphere;
-    case MeshKind::Cube:
-    default:
-      return cube;
-    }
-  }
+  afterhours::MeshType &get(MeshKind kind) { return meshes[size_t(kind)]; }
 
-  // Eaves at y=0 and the ridge along z at y=1, so scale is width, rise and
-  // length and the transform sits on top of the walls.
   static afterhours::CpuMesh gable_roof() {
     using afterhours::detail_3d::push_quad;
     afterhours::CpuMesh mesh;
@@ -120,8 +91,6 @@ inline Village build(const Palette &p) {
   for (const float x : {-3.55f, 3.55f})
     add(MeshKind::Plane, {x, .04f, -4.f}, {1.5f, 1.f, 50.f}, p.walk, 0.f,
         false);
-  // Hills close the horizon instead of leaving the ground plane's edge
-  // hanging against the sky.
   add(MeshKind::Sphere, {-19.f, -1.2f, -34.f}, {30.f, 8.f, 16.f}, p.hill, 0.f,
       false);
   add(MeshKind::Sphere, {17.f, -1.6f, -36.f}, {34.f, 9.f, 18.f}, p.hill, 0.f,
@@ -178,7 +147,6 @@ inline Village build(const Palette &p) {
     }
   }
 
-  // The clock tower at the end of the street.
   add(MeshKind::Cube, {0.f, 4.4f, -28.f}, {4.2f, 8.8f, 4.2f}, p.walls[1]);
   add(MeshKind::Cone, {0.f, 10.6f, -28.f}, {6.4f, 3.6f, 6.4f}, p.roofs[1],
       45.f);
@@ -213,8 +181,6 @@ inline Village build(const Palette &p) {
   for (size_t i = 0; i < std::size(trees); ++i)
     tree(trees[i][0], trees[i][1], trees[i][2], i % 2 != 0);
 
-  // Crates and barrels give the ground something small to catch light and
-  // shadow between the houses.
   const float crates[][2] = {{4.6f, 10.6f},
                              {-4.7f, 2.4f},
                              {4.7f, -2.6f},
@@ -251,15 +217,11 @@ inline void draw_orbs(Meshes &meshes,
                       size_t count) {
   for (size_t i = 0; i < count && i < positions.size(); ++i)
     afterhours::draw_mesh(
-        meshes.sphere,
+        meshes.get(MeshKind::Sphere),
         afterhours::model_transform(positions[i], 0.f, {.62f, .62f, .62f}),
         colors[i % colors.size()]);
 }
 
-// The SceneLights chunk is a C++ string in the library, so a file shader
-// would have to copy it. Holding the shader in memory lets the chunk stay
-// where it lives while WM's own finish still arrives through a real,
-// nested #include from resources/shaders/common.
 struct SceneShader {
   afterhours::effects::Effect effect;
   std::string error;
@@ -335,6 +297,13 @@ inline void blit(afterhours::RenderTarget &target,
                                 -static_cast<float>(target.height())},
                                dest, {0.f, 0.f}, 0.f,
                                afterhours::colors::WHITE);
+}
+
+inline afterhours::Camera3D camera(afterhours::Vector3Type position,
+                                    afterhours::Vector3Type target,
+                                    float fovy) {
+  return {position, target, {0.f, 1.f, 0.f}, fovy,
+          afterhours::camera::PERSPECTIVE};
 }
 
 } // namespace village3d

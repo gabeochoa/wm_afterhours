@@ -1,5 +1,3 @@
-# The same translucent frame over three canvases. The opaque sky keeps
-# its measured colour each time; the blended one doesn't.
 goto_screen opaque_present_lab
 resize 1280 720
 wait 0.5

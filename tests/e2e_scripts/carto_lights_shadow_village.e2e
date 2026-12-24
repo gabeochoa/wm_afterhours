@@ -1,5 +1,3 @@
-# One directional shadow map over the village. Evening swings the light
-# around and the depth pass runs again.
 goto_screen shadow_village_lab
 resize 1280 720
 wait 0.5

@@ -1,5 +1,3 @@
-# The host clock at a stated hour, then driven both ways a game would:
-# the screen's own buttons and the library's set_time command.
 goto_screen village_clock_lab
 resize 1280 720
 wait 0.5

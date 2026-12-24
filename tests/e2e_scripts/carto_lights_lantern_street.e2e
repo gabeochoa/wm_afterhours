@@ -1,5 +1,3 @@
-# Fourteen lanterns in one SceneLights, with the old cap and moonlight
-# both a click away so the difference isn't a claim in a caption.
 goto_screen lantern_street_lab
 resize 1280 720
 wait 0.5

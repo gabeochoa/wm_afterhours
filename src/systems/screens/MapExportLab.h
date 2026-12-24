@@ -11,10 +11,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A map exported at the size the export wants, not the size of the window.
-// The capture runs in the update phase, which in this host really is
-// between frames: the previous frame's target is closed and
-// BeginWorldRender hasn't bound the next one, so no hook was needed.
 struct MapExportLab : ScreenSystem<UIContext<InputAction>> {
   int export_w = 2400;
   std::optional<afterhours::Image> image;
@@ -52,7 +48,6 @@ struct MapExportLab : ScreenSystem<UIContext<InputAction>> {
           at(800.f, static_cast<float>(i) * 100.f), 1.f * k,
           afterhours::colors::set_opacity(theme.surface, 70));
 
-    // One island, with a shallow shelf drawn a little wider underneath.
     const auto coast = [&](float grow) {
       std::vector<Vector2Type> points{at(400.f, 252.f)};
       for (int i = 0; i <= 48; ++i) {
@@ -84,7 +79,6 @@ struct MapExportLab : ScreenSystem<UIContext<InputAction>> {
                                static_cast<int>(f[1] * k), f[2] * k, f[3] * k,
                                afterhours::colors::set_opacity(field, 150));
 
-    // Contour rings around the high ground, then the peaks themselves.
     for (int i = 5; i >= 1; --i)
       afterhours::draw_ellipse_lines(
           static_cast<int>(548.f * k), static_cast<int>(150.f * k),
@@ -167,7 +161,6 @@ struct MapExportLab : ScreenSystem<UIContext<InputAction>> {
                              19.f * k, 1.f,
                              afterhours::colors::darken(brown, .8f));
 
-    // Compass, scale bar and the sheet's own border.
     afterhours::draw_circle_lines_v(at(735.f, 58.f), 30.f * k, ink);
     afterhours::draw_triangle(at(735.f, 32.f), at(727.f, 60.f), at(743.f, 60.f),
                               theme.error);

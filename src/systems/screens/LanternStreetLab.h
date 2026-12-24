@@ -8,9 +8,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Fourteen festival lanterns down one street, where the old SceneLights
-// chunk stopped at four. The scene renders into its own target during the
-// update phase, before the host binds the frame, and the screen blits it.
 struct LanternStreetLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr int TARGET_W = 1144;
   static constexpr int TARGET_H = 464;
@@ -60,12 +57,7 @@ struct LanternStreetLab : ScreenSystem<UIContext<InputAction>> {
     dirty = false;
     target.ensure(TARGET_W, TARGET_H);
 
-    afterhours::Camera3D cam{};
-    cam.position = {0.f, 6.8f, 23.5f};
-    cam.target = {0.f, 2.8f, -10.f};
-    cam.up = {0.f, 1.f, 0.f};
-    cam.fovy = 46.f;
-    cam.projection = afterhours::camera::PERSPECTIVE;
+    auto cam = village3d::camera({0.f, 6.8f, 23.5f}, {0.f, 2.8f, -10.f}, 46.f);
 
     const std::vector<afterhours::Color> glow = {
         afterhours::colors::lighten(amber, .42f),
@@ -107,7 +99,6 @@ struct LanternStreetLab : ScreenSystem<UIContext<InputAction>> {
       afterhours::ScopedMode3D mode(cam);
       village3d::draw_lit(meshes, village.lit, material, shader.effect.shader);
       village3d::draw_glow(meshes, village.windows);
-      // Unlit orbs, and only for the lanterns the shader was given.
       std::vector<afterhours::Vector3Type> lit_positions;
       std::vector<afterhours::Color> lit_colors;
       for (int i = 0; i < lights.point_count; ++i) {

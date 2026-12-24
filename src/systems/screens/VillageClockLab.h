@@ -9,9 +9,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// The host's TimeOfDay clock driving SceneLights. It opens at 19:30, the
-// lanterns come on as the sun drops, and the moon takes the directional
-// slot after dark.
 struct VillageClockLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr int TARGET_W = 1144;
   static constexpr int TARGET_H = 464;
@@ -74,12 +71,7 @@ struct VillageClockLab : ScreenSystem<UIContext<InputAction>> {
     rendered_hour = clock.hour;
     target.ensure(TARGET_W, TARGET_H);
 
-    afterhours::Camera3D cam{};
-    cam.position = {16.5f, 10.f, 26.f};
-    cam.target = {-7.f, 2.4f, -8.f};
-    cam.up = {0.f, 1.f, 0.f};
-    cam.fovy = 44.f;
-    cam.projection = afterhours::camera::PERSPECTIVE;
+    auto cam = village3d::camera({16.5f, 10.f, 26.f}, {-7.f, 2.4f, -8.f}, 44.f);
 
     const bool lanterns_on = clock.sun_elevation() < .3f;
     const afterhours::Color glow =
@@ -94,7 +86,6 @@ struct VillageClockLab : ScreenSystem<UIContext<InputAction>> {
         points.push_back({p, glow, 8.f});
       lights.select_nearest(points, cam.position);
     }
-    // After the points, because the clock shouldn't move what the game set.
     clock.apply_to(lights);
     lights.apply_to(shader.effect);
     const afterhours::DayColors colors = clock.colors();
@@ -109,7 +100,7 @@ struct VillageClockLab : ScreenSystem<UIContext<InputAction>> {
       const afterhours::Vector3Type toward = afterhours::vector3_negate(
           sun_up ? clock.sun_direction() : clock.moon_direction());
       afterhours::draw_mesh(
-          meshes.sphere,
+          meshes.get(village3d::MeshKind::Sphere),
           afterhours::model_transform(
               afterhours::vector3_scale(toward, 58.f), 0.f,
               sun_up ? afterhours::Vector3Type{6.f, 6.f, 6.f}

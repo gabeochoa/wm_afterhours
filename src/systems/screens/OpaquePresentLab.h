@@ -8,10 +8,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// The same finished frame over the same canvas, blitted two ways. WM is
-// native raylib, so this is the public draw_texture_opaque a host with its
-// own present path calls; the browser canvas half belongs to the library
-// change's own Chrome evidence, not to this screen.
 struct OpaquePresentLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr int FRAME_W = 528;
   static constexpr int FRAME_H = 364;
@@ -38,7 +34,6 @@ struct OpaquePresentLab : ScreenSystem<UIContext<InputAction>> {
     const auto translucent = [](afterhours::Color c, unsigned char a) {
       return afterhours::colors::set_opacity(c, a);
     };
-    // Translucent dusk, which is the part with alpha left under 255.
     afterhours::draw_rectangle(
         {0.f, 0.f, static_cast<float>(FRAME_W), static_cast<float>(FRAME_H)},
         translucent(afterhours::colors::lighten(theme.accent, .32f), 168));
@@ -64,7 +59,6 @@ struct OpaquePresentLab : ScreenSystem<UIContext<InputAction>> {
             {h[0] + dx, h[1] + 24.f, 13.f, 18.f},
             afterhours::colors::lighten(theme.warning, .5f));
     }
-    // The translucent HUD a post chain would carry in the finished frame.
     afterhours::draw_rectangle_rounded_px({24.f, 24.f, 238.f, 104.f}, 14.f,
                                           translucent(theme.surface, 178));
     const auto bold = fonts.get_font("AtkinsonMockBold");

@@ -8,9 +8,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A morning village under one directional shadow map. The depth pass runs
-// in the update phase, before the host binds the frame, because ending a
-// texture mode doesn't put the previous target back.
 struct ShadowVillageLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr int TARGET_W = 1144;
   static constexpr int TARGET_H = 464;
@@ -71,12 +68,7 @@ struct ShadowVillageLab : ScreenSystem<UIContext<InputAction>> {
       }
     });
 
-    afterhours::Camera3D cam{};
-    cam.position = {16.f, 14.5f, 23.f};
-    cam.target = {-1.f, 1.6f, -7.f};
-    cam.up = {0.f, 1.f, 0.f};
-    cam.fovy = 44.f;
-    cam.projection = afterhours::camera::PERSPECTIVE;
+    auto cam = village3d::camera({16.f, 14.5f, 23.f}, {-1.f, 1.6f, -7.f}, 44.f);
     afterhours::Lighting lighting;
     lighting.direction = light;
     lighting.light = afterhours::colors::lighten(theme.warning, .72f);
