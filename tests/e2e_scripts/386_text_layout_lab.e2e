@@ -1,6 +1,3 @@
-# text_rects(): find bands painted from the renderer's own layout. The first
-# match is split by the wrap, so two matches answer with three rects; the
-# ellipsis tail answers with none.
 goto_screen text_layout_lab
 resize 1280 720
 wait 0.5
