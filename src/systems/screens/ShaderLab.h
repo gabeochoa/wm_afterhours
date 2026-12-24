@@ -1,12 +1,8 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
 #include "../../plugins/screen_kit/screen_scaffold.h"
-#include "../../theme_presets.h"
 #include "../ExampleScreenRegistry.h"
 #include "../shapes.h"
-#include <afterhours/ah.h>
 #include <afterhours/src/drawing_helpers.h>
 #include <afterhours/src/graphics.h>
 #include <algorithm>
@@ -18,24 +14,17 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// One fragment program the app wrote (hanabi #616), handed the app's own
-// uniform block (#617). The three panels are the same program in the same
-// frame with three blocks, so a uniform set for one quad cannot leak into
-// the next. The clock is a slider stop, never wall time: a baseline that
-// animated would move on every run and say nothing.
 struct ShaderLab : ScreenSystem<UIContext<InputAction>> {
-  // Metal's layout, which is the layout both backends are given: the vec3
-  // takes sixteen bytes and the int after it starts at 32. The offsets the
-  // library reports are checked against these on screen.
+  // Metal layout; offsets checked on screen.
   struct Uniforms {
     float time = 0.f;
-    float pad_time[3] = {};
-    float deep[3] = {};
+    std::array<float, 3> pad_time{};
+    std::array<float, 3> deep{};
     float pad_deep = 0.f;
     int bands = 8;
     float pad_bands = 0.f;
-    float focus[2] = {};
-    float palette[2][4] = {};
+    std::array<float, 2> focus{};
+    std::array<std::array<float, 4>, 2> palette{};
     float glow = 0.7f;
   };
   static_assert(offsetof(Uniforms, time) == 0);
@@ -47,9 +36,9 @@ struct ShaderLab : ScreenSystem<UIContext<InputAction>> {
 
   struct Preset {
     const char *name;
-    float deep[3];
-    float palette[2][4];
-    float focus[2];
+    std::array<float, 3> deep;
+    std::array<std::array<float, 4>, 2> palette;
+    std::array<float, 2> focus;
     float phase;
   };
 
@@ -141,8 +130,6 @@ void main() {
                      .with_debug_name(name));
     };
 
-    // Stops, not a continuous value: the readout only ever shows a clock
-    // somebody chose, and the baseline is one of them.
     static constexpr std::array<float, 4> times{{0.f, 1.25f, 2.5f, 3.75f}};
     static constexpr std::array<int, 4> band_counts{{4, 8, 12, 16}};
     static constexpr std::array<float, 4> glows{{0.3f, 0.7f, 1.1f, 1.5f}};
@@ -155,6 +142,9 @@ void main() {
     const int bands = band_counts[snap(bands_t)];
     const float glow = glows[snap(glow_t)];
 
+    const auto host = [&](int id, auto config) {
+      return div(context, mk(frame.root.ent(), id), config);
+    };
     text(0, "Shader", 48, 24, 700, 42, 32, "sh_title", false, true);
     text(1, "One program · three uniform blocks", 848, 32, 384, 28, 19,
          "sh_count", true);
@@ -162,21 +152,22 @@ void main() {
     static constexpr std::array<Preset, 3> presets{{
         {"Lagoon",
          {0.02f, 0.10f, 0.16f},
-         {{0.05f, 0.62f, 0.66f, 1.f}, {0.96f, 0.82f, 0.46f, 1.f}},
+         {{{0.05f, 0.62f, 0.66f, 1.f}, {0.96f, 0.82f, 0.46f, 1.f}}},
          {0.72f, 0.30f},
          0.f},
         {"Ember",
          {0.13f, 0.03f, 0.07f},
-         {{0.82f, 0.24f, 0.12f, 1.f}, {1.0f, 0.76f, 0.32f, 1.f}},
+         {{{0.82f, 0.24f, 0.12f, 1.f}, {1.0f, 0.76f, 0.32f, 1.f}}},
          {0.28f, 0.68f},
          1.7f},
         {"Iris",
          {0.05f, 0.04f, 0.17f},
-         {{0.36f, 0.24f, 0.86f, 1.f}, {0.94f, 0.46f, 0.82f, 1.f}},
+         {{{0.36f, 0.24f, 0.86f, 1.f}, {0.94f, 0.46f, 0.82f, 1.f}}},
          {0.62f, 0.78f},
          3.4f},
     }};
 
+    // Block set per panel at draw, never all up front.
     g::ShaderType compiled = shader();
     const bool valid = g::is_shader_valid(compiled);
     for (size_t i = 0; i < presets.size(); ++i) {
@@ -186,17 +177,10 @@ void main() {
       block.time = time + preset.phase;
       block.bands = bands;
       block.glow = glow;
-      std::copy(std::begin(preset.deep), std::end(preset.deep), block.deep);
-      std::copy(std::begin(preset.focus), std::end(preset.focus),
-                block.focus);
-      for (int p = 0; p < 2; ++p)
-        std::copy(std::begin(preset.palette[p]),
-                  std::end(preset.palette[p]), block.palette[p]);
-      // The block is set where the quad is drawn, panel by panel. Setting
-      // all three up front would leave the last one's values on every
-      // panel, which is the bug this lab exists to be able to see.
-      div(context, mk(frame.root.ent(), 10 + static_cast<int>(i) * 3),
-          frame.layout(x, 92, 384, 360)
+      block.deep = preset.deep;
+      block.focus = preset.focus;
+      block.palette = preset.palette;
+      host(10 + int(i) * 3, frame.layout(x, 92, 384, 360)
               .with_custom_background(theme.surface)
               .with_ignore_pointer_events()
               .with_debug_name("sh_panel_" + std::to_string(i))
@@ -205,8 +189,7 @@ void main() {
                 g::set_shader_uniforms(compiled, &block, sizeof(block));
                 afterhours::draw_shader_rect(compiled, r, white);
               }));
-      div(context, mk(frame.root.ent(), 11 + static_cast<int>(i) * 3),
-          frame.layout(x, 92, 384, 360)
+      host(11 + int(i) * 3, frame.layout(x, 92, 384, 360)
               .with_border(theme.control_border(), 1.f * s)
               .with_ignore_pointer_events());
       text(12 + static_cast<int>(i) * 3,

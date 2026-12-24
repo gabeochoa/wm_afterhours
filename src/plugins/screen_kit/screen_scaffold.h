@@ -74,8 +74,7 @@ inline ScreenFrame begin_screen(afterhours::ui::UIContext<InputAction> &ctx,
     bg_config.with_custom_background(*opts.background);
   else
     bg_config.with_background(Theme::Usage::Background);
-  // imm::mk, not mk: a SCREEN= build has no earlier screen's
-  // `using namespace imm` to borrow.
+  // imm::mk: a SCREEN= build has no borrowed using-directive.
   imm::div(ctx, imm::mk(entity), bg_config);
   auto root = imm::div(ctx, imm::mk(entity),
                        imm::ComponentConfig{}

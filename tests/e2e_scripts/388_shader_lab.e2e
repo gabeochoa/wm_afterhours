@@ -1,9 +1,3 @@
-# Shader: one user fragment program, three uniform blocks in one frame.
-# The clock is a slider stop, never wall time, so every value here is a
-# value somebody chose. expect_drawn is the honest part: a program that
-# failed to compile draws no shader quads at all, however good the labels
-# around the panels look.
-
 goto_screen shader_lab
 resize 1280 720
 wait 0.5
@@ -32,7 +26,6 @@ assert_no_overflow
 assert_within_parents
 screenshot shader_initial
 
-# Every panel moves with the clock and keeps its own phase.
 set_slider sh_time 0.95
 wait 0.3
 expect_text "Clock · 3.75"
@@ -51,7 +44,6 @@ expect_text "Glow · 1.5"
 expect_drawn shader_rect min_count=3
 screenshot shader_bright
 
-# Back to the first stop of each, which is a different picture again.
 set_slider sh_time 0.05
 wait 0.2
 set_slider sh_bands 0.05
