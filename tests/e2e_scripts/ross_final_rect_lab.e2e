@@ -1,0 +1,50 @@
+# final_rect: a translated button has two rects, and the tools have to
+# print both while pointing at the pixels. The readout is built from
+# cmp.rect() and final_rect(), so these assertions fail if either one
+# starts answering with the other.
+goto_screen ross_final_rect_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Art shop"
+# The screen rect is where the button drew: its list slot at 72, 244,
+# moved by with_translate(392, 36).
+assert_ui ross_final_item_1 x=464 y=280 w=330 h=60
+assert_ui ross_final_item_0 x=72 y=170 w=330 h=60
+expect_text "Fan brush — layout 72, 244  ·  final 464, 280  ·  330 x 60"
+assert_within_parents
+screenshot ross_final_rect_lab_a
+
+# An unmoved button reports one rect twice, which is how you know the
+# panel knows rather than didn't look.
+click_ui ross_final_item_0
+wait 0.3
+expect_text "Canvas roll — layout 72, 170  ·  final 72, 170  ·  330 x 60"
+screenshot ross_final_rect_lab_b
+
+# Clicking the dashed layout box — the empty space the old tools
+# outlined — must not select the fan brush.
+click 237 274
+wait 0.3
+expect_text "Canvas roll — layout 72, 170  ·  final 72, 170  ·  330 x 60"
+
+# The drawn pixels do.
+click 629 310
+wait 0.3
+expect_text "Fan brush — layout 72, 244  ·  final 464, 280  ·  330 x 60"
+
+focus_ui ross_final_item_2
+wait 0.2
+key ENTER
+wait 0.3
+expect_text "Titanium white — layout 72, 318  ·  final 72, 318  ·  330 x 60"
+click_ui ross_final_item_1
+wait 0.3
+
+# The translate scales with the screen, and both rects follow.
+resize 1024 768
+wait 0.4
+assert_ui ross_final_item_1 x=371 y=224 w=264 h=48
+expect_text "Fan brush — layout 58, 195  ·  final 371, 224  ·  264 x 48"
+assert_within_parents
+screenshot ross_final_rect_lab_c
