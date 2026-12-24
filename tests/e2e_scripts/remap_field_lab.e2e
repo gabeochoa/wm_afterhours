@@ -1,0 +1,54 @@
+# The conflict is the starting state, because that's the moment worth
+# testing: take P from Pause, give Pause a real key through the capture,
+# then save both settings and bindings into the migrated v1 document.
+goto_screen remap_field_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Remap a key, keep the file"
+expect_text "Used by Pause - click to take it"
+assert_ui remap_capture_0 text="Conflict: Jump wants P"
+assert_ui remap_capture_1 text="Pause"
+assert_ui store_row_0 text="Migrated from v1 to v3"
+assert_ui store_row_1 text="0.25 (was volume)"
+assert_ui store_row_3 text="4 (default stood)"
+assert_ui store_row_5 text="Missing (master 0.90)"
+assert_ui store_row_6 text="TooNew (master 0.90)"
+assert_ui store_row_7 text="Corrupt (master 0.90)"
+assert_ui remap_panel x=68 y=140 w=680 h=552
+assert_ui remap_row_jump x=92 y=208 w=632 h=48
+assert_within_parents
+screenshot pharm-ui_remap_conflict
+
+# Taking the key unbinds Pause and keeps Jump's pad button.
+click_ui remap_field_button under=remap_row_jump
+wait 0.3
+assert_ui remap_field_button under=remap_row_pause text="Unbound"
+assert_ui remap_capture_2 text="1"
+assert_ui remap_capture_3 text="Jump is Face down / P"
+
+# A real key through the capture, not a fed one.
+click_ui remap_field_button under=remap_row_pause
+wait 0.3
+expect_text "Press a key..."
+assert_ui remap_capture_0 text="Listening for Pause"
+key J
+wait 0.3
+assert_ui remap_capture_2 text="2"
+assert_ui remap_capture_3 text="Pause is J"
+screenshot pharm-ui_remap_accepted
+
+# The commented v1 file keeps its comment and its future key, and the
+# remapped binding comes back by action name.
+click_ui store_save
+wait 0.4
+assert_ui store_saved_0 text="comment kept, future key kept"
+assert_ui store_saved_1 text="Ok v3, master 0.25, Salty"
+assert_ui store_saved_2 text="Face down / P"
+
+resize 1920 1080
+wait 0.4
+assert_ui remap_panel x=102 y=210 w=1020 h=828
+assert_within_parents
+resize 1280 720
+wait 0.3
