@@ -1,11 +1,7 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../../theme_presets.h"
 #include "../ExampleScreenRegistry.h"
 #include "../shapes.h"
-#include <afterhours/ah.h>
 #include <array>
 #include <format>
 #include <string>
@@ -15,10 +11,6 @@ using namespace afterhours::ui::imm;
 
 #include "../../plugins/screen_kit/screen_scaffold.h"
 
-// Rounded overflow clipping. Every backdrop is striped and every card's
-// content reaches all four edges, because that is the case a rectangle
-// scissor gets wrong and the one a repainted corner would have to guess
-// at. The corners show the stripes that were already there.
 struct RoundedClipLab : ScreenSystem<UIContext<InputAction>> {
   size_t radius_index = 1;
 
@@ -124,6 +116,11 @@ struct RoundedClipLab : ScreenSystem<UIContext<InputAction>> {
                      .with_debug_name(name));
     };
 
+    const auto clipped = [&](auto config, float w, float h, const char *name) {
+      auto host = div(context, mk(frame.root.ent(), next++), config);
+      content(host.ent(), w, h, name);
+      return host;
+    };
     static constexpr std::array<float, 3> RADII{{16.f, 36.f, 56.f}};
     const float radius = RADII[radius_index];
 
@@ -137,17 +134,15 @@ struct RoundedClipLab : ScreenSystem<UIContext<InputAction>> {
     text("Nested", 864, 100, 344, 30, 20, "", false, true);
 
     backdrop(72, 140, 712, 240, "clip_main_backdrop");
-    auto main_card = div(context, mk(frame.root.ent(), next++),
-                         card(168, 168, 520, 184, radius, "clip_main"));
-    content(main_card.ent(), 520, 184, "clip_main_content");
+    auto main_card = clipped(card(168, 168, 520, 184, radius, "clip_main"),
+                             520, 184, "clip_main_content");
     child_text(main_card.ent(), "Edge to edge", 28, 24, 300, "clip_main_label");
     text(std::format("Hidden overflow, radius {:.0f}", radius), 72, 388, 500,
          24, 16, "clip_radius_value", true);
 
     backdrop(864, 140, 344, 240, "clip_nested_backdrop");
-    auto outer = div(context, mk(frame.root.ent(), next++),
-                     card(896, 168, 280, 184, 32, "clip_outer"));
-    content(outer.ent(), 280, 184, "clip_outer_content");
+    auto outer = clipped(card(896, 168, 280, 184, 32, "clip_outer"), 280, 184,
+                         "clip_outer_content");
     auto inner = div(context, mk(outer.ent(), next++),
                      card(132, 76, 128, 92, 24, "clip_inner"));
     div(context, mk(inner.ent(), next++),
@@ -157,32 +152,26 @@ struct RoundedClipLab : ScreenSystem<UIContext<InputAction>> {
             .with_debug_name("clip_inner_content"));
     text("A card inside a card", 864, 388, 344, 24, 16, "", true);
 
-    const std::array<float, 3> columns{{48.f, 451.f, 854.f}};
     const std::array<const char *, 3> headings{
         {"Tab strip", "Scrolling", "No radius"}};
-    for (size_t i = 0; i < columns.size(); ++i) {
-      panel(columns[i], 444, 378, 228, std::format("clip_panel_{}", i));
-      text(headings[i], columns[i] + 24, 460, 330, 30, 20, "", false, true);
-      backdrop(columns[i] + 24, 500, 330, 116,
+    for (size_t i = 0; i < headings.size(); ++i) {
+      panel(48 + i * 403.f, 444, 378, 228, std::format("clip_panel_{}", i));
+      text(headings[i], 72 + i * 403.f, 460, 330, 30, 20, "", false, true);
+      backdrop(72 + i * 403.f, 500, 330, 116,
                std::format("clip_backdrop_{}", i));
     }
 
-    // Top corners only, which is a tab strip sitting on its pane.
-    auto strip =
-        div(context, mk(frame.root.ent(), next++),
-            card(96, 516, 282, 84, 28, "clip_tab_strip")
+    clipped(card(96, 516, 282, 84, 28, "clip_tab_strip")
                 .with_rounded_corners(
-                    RoundedCorners().bottom_left(SHARP).bottom_right(SHARP)));
-    content(strip.ent(), 282, 84, "clip_tab_content");
+                    RoundedCorners().bottom_left(SHARP).bottom_right(SHARP)),
+            282, 84, "clip_tab_content");
 
-    auto scrolling = div(context, mk(frame.root.ent(), next++),
-                         card(499, 508, 282, 100, 28, "clip_scrolling")
-                             .with_overflow(Overflow::Auto, Axis::Y));
-    content(scrolling.ent(), 282, 260, "clip_scroll_content");
+    clipped(card(499, 508, 282, 100, 28, "clip_scrolling")
+                .with_overflow(Overflow::Auto, Axis::Y),
+            282, 260, "clip_scroll_content");
 
-    auto square = div(context, mk(frame.root.ent(), next++),
-                      card(902, 508, 282, 100, 0, "clip_square"));
-    content(square.ent(), 282, 100, "clip_square_content");
+    clipped(card(902, 508, 282, 100, 0, "clip_square"), 282, 100,
+            "clip_square_content");
 
     text("Rounded on top, square below", 72, 630, 330, 24, 16, "", true);
     text("Auto overflow, 260 in 100", 475, 630, 330, 24, 16, "", true);

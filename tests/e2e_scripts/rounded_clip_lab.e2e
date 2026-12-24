@@ -1,7 +1,3 @@
-# Rounded clip lab: content to every edge over a striped backdrop, a nested
-# card, a tab strip rounded only on top, a scroller, and the square case.
-# texture_rounded comes from draw capture, so the composites really painted.
-
 goto_screen rounded_clip_lab
 resize 1280 720
 wait 0.5
