@@ -6,10 +6,13 @@
 // filesystem, so the tests are deterministic in headless
 // --run-all-tests. Registered via testing/tests/all_tests.h.
 
+#include "../../app_files.h"
 #include "../../devtools/theme_builder/theme_builder_model.h"
 #include "../test_macros.h"
 
+#include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <stdexcept>
 #include <string>
 
@@ -270,5 +273,32 @@ TEST(theme_builder_history) {
             "history is capped at 100 steps");
   tb_assert(capped.undo_stack.front().radius01 == 5.f,
             "the oldest five steps are evicted first");
+  co_return;
+}
+
+TEST(theme_builder_export_migration) {
+  using namespace theme_builder_model_test;
+  namespace fs = std::filesystem;
+  const fs::path root =
+      fs::temp_directory_path() /
+      ("wm_app_name_" +
+       std::to_string(
+           std::chrono::steady_clock::now().time_since_epoch().count()));
+  const fs::path save = root / APP_NAME;
+  const fs::path old = root / "Prime Pressure";
+  fs::create_directories(old);
+  fs::create_directories(save);
+  std::ofstream(old / "theme_builder_export.theme") << "theme";
+  std::ofstream(old / "settings.json") << "not ours";
+  tb_assert(migrate_theme_export(save), "the default export migrates");
+  tb_assert(fs::exists(save / "theme_builder_export.theme"),
+            "the copy lands in the new save dir");
+  tb_assert(!fs::exists(save / "settings.json"),
+            "shared settings stay behind");
+  std::ofstream(save / "theme_builder_export.theme") << "new";
+  tb_assert(!migrate_theme_export(save), "an existing export wins");
+  tb_assert(!migrate_theme_export(root / "missing" / "wm_afterhours"),
+            "nothing to migrate is not a failure to copy");
+  fs::remove_all(root);
   co_return;
 }

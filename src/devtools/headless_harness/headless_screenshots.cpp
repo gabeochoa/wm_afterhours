@@ -1,4 +1,5 @@
 #include "headless_screenshots.h"
+#include "../../app_files.h"
 #include "../../preload.h"
 
 #include "../../font_config.h"
@@ -403,7 +404,7 @@ void run_headless_screenshots_at(int width, int height,
       afterhours::window_manager::Resolution{.width = width, .height = height});
 
   // 2. Initialize files plugin (required for resource loading)
-  afterhours::files::init("Prime Pressure", "resources");
+  afterhours::files::init(APP_NAME, "resources");
 
   // 3. Set up global render textures
   mainRT = afterhours::RenderTarget::borrow(
@@ -618,7 +619,7 @@ int run_layout_summary(const std::string &screen_name, int width, int height,
   Settings::get().update_resolution(
       afterhours::window_manager::Resolution{.width = width, .height = height});
 
-  afterhours::files::init("Prime Pressure", "resources");
+  afterhours::files::init(APP_NAME, "resources");
 
   mainRT = afterhours::RenderTarget::borrow(
         afterhours::graphics::get_render_texture());
@@ -710,7 +711,7 @@ int run_all_tests_headless() {
   Settings::get().update_resolution(
       afterhours::window_manager::Resolution{.width = WIDTH, .height = HEIGHT});
 
-  afterhours::files::init("Prime Pressure", "resources");
+  afterhours::files::init(APP_NAME, "resources");
 
   mainRT = afterhours::RenderTarget::borrow(
         afterhours::graphics::get_render_texture());
@@ -927,7 +928,7 @@ void run_focus_ring_test(const std::string &screen_filter, int max_tabs, bool au
   Settings::get().update_resolution(
       afterhours::window_manager::Resolution{.width = WIDTH, .height = HEIGHT});
 
-  afterhours::files::init("Prime Pressure", "resources");
+  afterhours::files::init(APP_NAME, "resources");
 
   mainRT = afterhours::RenderTarget::borrow(
         afterhours::graphics::get_render_texture());
