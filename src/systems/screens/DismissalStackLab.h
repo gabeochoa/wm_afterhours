@@ -9,10 +9,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A relink dialog with its file menu open and an app-owned branch picker
-// over both. The picker is the point: the library knows about modals and
-// menus, so the screen registers its own panel in the same dismissal stack
-// and Escape peels picker, menu, dialog, one per press.
 struct DismissalStackLab : ScreenSystem<UIContext<InputAction>> {
   bool dialog_open = true;
   bool menu_open = true;
@@ -37,8 +33,7 @@ struct DismissalStackLab : ScreenSystem<UIContext<InputAction>> {
 
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
-    // The shortcut is how the picker can join over an open menu at all. A
-    // footer click is an outside press, so it dismisses the menu first.
+    // Shortcut only: a click is an outside press that dismisses the menu.
     if (dialog_open && afterhours::input::is_key_pressed(raylib::KEY_B))
       picker_open = true;
 
@@ -55,15 +50,10 @@ struct DismissalStackLab : ScreenSystem<UIContext<InputAction>> {
                 "branch picker. Escape peels one layer.",
                 {.title_name = "dismissal_title", .x = 68});
 
-    // The repository list the dialog came from.
     frame.panel(68, 140, 760, 500, "dismissal_repos");
     frame.text("Repositories", 96, 162, 400, 32, 24,
                {.name = "dismissal_repos_title", .bold = true});
-    struct Repo {
-      const char *name;
-      const char *detail;
-    };
-    constexpr std::array<Repo, 4> REPOS{{
+    constexpr std::array<std::pair<const char *, const char *>, 4> REPOS{{
         {"floatinghotel", "moved to ~/code/floatinghotel"},
         {"afterhours", "main  ·  2 modified files"},
         {"cartographer", "main  ·  clean"},
@@ -80,10 +70,10 @@ struct DismissalStackLab : ScreenSystem<UIContext<InputAction>> {
               .with_corner_radius(8 * s)
               .with_debug_name(std::format("dismissal_repo_{}", i)));
       frame.text(
-          REPOS[i].name, 118, y + 7, 400, 28, 20,
+          REPOS[i].first, 118, y + 7, 400, 28, 20,
           {.name = std::format("dismissal_repo_name_{}", i), .bold = true});
       frame.text(
-          REPOS[i].detail, 118, y + 35, 500, 24, 16,
+          REPOS[i].second, 118, y + 35, 500, 24, 16,
           {.name = std::format("dismissal_repo_detail_{}", i), .muted = true});
     }
     if (frame.button("Relink floatinghotel…", 96, 550, 270,
@@ -93,11 +83,8 @@ struct DismissalStackLab : ScreenSystem<UIContext<InputAction>> {
     frame.text("This repository", 880, 162, 300, 32, 24,
                {.name = "dismissal_side_title", .bold = true});
     const std::array<std::pair<std::string, std::string>, 4> FACTS{{
-        {"Branches", "14"},
-        {"Stashes", "3"},
-        {"Open reviews", "6"},
-        {"Worktrees", "2"},
-    }};
+        {"Branches", "14"}, {"Stashes", "3"}, {"Open reviews", "6"},
+        {"Worktrees", "2"}}};
     lab::readouts(frame, 880, 220, 304, FACTS,
                   {.row_h = 36, .size = 18, .label_w = 180});
 
@@ -146,24 +133,17 @@ struct DismissalStackLab : ScreenSystem<UIContext<InputAction>> {
         picker_open = menu_open = dialog_open = false;
       }
 
-      // The picker's holder builds before the menu, its contents after,
-      // so the stack's pruning always sees a live owner.
+      // Holder before the menu, contents after: pruning sees a live owner.
       auto holder = div(context, mk(panel, 7301),
                         ComponentConfig{}.with_size({pixels(0), pixels(0)}));
 
-      // The library's own menu, anchored on the file row in screen space.
       const std::vector<MenuItem> items = {
           MenuItem{.label = "Open in Finder"},
           MenuItem{.label = "Copy path", .shortcut = "Cmd+C"}, MenuItem::sep(),
           MenuItem{.label = "Stage file"},
           MenuItem{.label = "Remove from list", .disabled = true}};
       auto menu_pair = mk(panel, 7201);
-      if (!seeded) {
-        // Loading a screen resets the context, stack included, but the
-        // menu entity keeps was_open_last_frame from the last visit. The
-        // menu then checks focus before the picker has joined the new
-        // stack and dismisses itself on the first frame. ContextMenuLab
-        // carries the same reset for its reopen path.
+      if (!seeded) { // stale was_open dismisses the menu on frame one
         auto &menu_holder = deref(menu_pair).first;
         if (menu_holder.has<HasMenuState>())
           menu_holder.get<HasMenuState>().was_open_last_frame = false;
@@ -182,8 +162,6 @@ struct DismissalStackLab : ScreenSystem<UIContext<InputAction>> {
               .with_render_layer(50)
               .with_debug_name("dismissal_file_menu"));
 
-      // The app panel. Registering it every frame keeps its place in the
-      // stack; only the top layer takes Escape or an outside press.
       if (picker_open) {
         auto picker =
             div(context, mk(holder.ent(), 0),
@@ -193,6 +171,7 @@ struct DismissalStackLab : ScreenSystem<UIContext<InputAction>> {
                     .with_corner_radius(10 * s)
                     .with_render_layer(1200)
                     .with_debug_name("dismissal_picker"));
+        // Every frame, to keep its place; only the top takes Escape.
         context.push_dismissal_layer(holder.ent().id, picker.ent().id);
         frame.text(picker.ent(), "Branch picker", 20, 14, 280, 30, 20,
                    {.name = "dismissal_picker_title", .bold = true});
