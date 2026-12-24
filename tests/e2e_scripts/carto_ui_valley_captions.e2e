@@ -1,0 +1,50 @@
+# Registered sounds played at world positions caption themselves through the
+# sink. The screen owns the clock, so skipping time expires the queue exactly.
+goto_screen valley_captions
+resize 1280 720
+wait 0.3
+
+expect_text "The valley, captioned"
+expect_caption [gate creaks open]
+expect_caption [birdsong]
+expect_text "4 queued, 4 shown"
+expect_text "[birdsong] x3"
+assert_ui captions_scene x=68 y=140 w=820 h=540
+assert_within_parents
+screenshot carto_ui_captions
+
+# Ambience queues behind everything that matters, so it is not shown.
+click_ui captions_wind
+wait 0.2
+expect_text "5 queued, 4 shown"
+expect_no_text "[wind in the pines]"
+
+# A fourth chirp merges instead of taking another line.
+click_ui captions_bird
+wait 0.2
+expect_text "[birdsong] x4"
+expect_text "5 queued, 4 shown"
+
+click_ui captions_skip
+wait 0.2
+expect_text "0 queued, 0 shown"
+expect_text "No captions."
+
+click_ui captions_gate
+wait 0.2
+expect_caption [gate creaks open]
+expect_text "1 queued, 1 shown"
+
+# Captions off means the sink drops new plays.
+click_ui captions_toggle
+wait 0.2
+click_ui captions_stream
+wait 0.2
+expect_text "1 queued, 1 shown"
+
+click_ui captions_toggle
+wait 0.2
+resize 1024 768
+wait 0.3
+assert_within_parents
+screenshot carto_ui_captions_narrow
