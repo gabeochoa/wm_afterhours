@@ -1,0 +1,8 @@
+# Flat colours for pine.obj.
+newmtl trunk
+Kd 0.42 0.27 0.16
+d 1.0
+
+newmtl foliage
+Kd 0.32 0.76 0.42
+d 1.0
