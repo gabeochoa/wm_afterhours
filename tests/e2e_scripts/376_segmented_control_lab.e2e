@@ -1,5 +1,3 @@
-# Segmented control lab: option counts, live selection, keyboard, hug,
-# wrap, and a disabled segment.
 # Segment debug names repeat in every control, so clicks scope them with
 # under=<control>. Geometry comes from SegmentedControlLab.h plus the
 # library's 3px track padding: a 666px track leaves 660px for three
@@ -20,15 +18,11 @@ assert_ui segmented_control_segment_0 w=220 h=38 under=segmented_main
 assert_ui segmented_control_segment_2 w=220 h=38 under=segmented_main
 assert_ui segmented_two w=326 h=38
 assert_ui segmented_control_segment_0 w=160 h=32 under=segmented_two
-# Hugged: the track is its labels (65/82/66/82 plus track padding), not
-# four copies of the longest one.
 assert_ui segmented_four w=301 h=38
 assert_ui segmented_control_segment_0 w=65 h=32 under=segmented_four
 assert_ui segmented_control_segment_1 w=82 h=32 under=segmented_four
 assert_ui segmented_five w=506 h=38
 assert_ui segmented_control_segment_4 w=100 h=32 under=segmented_five
-# Wrapped: two tracks in a 300px pane, 4 labels then 2, height is both
-# lines and the gap. Each track hugs its own line.
 assert_ui segmented_grouped w=300 h=76 accessible_value=Space
 assert_ui segmented_control_line_0 w=255 h=36 under=segmented_grouped
 assert_ui segmented_control_line_1 y=632 w=116 h=36 under=segmented_grouped
@@ -73,9 +67,6 @@ wait 0.2
 expect_text "Selected view: Week, index 1"
 expect_text "Widget changes: 5"
 
-# Specimens keep their own indices. A segment on the wrapped second line
-# selects like any other, the disabled segment takes no click, and an
-# arrow steps over it rather than landing on it.
 click_ui segmented_control_segment_4 under=segmented_five
 wait 0.2
 expect_text "5 options: Fri"

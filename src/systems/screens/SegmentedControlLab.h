@@ -182,28 +182,24 @@ struct SegmentedControlLab : ScreenSystem<UIContext<InputAction>> {
                       track(48, 452, 326, 38, 17, "segmented_two"));
     text(43, "Hugged labels: " + std::string(four_options[four]), 48, 500,
          560, 22, 17);
-    // SegmentedStyle: segments take their labels' widths, so the track can
-    // hug them instead of pricing every label at the longest one.
-    auto hug_config = track(48, 522, 486, 38, 17, "segmented_four");
-    hug_config.with_size({children(), pixels(38 * s)})
-        .with_segmented_style(SegmentedStyle{
-            .selection = theme.primary,
-            .sizing = SegmentedSizing::Hug,
-            .segment_padding = 14 * s});
-    segmented_control(context, mk(frame.root.ent(), 44), four_options, four,
-                      hug_config);
+    segmented_control(
+        context, mk(frame.root.ent(), 44), four_options, four,
+        track(48, 522, 486, 38, 17, "segmented_four")
+            .with_size({children(), pixels(38 * s)})
+            .with_segmented_style({.selection = theme.primary,
+                                   .sizing = SegmentedSizing::Hug,
+                                   .segment_padding = 14 * s}));
     text(45,
          "Wrapped in a 300px pane: " + std::string(grouped_options[grouped]),
          48, 570, 560, 22, 17);
-    // A track per packed line. The height stated here is one line's.
-    auto wrap_config = track(48, 592, 300, 36, 17, "segmented_grouped");
-    wrap_config.with_segmented_style(SegmentedStyle{
-        .sizing = SegmentedSizing::Hug,
-        .segment_padding = 10 * s,
-        .wrap = true,
-        .line_gap = pixels(4 * s)});
-    segmented_control(context, mk(frame.root.ent(), 46), grouped_options,
-                      grouped, wrap_config);
+    // Height stated is one packed line's.
+    segmented_control(
+        context, mk(frame.root.ent(), 46), grouped_options, grouped,
+        track(48, 592, 300, 36, 17, "segmented_grouped")
+            .with_segmented_style({.sizing = SegmentedSizing::Hug,
+                                   .segment_padding = 10 * s,
+                                   .wrap = true,
+                                   .line_gap = pixels(4 * s)}));
 
     text(50, "5 options: " + std::string(five_options[five]), 672, 430, 560,
          22, 17);
@@ -211,12 +207,10 @@ struct SegmentedControlLab : ScreenSystem<UIContext<InputAction>> {
                       track(672, 452, 506, 38, 17, "segmented_five"));
     text(52, "Manual disabled: " + std::string(disabled_options[disabled]),
          672, 500, 560, 22, 17);
-    auto disabled_config =
-        track(672, 522, 366, 38, 17, "segmented_disabled");
-    disabled_config.with_segmented_style(
-        SegmentedStyle{.disabled_segments = {1}});
     segmented_control(context, mk(frame.root.ent(), 53), disabled_options,
-                      disabled, disabled_config);
+                      disabled,
+                      track(672, 522, 366, 38, 17, "segmented_disabled")
+                          .with_segmented_style({.disabled_segments = {1}}));
 
     text(54,
          "Default size in a 360px slot: " +
