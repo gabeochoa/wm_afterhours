@@ -1,0 +1,70 @@
+# The shadow is one panel-sized rectangle at the panel's offset, present
+# only while a menu floats. Closed, the same config draws none at all,
+# which is what expect_not_drawn pins between the two menus.
+goto_screen menu_panel_shadow_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Menu panel shadow"
+expect_text "Paste and match style"
+expect_text "Menu open over the letter"
+assert_ui menu_list x=348 y=240 w=380
+assert_ui menu_item_2 w=378
+expect_drawn_at rectangle x=359 y=253 w=380 color=#00000078
+assert_within_parents
+screenshot menu_panel_shadow_lab_a
+
+# Choosing Copy closes the menu and takes its shadow with it.
+click_ui menu_item_3
+wait 0.3
+expect_text "Edit: Copy"
+expect_no_text "Paste and match style"
+expect_not_drawn rectangle color=#00000078
+screenshot menu_panel_shadow_lab_b
+
+# A right-click on the page opens the real menu at the pointer.
+mouse_move 220 300
+wait 0.2
+right_click 220 300
+wait 0.3
+expect_text "Menu open at the pointer"
+expect_text "Paste and match style"
+assert_ui menu_list x=220 y=300 w=380
+expect_drawn_at rectangle x=231 y=313 w=380 color=#00000078
+screenshot menu_panel_shadow_lab_c
+
+# Escape closes it without choosing anything.
+key ESCAPE
+wait 0.3
+expect_no_text "Paste and match style"
+expect_text "Menu open at the pointer"
+expect_not_drawn rectangle color=#00000078
+
+# The File trigger carried that config the whole time and showed none of
+# it. Opening it puts the shadow under its panel, not behind the button.
+click_ui dropdown_menu_trigger
+wait 0.3
+expect_text "Print"
+assert_ui menu_list x=872 y=358 w=320
+expect_drawn_at rectangle x=883 y=371 w=320 color=#00000078
+screenshot menu_panel_shadow_lab_d
+click_ui menu_item_2
+wait 0.3
+expect_text "File: Save"
+expect_not_drawn rectangle color=#00000078
+
+# Keyboard: reopen by right-click, then hold the tray to its arrows.
+mouse_move 220 300
+wait 0.2
+right_click 220 300
+wait 0.3
+key DOWN
+wait 0.2
+key ESCAPE
+wait 0.3
+expect_no_text "Paste and match style"
+
+resize 1920 1080
+wait 0.3
+assert_ui menu_panel_shadow_page x=144 y=246 w=1056 h=726
+assert_within_parents
