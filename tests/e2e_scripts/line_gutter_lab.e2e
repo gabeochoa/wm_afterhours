@@ -1,0 +1,64 @@
+# imm::line_gutter beside a real scrolled document. The numbers that
+# matter here are paired: the gutter row and the document line it names
+# must land on the same y, half a line into the scroll and again after
+# the wheel moves the document.
+goto_screen line_gutter_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Line gutter"
+expect_text "harbour-ledger.txt"
+expect_text "What the gutter built"
+# Half a line past line 101: only lines 102-119 touch the editor.
+assert_ui line_gutter_document scroll_y=2639
+assert_ui line_gutter_readout_0 text="102-119"
+assert_ui line_gutter_readout_1 text="109"
+assert_ui line_gutter_readout_2 text="4"
+# Clipped half rows at both edges keep their real offsets, and each one
+# sits exactly beside its document line.
+assert_ui gutter_row_101 y=185 h=26
+assert_ui line_gutter_doc_101 y=185 h=26
+assert_ui gutter_row_108 y=367
+assert_ui line_gutter_doc_108 y=367
+assert_ui gutter_row_118 y=627
+assert_ui line_gutter_doc_118 y=627
+assert_within_parents
+screenshot line_gutter_lab_a
+
+# The slots are controls: a breakpoint slot toggles, a number makes its
+# line current.
+click_ui gutter_breakpoints_110
+wait 0.2
+assert_ui line_gutter_readout_2 text="5"
+click_ui gutter_line_numbers_111
+wait 0.2
+assert_ui line_gutter_readout_1 text="112"
+
+# Scroll the document itself. The gutter reads its rendered offset, so
+# the built window moves by the same 100px the wheel asked for.
+mouse_move_ui line_gutter_document
+wait 0.2
+scroll_wheel 0 -5
+wait 0.3
+assert_ui line_gutter_document scroll_y=2739
+assert_ui line_gutter_readout_0 text="106-123"
+assert_ui gutter_row_105 y=189
+assert_ui line_gutter_doc_105 y=189
+assert_ui gutter_row_111 y=345
+assert_ui line_gutter_doc_111 y=345
+screenshot line_gutter_lab_b
+
+click_ui line_gutter_return
+wait 0.3
+assert_ui line_gutter_document scroll_y=2639
+assert_ui gutter_row_101 y=185
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+# Line height is in design units, so the screen rescales the pixel
+# offset and the same half row stays at the top.
+assert_ui line_gutter_readout_0 text="102-119"
+assert_ui gutter_row_101 y=244
+assert_ui line_gutter_doc_101 y=244
+screenshot line_gutter_lab_narrow
