@@ -1,0 +1,51 @@
+# AH #756/#852 in WM: ink measured from WM's own icons.png, textures pinned
+# inside their box, and styled stepper neighbors.
+goto_screen sprite_texture_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Sprite ink and texture placement"
+# The trophy's alpha, measured at load. ImageShowcase hand-codes this same
+# rect, which is the point of asking the library for it.
+expect_text "Trophy ink: 18,28 64x56 inside its 100x100 cell"
+assert_ui sprite_cell x=108 y=242 w=200 h=200
+# dest_for_ink_height(96, centre 570,340) on a 64x56 mark in a 100px cell:
+# the cell is drawn 171px tall so the ink comes out 96, centred there.
+assert_ui sprite_asked_2 h=171
+assert_ui sprite_asked_1 h=86
+expect_text "96px ink"
+# position_texture's own answers for a 48px texture in a 260px box.
+expect_text "InnerLeft - texture ends at 48px"
+expect_text "InnerRight - texture ends at 260px"
+expect_text "Left (beside the box) - texture ends at 0px"
+assert_ui texture_align_0 x=898 w=260 h=48
+expect_text "Neighbor 15px at 0.55 opacity, current 24px. Role: Warrior"
+assert_within_parents
+screenshot sprite_texture_lab
+
+# Another icon, another measured rect, and the destinations follow it.
+click_ui sprite_pick_4
+wait 0.2
+expect_text "Forward ink: 14,20 76x64 inside its 100x100 cell"
+assert_ui sprite_asked_2 h=150
+click_ui sprite_pick_2
+wait 0.2
+expect_text "Trophy ink: 18,28 64x56 inside its 100x100 cell"
+
+# An empty style is the old behaviour, field for field.
+click_ui stepper_style_toggle
+wait 0.2
+expect_text "Neighbor 24px at 1.00 opacity, current 24px. Role: Warrior"
+click_ui stepper_style_toggle
+wait 0.2
+expect_text "Neighbor 15px at 0.55 opacity, current 24px. Role: Warrior"
+click_ui stepper_right
+wait 0.2
+expect_text "Neighbor 15px at 0.55 opacity, current 24px. Role: Mage"
+screenshot sprite_texture_lab_after
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+resize 1280 720
+wait 0.3
