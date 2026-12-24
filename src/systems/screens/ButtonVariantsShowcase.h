@@ -99,9 +99,6 @@ struct ButtonVariantsShowcase : ScreenSystem<UIContext<InputAction>> {
                         : "Press",
             x, y + 5, 214, 40, 20, variants[row], roles[column],
             fmt::format("bv_{}_{}", row, column), column == 3);
-        // The filed disabled look, exactly as stated: a 35% primary fill
-        // and a 55% label, with no theme variant or darkening on top. The
-        // rows under it keep the theme's own disabled paint.
         if (row == 0 && column == 3)
           config.with_disabled_background(
                     afterhours::colors::opacity_pct(theme.primary, .35f))
