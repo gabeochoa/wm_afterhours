@@ -1,0 +1,67 @@
+# Deterministic slices and a hand-ticked grace clock: nothing here
+# depends on how long a file took to load.
+goto_screen model_streaming_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Model streaming"
+expect_text "Large tree · resident"
+expect_text "Arch gate · resident"
+expect_text "Lantern · pending"
+expect_text "Resident: 2"
+expect_text "Pending: 3"
+assert_ui model_streaming_viewport w=800 h=500
+assert_within_parents
+screenshot carto_models_streaming
+
+# The byte budget has room for the lantern, not the tree behind it.
+click_ui model_streaming_pump_bytes
+wait 0.3
+expect_text "Lantern · resident"
+expect_text "KayKit tree · pending"
+expect_text "Slice: 1 loaded, 7255 bytes, 2 pending."
+
+click_ui model_streaming_pump_one
+wait 0.3
+expect_text "KayKit tree · resident"
+expect_text "Compass · pending"
+
+# A first file that busts the byte budget still loads, or the queue wedges.
+click_ui model_streaming_pump_bytes
+wait 0.3
+expect_text "Compass · resident"
+expect_text "Resident: 5"
+expect_text "Pending: 0"
+screenshot carto_models_streaming_all_in
+
+# Pin, release, then walk the 0.50 s grace in two stated ticks.
+click_ui model_streaming_pin
+wait 0.2
+expect_text "Large tree · resident · 1 pin"
+click_ui model_streaming_pin
+wait 0.2
+expect_text "Grace: 0.50 s"
+click_ui model_streaming_tick
+wait 0.2
+expect_text "Ticked 0.25 s. Evicted: 0."
+expect_text "Large tree · resident"
+click_ui model_streaming_tick
+wait 0.2
+expect_text "Ticked 0.25 s. Evicted: 1."
+expect_text "Large tree · evicted"
+screenshot carto_models_streaming_evicted
+
+# Pinning the evicted tree queues it again, shader and all.
+click_ui model_streaming_pin
+wait 0.2
+expect_text "Large tree · pending"
+click_ui model_streaming_pump_one
+wait 0.3
+expect_text "Large tree · resident · 1 pin"
+expect_text "Resident: 5"
+assert_within_parents
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+screenshot carto_models_streaming_small
