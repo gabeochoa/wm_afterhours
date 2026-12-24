@@ -1,6 +1,3 @@
-# afterhours #839 and #819. Word chips come from split_word_segments, the
-# wrap boxes report their line counts through Dim::Text height, and the
-# fields are real: Alt+arrow, a codepoint limit and backspace.
 enable_animations
 goto_screen unicode_editing_lab
 resize 1280 720
@@ -17,12 +14,9 @@ assert_ui ue_word_1_0 text="ひらがな"
 assert_ui ue_word_1_1 text="カタカナ"
 assert_ui ue_word_2_0 text="don't"
 assert_ui ue_word_2_2 text="3.14"
-# No assert_within_parents here: its text check splits on spaces, so it
-# reads a Japanese paragraph that visibly wraps to three lines as one
-# 563px word. The Dim::Text heights above are the line counts.
+# No assert_within_parents: it reads a Japanese paragraph as one word.
 screenshot unicode_editing_lab
 
-# Ideographs stop one at a time; the old motion made this one word.
 focus_ui ue_ideographs
 key CTRL+A
 key LEFT
@@ -35,7 +29,6 @@ key ALT+RIGHT
 wait 0.2
 expect_input_selection ue_ideographs 6 6
 
-# Kana runs stay together.
 focus_ui ue_kana
 key CTRL+A
 key LEFT
@@ -46,7 +39,6 @@ key ALT+RIGHT
 wait 0.2
 expect_input_selection ue_kana 24 24
 
-# Six codepoints, not six bytes: three more kana fit, the rest don't.
 focus_ui ue_capped
 key CTRL+A
 key RIGHT
@@ -54,7 +46,6 @@ type "えおかきく"
 wait 0.3
 expect_input_text ue_capped "あいうえおか"
 
-# Backspace takes the Thai grapheme and its marks together.
 focus_ui ue_thai
 key CTRL+A
 key RIGHT
@@ -62,7 +53,6 @@ key BACKSPACE
 wait 0.2
 expect_input_text ue_thai "x"
 
-# #819: changing the fare leaves the old number fading and nothing else.
 click_ui ue_fare
 wait 0.25
 expect_text "leaving: 1240"
@@ -73,7 +63,6 @@ expect_text "harbour fare 1860 credits"
 expect_text "nothing leaving"
 expect_text "settled"
 
-# Inserting a word at the front doesn't re-animate the rest.
 click_ui ue_insert
 wait 0.25
 expect_text "nothing leaving"

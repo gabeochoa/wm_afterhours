@@ -9,10 +9,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// The typography doors afterhours #803, #804 and #815 opened, on WM's own
-// faces. Boxes carry a fill wherever the box is the measurement: a tabular
-// column and a proportional one differ in the shape of their edges before
-// any number says so.
 struct TypographyDoorsLab : ScreenSystem<UIContext<InputAction>> {
   std::string password = "contraseña";
   std::string star_password = "contraseña";
@@ -23,20 +19,12 @@ struct TypographyDoorsLab : ScreenSystem<UIContext<InputAction>> {
     const auto report = text_lab_fonts::ensure_loaded();
     auto theme = Theme{};
     apply_wm_defaults(theme);
-    // Archivo is the one bundled family with four real weights, so the
-    // tiers below can show weight rather than describe it.
-    theme.font_sizing.small = 17;
-    theme.font_sizing.medium = 21;
-    theme.font_sizing.large = 29;
-    theme.font_sizing.xl = 39;
-    theme.font_tiers.small = {afterhours::colors::FontWeight::Regular, 0.02f,
-                              1.45f};
-    theme.font_tiers.medium = {afterhours::colors::FontWeight::Medium, 0.f,
-                               1.35f};
-    theme.font_tiers.large = {afterhours::colors::FontWeight::SemiBold,
-                              -0.01f, 1.18f};
-    theme.font_tiers.xl = {afterhours::colors::FontWeight::Bold, -0.02f,
-                           1.08f};
+    using Weight = afterhours::colors::FontWeight;
+    theme.font_sizing = {17, 21, 29, 39};
+    theme.font_tiers = {{Weight::Regular, 0.02f, 1.45f},
+                        {Weight::Medium, 0.f, 1.35f},
+                        {Weight::SemiBold, -0.01f, 1.18f},
+                        {Weight::Bold, -0.02f, 1.08f}};
     auto frame = begin_screen(
         context, entity, theme,
         ScreenOptions{.bg_name = "typography_doors_bg",
@@ -67,7 +55,6 @@ struct TypographyDoorsLab : ScreenSystem<UIContext<InputAction>> {
           .with_debug_name(name);
     };
 
-    // --- #804 tabular -------------------------------------------------
     lab::section(frame, {48, 122, 584, 282}, "Numbers that line up  ·  #804",
                  {.name = "td_tabular_panel"});
     frame.text("Proportional", 72, 172, 240, 24, 17, {.muted = true});
@@ -89,7 +76,6 @@ struct TypographyDoorsLab : ScreenSystem<UIContext<InputAction>> {
                "trailing cr hold still.",
                72, 378, 540, 22, 15, {.muted = true});
 
-    // --- #804 tiers and tracking ---------------------------------------
     lab::section(frame, {648, 122, 584, 282},
                  "Whole tiers, em tracking  ·  #804",
                  {.name = "td_tiers_panel"});
@@ -128,28 +114,28 @@ struct TypographyDoorsLab : ScreenSystem<UIContext<InputAction>> {
       frame.text(row.meta, 1040, row.y + 4, 176, 22, 15,
                  {.muted = true, .key = tier_id++});
     }
-    div(context, mk(frame.root.ent(), 220),
-        measured("TRACKING", 672, 340, 28, "AtkinsonMock", 20,
-                 "td_track_0")
-            .with_letter_spacing_em(0.f));
-    div(context, mk(frame.root.ent(), 221),
-        measured("TRACKING", 840, 340, 28, "AtkinsonMock", 20,
-                 "td_track_em")
-            .with_letter_spacing_em(0.14f));
+    for (const auto &[id, x, name, em] :
+         {std::tuple{220, 672.f, "td_track_0", 0.f},
+          {221, 840.f, "td_track_em", 0.14f}})
+      div(context, mk(frame.root.ent(), id),
+          measured("TRACKING", x, 340, 28, "AtkinsonMock", 20, name)
+              .with_letter_spacing_em(em));
     frame.text("0em, then 0.14em. The em amount follows the size.", 672, 376,
                540, 22, 16, {.muted = true});
 
-    // --- #803 bullet mask ----------------------------------------------
     lab::section(frame, {48, 420, 584, 264}, "A mask that can be a bullet  ·  #803",
                  {.name = "td_mask_panel"});
     frame.text("Bullet, three bytes of UTF-8", 72, 470, 340, 24, 17,
                {.muted = true});
-    auto bullet_cfg = frame.layout(72, 498, 340, 46)
-                          .with_font("AtkinsonMock", pixels(26 * s))
-                          .with_custom_background(theme.raised_surface())
-                          .with_border(theme.control_border(), 1.f)
-                          .with_corner_radius(8 * s)
-                          .with_debug_name("td_password");
+    const auto password_config = [&](float y, const char *name) {
+      return frame.layout(72, y, 340, 46)
+          .with_font("AtkinsonMock", pixels(26 * s))
+          .with_custom_background(theme.raised_surface())
+          .with_border(theme.control_border(), 1.f)
+          .with_corner_radius(8 * s)
+          .with_debug_name(name);
+    };
+    auto bullet_cfg = password_config(498, "td_password");
     if (!revealed)
       bullet_cfg.with_mask_char("•");
     text_input(context, mk(frame.root.ent(), 300), password, bullet_cfg);
@@ -158,13 +144,7 @@ struct TypographyDoorsLab : ScreenSystem<UIContext<InputAction>> {
       revealed = !revealed;
     frame.text("The old spelling", 72, 560, 340, 24, 17, {.muted = true});
     text_input(context, mk(frame.root.ent(), 301), star_password,
-               frame.layout(72, 588, 340, 46)
-                   .with_font("AtkinsonMock", pixels(26 * s))
-                   .with_custom_background(theme.raised_surface())
-                   .with_border(theme.control_border(), 1.f)
-                   .with_corner_radius(8 * s)
-                   .with_mask_char('*')
-                   .with_debug_name("td_password_star"));
+               password_config(588, "td_password_star").with_mask_char('*'));
     frame.text(std::format("{} codepoints, {} bytes — one bullet each, "
                            "and the caret knows it.",
                            unicode::codepoint_count(password),
@@ -172,7 +152,6 @@ struct TypographyDoorsLab : ScreenSystem<UIContext<InputAction>> {
                72, 646, 540, 24, 16,
                {.name = "td_mask_readout", .muted = true});
 
-    // --- #815 registry and mock ----------------------------------------
     lab::section(frame, {648, 420, 584, 264},
                  "Declared faces, mocked advances  ·  #815",
                  {.name = "td_registry_panel"});
@@ -201,9 +180,7 @@ struct TypographyDoorsLab : ScreenSystem<UIContext<InputAction>> {
                672, 540, 540, 24, 16,
                {.name = "td_registry_problem", .muted = true});
 
-    // Mock advances as bars. Measured, never installed: install_mock_font
-    // replaces the measure cache for every name, and a lab shouldn't move
-    // the next screen's layout to make its point.
+    // Mock is measured, never installed: installing moves every screen.
     const fonts::MockFont mock;
     const std::array<std::pair<const char *, const char *>, 4> samples{{
         {"iiii", "narrow"},

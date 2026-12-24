@@ -1,6 +1,3 @@
-# afterhours #803/#804/#815. The boxes are Dim::Text, so their widths are
-# the measurement: tabular rows all agree, proportional rows don't, and
-# 0.14em of tracking is wider than none.
 goto_screen typography_doors_lab
 resize 1280 720
 wait 0.5
@@ -26,7 +23,6 @@ assert_ui td_mock_bar_3 w=39
 assert_within_parents
 screenshot typography_doors_lab
 
-# The bullet is three bytes; the caret still walks the real text.
 focus_ui td_password
 key CTRL+A
 wait 0.2

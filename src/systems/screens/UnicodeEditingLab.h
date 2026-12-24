@@ -10,11 +10,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// afterhours #839 and #819 on faces WM ships: Japanese, Thai and Korean
-// from the declared table, no devanagari or emoji, because WM has no face
-// for either and a box would prove nothing. Thai draws unshaped here, the
-// way the library draws it everywhere; the editing still keeps its marks
-// whole, which is the part under test.
 struct UnicodeEditingLab : ScreenSystem<UIContext<InputAction>> {
   std::string ideographs = "設定の画面";
   std::string kana = "ひらがなカタカナ";
@@ -42,7 +37,6 @@ struct UnicodeEditingLab : ScreenSystem<UIContext<InputAction>> {
                 {.title_name = "unicode_editing_title",
                  .x = 48, .y = 18, .w = 1184, .h = 88, .title_w = 1100});
 
-    // --- #839 wrapping --------------------------------------------------
     lab::section(frame, {48, 122, 760, 250}, "Lines break where the script allows  ·  #839",
                  {.name = "ue_wrap_panel"});
     const auto wrapped = [&](int id, const std::string &label, float x,
@@ -89,7 +83,6 @@ struct UnicodeEditingLab : ScreenSystem<UIContext<InputAction>> {
                "opens a line, and 10 km stays together.",
                72, 330, 700, 24, 16, {.muted = true});
 
-    // --- #839 word stops as chips ---------------------------------------
     lab::section(frame, {824, 122, 408, 250}, "Where a word stops",
                  {.name = "ue_words_panel"});
     const std::array<std::pair<const char *, const char *>, 4> word_rows{{
@@ -134,20 +127,20 @@ struct UnicodeEditingLab : ScreenSystem<UIContext<InputAction>> {
     frame.text("Ideographs one at a time; kana and don't hold together.",
                848, 342, 370, 24, 15, {.muted = true});
 
-    // --- #839 editing ----------------------------------------------------
     lab::section(frame, {48, 388, 640, 296}, "Editing by grapheme  ·  #839",
                  {.name = "ue_edit_panel"});
     const auto field = [&](int id, std::string &value, float y,
                            const std::string &font, const std::string &name,
-                           const std::string &note) {
-      auto result = text_input(
-          context, mk(frame.root.ent(), id), value,
-          frame.layout(72, y, 280, 44)
-              .with_font(font, pixels(22 * s))
-              .with_custom_background(theme.raised_surface())
-              .with_border(theme.control_border(), 1.f)
-              .with_corner_radius(8 * s)
-              .with_debug_name(name));
+                           const std::string &note, int max_length = 0) {
+      auto config = frame.layout(72, y, 280, 44)
+                        .with_font(font, pixels(22 * s))
+                        .with_custom_background(theme.raised_surface())
+                        .with_border(theme.control_border(), 1.f)
+                        .with_corner_radius(8 * s)
+                        .with_debug_name(name);
+      if (max_length)
+        config.with_max_length(max_length);
+      auto result = text_input(context, mk(frame.root.ent(), id), value, config);
       frame.text(note, 372, y + 10, 300, 24, 16,
                  {.muted = true, .key = id + 50});
       return result;
@@ -156,16 +149,8 @@ struct UnicodeEditingLab : ScreenSystem<UIContext<InputAction>> {
                        "ue_ideographs", "Alt+Right: one ideograph a stop");
     field(201, kana, 502, text_lab_fonts::JAPANESE, "ue_kana",
           "Alt+Right: the hiragana run, then katakana");
-    text_input(context, mk(frame.root.ent(), 202), capped,
-               frame.layout(72, 560, 280, 44)
-                   .with_font(text_lab_fonts::JAPANESE, pixels(22 * s))
-                   .with_custom_background(theme.raised_surface())
-                   .with_border(theme.control_border(), 1.f)
-                   .with_corner_radius(8 * s)
-                   .with_max_length(6)
-                   .with_debug_name("ue_capped"));
-    frame.text("Six codepoints, not six bytes", 372, 570, 300, 24, 16,
-               {.muted = true});
+    field(202, capped, 560, text_lab_fonts::JAPANESE, "ue_capped",
+          "Six codepoints, not six bytes", 6);
     field(203, thai, 618, text_lab_fonts::THAI, "ue_thai",
           "Backspace: the whole Thai grapheme");
     const size_t caret =
@@ -176,45 +161,36 @@ struct UnicodeEditingLab : ScreenSystem<UIContext<InputAction>> {
                372, 444 - 28, 300, 22, 15,
                {.name = "ue_caret", .muted = true});
 
-    // --- #819 only changed units move ------------------------------------
     lab::section(frame, {704, 388, 528, 296}, "Only what changed moves  ·  #819",
                  {.name = "ue_motion_panel"});
     const std::string line =
         cleared ? ""
                 : std::format("{}harbour fare {} credits",
                               prefix ? "today " : "", fare);
-    TextUnitMotion motion;
-    motion.unit = TextUnit::Word;
-    motion.from_y = 16.f;
-    motion.duration = 0.85f;
-    motion.stagger = 0.07f;
-    motion.max_total = 1.f;
-    auto moving = div(context, mk(frame.root.ent(), 300),
-                      frame.layout(728, 452, 480, 52)
-                          .with_label(line)
-                          .with_font("AtkinsonMock", pixels(30 * s))
-                          .with_custom_text_color(theme.font)
-                          .with_alignment(TextAlignment::Left)
-                          .with_text_inset(0, 0)
-                          .with_unit_motion(motion)
-                          .with_ignore_pointer_events()
-                          .with_debug_name("ue_motion_line"));
-    TextUnitMotion spring;
-    spring.unit = TextUnit::Char;
-    spring.from_y = 12.f;
-    spring.stagger = 0.03f;
-    spring.mode = afterhours::motion::Spring::bouncy();
-    div(context, mk(frame.root.ent(), 301),
-        frame.layout(728, 512, 480, 36)
-            .with_label(cleared ? "" : std::format("spring: {}", fare))
-            .with_font("AtkinsonMock", pixels(22 * s))
-            .with_custom_text_color(theme.accent)
-            .with_alignment(TextAlignment::Left)
-            .with_text_inset(0, 0)
-            .with_unit_motion(spring)
-            .with_ignore_pointer_events()
-            .with_debug_name("ue_motion_spring"));
-
+    const auto moving_line = [&](int id, const std::string &label, float y,
+                                 float h, float size, afterhours::Color color,
+                                 const TextUnitMotion &m, const char *name) {
+      return div(context, mk(frame.root.ent(), id),
+                 frame.layout(728, y, 480, h)
+                     .with_label(label)
+                     .with_font("AtkinsonMock", pixels(size * s))
+                     .with_custom_text_color(color)
+                     .with_alignment(TextAlignment::Left)
+                     .with_text_inset(0, 0)
+                     .with_unit_motion(m)
+                     .with_ignore_pointer_events()
+                     .with_debug_name(name));
+    };
+    auto moving = moving_line(
+        300, line, 452, 52, 30, theme.font,
+        {.unit = TextUnit::Word, .from_y = 16.f, .duration = 0.85f,
+         .stagger = 0.07f, .max_total = 1.f},
+        "ue_motion_line");
+    moving_line(301, cleared ? "" : std::format("spring: {}", fare), 512, 36,
+                22, theme.accent,
+                {.unit = TextUnit::Char, .from_y = 12.f, .stagger = 0.03f,
+                 .mode = afterhours::motion::Spring::bouncy()},
+                "ue_motion_spring");
     std::string leaving = "nothing leaving";
     if (moving.ent().has<HasTextUnitMotion>()) {
       const auto &exits = moving.ent().get<HasTextUnitMotion>().exits;
