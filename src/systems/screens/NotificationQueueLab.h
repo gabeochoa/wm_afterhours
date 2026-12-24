@@ -6,12 +6,7 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// notifications::Queue with its raw renderer, draw_queue: no UI toast, no
-// theme box, and nothing in the panels knows this screen exists. The
-// queue is rebuilt by replaying the same fixed posts and update(dt) calls
-// every frame, so the expiry bars show real queue time without ever
-// reading a wall clock. The default stage is the interesting one, just
-// after the keyed MAYDAY replaced COMMS in place and jumped the queue.
+// Rebuilt from fixed posts and update() calls each frame; no wall clock.
 struct NotificationQueueLab : ScreenSystem<UIContext<InputAction>> {
   int stage = 1;
 
@@ -27,27 +22,20 @@ struct NotificationQueueLab : ScreenSystem<UIContext<InputAction>> {
     Built built;
     built.queue.max_visible = 4;
     n::Queue &q = built.queue;
-    built.comms_id = q.post({.sender = "COMMS",
-                             .lines = {"Signal weak. Trying again."},
-                             .priority = 0,
-                             .key = "comms",
-                             .duration = 0.f});
-    q.post({.sender = "SYSTEM",
-            .lines = {"Scanner ready"},
-            .priority = 2,
-            .duration = 8.f});
-    q.post({.sender = "LAB",
-            .lines = {"Sample logged"},
-            .priority = 1,
-            .duration = 8.f});
-    q.post({.sender = "CREW",
-            .lines = {"Shift change in ten minutes"},
-            .priority = 1,
-            .duration = 12.f});
-    q.post({.sender = "STORES",
-            .lines = {"Filters are running low"},
-            .priority = 0,
-            .duration = 6.f});
+    const auto post = [&](const char *sender, const char *line, int priority,
+                          float duration, const char *key = "") {
+      return q.post({.sender = sender,
+                     .lines = {line},
+                     .priority = priority,
+                     .key = key,
+                     .duration = duration});
+    };
+    built.comms_id =
+        post("COMMS", "Signal weak. Trying again.", 0, 0.f, "comms");
+    post("SYSTEM", "Scanner ready", 2, 8.f);
+    post("LAB", "Sample logged", 1, 8.f);
+    post("CREW", "Shift change in ten minutes", 1, 12.f);
+    post("STORES", "Filters are running low", 0, 6.f);
     q.update(4.f);
     built.fed = 4.f;
     if (stage >= 1)
@@ -58,10 +46,7 @@ struct NotificationQueueLab : ScreenSystem<UIContext<InputAction>> {
                                   .key = "comms",
                                   .duration = 0.f});
     if (stage >= 2) {
-      q.post({.sender = "AIRLOCK",
-              .lines = {"Pressure falling on deck two"},
-              .priority = 7,
-              .duration = 6.f});
+      post("AIRLOCK", "Pressure falling on deck two", 7, 6.f);
       q.update(2.f);
       built.fed += 2.f;
     }
@@ -93,9 +78,6 @@ struct NotificationQueueLab : ScreenSystem<UIContext<InputAction>> {
     lab::section(frame, {784, 140, 360, 536}, "Queue",
                  {.name = "notification_queue_panel"});
 
-    // draw_queue is called exactly as a game would call it, from the raw
-    // draw hook. The height it reports isn't known until it paints, so
-    // the caption below names the queue instead of echoing a guess.
     div(context, mk(frame.root.ent(), 40),
         frame.layout(24, 200, 712, 420)
             .with_ignore_pointer_events()
@@ -144,8 +126,6 @@ struct NotificationQueueLab : ScreenSystem<UIContext<InputAction>> {
                808, 430, 312, 26, 16,
                {.name = "notification_comms_id", .muted = true});
 
-    // The bookkeeping the panels don't show: who is hidden, and whether
-    // waiting cost them any time.
     const auto visible = queue.visible();
     std::vector<std::string> lines;
     for (const n::Item *item : visible)

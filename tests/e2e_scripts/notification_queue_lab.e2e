@@ -1,7 +1,3 @@
-# Notification queue: the raw draw_queue panels, with the queue's own
-# bookkeeping beside them. Starting over matters here, because a
-# replacement that stacked a sixth item would still look right in a
-# screenshot and only size() would give it away.
 goto_screen notification_queue_lab
 resize 1280 720
 wait 0.4
@@ -26,15 +22,12 @@ expect_text "SYSTEM p2 · 4.00 s left"
 expect_drawn text text="Signal weak. Trying again."
 screenshot toss_overlays_notifications_start
 
-# The keyed post replaces in place: same size, same id, new top.
 click_ui notification_next
 wait 0.3
 expect_text "size() 5 · visible 4 · queue time 4.00 s"
 expect_text "current: COMMS · p9 · id 1"
 expect_not_drawn text text="Signal weak. Trying again."
 
-# A p7 post displaces CREW, which keeps the four seconds it spent on
-# screen, while STORES still hasn't aged at all.
 click_ui notification_next
 wait 0.3
 expect_text "size() 6 · visible 4 · queue time 6.00 s"

@@ -8,13 +8,7 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// asset_pack_decode over a pack this screen builds for real: WM's own town
-// PNG and Black Ops One face, plus a WAV it synthesizes because no sound
-// ships in resources. Everything decodes in update, since textures have
-// no business being created inside the batched UI draw, and the pack also
-// carries the bad entries the status rows report on. The button swaps in
-// the same three assets under keys with no extension, which is where the
-// bytes have to name the format.
+// Decode here, not in the draw hook: the batched UI can't create textures.
 struct AssetPackLab : ScreenSystem<UIContext<InputAction>> {
   struct Loaded {
     afterhours::OwnedTexture texture;
@@ -46,17 +40,9 @@ struct AssetPackLab : ScreenSystem<UIContext<InputAction>> {
   }
 
   static const char *status_name(afterhours::AssetDecodeStatus status) {
-    switch (status) {
-    case afterhours::AssetDecodeStatus::Ok:
-      return "Ok";
-    case afterhours::AssetDecodeStatus::Missing:
-      return "Missing";
-    case afterhours::AssetDecodeStatus::Corrupt:
-      return "Corrupt";
-    case afterhours::AssetDecodeStatus::Unsupported:
-      return "Unsupported";
-    }
-    return "";
+    static constexpr const char *NAMES[] = {"Ok", "Missing", "Corrupt",
+                                            "Unsupported"};
+    return NAMES[static_cast<int>(status)];
   }
 
   static std::vector<uint8_t> read_bytes(const std::filesystem::path &path) {
@@ -64,8 +50,6 @@ struct AssetPackLab : ScreenSystem<UIContext<InputAction>> {
     return {std::istreambuf_iterator<char>(in), {}};
   }
 
-  // 16-bit PCM mono, a decaying 220 Hz tone. Resources ships no sound, and
-  // a generated envelope is easier to check in a waveform anyway.
   static std::vector<uint8_t> wav_bytes(int frame_count, int rate) {
     std::vector<uint8_t> out;
     const auto tag = [&](const char *text) {
@@ -159,15 +143,11 @@ struct AssetPackLab : ScreenSystem<UIContext<InputAction>> {
       return;
     }
     const auto tone = wav_bytes(8820, 44100);
-    auto truncated_png = png;
-    truncated_png.resize(40);
-    auto truncated_font = face;
-    truncated_font.resize(64);
-    auto truncated_wav = tone;
-    truncated_wav.resize(30);
+    const auto truncated = [](std::vector<uint8_t> bytes, size_t size) {
+      bytes.resize(size);
+      return bytes;
+    };
 
-    // A directory of our own, claimed exclusively, so a second WM process
-    // looking at this screen can't pull the pack out from under us.
     std::filesystem::path dir;
     std::error_code ec;
     for (int i = 0; i < 64 && dir.empty(); ++i) {
@@ -188,9 +168,9 @@ struct AssetPackLab : ScreenSystem<UIContext<InputAction>> {
                         {"fonts/no-extension", face},
                         {"sfx/thud.wav", tone},
                         {"sfx/no-extension", tone},
-                        {"art/truncated.png", truncated_png},
-                        {"fonts/truncated.ttf", truncated_font},
-                        {"sfx/truncated.wav", truncated_wav},
+                        {"art/truncated.png", truncated(png, 40)},
+                        {"fonts/truncated.ttf", truncated(face, 64)},
+                        {"sfx/truncated.wav", truncated(tone, 30)},
                         {"empty", {}}});
     afterhours::AssetPack pack;
     if (!written || !pack.open(path.string())) {
@@ -215,8 +195,6 @@ struct AssetPackLab : ScreenSystem<UIContext<InputAction>> {
          afterhours::load_wave_from_pack(pack, "sfx/truncated.wav").status},
         {"empty", afterhours::load_image_from_pack(pack, "empty").status}};
     pack.close();
-    // The assets outlive the pack, which is rather the point of decoding
-    // them, so the temp file doesn't need to stick around.
     std::filesystem::remove_all(dir, ec);
   }
 
@@ -246,6 +224,14 @@ struct AssetPackLab : ScreenSystem<UIContext<InputAction>> {
       return;
     }
     Loaded &set = current();
+    const auto draw_panel = [&](int id, float x, float y, float w, float h,
+                                const char *name, auto draw) {
+      div(context, mk(frame.root.ent(), id),
+          frame.layout(x, y, w, h)
+              .with_ignore_pointer_events()
+              .with_debug_name(name)
+              .with_on_draw_fg(draw));
+    };
 
     lab::section(frame, {0, 140, 680, 430}, "Texture",
                  {.name = "asset_texture_panel"});
@@ -255,11 +241,8 @@ struct AssetPackLab : ScreenSystem<UIContext<InputAction>> {
                            set.texture_bytes),
                180, 159, 476, 24, 16,
                {.name = "asset_texture_readout", .muted = true});
-    div(context, mk(frame.root.ent(), 40),
-        frame.layout(20, 190, 640, 360)
-            .with_ignore_pointer_events()
-            .with_debug_name("asset_texture")
-            .with_on_draw_fg([this](RectangleType r) {
+    draw_panel(40, 20, 190, 640, 360, "asset_texture",
+               [this](RectangleType r) {
               Loaded &live = current();
               if (live.texture.valid())
                 afterhours::draw_texture_pro(
@@ -267,16 +250,13 @@ struct AssetPackLab : ScreenSystem<UIContext<InputAction>> {
                     {0, 0, static_cast<float>(live.texture.width()),
                      static_cast<float>(live.texture.height())},
                     r, {0, 0}, 0, {255, 255, 255, 255});
-            }));
+               });
 
     lab::section(frame, {704, 140, 440, 205}, "Font",
                  {.name = "asset_font_panel"});
-    div(context, mk(frame.root.ent(), 41),
-        frame.layout(728, 186, 392, 104)
-            .with_ignore_pointer_events()
-            .with_debug_name("asset_font")
-            .with_on_draw_fg([this, s, ink = frame.ink,
-                              muted = frame.muted](RectangleType r) {
+    draw_panel(41, 728, 186, 392, 104, "asset_font",
+               [this, s, ink = frame.ink,
+                muted = frame.muted](RectangleType r) {
               Loaded &live = current();
               if (!live.font_ok)
                 return;
@@ -284,7 +264,7 @@ struct AssetPackLab : ScreenSystem<UIContext<InputAction>> {
                                        56 * s, 1, ink);
               afterhours::draw_text_ex(live.font, "AaBb 0123456789",
                                        {r.x, r.y + 68 * s}, 28 * s, 1, muted);
-            }));
+               });
     frame.text(fmt::format("{} · {} · PACKED {:.1f} px", set.font_key,
                            status_name(set.font_status), set.measured),
                728, 304, 392, 24, 16,
@@ -292,11 +272,8 @@ struct AssetPackLab : ScreenSystem<UIContext<InputAction>> {
 
     lab::section(frame, {704, 365, 440, 205}, "Sound",
                  {.name = "asset_wave_panel"});
-    div(context, mk(frame.root.ent(), 42),
-        frame.layout(728, 410, 392, 100)
-            .with_ignore_pointer_events()
-            .with_debug_name("asset_waveform")
-            .with_on_draw_fg([this, s](RectangleType r) {
+    draw_panel(42, 728, 410, 392, 100, "asset_waveform",
+               [this, s](RectangleType r) {
               static constexpr afterhours::Color WAVE = {52, 211, 153, 255};
               static constexpr afterhours::Color AXIS = {71, 85, 105, 255};
               Loaded &live = current();
@@ -304,8 +281,6 @@ struct AssetPackLab : ScreenSystem<UIContext<InputAction>> {
               afterhours::draw_rectangle({r.x, mid, r.width, 1.5f * s}, AXIS);
               if (live.samples.empty())
                 return;
-              // One min/max column per pixel of width, from the decoded
-              // samples themselves: the envelope is the tone's decay.
               const int columns = std::max(1, static_cast<int>(r.width / 2.f));
               for (int i = 0; i < columns; ++i) {
                 const size_t begin = live.samples.size() *
@@ -325,7 +300,7 @@ struct AssetPackLab : ScreenSystem<UIContext<InputAction>> {
                     {x, mid - high * r.height * 0.48f},
                     {x, mid - low * r.height * 0.48f}, 1.6f * s, WAVE);
               }
-            }));
+               });
     frame.text(fmt::format("{} · {} · {} frames at {} Hz", set.wave_key,
                            status_name(set.wave_status), set.frames, set.rate),
                728, 520, 392, 24, 16,

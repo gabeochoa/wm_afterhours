@@ -9,12 +9,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// sequence::Sequence owns time and completion and nothing else, so this
-// screen is the caller the header assumes: it keeps the whole module list
-// on screen and paints every bar from is_complete(id) / progress(id). The
-// clock is a slider stop. Each stop rebuilds the sequence and feeds it
-// fixed 0.50 s frames, which is what makes the Discard / Carry difference
-// a number on screen instead of a frame-rate accident.
 struct BootSequenceLab : ScreenSystem<UIContext<InputAction>> {
   enum class Module { Crt, Camera, Hands, Comms, Scanner };
 
@@ -22,34 +16,14 @@ struct BootSequenceLab : ScreenSystem<UIContext<InputAction>> {
   bool carry = false;
 
   static const char *name_of(Module module) {
-    switch (module) {
-    case Module::Crt:
-      return "CRT warmup";
-    case Module::Camera:
-      return "Camera feed";
-    case Module::Hands:
-      return "Hands";
-    case Module::Comms:
-      return "Comms";
-    case Module::Scanner:
-      return "Scanner";
-    }
-    return "";
+    static constexpr const char *NAMES[] = {"CRT warmup", "Camera feed",
+                                            "Hands", "Comms", "Scanner"};
+    return NAMES[static_cast<size_t>(module)];
   }
   static const char *short_name(Module module) {
-    switch (module) {
-    case Module::Crt:
-      return "CRT";
-    case Module::Camera:
-      return "Camera";
-    case Module::Hands:
-      return "Hands";
-    case Module::Comms:
-      return "Comms";
-    case Module::Scanner:
-      return "Scanner";
-    }
-    return "";
+    static constexpr const char *NAMES[] = {"CRT", "Camera", "Hands",
+                                            "Comms", "Scanner"};
+    return NAMES[static_cast<size_t>(module)];
   }
 
   void for_each_with(afterhours::Entity &entity,
@@ -67,8 +41,6 @@ struct BootSequenceLab : ScreenSystem<UIContext<InputAction>> {
                 "that stays up.",
                 {.title_name = "boot_sequence_title"});
 
-    // Stops, not a continuous clock: the baseline is the held camera, and
-    // every other stop is a state somebody chose.
     static constexpr std::array<float, 5> STOPS{{1.f, 3.f, 5.f, 7.f, 10.f}};
     const int stop =
         std::clamp(static_cast<int>(std::lround(time_t * 4.f)), 0, 4);
@@ -86,8 +58,6 @@ struct BootSequenceLab : ScreenSystem<UIContext<InputAction>> {
         carry ? seq::Overshoot::Carry : seq::Overshoot::Discard);
     boot.on_complete(
         [&](Module module) { completed.push_back(short_name(module)); });
-    // The feed comes up at a fixed point in the fed time, well after the
-    // camera's minimum, so one stop sits inside the predicate hold.
     for (float fed = 0.f; fed < fed_seconds; fed += 0.5f) {
       feed_ready = fed >= 6.f;
       boot.update(0.5f);
@@ -125,23 +95,19 @@ struct BootSequenceLab : ScreenSystem<UIContext<InputAction>> {
               static constexpr afterhours::Color TRACK = {51, 65, 85, 255};
               static constexpr afterhours::Color OVERALL = {45, 212, 191,
                                                             255};
-              for (size_t i = 0; i < rows.size(); ++i) {
-                const float y =
-                    r.y + (10.f + static_cast<float>(i) * 70.f) * s;
+              const auto bar = [&](float x, float y, float w, float h,
+                                   float fill, afterhours::Color color) {
                 afterhours::draw_rectangle_rounded_px(
-                    {r.x + 224 * s, y, 368 * s, 20 * s}, 6 * s, TRACK);
-                if (rows[i].progress > 0.f)
+                    {r.x + x * s, r.y + y * s, w * s, h * s}, 6 * s, TRACK);
+                if (fill > 0.f)
                   afterhours::draw_rectangle_rounded_px(
-                      {r.x + 224 * s, y, 368 * s * rows[i].progress, 20 * s},
-                      6 * s, rows[i].complete ? DONE : NOW);
-              }
-              afterhours::draw_rectangle_rounded_px(
-                  {r.x + 24 * s, r.y + 396 * s, 712 * s, 14 * s}, 6 * s,
-                  TRACK);
-              if (overall > 0.f)
-                afterhours::draw_rectangle_rounded_px(
-                    {r.x + 24 * s, r.y + 396 * s, 712 * s * overall, 14 * s},
-                    6 * s, OVERALL);
+                      {r.x + x * s, r.y + y * s, w * s * fill, h * s}, 6 * s,
+                      color);
+              };
+              for (size_t i = 0; i < rows.size(); ++i)
+                bar(224, 10.f + static_cast<float>(i) * 70.f, 368, 20,
+                    rows[i].progress, rows[i].complete ? DONE : NOW);
+              bar(24, 396, 712, 14, overall, OVERALL);
             }));
 
     for (size_t i = 0; i < boot.steps().size(); ++i) {
@@ -152,8 +118,6 @@ struct BootSequenceLab : ScreenSystem<UIContext<InputAction>> {
                  {.muted = !rows[i].complete && !rows[i].current, .key = key});
       frame.text(details[i], 24, y + 29, 188, 22, 15,
                  {.muted = true, .key = key + 1});
-      // A held step reads progress 1 without being complete. Naming that
-      // state is the whole reason the default stop sits inside the hold.
       const bool held = rows[i].current &&
                         boot.step_elapsed() > boot.steps()[i].duration;
       frame.text(

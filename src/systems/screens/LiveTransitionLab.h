@@ -9,17 +9,7 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// LiveTransition, on its real render-target path rather than the alphas:
-// draw_to() renders both scenes into their own targets and composites
-// them into one this screen owns. That work happens here in
-// for_each_with, because raylib targets don't nest and the batched UI
-// already has the main target bound by the time on_draw_fg runs -- the
-// panel below only blits the finished texture, Y-flipped.
-//
-// Both scenes carry their own clock, update count and a traveller that
-// moves with it, so "keeps running" is something you can read off the
-// picture instead of trusting the caption. A snapshot fade would leave
-// the crawler where it started.
+// Render targets don't nest, so composite here and let the UI only blit.
 struct LiveTransitionLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr int TARGET_W = 752;
   static constexpr int TARGET_H = 424;
@@ -131,9 +121,6 @@ struct LiveTransitionLab : ScreenSystem<UIContext<InputAction>> {
     const float elapsed = static_cast<float>(stop) / 4.f * DURATION;
     for (float fed = 0.f; fed < elapsed; fed += 0.125f)
       fade.update(0.125f);
-    // At the last stop the transition has finished and draw_to refuses,
-    // which is the API telling the caller to draw its own scene. This
-    // screen takes the hint instead of showing a black panel.
     drew = fade.draw_to(composite.rt, {0, 0, TARGET_W, TARGET_H});
     if (!drew) {
       afterhours::begin_texture_mode(composite.rt);

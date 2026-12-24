@@ -1,6 +1,3 @@
-# Debug overlays: a real console's output and a Collector snapshot from
-# fixed frame samples. expect_drawn reads the raw text itself, so a panel
-# that painted its background and dropped the lines fails here.
 goto_screen debug_overlays_lab
 resize 1280 720
 wait 0.4
@@ -17,8 +14,6 @@ assert_ui debug_profiler_panel w=560 h=372
 assert_within_parents
 screenshot toss_overlays_debug_filled
 
-# The button runs the registered command again, so both the output and
-# the state behind it move.
 click_ui debug_spawn
 wait 0.3
 expect_text "Console: 16 output lines · 9 shoots"

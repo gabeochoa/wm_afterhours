@@ -1,7 +1,3 @@
-# Live transition: both scenes' clocks move with the fade, so a snapshot
-# implementation fails here on the crawler's position alone. The last stop
-# checks the refusal too, because draw_to() returning false is the API's
-# way of asking the caller for its own scene.
 goto_screen live_transition_lab
 resize 1280 720
 wait 0.4
@@ -24,8 +20,6 @@ expect_text "Progress · 0.25"
 expect_text "160 px"
 expect_text "540 px"
 
-# Three quarters in, the outgoing crawler has travelled another 180 px
-# during the fade itself.
 set_slider live_transition_progress 0.75
 wait 0.3
 expect_text "Progress · 0.75"

@@ -6,13 +6,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// draw_console and draw_profiler: the second, dumber renderer those panels
-// needed, over raw drawing and the default font. The console really ran
-// its commands, unknown one and clipped path included. The snapshot came
-// from a real Collector fed fixed end_frame(ms) samples, because a live
-// frame time in a baseline would just be a picture of this laptop's mood.
-// Its system rows are known numbers, since the Collector only records
-// systems through timed zones and has no fixed-sample door for them.
 struct DebugOverlaysLab : ScreenSystem<UIContext<InputAction>> {
   afterhours::terminal::Console console;
   afterhours::profiling::Snapshot snapshot;
@@ -32,28 +25,19 @@ struct DebugOverlaysLab : ScreenSystem<UIContext<InputAction>> {
                                            "now",
                                            plants)};
                          }});
-    console.add_command({"water", "Check the cistern",
-                         [](afterhours::terminal::Arguments) {
-                           return afterhours::terminal::Result{
-                               "cistern has 3 days left"};
-                         }});
-    console.add_command({"scan", "Sweep the flat",
-                         [](afterhours::terminal::Arguments) {
-                           return afterhours::terminal::Result{
-                               "4 contacts, nearest 18 m"};
-                         }});
-    console.add_command({"where", "Print a very long path",
-                         [](afterhours::terminal::Arguments) {
-                           return afterhours::terminal::Result{
-                               "/Users/somebody/Library/Application Support/"
-                               "plant-the-wasteland/saves/slot-very-long-name/"
-                               "world.json.and.then.some.more.of.it"};
-                         }});
-    console.add_command({"seal", "Seal the lab door",
-                         [](afterhours::terminal::Arguments) {
-                           return afterhours::terminal::Result{
-                               "door sealed, ball still loose"};
-                         }});
+    for (const auto &[name, help, result] :
+         std::initializer_list<std::array<const char *, 3>>{
+             {"water", "Check the cistern", "cistern has 3 days left"},
+             {"scan", "Sweep the flat", "4 contacts, nearest 18 m"},
+             {"where", "Print a very long path",
+              "/Users/somebody/Library/Application Support/"
+              "plant-the-wasteland/saves/slot-very-long-name/"
+              "world.json.and.then.some.more.of.it"},
+             {"seal", "Seal the lab door", "door sealed, ball still loose"}})
+      console.add_command(
+          {name, help, [result](afterhours::terminal::Arguments) {
+             return afterhours::terminal::Result{result};
+           }});
     for (const char *line : {"water", "scan", "spawn 4", "where",
                              "nonsense", "help spawn", "seal"})
       console.execute(line);
@@ -110,34 +94,32 @@ struct DebugOverlaysLab : ScreenSystem<UIContext<InputAction>> {
     frame.text("profiling::draw_profiler", 584, 144, 560, 28, 20,
                {.name = "debug_profiler_label", .bold = true});
 
-    // The empty stage swaps in genuinely empty values rather than hiding
-    // rows, so what you see is each helper's own empty state.
-    div(context, mk(frame.root.ent(), 40),
-        frame.layout(0, 184, 560, 372)
-            .with_ignore_pointer_events()
-            .with_debug_name("debug_console_panel")
-            .with_on_draw_fg([this, s](RectangleType r) {
-              afterhours::debug_overlay::Style style;
-              style.font_size = 18.f * s;
-              style.padding = 12.f * s;
-              if (empty_states)
-                afterhours::terminal::draw_console(
-                    afterhours::terminal::Console{}, r, style);
-              else
-                afterhours::terminal::draw_console(console, r, style);
-            }));
-    div(context, mk(frame.root.ent(), 41),
-        frame.layout(584, 184, 560, 372)
-            .with_ignore_pointer_events()
-            .with_debug_name("debug_profiler_panel")
-            .with_on_draw_fg([this, s](RectangleType r) {
-              afterhours::debug_overlay::Style style;
-              style.font_size = 18.f * s;
-              style.padding = 12.f * s;
-              afterhours::profiling::draw_profiler(
-                  empty_states ? afterhours::profiling::Snapshot{} : snapshot,
-                  r, style);
-            }));
+    const auto panel = [&](int id, float x, const char *name, auto draw) {
+      div(context, mk(frame.root.ent(), id),
+          frame.layout(x, 184, 560, 372)
+              .with_ignore_pointer_events()
+              .with_debug_name(name)
+              .with_on_draw_fg([s, draw](RectangleType r) {
+                afterhours::debug_overlay::Style style;
+                style.font_size = 18.f * s;
+                style.padding = 12.f * s;
+                draw(r, style);
+              }));
+    };
+    panel(40, 0, "debug_console_panel",
+          [this](RectangleType r, afterhours::debug_overlay::Style style) {
+            if (empty_states)
+              afterhours::terminal::draw_console(
+                  afterhours::terminal::Console{}, r, style);
+            else
+              afterhours::terminal::draw_console(console, r, style);
+          });
+    panel(41, 584, "debug_profiler_panel",
+          [this](RectangleType r, afterhours::debug_overlay::Style style) {
+            afterhours::profiling::draw_profiler(
+                empty_states ? afterhours::profiling::Snapshot{} : snapshot, r,
+                style);
+          });
 
     if (frame.button("Run spawn 2", 0, 584, 220,
                      {.name = "debug_spawn", .height = 42})) {

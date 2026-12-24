@@ -1,7 +1,3 @@
-# Boot sequence: the default stop sits inside the camera's predicate hold,
-# so the bar is full while is_complete stays false. The stops rebuild the
-# sequence in fixed frames, which is what lets Discard and Carry disagree
-# by an exact number here.
 goto_screen boot_sequence_lab
 resize 1280 720
 wait 0.4
@@ -20,8 +16,6 @@ assert_ui boot_clock_panel w=360 h=536
 assert_within_parents
 screenshot toss_overlays_boot_held
 
-# Carry keeps the 0.30 s Discard threw away at the CRT boundary, so the
-# same 5.00 s of fed time becomes 5.00 s of sequence time.
 click_ui boot_policy
 wait 0.3
 expect_text "Carry"
@@ -30,7 +24,6 @@ click_ui boot_policy
 wait 0.3
 expect_text "elapsed() 4.70 / total() 7.00 s"
 
-# The feed comes up at 6 s; by 7 s the hands finish too.
 set_slider boot_time 0.75
 wait 0.3
 expect_text "Time fed · 7.00 s"
