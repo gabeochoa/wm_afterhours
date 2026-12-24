@@ -1,5 +1,3 @@
-# Tab skips disabled controls, the opted-in slider gets the full
-# keyboard, and a twenty-preset dropdown stays five rows tall.
 goto_screen focus_and_keys_lab
 resize 1280 720
 wait 0.5
@@ -11,7 +9,6 @@ assert_ui focus_keys_presets x=812 y=218 w=380 h=44
 assert_within_parents
 screenshot focus_and_keys_lab
 
-# Disabled sits between these two in the tree and on screen.
 focus_ui focus_keys_start
 wait 0.2
 tab
@@ -22,10 +19,7 @@ shift_tab
 wait 0.2
 expect_focused focus_keys_start
 
-# Known gap in this pin: BeginUIContextManager clears focus_order every
-# frame, so HandleTabbing has no previous order and eviction falls back to
-# the front instead of Landing spot. The AH unit test calls once() twice
-# without a begin frame between, which is why it passes there.
+# Known gap: focus_order clears each frame, so eviction goes to Start.
 focus_ui focus_keys_disable_me
 wait 0.2
 key ENTER
@@ -59,7 +53,6 @@ wait 0.2
 expect_text "Keyboard slider: 100%"
 screenshot focus_keys_slider_end
 
-# The opt-in is real: this slider keeps the arrows and nothing else.
 focus_ui focus_keys_arrows_slider
 wait 0.2
 key END
@@ -69,7 +62,6 @@ key RIGHT
 wait 0.2
 expect_text "Arrows slider: 51%"
 
-# Twenty rows would take the screen; the tray is exactly five.
 click_ui focus_keys_presets
 wait 0.3
 assert_ui dropdown_options_tray h=220 w=380
@@ -121,7 +113,6 @@ key ENTER
 wait 0.3
 expect_text "Selected preset: Preset 20"
 
-# A cap above the count changes nothing.
 click_ui focus_keys_quality
 wait 0.3
 assert_ui dropdown_options_tray h=132

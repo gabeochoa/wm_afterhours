@@ -1,7 +1,6 @@
 #pragma once
 
 #include "../../plugins/screen_kit/lab_chrome.h"
-#include <array>
 #include <cmath>
 #include <format>
 #include <string>
@@ -10,11 +9,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Three keyboard doors in one room: disabled controls leave the Tab
-// order (#842), an opted-in slider gets Shift, Page, Home and End
-// (#814), and a long dropdown caps its visible rows without losing
-// any choices (#833). Tree order matches the columns, so Tab reads
-// the left column first and then the dropdowns.
 struct FocusAndKeysLab : ScreenSystem<UIContext<InputAction>> {
   bool self_disabled = false;
   float keyboard_volume = 0.5f;
@@ -49,6 +43,15 @@ struct FocusAndKeysLab : ScreenSystem<UIContext<InputAction>> {
                         .with_debug_name(name));
     };
 
+    const auto dropdown_config = [&](float y, const char *name) {
+      return frame.layout(744, y, 380, 44)
+          .with_font(frame.font, pixels(19 * s))
+          .with_background(Theme::Usage::Primary)
+          .with_corner_radius(8 * s)
+          .with_dropdown_max_visible_rows(5)
+          .with_render_layer(10)
+          .with_debug_name(name);
+    };
     lab::section(frame, {0, 138, 700, 244}, "Disabled controls and Tab",
                  {.name = "focus_keys_tab_panel"});
     lab::section(frame, {0, 398, 700, 298}, "Slider keyboard, when asked",
@@ -56,8 +59,7 @@ struct FocusAndKeysLab : ScreenSystem<UIContext<InputAction>> {
     lab::section(frame, {724, 138, 420, 558}, "Dropdown row cap",
                  {.name = "focus_keys_dropdown_panel"});
 
-    // These six stay adjacent in the tree. That's what lets the e2e
-    // prove the order instead of hoping nothing else slipped between.
+    // These six stay adjacent in the tree, or Tab order proves nothing.
     control(10, "Start here", 20, 192, 200, "focus_keys_start");
     control(11, "Disabled", 240, 192, 200, "focus_keys_disabled", true);
     control(12, "After disabled", 460, 192, 220, "focus_keys_after");
@@ -102,13 +104,7 @@ struct FocusAndKeysLab : ScreenSystem<UIContext<InputAction>> {
     frame.text("Twenty presets, five rows", 744, 184, 380, 26, 19,
                {.bold = true, .key = 30});
     dropdown(context, mk(frame.root.ent(), 31), presets, preset,
-             frame.layout(744, 218, 380, 44)
-                 .with_font(frame.font, pixels(19 * s))
-                 .with_background(Theme::Usage::Primary)
-                 .with_corner_radius(8 * s)
-                 .with_dropdown_max_visible_rows(5)
-                 .with_render_layer(10)
-                 .with_debug_name("focus_keys_presets"));
+             dropdown_config(218, "focus_keys_presets"));
     frame.text(std::format("Selected preset: {}", presets[preset]), 744,
                272, 380, 26, 17, {.name = "focus_keys_preset_value"});
     frame.text("Open it and keep pressing Down. The tray stays five rows "
@@ -120,13 +116,7 @@ struct FocusAndKeysLab : ScreenSystem<UIContext<InputAction>> {
     frame.text("Three choices, same cap", 744, 500, 380, 26, 19,
                {.bold = true, .key = 33});
     dropdown(context, mk(frame.root.ent(), 34), qualities, quality,
-             frame.layout(744, 534, 380, 44)
-                 .with_font(frame.font, pixels(19 * s))
-                 .with_background(Theme::Usage::Primary)
-                 .with_corner_radius(8 * s)
-                 .with_dropdown_max_visible_rows(5)
-                 .with_render_layer(10)
-                 .with_debug_name("focus_keys_quality"));
+             dropdown_config(534, "focus_keys_quality"));
     frame.text(std::format("Quality: {}   The cap is a ceiling, not a floor",
                            qualities[quality]),
                744, 592, 380, 48, 16,

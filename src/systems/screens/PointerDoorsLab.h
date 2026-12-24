@@ -1,16 +1,11 @@
 #pragma once
 
 #include "../../plugins/screen_kit/lab_chrome.h"
-#include <array>
 #include <format>
 
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Containers that answer pointer questions from the same hit walk that
-// picks click targets (afterhours #773), plus a popover that owns its
-// anchor (#801). The cards stay plain divs, so they never become Tab
-// stops, and the readouts say who each press actually landed on.
 struct PointerDoorsLab : ScreenSystem<UIContext<InputAction>> {
   int selected = -1;
   int card_clicks = 0;
@@ -48,17 +43,23 @@ struct PointerDoorsLab : ScreenSystem<UIContext<InputAction>> {
       return div(context, mk(frame.root.ent(), id), config);
     };
 
+    const auto blank_primary = [&](int id, float x, float y, float w, float h,
+                                   const char *name) {
+      return button(context, mk(frame.root.ent(), id),
+                    frame.layout(x, y, w, h)
+                        .with_background(Theme::Usage::Primary)
+                        .with_corner_radius(8 * s)
+                        .with_debug_name(name));
+    };
     lab::section(frame, {0, 138, 700, 312}, "Project cards (plain divs)",
                  {.name = "pointer_cards_panel"});
     lab::section(frame, {724, 138, 420, 312}, "Who is on top",
                  {.name = "pointer_stack_panel"});
 
-    // Two cards nobody gave a click listener. Asking clicked() is what
-    // puts one in the hit walk for that frame.
-    constexpr std::array<const char *, 2> NAMES{"Atlas", "Beacon"};
-    constexpr std::array<const char *, 2> NOTES{
-        "Click the card to select it. The button still wins its own area.",
-        "Div only. It takes presses, but Tab never lands here."};
+    constexpr std::pair<const char *, const char *> CARDS[]{
+        {"Atlas",
+         "Click the card to select it. The button still wins its own area."},
+        {"Beacon", "Div only. It takes presses, but Tab never lands here."}};
     std::string held = "none";
     for (int i = 0; i < 2; ++i) {
       const float x = 20 + static_cast<float>(i) * 340;
@@ -70,10 +71,10 @@ struct PointerDoorsLab : ScreenSystem<UIContext<InputAction>> {
         ++card_clicks;
       }
       if (card.pressed_inside())
-        held = NAMES[i];
-      frame.text(NAMES[i], x + 18, 206, 284, 30, 23,
+        held = CARDS[i].first;
+      frame.text(CARDS[i].first, x + 18, 206, 284, 30, 23,
                  {.bold = true, .key = 20 + i * 2});
-      frame.text(NOTES[i], x + 18, 242, 280, 48, 16,
+      frame.text(CARDS[i].second, x + 18, 242, 280, 48, 16,
                  {.muted = true, .key = 21 + i * 2});
       if (i == 0 &&
           frame.button(card.ent(), "Open Atlas", 18, 100, 136,
@@ -83,20 +84,14 @@ struct PointerDoorsLab : ScreenSystem<UIContext<InputAction>> {
         ++open_clicks;
     }
     frame.text(std::format("Selected: {}    Held: {}",
-                           selected < 0 ? "none" : NAMES[selected], held),
+                           selected < 0 ? "none" : CARDS[selected].first, held),
                20, 356, 660, 26, 18, {.name = "pointer_card_state"});
     frame.text(std::format("Card clicks: {}    Open Atlas clicks: {}",
                            card_clicks, open_clicks),
                20, 386, 660, 26, 17,
                {.name = "pointer_card_counts", .muted = true});
 
-    // A queried cover really is on top, so it takes the overlap while
-    // the exposed part of the button still fires.
-    if (button(context, mk(frame.root.ent(), 30),
-               frame.layout(744, 214, 280, 58)
-                   .with_background(Theme::Usage::Primary)
-                   .with_corner_radius(8 * s)
-                   .with_debug_name("pointer_under")))
+    if (blank_primary(30, 744, 214, 280, 58, "pointer_under"))
       ++under_clicks;
     frame.text("Button under", 758, 232, 126, 24, 17, {.key = 31});
     auto cover = pressable(32, 890, 188, 234, 112, frame.theme.secondary,
@@ -108,14 +103,7 @@ struct PointerDoorsLab : ScreenSystem<UIContext<InputAction>> {
     frame.text("Takes presses in the overlap.", 908, 238, 198, 46, 16,
                {.muted = true, .key = 34});
 
-    // The veil gets only the inspector question. It can be named as the
-    // topmost thing under the pointer without eating the click meant
-    // for the button behind it.
-    if (button(context, mk(frame.root.ent(), 40),
-               frame.layout(744, 326, 380, 50)
-                   .with_background(Theme::Usage::Primary)
-                   .with_corner_radius(8 * s)
-                   .with_debug_name("pointer_through")))
+    if (blank_primary(40, 744, 326, 380, 50, "pointer_through"))
       ++through_clicks;
     frame.text("Click through", 756, 339, 98, 24, 16, {.key = 44});
     auto veil = div(
@@ -140,10 +128,9 @@ struct PointerDoorsLab : ScreenSystem<UIContext<InputAction>> {
 
     lab::section(frame, {0, 466, 1144, 230}, "Branch popover",
                  {.name = "pointer_popover_panel"});
-    constexpr std::array<const char *, 3> BRANCHES{"main", "release/2.4",
+    constexpr const char *BRANCHES[]{"main", "release/2.4",
                                                     "fix/tab-focus"};
-    // Don't flip branch_open for this click. The anchor spelling owns
-    // the toggle, which is the whole point of #801.
+    // Don't flip branch_open here: the anchor owns the toggle.
     auto anchor = button(
         context, mk(frame.root.ent(), 50),
         frame.layout(20, 514, 240, 44)

@@ -64,9 +64,7 @@ static void configure_validation() {
   config.highlight_violations = true; // Draw red borders on violations
 }
 
-// Page keys belong to a focused slider before they belong to the gallery.
-// An opted-in slider pages its value with them; cycling screens instead
-// made that keyboard unreachable in the very labs meant to show it.
+// Page keys belong to a focused slider before the gallery.
 static bool focused_slider_claims_page_keys() {
   auto *ctx =
       afterhours::EntityHelper::get_singleton_cmp<UIContext<InputAction>>();

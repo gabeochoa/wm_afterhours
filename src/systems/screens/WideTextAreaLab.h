@@ -7,10 +7,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// An unwrapped text area that scrolls to the end of its own line
-// (afterhours #775). The view follows the caret, the horizontal wheel
-// moves it too, and clicks map to the text you can actually see. The
-// wrapped copy below is the control: it never travels sideways.
 struct WideTextAreaLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr const char *LOG =
       "render frame 1842  scene=harbor_dusk  "
@@ -37,6 +33,22 @@ struct WideTextAreaLab : ScreenSystem<UIContext<InputAction>> {
                 "the tail of the line instead of pinning a lying caret.",
                 {.title_name = "wide_text_title"});
 
+    const auto make_area = [&](int id, std::string &value, float x, float y,
+                               float w, float h, float size, float line,
+                               bool wrap, const char *name) {
+      return text_area(context, mk(frame.root.ent(), id), value,
+                       frame.layout(x, y, w, h)
+                           .with_font(frame.font, pixels(size * s))
+                           .with_line_height(pixels(line * s))
+                           .with_custom_background(frame.theme.raised_surface())
+                           .with_word_wrap(wrap)
+                           .with_debug_name(name));
+    };
+    const auto scroll_x = [](ElementResult &area) {
+      return area.ent()
+          .get<afterhours::text_input::HasTextAreaState>()
+          .scroll_offset_x;
+    };
     lab::section(frame, {0, 138, 800, 282}, "Render log (wrap off)",
                  {.name = "wide_text_panel"});
     lab::section(frame, {0, 436, 800, 260}, "Same log, wrapping on",
@@ -44,14 +56,8 @@ struct WideTextAreaLab : ScreenSystem<UIContext<InputAction>> {
     lab::section(frame, {824, 138, 320, 558}, "What follows",
                  {.name = "wide_text_notes_panel"});
 
-    auto area = text_area(
-        context, mk(frame.root.ent(), 10), wide,
-        frame.layout(20, 196, 760, 132)
-            .with_font(frame.font, pixels(18 * s))
-            .with_line_height(pixels(27 * s))
-            .with_custom_background(frame.theme.raised_surface())
-            .with_word_wrap(false)
-            .with_debug_name("wide_text_area"));
+    auto area = make_area(10, wide, 20, 196, 760, 132, 18, 27, false,
+                          "wide_text_area");
     const auto &state =
         area.ent().get<afterhours::text_input::HasTextAreaState>();
     const bool tail = state.scroll_offset_x > 100.f;
@@ -64,18 +70,11 @@ struct WideTextAreaLab : ScreenSystem<UIContext<InputAction>> {
                "back; Shift+wheel scrolls without moving the caret.",
                20, 376, 760, 26, 16, {.muted = true, .key = 11});
 
-    auto control = text_area(context, mk(frame.root.ent(), 20), wrapped,
-                             frame.layout(20, 494, 760, 124)
-                                 .with_font(frame.font, pixels(18 * s))
-                                 .with_line_height(pixels(27 * s))
-            .with_custom_background(frame.theme.raised_surface())
-                                 .with_word_wrap(true)
-                                 .with_debug_name("wide_text_wrapped"));
+    auto control = make_area(20, wrapped, 20, 494, 760, 124, 18, 27, true,
+                             "wide_text_wrapped");
     frame.text(std::format(
                    "Wrapped scroll: {:.0f}px    Rows take the width instead",
-                   control.ent()
-                       .get<afterhours::text_input::HasTextAreaState>()
-                       .scroll_offset_x),
+                   scroll_x(control)),
                20, 634, 760, 26, 17,
                {.name = "wide_text_wrapped_readout", .muted = true});
 
@@ -86,17 +85,10 @@ struct WideTextAreaLab : ScreenSystem<UIContext<InputAction>> {
                844, 196, 280, 150, 16, {.muted = true, .key = 30});
     frame.text("Nothing to travel", 844, 372, 280, 26, 19,
                {.bold = true, .key = 31});
-    auto small = text_area(context, mk(frame.root.ent(), 32), short_line,
-                           frame.layout(844, 406, 280, 76)
-                               .with_font(frame.font, pixels(17 * s))
-                               .with_line_height(pixels(25 * s))
-            .with_custom_background(frame.theme.raised_surface())
-                               .with_word_wrap(false)
-                               .with_debug_name("wide_text_short"));
+    auto small = make_area(32, short_line, 844, 406, 280, 76, 17, 25, false,
+                           "wide_text_short");
     frame.text(std::format("Short scroll: {:.0f}px",
-                           small.ent()
-                               .get<afterhours::text_input::HasTextAreaState>()
-                               .scroll_offset_x),
+                           scroll_x(small)),
                844, 496, 280, 26, 16,
                {.name = "wide_text_short_readout", .muted = true});
     frame.text("There's no horizontal scrollbar, matching the vertical "
