@@ -1,7 +1,3 @@
-# Gaussian shadow lab: the same number as a layered spread and as a CSS
-# blur radius, then the window, mini-window and popover tokens, and spread.
-# shadow_gaussian comes from draw capture, so the masks really painted.
-
 goto_screen gaussian_shadow_lab
 resize 1280 720
 wait 0.5
