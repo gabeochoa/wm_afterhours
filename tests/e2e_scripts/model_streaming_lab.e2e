@@ -1,0 +1,42 @@
+# LOD chain at real distances, and lazy models arriving one pump at a
+# time. The readouts come from the batcher's stats and the library's own
+# load states, so a routing or queue change fails here first.
+goto_screen model_streaming_lab
+resize 1280 720
+wait 0.8
+expect_text "Models near, cards far"
+expect_text "the real model"
+expect_text "both, dithered"
+expect_text "baked cards"
+expect_text "120m  |  nothing"
+expect_text "arch: loaded"
+expect_text "lantern: pending"
+expect_text "promised 4.41m"
+assert_ui ms_level_0 w=292 h=220
+assert_ui ms_scene w=760 h=300
+assert_within_parents
+screenshot model_streaming_lab
+
+click_ui ms_pump
+wait 0.5
+expect_text "lantern: loaded"
+expect_text "compass: pending"
+screenshot model_streaming_lab_2
+
+click_ui ms_pump
+wait 0.5
+expect_text "compass: loaded"
+expect_text "Start over"
+screenshot model_streaming_lab_3
+
+click_ui ms_pump
+wait 0.5
+expect_text "arch: pending"
+screenshot model_streaming_lab_0
+
+resize 1920 1080
+wait 0.3
+assert_ui ms_scene w=1140 h=450
+assert_within_parents
+resize 1280 720
+wait 0.3
