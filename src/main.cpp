@@ -388,7 +388,7 @@ int main(int argc, char *argv[]) {
 
     int result = run_e2e_tests(e2e_args, runner, cmdl["--profile"]);
     afterhours::ui::text_stroke::clear_cache();
-    // Render targets go while the context that owns them is still up.
+    // Render targets go while their context is still up.
     afterhours::clear_backdrop_blur_targets();
     afterhours::clear_rounded_clip_targets();
     mainRT.reset();
@@ -498,7 +498,7 @@ int main(int argc, char *argv[]) {
   Settings::get().write_save_file();
 
   afterhours::ui::text_stroke::clear_cache();
-  // Render targets go while the context that owns them is still up.
+  // Render targets go while their context is still up.
   afterhours::clear_backdrop_blur_targets();
   afterhours::clear_rounded_clip_targets();
   mainRT.reset();

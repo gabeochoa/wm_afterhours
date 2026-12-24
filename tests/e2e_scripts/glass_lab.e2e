@@ -1,7 +1,3 @@
-# Glass lab: a composer over ordinary widgets, with the radius the
-# reference lets a person choose, then the same hard edge at radius 12,
-# radius 40 and no saturation. texture_rounded is the blurred composite.
-
 goto_screen glass_lab
 resize 1280 720
 wait 0.5

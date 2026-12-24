@@ -1,25 +1,17 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../../theme_presets.h"
 #include "../ExampleScreenRegistry.h"
 #include "../shapes.h"
-#include <afterhours/ah.h>
 #include <array>
 #include <format>
 #include <string>
+#include <tuple>
 
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
 #include "../../plugins/screen_kit/screen_scaffold.h"
 
-// with_backdrop_blur. The backdrop is ordinary widgets painted before the
-// card -- a hard light edge, circles, and type -- because glass as a
-// material has to resolve whatever is already under it, including the
-// bright things just outside its corners. The composer over it stays sharp,
-// which is the part an app-side post pass gets wrong.
 struct GlassLab : ScreenSystem<UIContext<InputAction>> {
   int radius = 24;
 
@@ -75,14 +67,12 @@ struct GlassLab : ScreenSystem<UIContext<InputAction>> {
       afterhours::draw_rectangle(r, theme.secondary);
       afterhours::draw_rectangle(
           {r.x + r.width * .58f, r.y, r.width * .42f, r.height}, theme.font);
-      afterhours::draw_circle_v({r.x + 150 * s, r.y + 70 * s}, 86 * s,
-                                theme.warning);
-      afterhours::draw_circle_v({r.x + 360 * s, r.y + 250 * s}, 110 * s,
-                                theme.success);
-      afterhours::draw_circle_v({r.x + 620 * s, r.y + 60 * s}, 72 * s,
-                                theme.error);
-      afterhours::draw_circle_v({r.x + 750 * s, r.y + 260 * s}, 96 * s,
-                                theme.primary);
+      for (const auto &[x, y, radius, color] : std::array{
+               std::tuple{150.f, 70.f, 86.f, theme.warning},
+               std::tuple{360.f, 250.f, 110.f, theme.success},
+               std::tuple{620.f, 60.f, 72.f, theme.error},
+               std::tuple{750.f, 260.f, 96.f, theme.primary}})
+        afterhours::draw_circle_v({r.x + x * s, r.y + y * s}, radius * s, color);
       for (int i = 0; i < 12; ++i)
         afterhours::draw_rectangle({r.x + static_cast<float>(i) * 28 * s,
                                     r.y + r.height - 44 * s, 14 * s, 44 * s},
@@ -141,6 +131,9 @@ struct GlassLab : ScreenSystem<UIContext<InputAction>> {
                      .with_debug_name(name));
     };
 
+    const auto place = [&](auto config) {
+      return div(context, mk(frame.root.ent(), next++), config);
+    };
     text("Glass", 48, 20, 600, 42, 32, "glass_title", false, true);
 
     panel(48, 84, 880, 360, "glass_main_panel");
@@ -149,8 +142,7 @@ struct GlassLab : ScreenSystem<UIContext<InputAction>> {
 
     backdrop(72, 108, 832, 312, true, "glass_backdrop");
     text("BACKDROP", 96, 330, 560, 72, 64, "glass_backdrop_type", false, true);
-    auto composer = div(context, mk(frame.root.ent(), next++),
-                        glass(168, 164, 640, 200, static_cast<float>(radius),
+    auto composer = place(glass(168, 164, 640, 200, static_cast<float>(radius),
                               1.25f, "glass_composer"));
     child_text(composer.ent(), "Composer", 32, 28, 300, 24, "glass_heading");
     div(context, mk(composer.ent(), next++),
@@ -183,20 +175,17 @@ struct GlassLab : ScreenSystem<UIContext<InputAction>> {
     text(std::format("Radius {}, saturation 1.25", radius), 976, 372, 232, 48,
          16, "glass_radius_value", true);
 
-    const std::array<float, 3> columns{{48.f, 451.f, 854.f}};
-    const std::array<const char *, 3> headings{
-        {"Radius 12", "Radius 40", "Saturation 0"}};
-    const std::array<const char *, 3> names{
-        {"glass_small", "glass_large", "glass_grey"}};
-    const std::array<float, 3> blurs{{12.f, 40.f, 24.f}};
-    for (size_t i = 0; i < columns.size(); ++i) {
-      panel(columns[i], 468, 378, 204, std::format("glass_panel_{}", i));
-      text(headings[i], columns[i] + 24, 484, 330, 30, 20, "", false, true);
-      backdrop(columns[i] + 24, 524, 330, 104, false,
-               std::format("glass_edge_{}", i));
-      div(context, mk(frame.root.ent(), next++),
-          glass(columns[i] + 88, 538, 202, 76, blurs[i], i == 2 ? 0.f : 1.2f,
-                names[i]));
+    struct Specimen { const char *heading, *name; float blur, saturation; };
+    const std::array<Specimen, 3> specimens{{{"Radius 12", "glass_small", 12, 1.2f},
+        {"Radius 40", "glass_large", 40, 1.2f},
+        {"Saturation 0", "glass_grey", 24, 0}}};
+    for (size_t i = 0; i < specimens.size(); ++i) {
+      const float x = 48 + i * 403.f;
+      panel(x, 468, 378, 204, std::format("glass_panel_{}", i));
+      text(specimens[i].heading, x + 24, 484, 330, 30, 20, "", false, true);
+      backdrop(x + 24, 524, 330, 104, false, std::format("glass_edge_{}", i));
+      place(glass(x + 88, 538, 202, 76, specimens[i].blur,
+                  specimens[i].saturation, specimens[i].name));
     }
   }
 };
