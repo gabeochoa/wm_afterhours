@@ -1,0 +1,25 @@
+# One directional shadow map over the village. Evening swings the light
+# around and the depth pass runs again.
+goto_screen shadow_village_lab
+resize 1280 720
+wait 0.5
+expect_text "Shadow village"
+expect_text "Morning light"
+expect_text "1024 map, 3x3 PCF"
+assert_ui shadow_viewport w=1144 h=464
+assert_within_parents
+screenshot shadow_village_lab
+
+click_ui shadow_evening
+wait 0.3
+expect_text "Evening light"
+expect_no_text "Morning light"
+screenshot shadow_village_evening
+
+click_ui shadow_morning
+wait 0.3
+expect_text "Morning light"
+resize 1024 768
+wait 0.3
+assert_within_parents
+screenshot shadow_village_small
