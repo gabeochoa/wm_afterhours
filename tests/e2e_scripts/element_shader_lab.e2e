@@ -1,0 +1,32 @@
+# One program through the batched renderer, with per-element blocks,
+# progress and clip masks. Pixels are the screenshot's job; this pins the
+# geometry, the valid program and the stepped transition.
+goto_screen element_shader_lab
+resize 1280 720
+wait 0.5
+expect_text "One program, every element's own values"
+expect_text "Program valid: base, accent and u_progress declared."
+expect_text "insets cross: nothing paints"
+expect_text "the next element still paints"
+assert_ui es_progress_0 x=40 w=240 h=92
+assert_ui es_progress_1 x=280 w=240 h=92
+assert_ui es_block_3 x=940 w=300
+assert_ui es_clip_closed w=224 h=96
+assert_ui es_live w=1200 h=72
+expect_text "progress 0.50, wipe clipped to match"
+assert_within_parents
+screenshot element_shader_lab
+
+click_ui es_step
+wait 0.3
+expect_text "progress 0.75, wipe clipped to match"
+click_ui es_step
+wait 0.3
+expect_text "progress 1.00, wipe clipped to match"
+
+resize 1920 1080
+wait 0.3
+assert_ui es_progress_0 w=360
+assert_within_parents
+resize 1280 720
+wait 0.3
