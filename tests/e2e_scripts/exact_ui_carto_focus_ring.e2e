@@ -1,6 +1,3 @@
-# One object owns the ring, so the script moves it: resting halo and lift,
-# the hover offset opening it outward, a real 0.16s transition that settles,
-# the compass keeping its own halo spread, and the reduced-motion snap.
 goto_screen carto_focus_ring_lab
 resize 1280 720
 mouse_move 640 690
@@ -13,28 +10,21 @@ expect_text "Ring: chart  ·  5px out  ·  halo 13  ·  hover 0%  ·  arrived 10
 assert_within_parents
 screenshot carto_focus_ring_lab
 
-# Hover moves the focused object's ring from 5px to 12px out. The halo
-# rides with it, which is what Cartographer's desk hand-draws today.
 mouse_move 322 362
 wait 0.6
 expect_text "Ring: chart  ·  12px out  ·  halo 13  ·  hover 100%  ·  arrived 100%"
 screenshot carto_focus_ring_hover
 
-# The pointer leaves and the ring walks back over the same duration.
 mouse_move 640 690
 wait 0.6
 expect_text "Ring: chart  ·  5px out"
 
-# Tab runs the transition on the next object and it finishes settled,
-# rather than arriving instantly or sticking part-way.
 enable_animations
 tab
 wait 0.8
 expect_focused carto_ring_journal
 expect_text "Ring: journal  ·  5px out  ·  halo 13  ·  hover 0%  ·  arrived 100%"
 
-# The compass overrides only its spread. Hover and lift still come from
-# the theme, so hovering it opens the ring just as far.
 tab
 wait 0.8
 expect_focused carto_ring_compass
@@ -44,7 +34,6 @@ wait 0.6
 expect_text "Ring: compass  ·  12px out  ·  halo 6  ·  hover 100%"
 screenshot carto_focus_ring_compass
 
-# Reduced motion snaps instead of animating.
 disable_animations
 mouse_move 640 690
 wait 0.1

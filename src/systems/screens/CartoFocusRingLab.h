@@ -8,12 +8,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// The surveyor's desk, where the focused object needs more than a form
-// control's outline. The theme carries the halo, lift and 0.16s transition;
-// the compass overrides just its halo spread, and the rest still comes from
-// the theme. Only one object owns the ring at a time, which is the real
-// shape of the feature, so Tab moves it rather than the screen drawing
-// four states side by side.
 struct CartoFocusRingLab : ScreenSystem<UIContext<InputAction>> {
   bool seeded_focus = false;
   std::string opened = "Nothing opened yet";
@@ -62,22 +56,33 @@ struct CartoFocusRingLab : ScreenSystem<UIContext<InputAction>> {
     }};
 
     std::array<afterhours::Entity *, 3> ents{};
-    // The chart, with the straits drawn from ordinary imm children.
-    auto chart_config = frame.layout(124, 182, 396, 360)
-                            .with_custom_background(frame.theme.surface)
-                            .with_border(frame.theme.control_border(), 1)
-                            .with_corner_radius(8 * s)
-                            .with_focus_ring_offset(-5 * s)
-                            .with_debug_name("carto_ring_chart");
-    auto chart = button(context, mk(frame.root.ent(), 8101), chart_config);
-    if (chart)
-      opened = "Opened: chart of the straits";
-    ents[0] = &chart.ent();
-    div(context, mk(chart.ent(), 0),
-        frame.layout(180, 54, 190, 92)
-            .with_custom_background(frame.theme.secondary)
-            .with_corner_radius(46 * s)
-            .with_ignore_pointer_events());
+    auto object = [&](int i, auto bg, auto border, float bw, const char *msg) {
+      const auto &o = OBJECTS[i];
+      auto config = frame.layout(o.x, o.y, o.w, o.h)
+                        .with_custom_background(bg)
+                        .with_border(border, bw)
+                        .with_corner_radius(o.radius * s)
+                        .with_focus_ring_offset(-5 * s)
+                        .with_debug_name(o.name);
+      if (i == 2) // compass only: the rest resolves from the theme
+        config.with_focus_ring_style({.halo_spread = 6 * s});
+      auto result = button(context, mk(frame.root.ent(), 8101 + i * 100), config);
+      if (result)
+        opened = msg;
+      ents[i] = &result.ent();
+      return result;
+    };
+    auto fill = [&](afterhours::Entity &parent, int key, float x, float y,
+                    float w, float h, auto color, float radius = 0) {
+      div(context, mk(parent, key),
+          frame.layout(x, y, w, h)
+              .with_custom_background(color)
+              .with_corner_radius(radius * s)
+              .with_ignore_pointer_events());
+    };
+    auto chart = object(0, frame.theme.surface, frame.theme.control_border(),
+                        1, "Opened: chart of the straits");
+    fill(chart.ent(), 0, 180, 54, 190, 92, frame.theme.secondary, 46);
     for (int i = 0; i < 3; ++i) {
       const float inset = static_cast<float>(i) * 26;
       div(context, mk(chart.ent(), 10 + i),
@@ -90,66 +95,27 @@ struct CartoFocusRingLab : ScreenSystem<UIContext<InputAction>> {
               .with_ignore_pointer_events());
     }
     for (int i = 0; i < 6; ++i)
-      div(context, mk(chart.ent(), 20 + i),
-          frame
-              .layout(48 + static_cast<float>(i) * 58,
-                      250 - static_cast<float>(i) * 18, 10, 10)
-              .with_custom_background(frame.theme.error)
-              .with_corner_radius(5 * s)
-              .with_ignore_pointer_events());
+      fill(chart.ent(), 20 + i, 48 + static_cast<float>(i) * 58,
+           250 - static_cast<float>(i) * 18, 10, 10, frame.theme.error, 5);
     frame.text(chart.ent(), "Chart of the straits", 28, 312, 340, 30, 21,
                {.name = "carto_ring_chart_label", .bold = true});
 
-    auto journal = button(context, mk(frame.root.ent(), 8201),
-                          frame.layout(580, 182, 252, 360)
-                              .with_custom_background(frame.theme.accent)
-                              .with_border(frame.theme.control_border(), 1)
-                              .with_corner_radius(10 * s)
-                              .with_focus_ring_offset(-5 * s)
-                              .with_debug_name("carto_ring_journal"));
-    if (journal)
-      opened = "Opened: field journal";
-    ents[1] = &journal.ent();
-    div(context, mk(journal.ent(), 0),
-        frame.layout(0, 0, 26, 360)
-            .with_custom_background(frame.theme.primary)
-            .with_ignore_pointer_events());
+    auto journal = object(1, frame.theme.accent, frame.theme.control_border(),
+                          1, "Opened: field journal");
+    fill(journal.ent(), 0, 0, 0, 26, 360, frame.theme.primary);
     frame.text(journal.ent(), "Field journal", 48, 44, 180, 32, 23,
                {.name = "carto_ring_journal_label", .bold = true});
     frame.text(journal.ent(), "the valley, day nine", 48, 82, 180, 26, 16,
                {.name = "carto_ring_journal_note", .muted = true});
     for (int i = 0; i < 5; ++i)
-      div(context, mk(journal.ent(), 10 + i),
-          frame.layout(48, 150 + static_cast<float>(i) * 34, 158, 3)
-              .with_custom_background(frame.theme.font_muted)
-              .with_ignore_pointer_events());
+      fill(journal.ent(), 10 + i, 48, 150 + static_cast<float>(i) * 34, 158,
+           3, frame.theme.font_muted);
 
-    // Only the spread is the compass's own. Hover offset, lift and the
-    // transition resolve from the theme, field by field.
-    auto compass = button(context, mk(frame.root.ent(), 8301),
-                          frame.layout(892, 214, 240, 240)
-                              .with_custom_background(frame.theme.surface)
-                              .with_border(frame.theme.primary, 4)
-                              .with_corner_radius(120 * s)
-                              .with_focus_ring_offset(-5 * s)
-                              .with_focus_ring_style({.halo_spread = 6 * s})
-                              .with_debug_name("carto_ring_compass"));
-    if (compass)
-      opened = "Opened: brass compass";
-    ents[2] = &compass.ent();
-    div(context, mk(compass.ent(), 0),
-        frame.layout(116, 28, 8, 184)
-            .with_custom_background(frame.theme.font_muted)
-            .with_ignore_pointer_events());
-    div(context, mk(compass.ent(), 1),
-        frame.layout(28, 116, 184, 8)
-            .with_custom_background(frame.theme.font_muted)
-            .with_ignore_pointer_events());
-    div(context, mk(compass.ent(), 2),
-        frame.layout(112, 36, 16, 84)
-            .with_custom_background(frame.theme.error)
-            .with_corner_radius(8 * s)
-            .with_ignore_pointer_events());
+    auto compass = object(2, frame.theme.surface, frame.theme.primary, 4,
+                          "Opened: brass compass");
+    fill(compass.ent(), 0, 116, 28, 8, 184, frame.theme.font_muted);
+    fill(compass.ent(), 1, 28, 116, 184, 8, frame.theme.font_muted);
+    fill(compass.ent(), 2, 112, 36, 16, 84, frame.theme.error, 8);
     frame.text(compass.ent(), "N", 106, 6, 28, 26, 19,
                {.name = "carto_ring_compass_n", .bold = true});
     frame.text(
@@ -161,11 +127,7 @@ struct CartoFocusRingLab : ScreenSystem<UIContext<InputAction>> {
       seeded_focus = true;
     }
 
-    // The readout reads the transition the renderer advanced last frame.
-    // Resolving focus_ring_for here instead looks like the honest thing
-    // and isn't: hot_id isn't known until after the build, and the
-    // frame-index guard then stops the renderer stepping the transition
-    // again, so hover never happens at all.
+    // Read last frame's transition: resolving here blocks the renderer's step.
     std::string readout = "Ring: none";
     for (int i = 0; i < 3; ++i) {
       if (context.visual_focus_id != ents[i]->id)
