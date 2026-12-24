@@ -286,7 +286,7 @@ struct FileTreeShowcase : ScreenSystem<UIContext<InputAction>> {
         }, box(552, 298, 572, 274).with_overflow(Overflow::Scroll, Axis::X)
               .with_custom_background({17, 24, 36, 255}).with_debug_name("file_preview"));
     auto &preview_scroll = preview.ent().get<HasScrollView>();
-    preview_scroll.scroll_speed = 36 * s;
+    preview_scroll.scroll_speed = pixels(36 * s);
     if (changed_preview) {
       preview_scroll.scroll_offset = {};
       preview_scroll.scroll_target = {};

@@ -1,0 +1,119 @@
+# Scroll physics and targeting. The offsets are read off the live scroll
+# views, and the screen remembers peak velocity and the deepest stretch,
+# so a settled assertion can still prove the motion happened.
+goto_screen scroll_physics_lab
+resize 1280 720
+mouse_move 20 20
+wait 0.5
+expect_text "Scroll physics"
+assert_ui sp_physics scroll_y=0
+assert_ui sp_default_bar scroll_y=0
+assert_ui sp_optout scroll_y=0
+expect_text "Offset 0 px, progress hook 0%"
+expect_text "Entered 9 rows, peak 0 px/s"
+expect_text "Drawn 6, hit 16"
+expect_text "Drawn 6, hit 6"
+expect_text "Default speed: 20 px a notch, now a Size"
+screenshot scroll_physics_lab
+# Only the bottom edge hides anything at rest, and the bar is 6 px until
+# the pointer is on its hit track.
+expect_drawn_at gradient_v x=88 y=526 w=344 h=28 tol=1
+mouse_move_ui sp_physics 340 40
+wait 0.3
+expect_drawn_at rectangle_rounded x=420 y=254 w=12 h=300 tol=1
+
+# --- keyboard: PageDown is a viewport, End and Home are the ends ----------
+# The gallery cycles screens with these keys, so staying on this screen is
+# half of what these assertions prove.
+mouse_move_ui sp_physics
+wait 0.2
+key PAGEDOWN
+wait 2.2
+assert_ui sp_physics scroll_y=300
+expect_text "Offset 300 px, progress hook 38%"
+# Eight rows came in; the ones that stayed weren't announced twice.
+expect_text "Entered 17 rows"
+key END
+wait 2.2
+assert_ui sp_physics scroll_y=780
+expect_text "Chapter 30"
+expect_drawn_at gradient_v x=88 y=254 w=344 h=28 tol=1
+key PAGEUP
+wait 2.2
+assert_ui sp_physics scroll_y=480
+key HOME
+wait 2.2
+assert_ui sp_physics scroll_y=0
+
+# --- momentum: one flick carries to its target ----------------------------
+# Eight notches at 60 px. A plain lerp never holds 2400 px/s, and the old
+# hard clamp had no velocity at all.
+scroll_wheel_ui sp_physics 0 -8
+wait 2.0
+assert_ui sp_physics scroll_y=480
+expect_text "peak 2400 px/s"
+screenshot scroll_physics_momentum
+
+# --- glide to the end, then rubber-band past it -----------------------------
+click_ui sp_glide_end
+wait 2.2
+assert_ui sp_physics scroll_y=780
+scroll_wheel_ui sp_physics 0 -4
+wait 0.15
+screenshot scroll_physics_stretched
+wait 2.2
+# The spring brought it back to exactly the end, not near it.
+assert_ui sp_physics scroll_y=780
+expect_text "Deepest stretch 92 px past an end"
+click_ui sp_glide_top
+wait 2.2
+assert_ui sp_physics scroll_y=0
+
+# --- the default target: the same press, two bars --------------------------
+# 12 px in from the right edge, on the thumb, then dragged down. The
+# default hit target is 16 so it takes the thumb; the old 6 px target
+# treats the press as content and the list never moves.
+mouse_down_ui sp_default_bar 140 30
+wait 0.1
+mouse_move_ui sp_default_bar 140 80
+wait 0.03
+mouse_move_ui sp_default_bar 140 150
+mouse_up
+wait 0.3
+assert_ui sp_default_bar scroll_y=360
+# Released while moving, so the 100 ms pointer history has a speed to report.
+expect_no_text "Last release: 0 px/s"
+mouse_down_ui sp_old_bar 140 30
+wait 0.1
+mouse_move_ui sp_old_bar 140 150
+mouse_up
+wait 0.3
+assert_ui sp_old_bar scroll_y=0
+screenshot scroll_physics_targets
+
+# --- an opted-out panel takes no wheel and no thumb ------------------------
+scroll_wheel_ui sp_optout 0 -6
+wait 0.3
+assert_ui sp_optout scroll_y=0
+scroll_wheel_ui sp_live 0 -6
+wait 0.3
+assert_ui sp_live scroll_y=120
+mouse_down_ui sp_optout 157 30
+wait 0.1
+mouse_move_ui sp_optout 157 150
+wait 0.05
+mouse_up
+wait 0.3
+assert_ui sp_optout scroll_y=0
+click_ui sp_optout_toggle
+wait 0.2
+expect_text "Ignored pointer"
+scroll_wheel_ui sp_optout 0 -6
+wait 0.3
+assert_ui sp_optout scroll_y=0
+assert_ui sp_live scroll_y=120
+screenshot scroll_physics_optout
+
+resize 1024 768
+wait 0.4
+assert_within_parents
