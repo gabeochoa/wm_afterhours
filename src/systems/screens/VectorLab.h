@@ -1,14 +1,5 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../../theme_presets.h"
-#include <afterhours/ah.h>
-
-using namespace afterhours::ui;
-using namespace afterhours::ui::imm;
-
-#include "../../plugins/screen_kit/screen_scaffold.h"
 #include "../ExampleScreenRegistry.h"
 #include "../shapes.h"
 #include <afterhours/src/arc_segments.h>
@@ -17,11 +8,11 @@ using namespace afterhours::ui::imm;
 #include <cmath>
 #include <string>
 
-// Paths, circle chords and pixel radii. The path specimens are widget
-// paint rather than a draw callback, so they keep the renderer's clip and
-// order; the rim strip is a real r=900 circle at one to one, with the 36
-// chords raylib used to ask for painted over it, because at the sizes a
-// screen usually draws the difference is the point and also invisible.
+using namespace afterhours::ui;
+using namespace afterhours::ui::imm;
+
+#include "../../plugins/screen_kit/screen_scaffold.h"
+
 struct VectorLab : ScreenSystem<UIContext<InputAction>> {
   bool show_old_chords = true;
 
@@ -67,6 +58,9 @@ struct VectorLab : ScreenSystem<UIContext<InputAction>> {
                      .with_debug_name(name));
     };
 
+    const auto host = [&](int id, auto config) {
+      return div(context, mk(frame.root.ent(), id), config);
+    };
     text(0, "Vector shapes", 48, 20, 700, 42, 32, "vector_lab_title", false,
          true);
     if (button(context, mk(frame.root.ent(), 1),
@@ -88,9 +82,6 @@ struct VectorLab : ScreenSystem<UIContext<InputAction>> {
     text(12, "Rounded rectangles in pixels", 72, 488, 500, 30, 20, "", false,
          true);
 
-    // A speech tail is two concave corners, which is what a fan cannot
-    // fill. Authored in design units and scaled as a path, corners and
-    // all, rather than by multiplying every point at the call site.
     afterhours::Path bubble;
     bubble.move_to(44, 16)
         .line_to(288, 16)
@@ -125,8 +116,7 @@ struct VectorLab : ScreenSystem<UIContext<InputAction>> {
     const auto scaled = [s](const afterhours::Path &path) {
       return path.transformed({0.f, 0.f}, {s, s});
     };
-    div(context, mk(frame.root.ent(), 20),
-        frame.layout(72, 136, 520, 296)
+    host(20, frame.layout(72, 136, 520, 296)
             .with_path_filled(scaled(bubble), theme.primary)
             .with_path_filled(scaled(star), warm)
             .with_path_stroked(
@@ -137,19 +127,15 @@ struct VectorLab : ScreenSystem<UIContext<InputAction>> {
     text(21, "One outline,", 120, 196, 240, 30, 22, "", false, true);
     text(22, "tail and all", 120, 230, 240, 30, 22, "", false, true);
 
-    div(context, mk(frame.root.ent(), 30),
-        frame.layout(664, 132, 544, 144)
+    host(30, frame.layout(664, 132, 544, 144)
             .with_ignore_pointer_events()
             .with_debug_name("vector_circles")
             .with_on_draw_fg([s, theme, warm](RectangleType r) {
               const float y = r.y + 72 * s;
               afterhours::draw_circle_v({r.x + 92 * s, y}, 68 * s,
                                         theme.primary);
-              // No count asked for, so the ring gets the disc's rim rather
-              // than the coarser heuristic raylib would have picked.
               afterhours::draw_ring(r.x + 272 * s, y, 46 * s, 68 * s, 0,
                                     theme.accent);
-              // An explicit count is still that polygon.
               afterhours::draw_ring_segment(r.x + 452 * s, y, 0.f, 68 * s,
                                             0.f, 360.f, 8, warm);
             }));
@@ -164,8 +150,7 @@ struct VectorLab : ScreenSystem<UIContext<InputAction>> {
                      std::lround(rim_radius),
                      afterhours::arc::segments_for_radius(rim_radius)),
          664, 314, 544, 24, 16, "vector_rim_readout", true);
-    div(context, mk(frame.root.ent(), 35),
-        frame.layout(664, 344, 544, 80)
+    host(35, frame.layout(664, 344, 544, 80)
             .with_custom_background(theme.background)
             .with_ignore_pointer_events()
             .with_debug_name("vector_rim")
@@ -190,22 +175,17 @@ struct VectorLab : ScreenSystem<UIContext<InputAction>> {
     text(41, "Capsule", 484, 524, 208, 24, 16, "", true);
     text(42, "Top corners only", 732, 524, 200, 24, 16, "", true);
     text(43, "Rotated", 948, 524, 208, 24, 16, "", true);
-    div(context, mk(frame.root.ent(), 44),
-        frame.layout(72, 556, 1136, 124)
+    host(44, frame.layout(72, 556, 1136, 124)
             .with_ignore_pointer_events()
             .with_debug_name("vector_rounded")
             .with_on_draw_fg([s, theme, warm, mint](RectangleType r) {
               const auto rect = [r, s](float x, float y, float w, float h) {
                 return RectangleType{r.x + x * s, r.y + y * s, w * s, h * s};
               };
-              // One token, two heights: a fraction of the short side would
-              // have given these different corners.
               afterhours::draw_rectangle_rounded_radius(
                   rect(0, 8, 220, 108), 16 * s, theme.primary, 16);
               afterhours::draw_rectangle_rounded_radius(
                   rect(240, 8, 132, 44), 16 * s, theme.primary, 16);
-              // Half the short side. The old fraction cap stopped at a
-              // quarter of it, so this shape could not be asked for.
               afterhours::draw_rectangle_rounded_radius(
                   rect(412, 36, 208, 56), 28 * s, mint, 16);
               afterhours::draw_rectangle_rounded_lines_radius(
