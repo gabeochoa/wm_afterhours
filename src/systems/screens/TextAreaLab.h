@@ -85,8 +85,6 @@ struct TextAreaLab : ScreenSystem<UIContext<InputAction>> {
     text(10, "Scripts can assert a multi-line field: expect_input_text composer \"hello\\nworld\".",
          660, 360, 560, 52, 17);
 
-    // Caller padding, caret and selection ink, and the geometry the widget
-    // built, for whoever paints a hint or a box around it.
     text(20, "Geometry", 32, 476, 560, 30, 21);
     auto selection = theme.success;
     selection.a = 150;

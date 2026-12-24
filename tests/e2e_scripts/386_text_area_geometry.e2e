@@ -1,5 +1,3 @@
-# geometry(): caller padding honoured, the published origin where the text
-# call actually drew, and the caller's caret and selection ink.
 goto_screen text_area_lab
 resize 1280 720
 wait 0.5
