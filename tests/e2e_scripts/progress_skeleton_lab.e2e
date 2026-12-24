@@ -1,0 +1,58 @@
+# Progress value motion, indeterminate sweeps, skeletons, and a real hold.
+# The hold is the assertion that matters most: a short press must not fire,
+# and a full one must, exactly once.
+goto_screen progress_skeleton_lab
+resize 1280 720
+wait 0.5
+expect_text "Progress and skeletons"
+expect_text "Caller says 20%"
+expect_text "A soft band travels each block."
+assert_ui progress_fill w=105 under=ps_bar
+
+click_ui ps_advance
+wait 1.6
+expect_text "Caller says 65%"
+assert_ui progress_fill w=341 under=ps_bar
+screenshot progress_skeleton_lab_advanced
+
+# A short hold drains without firing.
+mouse_down_ui ps_hold
+wait 0.4
+mouse_up
+wait 0.5
+expect_text "holds completed: 0"
+
+# A full hold fires once.
+mouse_down_ui ps_hold
+wait 1.8
+mouse_up
+wait 0.5
+expect_text "holds completed: 1"
+screenshot progress_skeleton_lab_held
+
+# Loaded content takes the skeleton blocks' places.
+click_ui ps_load
+wait 0.3
+expect_text "Mara Okonkwo"
+assert_ui ps_loaded_name x=200
+click_ui ps_load
+wait 0.3
+expect_text "A soft band travels each block."
+
+# Reduced motion lands the determinate bar, drops the shimmer, and keeps
+# the hold timer honest because the fill is essential.
+click_ui ps_reduced
+expect_text "Reduced motion: plain blocks, no shimmer."
+click_ui ps_advance
+wait 0.25
+assert_ui progress_fill w=482 under=ps_bar
+mouse_down_ui ps_hold
+wait 0.4
+mouse_up
+wait 0.4
+expect_text "holds completed: 1"
+click_ui ps_reduced
+
+resize 1024 768
+wait 0.3
+assert_within_parents
