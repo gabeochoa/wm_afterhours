@@ -1,0 +1,48 @@
+goto_screen live_transition_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Live transition"
+expect_text "Progress · 0.50"
+expect_text "1.00 s"
+expect_text "250 px"
+expect_text "460 px"
+expect_text "8 / 8"
+expect_text "The targets render in update"
+assert_ui live_transition_viewport w=752 h=424
+assert_ui live_transition_panel w=800 h=536
+assert_within_parents
+screenshot toss_overlays_live_half
+
+set_slider live_transition_progress 0.25
+wait 0.3
+expect_text "Progress · 0.25"
+expect_text "160 px"
+expect_text "540 px"
+
+set_slider live_transition_progress 0.75
+wait 0.3
+expect_text "Progress · 0.75"
+expect_text "340 px"
+expect_text "380 px"
+expect_text "12 / 12"
+screenshot toss_overlays_live_late
+
+set_slider live_transition_progress 0.95
+wait 0.3
+expect_text "Progress · 1.00"
+expect_text "false"
+expect_text "Finished: draw_to() refused"
+screenshot toss_overlays_live_done
+
+set_slider live_transition_progress 0.05
+wait 0.3
+expect_text "Progress · 0.00"
+expect_text "70 px"
+assert_within_parents
+
+resize 1920 1080
+wait 0.3
+assert_within_parents
+resize 1280 720
+wait 0.3
