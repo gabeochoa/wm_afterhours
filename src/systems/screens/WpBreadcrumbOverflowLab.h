@@ -8,17 +8,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A document app whose path is six segments deep and whose toolbar only
-// has 360px for it. The widget decides what survives — home, the parent
-// and the current file, with the middle behind a "..." that still lists
-// what it hid — and the chevrons step sideways into sibling folders and
-// files, which is most of what a breadcrumb is for.
-//
-// The sibling dropdown starts open through the widget's own
-// HasBreadcrumbState, the same fields its chevron sets, because a
-// collapsed trail with two chevrons doesn't show the second half of the
-// feature. Everything after that is ordinary input, and the page below
-// follows the path so a pick that changed nothing would be obvious.
 struct WpBreadcrumbOverflowLab : ScreenSystem<UIContext<InputAction>> {
   static std::vector<BreadcrumbItem> deep_path() {
     return {
@@ -38,8 +27,6 @@ struct WpBreadcrumbOverflowLab : ScreenSystem<UIContext<InputAction>> {
   bool pose_dropdown = true;
   bool shared = false;
 
-  // What the page says, keyed by where the trail ended up. Folders get a
-  // sentence about what they hold rather than a document that isn't open.
   static std::pair<const char *, const char *> page_for(const std::string &at) {
     if (at == "Wednesday notes")
       return {"The numbers moved up, the appendix kept the detail, and "
@@ -54,9 +41,7 @@ struct WpBreadcrumbOverflowLab : ScreenSystem<UIContext<InputAction>> {
       return {"The full export tables, the migration timings, and every "
               "caveat the summary was too short to carry.",
               "Nobody has to read this unless they disagree."};
-    if (at == "Quarterly reports" || at == "Writing" || at == "Documents" ||
-        at == "Home" || at == "Archive" || at == "Published" ||
-        at == "Drafts")
+    if (at != "Tuesday notes") // every other label is a folder
       return {"A folder, not a document. The trail above is the way back "
               "in — the crumbs the bar couldn't fit are still under the "
               "ellipsis.",
@@ -93,9 +78,6 @@ struct WpBreadcrumbOverflowLab : ScreenSystem<UIContext<InputAction>> {
       pose_dropdown = true;
     }
 
-    // The window: a toolbar, then the page. The trail's slot is the
-    // whole constraint, so it's a pinned width in a row with real
-    // neighbours rather than a number floating on its own.
     auto window = div(context, mk(frame.root.ent(), 300),
                       frame.layout(0, 146, 1144, 538)
                           .with_background(Theme::Usage::Surface)
@@ -120,12 +102,8 @@ struct WpBreadcrumbOverflowLab : ScreenSystem<UIContext<InputAction>> {
                        .with_debug_name("wp_crumb_bar"));
 
     BreadcrumbConfig options;
-    // The widget's own menu width clipped "Wednesday notes" at this font,
-    // because its measurement and the menu rows' padding disagreed. A
-    // consumer sizing its dropdown is the supported way out.
+    // The default menu width clipped "Wednesday notes" at this font.
     options.menu.with_size({pixels(240 * s), pixels(36 * s)});
-    // The app owns the path: rewrite the segment someone picked and drop
-    // whatever used to hang below it.
     options.on_sibling = [this](size_t segment, size_t sibling) {
       items[segment].label = items[segment].siblings[sibling];
       items.resize(segment + 1);
@@ -137,7 +115,7 @@ struct WpBreadcrumbOverflowLab : ScreenSystem<UIContext<InputAction>> {
             .with_font(frame.font, pixels(18 * s))
             .with_debug_name("wp_crumb_trail"),
         ">", options);
-    if (pose_dropdown) {
+    if (pose_dropdown) { // start open through the widget's own state
       pose_dropdown = false;
       auto &state = trail.ent().get<HasBreadcrumbState>();
       state.menu_open = true;

@@ -1,15 +1,9 @@
-# Breadcrumb overflow: a six-deep path in a 360px slot keeps home, the
-# parent and the current file, hides the middle behind an ellipsis that
-# still lists it, and steps sideways through sibling dropdowns. The page
-# follows the path, so a pick that changed nothing can't pass.
 goto_screen wp_breadcrumb_overflow_lab
 resize 1280 720
 wait 0.4
 
 expect_text "Breadcrumb overflow"
 assert_ui wp_crumb_trail x=88 y=158 w=360 h=40
-# Home > ... > Drafts > Tuesday notes: three crumbs hidden, and the
-# drawn trail ends at 414, inside the slot that ends at 448.
 assert_ui breadcrumb_0 x=88 w=49
 assert_ui breadcrumb_overflow_1 x=153 w=19
 assert_ui breadcrumb_4 x=188 w=51
@@ -18,14 +12,12 @@ assert_ui breadcrumb_siblings_5 x=394 w=20
 expect_no_ui breadcrumb_1
 expect_no_ui breadcrumb_2
 expect_no_ui breadcrumb_3
-# The sibling dropdown starts open, marking the file you're in.
 assert_ui menu_list x=275 y=198 w=240 h=146
 expect_text "Monday notes"
 expect_text "Wednesday notes"
 assert_within_parents
 screenshot wp_breadcrumb_overflow_lab_a
 
-# Picking a sibling rewrites the segment; the app owns the rest.
 click_ui menu_item_2
 wait 0.4
 expect_text "Depth 6 of 6  ·  Wednesday notes"
@@ -33,7 +25,6 @@ assert_ui breadcrumb_current x=275 w=142
 expect_no_ui menu_list
 screenshot wp_breadcrumb_overflow_lab_b
 
-# The ellipsis lists exactly what it hid.
 click_ui breadcrumb_overflow_1
 wait 0.4
 assert_ui menu_list x=153 y=198 w=240 h=110
@@ -42,8 +33,6 @@ expect_text "Quarterly reports"
 screenshot wp_breadcrumb_overflow_lab_c
 click_ui menu_item_1
 wait 0.4
-# Now the current crumb is in the middle, so the overflow moves to the
-# trailing run instead of eating where you are.
 expect_text "Depth 3 of 6  ·  Writing"
 assert_ui breadcrumb_current x=257 w=63
 assert_ui breadcrumb_overflow_3 x=336 w=19
@@ -51,9 +40,6 @@ expect_no_ui breadcrumb_overflow_1
 assert_within_parents
 screenshot wp_breadcrumb_overflow_lab_d
 
-# Keyboard, through the real tray: reset, escape the posed dropdown,
-# open Drafts' chevron with Enter, walk down to Published, pick it.
-# An ancestor's sibling drops what hung below it.
 click_ui wp_crumb_reset
 wait 0.4
 expect_text "Depth 6 of 6  ·  Tuesday notes"
@@ -77,10 +63,9 @@ assert_ui breadcrumb_current x=335 w=84
 assert_within_parents
 screenshot wp_breadcrumb_overflow_lab_f
 
-# 1024x768 letterboxes the stage and the chevrons don't scale, so this
-# is the tightest the fitting gets: the trail still ends inside its slot.
 click_ui wp_crumb_reset
 wait 0.4
+# Tightest fit: letterboxed stage, unscaled chevrons.
 resize 1024 768
 wait 0.4
 assert_ui wp_crumb_trail x=70 y=222 w=288 h=32
