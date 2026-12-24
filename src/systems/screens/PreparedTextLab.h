@@ -7,11 +7,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// afterhours #817, drawn as the transcript it was for. Each bubble asks
-// the cache once and then has every answer it needs: how big the bubble
-// is before the bubble exists, where a found word landed, which byte a
-// click aimed at. The geometry panel paints the stored boxes themselves,
-// because that's the part a caller can't get from a label.
 struct PreparedTextLab : ScreenSystem<UIContext<InputAction>> {
   PreparedTextCache cache{8};
   bool narrow = false;
@@ -58,18 +53,14 @@ struct PreparedTextLab : ScreenSystem<UIContext<InputAction>> {
       return;
 
     const float column = (narrow ? 300.f : 430.f) * s;
-    const auto prepare = [&](const char *text, float width, float size) {
-      PreparedTextRequest request;
-      request.text = text;
-      request.width = width;
-      request.font = "AtkinsonMock";
-      request.font_size = size * s;
-      request.color = theme.font;
-      request.overflow = TextOverflow::Wrap;
-      request.inset = Vector2Type{0.f, 0.f};
-      // Copied out of the cache: a row keeps its own layout, and the
-      // draw closures below outlive this call either way.
-      return cache.prepare(*fonts, request);
+    // Copied out of the cache, because the draw closures outlive the call.
+    const auto prepare = [&](const char *text, float width, float size,
+                             float height = 0) {
+      return cache.prepare(
+          *fonts, {.text = text, .width = width, .height = height,
+                   .font = "AtkinsonMock", .font_size = size * s,
+                   .color = theme.font, .overflow = TextOverflow::Wrap,
+                   .inset = Vector2Type{0.f, 0.f}});
     };
 
     lab::section(frame, {48, 122, 700, 562}, "Bubbles sized by their layout  ·  #817",
@@ -84,7 +75,6 @@ struct PreparedTextLab : ScreenSystem<UIContext<InputAction>> {
       const float bubble_h = size.y / s + 24;
       const bool mine = i % 2 == 1;
       const float x = mine ? 724 - bubble_w : 72.f;
-      // The find band for every "harbour", straight from rects_for().
       std::vector<RectangleType> bands;
       for (size_t at = text.source.find("harbour"); at != std::string::npos;
            at = text.source.find("harbour", at + 1)) {
@@ -150,19 +140,26 @@ struct PreparedTextLab : ScreenSystem<UIContext<InputAction>> {
                72, 652, 640, 24, 15,
                {.name = "prep_cache_readout", .muted = true});
 
-    // --- the stored geometry ----------------------------------------------
+    const auto canvas = [&](int id, float y, float w, float h, bool raised,
+                            auto draw, const char *name) {
+      auto config = frame.layout(788, y, w, h);
+      if (raised)
+        config.with_custom_background(theme.raised_surface())
+            .with_corner_radius(8 * s);
+      else
+        config.with_background(Theme::Usage::None);
+      div(context, mk(frame.root.ent(), id),
+          config.with_on_draw_fg(draw)
+              .with_ignore_pointer_events()
+              .with_debug_name(name));
+    };
     lab::section(frame, {764, 122, 468, 562}, "The boxes it hands back",
                  {.name = "prep_geometry_panel"});
     const PreparedText sample =
         prepare("Graphemés line up in their boxes", 300 * s, 27);
-    auto line_color = theme.accent;
-    auto glyph_color = theme.control_border();
-    div(context, mk(frame.root.ent(), 100),
-        frame.layout(788, 186, 420, 112)
-            .with_custom_background(theme.raised_surface())
-            .with_corner_radius(8 * s)
-            .with_on_draw_fg([fonts, sample, line_color, glyph_color, s](
-                                 RectangleType r) {
+    canvas(100, 186, 420, 112, true,
+           [fonts, sample, s, line_color = theme.accent,
+            glyph_color = theme.control_border()](RectangleType r) {
               const Vector2Type origin{r.x + 16 * s, r.y + 16 * s};
               for (const auto &line : sample.lines) {
                 afterhours::draw_rectangle_lines(
@@ -176,9 +173,8 @@ struct PreparedTextLab : ScreenSystem<UIContext<InputAction>> {
                       glyph_color);
               }
               draw_prepared_text(*fonts, sample, origin);
-            })
-            .with_ignore_pointer_events()
-            .with_debug_name("prep_boxes"));
+           },
+           "prep_boxes");
     size_t glyphs = 0;
     for (const auto &line : sample.lines)
       glyphs += line.glyphs.size();
@@ -188,34 +184,20 @@ struct PreparedTextLab : ScreenSystem<UIContext<InputAction>> {
                788, 308, 420, 24, 15,
                {.name = "prep_boxes_readout", .muted = true});
 
-    // A box too short for its text still reports the height it wanted.
-    PreparedTextRequest short_request;
-    short_request.text =
+    const PreparedText dropped = prepare(
         "Every line counts, including the ones a short box dropped, "
         "because a list asks how much room a message wants before it "
         "knows the box it will get, and the answer shouldn't shrink to "
-        "fit a row that hasn't been sized yet.";
-    short_request.width = 380 * s;
-    short_request.height = 44 * s;
-    short_request.font = "AtkinsonMock";
-    short_request.font_size = 19 * s;
-    short_request.color = theme.font;
-    short_request.overflow = TextOverflow::Wrap;
-    short_request.inset = Vector2Type{0.f, 0.f};
-    const PreparedText dropped =
-        cache.prepare(*fonts, short_request);
+        "fit a row that hasn't been sized yet.",
+        380 * s, 19, 44 * s);
     size_t drawn = 0;
     for (const auto &line : dropped.lines)
       drawn += line.drawn ? 1 : 0;
-    div(context, mk(frame.root.ent(), 101),
-        frame.layout(788, 344, 412, 84)
-            .with_custom_background(theme.raised_surface())
-            .with_corner_radius(8 * s)
-            .with_on_draw_fg([fonts, dropped, s](RectangleType r) {
-              draw_prepared_text(*fonts, dropped, {r.x + 16 * s, r.y + 16 * s});
-            })
-            .with_ignore_pointer_events()
-            .with_debug_name("prep_dropped"));
+    canvas(101, 344, 412, 84, true,
+           [fonts, dropped, s](RectangleType r) {
+             draw_prepared_text(*fonts, dropped, {r.x + 16 * s, r.y + 16 * s});
+           },
+           "prep_dropped");
     frame.text(std::format("A 44px box drew {} of {} lines; it wants "
                            "{:.0f}px.",
                            drawn, dropped.line_count(),
@@ -223,15 +205,11 @@ struct PreparedTextLab : ScreenSystem<UIContext<InputAction>> {
                788, 438, 420, 24, 15,
                {.name = "prep_dropped_readout", .muted = true});
 
-    // The same stored layout, drawn again somewhere else at no cost.
-    div(context, mk(frame.root.ent(), 102),
-        frame.layout(788, 482, 420, 86)
-            .with_background(Theme::Usage::None)
-            .with_on_draw_fg([fonts, sample, s](RectangleType r) {
-              draw_prepared_text(*fonts, sample, {r.x, r.y + 8 * s});
-            })
-            .with_ignore_pointer_events()
-            .with_debug_name("prep_again"));
+    canvas(102, 482, 420, 86, false,
+           [fonts, sample, s](RectangleType r) {
+             draw_prepared_text(*fonts, sample, {r.x, r.y + 8 * s});
+           },
+           "prep_again");
     frame.text("Drawn again from the stored copy, not laid out again.", 788,
                576, 420, 24, 15, {.muted = true});
     frame.text(caret_note, 788, 640, 420, 24, 16,
