@@ -1,5 +1,3 @@
-# CaretOnReplace::End: the host quotes a draft into a field whose caret was
-# at byte 0, and typing continues the draft instead of going in front of it.
 goto_screen composer_lab
 resize 1280 720
 wait 0.5
