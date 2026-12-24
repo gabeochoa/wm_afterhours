@@ -1,11 +1,7 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../../theme_presets.h"
 #include "../ExampleScreenRegistry.h"
 #include "../shapes.h"
-#include <afterhours/ah.h>
 #include <array>
 #include <format>
 #include <string>
@@ -15,10 +11,6 @@ using namespace afterhours::ui::imm;
 
 #include "../../plugins/screen_kit/screen_scaffold.h"
 
-// with_background_inset(Padding). The border is the widget box in every
-// specimen, because that is the point: the fill moves, and the border,
-// label, hit test and pitch do not. The row on the right is the smart-view
-// case from the gap, where the selected chip stops well short of the count.
 struct BackgroundInsetLab : ScreenSystem<UIContext<InputAction>> {
   size_t trailing_index = 1;
 
@@ -81,6 +73,13 @@ struct BackgroundInsetLab : ScreenSystem<UIContext<InputAction>> {
           .with_debug_name(name);
     };
 
+    const auto place = [&](auto config) {
+      return div(context, mk(frame.root.ent(), next++), config);
+    };
+    const auto inset = [&](float top, float left, float bottom, float right) {
+      return Padding{.top = pixels(top * s), .left = pixels(left * s),
+                     .bottom = pixels(bottom * s), .right = pixels(right * s)};
+    };
     static constexpr std::array<float, 3> TRAILING{{32.f, 144.f, 272.f}};
     const float trailing = TRAILING[trailing_index];
 
@@ -93,12 +92,8 @@ struct BackgroundInsetLab : ScreenSystem<UIContext<InputAction>> {
     text("Four sides", 72, 100, 400, 30, 20, "", false, true);
     text("The row", 864, 100, 344, 30, 20, "", false, true);
 
-    div(context, mk(frame.root.ent(), next++),
-        specimen(88, 160, 680, 192, "inset_playground")
-            .with_background_inset(Padding{.top = pixels(18 * s),
-                                           .left = pixels(28 * s),
-                                           .bottom = pixels(52 * s),
-                                           .right = pixels(trailing * s)})
+    place(specimen(88, 160, 680, 192, "inset_playground")
+            .with_background_inset(inset(18, 28, 52, trailing))
             .with_label("Content stays put")
             .with_font("AtkinsonMock", pixels(20 * s))
             .with_custom_text_color(theme.font)
@@ -106,9 +101,8 @@ struct BackgroundInsetLab : ScreenSystem<UIContext<InputAction>> {
     text(std::format("Top 18, left 28, bottom 52, right {:.0f}", trailing), 72,
          376, 520, 24, 16, "inset_value", true);
 
-    const std::array<const char *, 4> rows{
-        {"All projects", "Drafts", "Shared", "Archived"}};
-    const std::array<const char *, 4> counts{{"128", "12", "34", "9"}};
+    const std::array<std::array<const char *, 2>, 4> rows{{{{"All projects", "128"}},
+        {{"Drafts", "12"}}, {{"Shared", "34"}}, {{"Archived", "9"}}}};
     for (size_t i = 0; i < rows.size(); ++i) {
       const float y = 150.f + static_cast<float>(i) * 56.f;
       auto row = frame.layout(864, y, 344, 48)
@@ -118,46 +112,31 @@ struct BackgroundInsetLab : ScreenSystem<UIContext<InputAction>> {
                      .with_debug_name(std::format("inset_row_{}", i));
       if (i == 1)
         row.with_custom_background(theme.primary)
-            .with_background_inset(Padding{.top = pixels(4 * s),
-                                           .left = pixels(8 * s),
-                                           .bottom = pixels(4 * s),
-                                           .right = pixels(72 * s)});
-      div(context, mk(frame.root.ent(), next++), row);
-      text(rows[i], 888, y + 10, 220, 26, 18);
-      text(counts[i], 1144, y + 10, 48, 26, 17, "", true);
+            .with_background_inset(inset(4, 8, 4, 72));
+      place(row);
+      text(rows[i][0], 888, y + 10, 220, 26, 18);
+      text(rows[i][1], 1144, y + 10, 48, 26, 17, "", true);
     }
     text("Chip right 72, pitch unchanged", 864, 382, 344, 24, 16, "", true);
 
-    const std::array<float, 3> columns{{48.f, 451.f, 854.f}};
     const std::array<const char *, 3> headings{
         {"Gradient, by percent", "Negative", "Collapsed"}};
-    for (size_t i = 0; i < columns.size(); ++i) {
-      panel(columns[i], 444, 378, 228, std::format("inset_panel_{}", i));
-      text(headings[i], columns[i] + 24, 460, 330, 30, 20, "", false, true);
+    for (size_t i = 0; i < headings.size(); ++i) {
+      panel(48 + i * 403.f, 444, 378, 228, std::format("inset_panel_{}", i));
+      text(headings[i], 72 + i * 403.f, 460, 330, 30, 20, "", false, true);
     }
 
-    // Percent reads the widget's own box on that axis, and the gradient
-    // paints the same rect a flat fill would.
-    div(context, mk(frame.root.ent(), next++),
-        specimen(72, 508, 330, 104, "inset_gradient")
+    place(specimen(72, 508, 330, 104, "inset_gradient")
             .with_gradient(theme.primary, theme.success, true)
             .with_background_inset(Padding{.top = percent(0.18f),
                                            .left = percent(0.10f),
                                            .bottom = percent(0.18f),
                                            .right = percent(0.30f)}));
-    // A negative side still grows the fill past the box the border draws.
-    div(context, mk(frame.root.ent(), next++),
-        specimen(523, 526, 234, 68, "inset_negative")
+    place(specimen(523, 526, 234, 68, "inset_negative")
             .with_custom_background(theme.success)
             .with_background_inset(Padding::all(pixels(-18 * s))));
-    // Opposing insets wider than the box empty the fill. They do not invert
-    // it, so the border and the label are what is left.
-    div(context, mk(frame.root.ent(), next++),
-        specimen(878, 508, 330, 104, "inset_collapsed")
-            .with_background_inset(Padding{.top = pixels(20 * s),
-                                           .left = pixels(190 * s),
-                                           .bottom = pixels(20 * s),
-                                           .right = pixels(190 * s)})
+    place(specimen(878, 508, 330, 104, "inset_collapsed")
+            .with_background_inset(inset(20, 190, 20, 190))
             .with_label("No fill")
             .with_font("AtkinsonMock", pixels(18 * s))
             .with_custom_text_color(theme.font)
