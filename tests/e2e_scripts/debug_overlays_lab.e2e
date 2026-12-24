@@ -1,0 +1,42 @@
+# Debug overlays: a real console's output and a Collector snapshot from
+# fixed frame samples. expect_drawn reads the raw text itself, so a panel
+# that painted its background and dropped the lines fails here.
+goto_screen debug_overlays_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Debug overlays"
+expect_text "Console: 14 output lines · 7 shoots"
+expect_text "Snapshot: 36 fixed frames · 72 FPS · avg 13.94 ms"
+expect_drawn text text="> nonsense"
+expect_drawn text text="Unknown command: nonsense. Type help."
+expect_drawn text text="planted, 7 shoots in the salt now"
+expect_drawn rectangle min_count=30
+assert_ui debug_console_panel w=560 h=372
+assert_ui debug_profiler_panel w=560 h=372
+assert_within_parents
+screenshot toss_overlays_debug_filled
+
+# The button runs the registered command again, so both the output and
+# the state behind it move.
+click_ui debug_spawn
+wait 0.3
+expect_text "Console: 16 output lines · 9 shoots"
+expect_drawn text text="planted, 9 shoots in the salt now"
+
+click_ui debug_empty
+wait 0.3
+expect_drawn text text="No output yet. Type help."
+expect_drawn text text="No samples yet"
+screenshot toss_overlays_debug_empty
+
+click_ui debug_empty
+wait 0.3
+expect_text "Console: 16 output lines · 9 shoots"
+assert_within_parents
+
+resize 1920 1080
+wait 0.3
+assert_within_parents
+resize 1280 720
+wait 0.3
