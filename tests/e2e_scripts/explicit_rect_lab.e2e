@@ -1,0 +1,43 @@
+# Exact rects rather than approximate ones, because exactness is the whole
+# offer. The ring check comes first, before any click can explain it.
+goto_screen explicit_rect_lab
+resize 1280 720
+mouse_move 20 20
+wait 0.5
+
+expect_text "Explicit rects, first ring"
+expect_focused explicit_slider
+assert_ui explicit_status text="Volume 65%  -  fullscreen on  -  Deutsch  -  vsync off  -  has_interacted false"
+assert_ui explicit_slider x=92 y=208 w=512 h=48
+assert_ui explicit_checkbox x=92 y=276 w=512 h=48
+assert_ui explicit_dropdown x=92 y=344 w=512 h=48
+assert_ui explicit_group x=92 y=416 w=512 h=128
+# 18,52 in the group's own pixels.
+assert_ui explicit_nested x=110 y=468 w=300 h=44
+assert_ui div_edge_0 x=676 y=232 w=512 h=44
+assert_ui div_edge_1 x=676 y=276 w=512 h=44
+assert_ui div_edge_2 x=676 y=320 w=512 h=44
+assert_ui div_edge_3 x=676 y=364 w=512 h=44
+assert_ui div_edge_4 x=676 y=408 w=512 h=44
+assert_ui div_edge_5 x=676 y=452 w=512 h=44
+assert_ui explicit_edge_0 text="676 for six, spread 0.0px"
+expect_text "Master volume for every speaker in the bar"
+assert_within_parents
+screenshot pharm-ui_explicit_rect
+
+# Real input takes over from the pristine ring.
+click_ui explicit_checkbox
+wait 0.3
+assert_ui explicit_status text="Volume 65%  -  fullscreen off  -  Deutsch  -  vsync off  -  has_interacted true"
+click_ui explicit_nested
+wait 0.3
+assert_ui explicit_status text="Volume 65%  -  fullscreen off  -  Deutsch  -  vsync on  -  has_interacted true"
+
+resize 1920 1080
+wait 0.4
+assert_ui explicit_slider x=138 y=312 w=768 h=72
+assert_ui div_edge_0 x=1014 w=768 h=66
+assert_ui div_edge_5 x=1014 w=768 h=66
+assert_within_parents
+resize 1280 720
+wait 0.3
