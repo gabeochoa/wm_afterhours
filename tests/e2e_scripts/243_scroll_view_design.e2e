@@ -19,9 +19,6 @@ expect_text "Vertical position: 0px / 0%"
 expect_text "Horizontal position: 0px / 0%"
 expect_no_text "Item 20"
 screenshot scroll_view_design
-# Overlay timing: nothing at rest, full strength under the pointer and
-# while scrolling, gone again after the hold and fade. The horizontal
-# bar stays either way.
 mouse_move 25% 55%
 wait 0.2
 expect_text "Overlay bar: 100%"

@@ -93,8 +93,7 @@ struct ScrollViewShowcase : ScreenSystem<UIContext<InputAction>> {
       const auto extent = state.viewport_or_zero();
       const float maximum = x_axis ? state.content_size.x - extent.x : state.content_size.y - extent.y;
       const float offset = preset == 0 ? 0 : std::max(0.f, maximum) / 2;
-      // scroll_to, not the three fields by hand: a jump is activity, and
-      // an overlay bar has to report it.
+      // scroll_to: a jump is activity the overlay reports.
       state.scroll_to(x_axis ? afterhours::Vector2Type{offset, 0}
                              : afterhours::Vector2Type{0, offset});
     };
