@@ -1,0 +1,78 @@
+# Subtree transforms (#913/#914). Geometry is arithmetic from the layout:
+# the stage starts at x=68, so a design x of 224 is 292 on screen. The
+# clicks are raw coordinates on purpose -- click_ui would ask the library
+# where the button is, and the question here is whether hit-testing follows
+# the paint.
+goto_screen subtree_transform_lab
+resize 1280 720
+mouse_move 640 710
+wait 1.6
+
+expect_text "Subtree transforms"
+expect_text "Scale a subtree"
+expect_text "bounds 282 x 192"
+expect_text "ink 297px, box 270px"
+
+# The 176x120 panel at 1.6x, and the 12px custom draw inside it painting
+# 19px. The custom draw is the part that used to stay at 1x.
+expect_drawn_at rectangle_rounded x=292 y=212 w=282 h=192 tol=2 color=#282e3c
+expect_drawn_at rectangle x=526 y=231 w=19 h=19 tol=2 color=#b27417
+# Axes apart: 150x56 at 2.4 x 0.6.
+expect_drawn_at rectangle_rounded x=88 y=416 w=360 h=34 tol=2 color=#321e5f
+# The card turned 38 degrees with the eye at 620px. Foreshortened across,
+# taller than layout, because the near edge comes toward the eye.
+expect_drawn_at rectangle_rounded x=797 y=214 w=276 h=217 tol=3 color=#321e5f
+expect_drawn_at rectangle_rounded x=821 y=356 w=138 h=53 tol=3 color=#8c193c
+# The skewed panel is 250 wide in layout and 270 on screen.
+expect_drawn_at rectangle_rounded x=94 y=536 w=270 h=82 tol=3 color=#8c193c
+screenshot subtree_transform_lab
+
+# Where layout put Join race, the flip didn't paint it.
+click 812 376
+wait 0.2
+expect_text "Join race 0"
+# Below the layout button entirely, but inside the projected one.
+click 830 402
+wait 0.2
+expect_text "Join race 1"
+
+# Same for scale: the unscaled spot misses, the scaled centre hits.
+click 308 306
+wait 0.2
+expect_text "Save 0"
+click 385 362
+wait 0.2
+expect_text "Save 1"
+
+# The clip leaves 98px of Continue. The rest isn't clickable.
+click 1070 577
+wait 0.2
+expect_text "Continue 0"
+click 965 577
+wait 0.2
+expect_text "Continue 1"
+
+# Sweep to the other end: the panel is plain again, the card has flipped
+# the other way (its button is now the far, smaller one), and the card the
+# clip was hiding is fully revealed.
+mouse_move 640 710
+click_ui transform_sweep
+wait 1.6
+mouse_move 640 710
+wait 0.2
+expect_text "bounds 176 x 120"
+expect_drawn_at rectangle_rounded x=856 y=352 w=103 h=45 tol=3 color=#8c193c
+screenshot subtree_transform_lab_swept
+click 1070 577
+wait 0.2
+expect_text "Continue 2"
+
+click_ui transform_sweep
+wait 1.6
+mouse_move 640 710
+expect_text "bounds 282 x 192"
+assert_within_parents
+
+resize 1024 768
+wait 1.6
+assert_within_parents
