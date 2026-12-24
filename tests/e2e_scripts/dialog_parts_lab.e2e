@@ -1,0 +1,74 @@
+goto_screen dialog_parts_lab
+resize 1280 720
+wait 0.5
+disable_animations
+
+expect_text "Dialog parts"
+assert_ui quality/radio_ring_1 w=34 h=34
+assert_ui quality/radio_dot_1 w=16 h=16
+assert_ui export_size/radio_ring_0 w=15 h=15
+assert_ui sync/toggle_track w=82 h=38
+assert_ui harbour_pick/dropdown_chevron w=18
+expect_no_ui plain_pick/dropdown_chevron
+screenshot dialog_parts_lab
+
+click_ui quality/radio_2
+wait 0.3
+expect_text "Quality Best"
+click_ui sync/toggle_track
+wait 0.3
+expect_text "sync off"
+
+click_ui open_danger
+wait 0.5
+expect_text "Delete this harbour?"
+assert_ui harbour/modal x=330 y=224 w=620 h=272
+assert_ui harbour/dialog_action_danger w=176 h=50
+assert_ui harbour/dialog_action_neutral w=176 h=50
+screenshot dialog_parts_danger
+click_ui harbour/dialog_action_neutral
+wait 0.4
+expect_text "Harbour kept."
+
+click_ui open_prompt
+wait 0.5
+expect_text "Rename harbour"
+assert_ui rename/modal w=560 h=292
+expect_input_text rename/dialog_input "North harbour"
+screenshot dialog_parts_prompt
+focus_element rename/dialog_input
+wait 0.2
+key CTRL+A
+type "South harbour"
+wait 0.2
+click_ui rename/dialog_action_primary
+wait 0.4
+expect_text "Renamed to South harbour."
+
+click_ui open_fyi
+wait 0.5
+assert_ui unsaved/dialog_action_tertiary w=164 h=48
+screenshot dialog_parts_fyi
+click_ui unsaved/dialog_action_tertiary
+wait 0.4
+expect_text "Still editing."
+
+click_ui open_face
+wait 0.5
+expect_text "Custom label face: Archivo"
+screenshot dialog_parts_face
+click_ui face_done
+wait 0.4
+expect_text "Notes closed."
+
+click_ui send_toast
+wait 0.4
+expect_drawn_at rectangle_rounded x=410 w=460 tol=4 color=#1c2230
+expect_text "The ferry leaves in ten minutes."
+expect_no_text "[!]"
+screenshot dialog_parts_toast
+
+resize 1024 768
+wait 0.4
+assert_within_parents
+enable_animations
