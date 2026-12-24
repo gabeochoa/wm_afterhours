@@ -283,8 +283,7 @@ struct ScrollClipBugRepro : ScreenSystem<UIContext<InputAction>> {
       state.last_eased_offset = state.scroll_offset;
       state.clamp_scroll();
     }
-    // Both views stay enabled. Wheel routing offers the notch to the
-    // inner view first, so there is no target to pick by hand.
+    // Both enabled: wheel routing offers the inner view first.
     auto &inner_state = inner_scroll.ent().get<HasScrollView>();
     if (inner_to_end) inner_state.scroll_to_bottom();
     inner_state.scrollbar_track_color = original_fixture ? std::nullopt : std::optional<afterhours::Color>{afterhours::Color{0, 0, 0, 0}};

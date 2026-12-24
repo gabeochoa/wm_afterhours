@@ -26,8 +26,6 @@ expect_text "Wrapper offset: 120px"
 expect_text "Outer offset: 120px"
 expect_text "Inner: 0px / height 585px"
 screenshot scroll_clip_comparison
-# Wheel routing, both views enabled. Compare left the outer at 120 and
-# the inner at 0, so reset first and read the offsets off the labels.
 click_ui clip_reset
 wait 0.3
 mouse_move 87% 55%
@@ -39,19 +37,15 @@ click_ui clip_inner_end
 wait 0.3
 expect_text "Inner: 310px / height 585px"
 expect_text "Outer offset: 0px"
-# At its end the inner view hands the whole notch outward.
 mouse_move 87% 55%
 scroll_wheel 0 -2
 wait 0.3
 expect_text "Outer offset: 40px"
 expect_text "Inner: 310px / height 585px"
-# Back the other way the inner view has room again and takes it.
 scroll_wheel 0 1
 wait 0.3
 expect_text "Inner: 290px / height 585px"
 expect_text "Outer offset: 40px"
-# A partial notch: 20px of inner room, 40px offered, so the outer
-# view moves the other 20 instead of the notch being clamped away.
 scroll_wheel 0 -2
 wait 0.3
 expect_text "Inner: 310px / height 585px"
