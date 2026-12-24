@@ -6,7 +6,9 @@
 goto_screen flip_shared_lab
 resize 1280 720
 mouse_move 640 710
-wait 0.5
+# The resize above is a layout change like any other, so everything opted
+# in glides into it for a second. Let that land before measuring anything.
+wait 1.4
 
 expect_text "Gliding layout"
 expect_text "Order: starting grid"

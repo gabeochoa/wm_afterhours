@@ -35,11 +35,11 @@ struct FlipSharedLab : ScreenSystem<UIContext<InputAction>> {
     int tone;
   };
   static constexpr std::array<Racer, 5> RACERS{{
-      {"Mara", "mara", "1:42.8", 0},
-      {"Juno", "juno", "1:43.1", 1},
-      {"Ivo", "ivo", "1:43.9", 2},
+      {"Mara", "mara", "1:45.0", 0},
+      {"Juno", "juno", "1:43.9", 1},
+      {"Ivo", "ivo", "1:42.8", 2},
       {"Sable", "sable", "1:44.4", 3},
-      {"Theo", "theo", "1:45.0", 4},
+      {"Theo", "theo", "1:43.1", 4},
   }};
   static constexpr std::array<Track, 3> TRACKS{{
       {"Wyrm Pass", "wyrm", "12 turns, rain", "1:42.8", "Wet stone", 1},
