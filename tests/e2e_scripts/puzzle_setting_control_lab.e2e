@@ -1,0 +1,61 @@
+# Custom setting control: the chips report a change only when the value
+# moves, the disabled row governs its copy of the same control, and the
+# built-in toggle and slider keep working beside them.
+goto_screen puzzle_setting_control_lab
+resize 1280 720
+wait 0.4
+mouse_move 20 20
+wait 0.2
+
+expect_text "Custom setting control"
+expect_text "Difficulty: Normal"
+expect_text "Changes: 0"
+assert_ui puzzle_setting_difficulty_row x=224 y=164 w=832 h=68
+assert_ui puzzle_setting_chip_2 h=60
+assert_ui puzzle_setting_readout h=60
+assert_ui puzzle_setting_best_row y=484 h=68
+expect_text "4:12"
+assert_within_parents
+screenshot puzzle_setting_control_lab
+
+# A new chip is a change. The same chip again is not.
+click_ui puzzle_setting_chip_2
+wait 0.2
+expect_text "Difficulty: Hard"
+expect_text "Changes: 1"
+click_ui puzzle_setting_chip_2
+wait 0.2
+expect_text "Difficulty: Hard"
+expect_text "Changes: 1"
+
+# The keyboard reaches a chip and fires it once.
+focus_ui puzzle_setting_chip_0
+wait 0.2
+key ENTER
+wait 0.2
+expect_text "Difficulty: Easy"
+expect_text "Changes: 2"
+
+# The disabled row's chips refuse the pointer, so nothing moves.
+click_ui puzzle_setting_tournament_chip_2
+wait 0.2
+expect_text "Difficulty: Easy"
+expect_text "Changes: 2"
+expect_text "Tournament: Normal"
+
+# Built-ins in the same chrome.
+click_ui setting_row_toggle
+wait 0.2
+expect_text "Music off"
+focus_ui setting_row_slider
+wait 0.2
+key LEFT
+wait 0.2
+expect_text "Volume 64%"
+expect_slider setting_row_slider 0.64
+assert_within_parents
+
+resize 1920 1080
+wait 0.3
+assert_ui puzzle_setting_difficulty_row w=1248 h=102
+assert_within_parents
