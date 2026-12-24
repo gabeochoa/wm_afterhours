@@ -1,11 +1,7 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../../theme_presets.h"
 #include "../ExampleScreenRegistry.h"
 #include "../shapes.h"
-#include <afterhours/ah.h>
 #include <array>
 #include <format>
 #include <string>
@@ -15,11 +11,6 @@ using namespace afterhours::ui::imm;
 
 #include "../../plugins/screen_kit/screen_scaffold.h"
 
-// CornerRadii and CornerCurve. The overlay is the specimen that matters: a
-// continuous corner starts bending before a circle of the same radius and
-// still sits outside it at the diagonal, so neither shape contains the
-// other. Underneath, the flush tab takes its card's radius on the outside
-// and its own on the inside.
 struct CornerLab : ScreenSystem<UIContext<InputAction>> {
   size_t radius_index = 1;
 
@@ -72,6 +63,9 @@ struct CornerLab : ScreenSystem<UIContext<InputAction>> {
           .with_debug_name(name);
     };
 
+    const auto place = [&](auto config) {
+      return div(context, mk(frame.root.ent(), next++), config);
+    };
     static constexpr std::array<float, 3> RADII{{44.f, 64.f, 84.f}};
     const float radius = RADII[radius_index];
     using afterhours::CornerCurve;
@@ -94,23 +88,16 @@ struct CornerLab : ScreenSystem<UIContext<InputAction>> {
       panel(columns[i], 84, 378, 336, std::format("corner_panel_{}", i));
       text(headings[i], columns[i] + 24, 100, 330, 30, 20, "", false, true);
     }
-    div(context, mk(frame.root.ent(), next++),
-        shape(97, 138, 280, 220, CornerRadii::all(radius),
+    place(shape(97, 138, 280, 220, CornerRadii::all(radius),
               CornerCurve::Circular, "corner_circular"));
-    div(context, mk(frame.root.ent(), next++),
-        shape(500, 138, 280, 220, CornerRadii::all(radius),
+    place(shape(500, 138, 280, 220, CornerRadii::all(radius),
               CornerCurve::Continuous, "corner_continuous"));
 
-    // Red circle underneath, translucent continuous shape over it. The red
-    // that survives near the tangents and the blue that passes it at the
-    // diagonal are the whole difference between the two curves.
-    div(context, mk(frame.root.ent(), next++),
-        shape(903, 138, 280, 220, CornerRadii::all(radius),
+    place(shape(903, 138, 280, 220, CornerRadii::all(radius),
               CornerCurve::Circular, "corner_overlay_circle")
             .with_custom_background(theme.error)
             .with_border(theme.error, 3 * s));
-    div(context, mk(frame.root.ent(), next++),
-        shape(903, 138, 280, 220, CornerRadii::all(radius),
+    place(shape(903, 138, 280, 220, CornerRadii::all(radius),
               CornerCurve::Continuous, "corner_overlay_continuous")
             .with_custom_background(
                 afterhours::colors::set_opacity(theme.accent, 165))
@@ -123,18 +110,15 @@ struct CornerLab : ScreenSystem<UIContext<InputAction>> {
 
     for (size_t i = 0; i < columns.size(); ++i)
       panel(columns[i], 444, 378, 228, std::format("corner_lower_panel_{}", i));
-    text("Four radii", 72, 460, 330, 30, 20, "", false, true);
-    text("Sharp and round", 475, 460, 330, 30, 20, "", false, true);
-    text("Flush tab", 878, 460, 330, 30, 20, "", false, true);
+    const std::array<const char *, 3> lower{
+        {"Four radii", "Sharp and round", "Flush tab"}};
+    for (size_t i = 0; i < columns.size(); ++i)
+      text(lower[i], columns[i] + 24, 460, 330, 30, 20, "", false, true);
 
-    // A gradient and a border walk the same outline as the fill, so the
-    // asymmetric shape needs no second spelling for either.
-    div(context, mk(frame.root.ent(), next++),
-        shape(72, 504, 330, 112, CornerRadii{64, 12, 64, 12},
+    place(shape(72, 504, 330, 112, CornerRadii{64, 12, 64, 12},
               CornerCurve::Continuous, "corner_four_radii")
             .with_gradient(theme.primary, theme.success, true));
-    div(context, mk(frame.root.ent(), next++),
-        shape(475, 504, 330, 112, CornerRadii{0, 62, 0, 62},
+    place(shape(475, 504, 330, 112, CornerRadii{0, 62, 0, 62},
               CornerCurve::Continuous, "corner_sharp_round")
             .with_custom_background(theme.success));
     text("64 / 12 / 64 / 12, gradient", 72, 630, 330, 24, 16, "", true);
@@ -166,7 +150,7 @@ struct CornerLab : ScreenSystem<UIContext<InputAction>> {
               .with_ignore_pointer_events()
               .with_debug_name(name));
     };
-    // 26 where the first tab meets the card, 16 where it meets the next tab.
+    // 26 where the tab meets the card, 16 inside.
     tab(0, 108, CornerRadii{26, 16, 0, 0}, "Files", "corner_tab_flush", true);
     tab(116, 100, CornerRadii{16, 16, 0, 0}, "Search", "corner_tab_inner",
         false);
