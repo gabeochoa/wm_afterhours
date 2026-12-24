@@ -1,0 +1,95 @@
+# One outline for the tree keyboard and tree drag. Keys only belong to
+# the tree while a row holds focus, so the script clicks a row before it
+# walks; the drag is a real press, move and release, and the screen
+# applies the queued drop to its own roots.
+goto_screen outline_tree_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Outline"
+expect_text "Harbour ledger"
+assert_ui outline_selected_count text="Selected (2)"
+assert_ui outline_cursor text="Scene 3: Low tide"
+assert_ui outline_row_scene_3 y=307 h=36
+assert_ui outline_row_notes y=595
+assert_within_parents
+screenshot outline_tree_lab_a
+
+click_ui outline_row_scene_1
+wait 0.2
+assert_ui outline_cursor text="Scene 1: Arrival"
+assert_ui outline_selected_count text="Selected (1)"
+
+key DOWN
+wait 0.15
+assert_ui outline_cursor text="Scene 2: The ledger"
+# A Shift range from the anchor the plain arrow left behind.
+key SHIFT+DOWN
+wait 0.15
+key SHIFT+DOWN
+wait 0.15
+assert_ui outline_cursor text="Scene 4: The letter"
+assert_ui outline_selected_count text="Selected (3)"
+screenshot outline_tree_lab_b
+
+key UP
+wait 0.15
+assert_ui outline_cursor text="Scene 3: Low tide"
+assert_ui outline_selected_count text="Selected (1)"
+key HOME
+wait 0.15
+assert_ui outline_cursor text="Chapter 1: The harbour"
+# Right walks into the open chapter, Left comes back to it, and Left
+# again collapses it in place.
+key RIGHT
+wait 0.15
+assert_ui outline_cursor text="Scene 1: Arrival"
+key LEFT
+wait 0.15
+assert_ui outline_cursor text="Chapter 1: The harbour"
+key LEFT
+wait 0.15
+expect_no_text "Scene 1: Arrival"
+assert_ui outline_row_notes y=451
+key RIGHT
+wait 0.15
+expect_text "Scene 1: Arrival"
+key END
+wait 0.15
+assert_ui outline_cursor text="Notes"
+key UP
+wait 0.15
+assert_ui outline_cursor text="Appendix"
+
+# Drag Scene 3 to the boundary between Scene 5 and Scene 6. That line
+# is inside Chapter 2, so releasing reparents the scene rather than
+# reordering it inside Chapter 1.
+mouse_down_ui outline_row_scene_3
+wait 0.2
+mouse_move_ui outline_row_scene_6 40 2
+wait 0.3
+expect_text "Dragging Scene 3: Low tide"
+expect_text "Reparent to Chapter 2: Winter"
+assert_ui tree_drop_line x=113 y=450 h=3
+screenshot outline_tree_lab_c
+mouse_up
+wait 0.3
+expect_text "Moved Scene 3: Low tide to Chapter 2: Winter (reparent)."
+# Chapter 1 closed the gap and Scene 3 sits between Scene 5 and Scene 6.
+assert_ui outline_row_scene_4 y=307
+assert_ui outline_row_scene_5 y=379
+assert_ui outline_row_scene_3 y=415
+assert_ui outline_row_scene_6 y=451
+assert_within_parents
+screenshot outline_tree_lab_d
+
+click_ui outline_reset
+wait 0.2
+assert_ui outline_row_scene_3 y=307
+assert_ui outline_selected_count text="Selected (2)"
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+assert_ui outline_row_scene_1 y=284
+screenshot outline_tree_lab_narrow
