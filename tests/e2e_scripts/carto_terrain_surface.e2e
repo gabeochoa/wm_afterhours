@@ -1,0 +1,37 @@
+# One probe ray, five answers. Boards over the lake is the case that
+# matters: the pier is nearer than the water under it, so it wins.
+goto_screen surface_material_lab
+resize 1280 720
+wait 0.4
+expect_text "What the ray landed on"
+expect_text "Material: boards"
+expect_text "tagged shape"
+assert_ui surface_viewport w=1144 h=432
+assert_within_parents
+screenshot surface_material_lab
+
+click_ui surface_grass
+wait 0.3
+expect_text "Material: grass"
+expect_text "heightfield"
+
+click_ui surface_rock
+wait 0.3
+expect_text "Material: rock"
+
+click_ui surface_water
+wait 0.3
+expect_text "Material: water"
+screenshot surface_material_lab_water
+
+click_ui surface_off
+wait 0.3
+expect_text "Material: no hit"
+expect_text "Past the field's bounds"
+
+click_ui surface_boards
+wait 0.3
+expect_text "Material: boards"
+resize 1024 768
+wait 0.3
+assert_within_parents
