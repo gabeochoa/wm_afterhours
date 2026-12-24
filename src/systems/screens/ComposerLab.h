@@ -94,8 +94,7 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
     label("1. Growing composer", 16, 130, 486, 28, 24, white);
     label(fmt::format("Submissions: {}", sends), 514, 133, 194, 26, 19, white, "cl_send_count");
     label("auto_grow + submit_on_enter / Enter sends / Shift+Enter adds a line", 16, 160, 696, 22, 17, muted);
-    // Chrome sized from last frame's capped_rows(): the same read auto-grow
-    // sized the field from, so the rail and the field cannot disagree by a row.
+    // Last frame's capped_rows(): the read auto-grow sized from.
     div(context, mk(root.ent()), box(left + 712, 186, 6, 28)
         .with_size({pixels(6 * s), pixels(static_cast<float>(last_capped_rows) * line_height + 8 * s)})
         .with_custom_background({127, 190, 250, 255}).with_corner_radius(3 * s)
