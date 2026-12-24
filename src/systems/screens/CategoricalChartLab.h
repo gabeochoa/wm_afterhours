@@ -1,77 +1,61 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../../theme_presets.h"
-#include <afterhours/ah.h>
-
-using namespace afterhours::ui;
-using namespace afterhours::ui::imm;
-
-#include "../../plugins/screen_kit/screen_scaffold.h"
 #include "../ExampleScreenRegistry.h"
 #include "../shapes.h"
 #include <afterhours/src/plugins/ui/categorical_chart.h>
 #include <limits>
 #include <memory>
 #include <string>
+#include <utility>
+#include <vector>
 
-// imm::categorical_chart. Bars and lines share the week, so the two marks
-// can be read against each other: bars stand in series order inside each
-// day, lines carry a dash and a point shape as well as a colour, and the
-// missing Thursday afternoon breaks its line instead of being interpolated
-// over. The narrow panel is the same widget given a year of full month
-// names, where measured thinning drops labels rather than stacking them.
+using namespace afterhours::ui;
+using namespace afterhours::ui::imm;
+
+#include "../../plugins/screen_kit/screen_scaffold.h"
+
 struct CategoricalChartLab : ScreenSystem<UIContext<InputAction>> {
   bool busy = true;
 
   void reset() { busy = true; }
 
-  // Built once and handed over by pointer every frame, which is the
-  // contract the widget asks for: a config clone costs a refcount, not a
-  // copy of the series.
-  static std::shared_ptr<const CategoricalChartData> week_bars(bool busy) {
-    static const auto busy_data = std::make_shared<const CategoricalChartData>(
-        CategoricalChartData{
-            {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"},
-            {{.name = "Walk-ins", .values = {38, 44, 41, 52, 58, 66, 47}},
+  using Data = std::shared_ptr<const CategoricalChartData>;
+  static Data week(std::vector<CategoricalSeries> series) {
+    return std::make_shared<const CategoricalChartData>(CategoricalChartData{
+        {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}, std::move(series)});
+  }
+  static Data week_bars(bool busy) {
+    static const auto busy_data = week({{.name = "Walk-ins", .values = {38, 44, 41, 52, 58, 66, 47}},
              {.name = "Online", .values = {24, 31, 36, 33, 45, 52, 39}},
-             {.name = "Phone", .values = {12, 15, 11, 18, 16, 21, 14}}}});
+             {.name = "Phone", .values = {12, 15, 11, 18, 16, 21, 14}}});
     static const auto quiet_data =
-        std::make_shared<const CategoricalChartData>(CategoricalChartData{
-            {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"},
-            {{.name = "Walk-ins", .values = {17, 20, 19, 24, 29, 34, 22}},
+        week({{.name = "Walk-ins", .values = {17, 20, 19, 24, 29, 34, 22}},
              {.name = "Online", .values = {13, 15, 18, 16, 22, 26, 18}},
-             {.name = "Phone", .values = {6, 8, 5, 9, 8, 11, 7}}}});
+             {.name = "Phone", .values = {6, 8, 5, 9, 8, 11, 7}}});
     return busy ? busy_data : quiet_data;
   }
 
-  static std::shared_ptr<const CategoricalChartData> week_lines(bool busy) {
+  static Data week_lines(bool busy) {
     constexpr double missing = std::numeric_limits<double>::quiet_NaN();
-    static const auto busy_data = std::make_shared<const CategoricalChartData>(
-        CategoricalChartData{
-            {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"},
-            {{.name = "Morning", .values = {18, 22, 20, 26, 30, 34, 27}},
+    static const auto busy_data = week({{.name = "Morning", .values = {18, 22, 20, 26, 30, 34, 27}},
              {.name = "Afternoon",
               .values = {26, 24, 31, missing, 36, 38, 32},
               .dash = std::pair{12.f, 7.f}},
              {.name = "Evening",
               .values = {12, 16, 14, 20, 24, 29, 21},
-              .dash = std::pair{2.f, 7.f}}}});
+              .dash = std::pair{2.f, 7.f}}});
     static const auto quiet_data =
-        std::make_shared<const CategoricalChartData>(CategoricalChartData{
-            {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"},
-            {{.name = "Morning", .values = {9, 11, 10, 13, 15, 18, 14}},
+        week({{.name = "Morning", .values = {9, 11, 10, 13, 15, 18, 14}},
              {.name = "Afternoon",
               .values = {13, 12, 16, missing, 19, 21, 17},
               .dash = std::pair{12.f, 7.f}},
              {.name = "Evening",
               .values = {6, 8, 7, 10, 13, 15, 11},
-              .dash = std::pair{2.f, 7.f}}}});
+              .dash = std::pair{2.f, 7.f}}});
     return busy ? busy_data : quiet_data;
   }
 
-  static std::shared_ptr<const CategoricalChartData> months() {
+  static Data months() {
     static const auto data = std::make_shared<const CategoricalChartData>(
         CategoricalChartData{
             {"January", "February", "March", "April", "May", "June", "July",
@@ -140,50 +124,40 @@ struct CategoricalChartLab : ScreenSystem<UIContext<InputAction>> {
     text(13, "Dashed lines / Thursday afternoon missing", 72, 424, 700, 30,
          20, "", false, true);
 
-    // The chart draws its axis in the active font, and another screen may
-    // have left a display face active.
+    // Axis uses the active font; another screen may have changed it.
     auto *fonts = afterhours::EntityHelper::get_singleton_cmp<FontManager>();
     const std::string previous_font =
         fonts ? fonts->active_font : std::string{};
     if (fonts)
       fonts->set_active("AtkinsonMock");
 
-    CategoricalChartOptions bars;
-    bars.mark = CategoricalMark::Bar;
-    bars.label_font_size = 17 * s;
-    bars.y_domain = std::pair{0., 80.};
-    bars.label_color = theme.font_muted;
-    categorical_chart(context, mk(frame.root.ent(), 20), week_bars(busy),
-                      bars,
-                      frame.layout(72, 132, 720, 236)
-                          .with_ignore_pointer_events()
-                          .with_debug_name("categorical_bars"));
-
-    // Every month is a candidate; what survives is decided by measuring
-    // these names in this font, not by a count picked here.
-    CategoricalChartOptions narrow;
-    narrow.mark = CategoricalMark::Bar;
-    narrow.label_font_size = 15 * s;
-    narrow.show_legend = false;
-    narrow.max_axis_labels = 12;
-    narrow.y_domain = std::pair{0., 120.};
-    narrow.label_color = theme.font_muted;
-    categorical_chart(context, mk(frame.root.ent(), 21), months(), narrow,
-                      frame.layout(864, 132, 344, 236)
-                          .with_ignore_pointer_events()
-                          .with_debug_name("categorical_narrow"));
-
-    CategoricalChartOptions lines;
-    lines.mark = CategoricalMark::Line;
-    lines.label_font_size = 17 * s;
-    lines.stroke_width = 3 * s;
-    lines.y_domain = std::pair{8., 40.};
-    lines.label_color = theme.font_muted;
-    categorical_chart(context, mk(frame.root.ent(), 22), week_lines(busy),
-                      lines,
-                      frame.layout(72, 460, 1136, 220)
-                          .with_ignore_pointer_events()
-                          .with_debug_name("categorical_lines"));
+    const auto chart = [&](int id, Data data, CategoricalChartOptions options,
+                           float x, float y, float w, float h,
+                           const char *name) {
+      options.label_color = theme.font_muted;
+      categorical_chart(context, mk(frame.root.ent(), id), data, options,
+                        frame.layout(x, y, w, h)
+                            .with_ignore_pointer_events()
+                            .with_debug_name(name));
+    };
+    chart(20, week_bars(busy),
+          {.mark = CategoricalMark::Bar,
+           .label_font_size = 17 * s,
+           .y_domain = std::pair{0., 80.}},
+          72, 132, 720, 236, "categorical_bars");
+    chart(21, months(),
+          {.mark = CategoricalMark::Bar,
+           .label_font_size = 15 * s,
+           .show_legend = false,
+           .max_axis_labels = 12,
+           .y_domain = std::pair{0., 120.}},
+          864, 132, 344, 236, "categorical_narrow");
+    chart(22, week_lines(busy),
+          {.mark = CategoricalMark::Line,
+           .label_font_size = 17 * s,
+           .stroke_width = 3 * s,
+           .y_domain = std::pair{8., 40.}},
+          72, 460, 1136, 220, "categorical_lines");
 
     if (fonts)
       fonts->set_active(previous_font);

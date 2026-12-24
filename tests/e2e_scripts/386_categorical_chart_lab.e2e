@@ -1,9 +1,3 @@
-# Categorical chart lab: grouped bars, a narrow axis whose month names are
-# thinned by measurement, and dashed lines with a missing Thursday
-# afternoon. The axis and legend text is chart paint rather than widgets, so
-# the baseline carries those pixels; this script pins the boxes, the week
-# swap and the scaling.
-
 goto_screen categorical_chart_lab
 resize 1280 720
 wait 0.5
@@ -22,7 +16,6 @@ assert_ui categorical_lines x=72 y=460 w=1136 h=220
 assert_within_parents
 screenshot categorical_chart_lab
 
-# The other week is another shared dataset, not a redraw of this one.
 click_ui categorical_chart_week
 wait 0.2
 expect_text "Show busy week"

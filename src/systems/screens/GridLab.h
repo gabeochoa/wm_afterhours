@@ -16,8 +16,6 @@ using namespace afterhours::ui::imm;
 // raylib because flex cannot line a column up across rows.
 //
 // The content is deliberately ragged: with flex, cells sized to their text
-// would stagger. Here the tracks are equal, declared, or measured from the
-// widest cell in each column, and every row uses the same ones.
 struct GridLab : ScreenSystem<UIContext<InputAction>> {
   bool swap_lengths = false;
 
@@ -125,12 +123,7 @@ struct GridLab : ScreenSystem<UIContext<InputAction>> {
         cell.ent().get<HasLabel>().text_x_offset = 12 * scale;
       }
     }
-    // Measured tracks. The configs are built first and measured as they
-    // will be built -- bold header, inset and border included -- so there
-    // is no second estimate to drift from the renderer. The cap is what
-    // keeps one sentence from taking the lane; its cell ellipsizes in the
-    // track it got. Swapping lengths moves the long text to the shard
-    // column and the tracks follow it.
+    // Configs measured as built, cap included; no second estimate.
     const std::vector<std::vector<std::string>> measured_text =
         swap_lengths
             ? std::vector<std::vector<std::string>>{

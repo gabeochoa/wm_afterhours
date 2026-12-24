@@ -24,8 +24,6 @@ assert_ui gl_b_0_1 x=148 w=480
 assert_ui gl_b_3_1 x=148 w=240
 assert_ui gl_b_3_2 x=388 w=120
 assert_ui gl_a_1_1 text=a
-# Measured in the cells' own font: shard-0007 sets 120, the sentence stops
-# at the 260 cap and ellipsizes, and 1,204 keeps its column narrow.
 assert_ui gl_measured x=676 y=484 w=448 h=108
 assert_ui gl_m_0_0 x=676 w=120 h=36
 assert_ui gl_m_1_1 x=796 w=260 h=36
@@ -37,8 +35,6 @@ wait 0.2
 assert_ui gl_a_2_1 text=a
 assert_ui gl_a_1_1 x=364 w=276
 assert_ui gl_a_2_1 x=364 w=276
-# The long text moved to the shard column, and the tracks follow it: the
-# cap lands there now and the description shrinks to its header.
 assert_ui gl_m_0_0 w=260
 assert_ui gl_m_0_1 w=121
 assert_ui gl_m_0_2 w=69
