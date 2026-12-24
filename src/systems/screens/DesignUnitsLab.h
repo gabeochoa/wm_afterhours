@@ -5,11 +5,6 @@
 #include <filesystem>
 #include <format>
 
-// One 1280x720 stage, written in design units. The old per-axis unit and
-// native pixels sit beside it so the difference is a measurement rather
-// than a claim, and grid snapping stays on because that is half of what
-// the new unit had to agree with. Below, two themes are drawn after a real
-// trip through a file.
 struct DesignUnitsLab : ScreenSystem<UIContext<InputAction>> {
   int deploys = 0;
   bool themes_loaded = false;
@@ -27,21 +22,17 @@ struct DesignUnitsLab : ScreenSystem<UIContext<InputAction>> {
     const auto ocean = theme_presets::ocean_navy();
     const auto cozy = theme_presets::cozy_kraft();
 
-    // Every optional set, then loaded over a base that disagrees with all
-    // of them. If the file dropped one, the base's value would show.
     afterhours::ui::Theme authored = base;
     authored.surface_raised = ocean.primary;
     authored.border = cozy.accent;
     authored.border_muted = ocean.accent;
     authored.corner_radius = 22.f;
 
-    // The other direction: derived colours and a fraction radius. The
-    // file has to say "none" out loud, or the base's 10px radius wins at
-    // draw and the fraction quietly stops meaning anything.
     afterhours::ui::Theme derived = base;
     derived.surface_raised.reset();
     derived.border.reset();
     derived.border_muted.reset();
+    // The file must say none, or the base radius defeats the fraction.
     derived.corner_radius.reset();
     derived.roundness = 0.45f;
 
@@ -105,6 +96,12 @@ struct DesignUnitsLab : ScreenSystem<UIContext<InputAction>> {
               .with_debug_name(name));
     };
 
+    const auto rect = [&](int key, ComponentConfig config,
+                          const std::string &name) {
+      div(context, mk(stage.ent(), key),
+          config.with_ignore_pointer_events().with_debug_name(name));
+    };
+
     text("Design units", 48, 22, 700, 44, 34, 1, false, "design_title");
     text("Resize the window. The stage takes the bars; nothing inside "
          "changes shape.",
@@ -113,34 +110,31 @@ struct DesignUnitsLab : ScreenSystem<UIContext<InputAction>> {
     panel(48, 112, 1184, 292, 3, "units_panel");
     text("design_px(850) — one scale on both axes", 76, 128, 700, 28, 18, 4,
          true);
-    div(context, mk(stage.ent(), 5),
+    rect(5,
         box(76, 160, 850, 34)
             .with_custom_background(
                 afterhours::colors::lighten(theme.primary, 0.35f))
-            .with_corner_radius(6 * scale)
-            .with_ignore_pointer_events()
-            .with_debug_name("design_bar"));
+            .with_corner_radius(6 * scale),
+         "design_bar");
     text("w1280(850) — the old per-axis unit, snapped to the 4px grid", 76,
          208, 760, 28, 18, 6, true);
-    div(context, mk(stage.ent(), 7),
+    rect(7,
         ComponentConfig{}
             .with_size({w1280(850), design_px(34)})
             .with_absolute_position(design_px(76), design_px(240))
             .with_custom_background(
                 afterhours::colors::lighten(theme.accent, 0.35f))
-            .with_corner_radius(6 * scale)
-            .with_ignore_pointer_events()
-            .with_debug_name("old_bar"));
+            .with_corner_radius(6 * scale),
+         "old_bar");
     text("native_px(300) — screen pixels, whatever the stage does", 76, 288,
          700, 28, 18, 8, true);
-    div(context, mk(stage.ent(), 9),
+    rect(9,
         ComponentConfig{}
             .with_size({native_px(300), design_px(34)})
             .with_absolute_position(design_px(76), design_px(320))
             .with_custom_background(theme.warning)
-            .with_corner_radius(6 * scale)
-            .with_ignore_pointer_events()
-            .with_debug_name("native_bar"));
+            .with_corner_radius(6 * scale),
+         "native_bar");
     text(std::format("Stage scale {:.2f}. At 720p the old bar is 852 wide "
                      "and the design bar is not.",
                      scale),
@@ -164,48 +158,43 @@ struct DesignUnitsLab : ScreenSystem<UIContext<InputAction>> {
                   : "The theme file could not be written.",
          76, 634, 1000, 28, 16, 22, true, "theme_file_status");
 
-    div(context, mk(stage.ent(), 23),
+    rect(23,
         box(76, 488, 540, 132)
             .with_custom_background(loaded.raised_surface())
             .with_border(loaded.control_border(), design_px(3))
-            .with_corner_radius(loaded.corner_radius.value_or(0) * scale)
-            .with_ignore_pointer_events()
-            .with_debug_name("theme_loaded_card"));
+            .with_corner_radius(loaded.corner_radius.value_or(0) * scale),
+         "theme_loaded_card");
     text("Optionals set in the file", 100, 504, 420, 30, 20, 24);
-    div(context, mk(stage.ent(), 25),
+    rect(25,
         box(100, 546, 72, 28)
             .with_custom_background(loaded.border.value_or(theme.font))
-            .with_corner_radius(6 * scale)
-            .with_ignore_pointer_events()
-            .with_debug_name("theme_border_swatch"));
-    div(context, mk(stage.ent(), 26),
+            .with_corner_radius(6 * scale),
+         "theme_border_swatch");
+    rect(26,
         box(184, 546, 72, 28)
             .with_custom_background(
                 loaded.border_muted.value_or(theme.font))
-            .with_corner_radius(6 * scale)
-            .with_ignore_pointer_events()
-            .with_debug_name("theme_muted_swatch"));
+            .with_corner_radius(6 * scale),
+         "theme_muted_swatch");
     text(std::format("raised {} · border {} · radius {}px",
                      hex(loaded.raised_surface()), hex(loaded.control_border()),
                      loaded.corner_radius ? std::format("{:.0f}", *loaded.corner_radius)
                                           : "none"),
          100, 584, 500, 28, 17, 27, false, "theme_loaded_readout");
 
-    div(context, mk(stage.ent(), 28),
+    rect(28,
         box(664, 488, 540, 132)
             .with_custom_background(loaded_none.raised_surface())
             .with_border(loaded_none.control_border(), design_px(2))
-            .with_corner_radius(12 * scale)
-            .with_ignore_pointer_events()
-            .with_debug_name("theme_none_card"));
+            .with_corner_radius(12 * scale),
+         "theme_none_card");
     text("The file said none", 688, 504, 420, 30, 20, 29);
-    div(context, mk(stage.ent(), 30),
+    rect(30,
         box(688, 546, 220, 34)
             .with_custom_background(
                 afterhours::colors::lighten(theme.primary, 0.35f))
-            .with_roundness(loaded_none.roundness)
-            .with_ignore_pointer_events()
-            .with_debug_name("theme_none_pill"));
+            .with_roundness(loaded_none.roundness),
+         "theme_none_pill");
     text(std::format("corner_radius: {} · roundness {:.2f} · border {}",
                      loaded_none.corner_radius ? "set" : "none",
                      loaded_none.roundness,

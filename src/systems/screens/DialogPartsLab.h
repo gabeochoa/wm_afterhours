@@ -10,11 +10,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Dialogs take a presentation and widgets name the parts they draw, so a
-// screen no longer walks returned children to restyle them. The left side
-// restyles the drawn indicators in place; the right side opens real
-// dialogs, a custom modal whose content inherits its face, and a toast
-// styled when it is sent.
 struct DialogPartsLab : ScreenSystem<UIContext<InputAction>> {
   size_t quality = 1;
   size_t size_choice = 0;
@@ -59,36 +54,36 @@ struct DialogPartsLab : ScreenSystem<UIContext<InputAction>> {
                  {.name = "parts_panel"});
     frame.text("Two radio groups keep their rings apart by prefix.", 20, 190,
                524, 26, 17, {.muted = true, .key = 101});
-    auto quality_host = host(20, 212, 252, 168, "quality_host");
     constexpr std::array<std::string_view, 3> QUALITIES{"Draft", "Balanced",
                                                          "Best"};
-    radio_group(
-        context, mk(quality_host.ent()), QUALITIES, quality,
-        ComponentConfig{}
-            .with_size({pixels(252 * s), pixels(42 * s)})
-            .with_font("AtkinsonMock", pixels(19 * s))
-            .with_debug_name_prefix("quality")
-            .with_radio_style(RadioStyle{.ring_size = 34 * s,
-                                         .dot_size = 16 * s,
-                                         .border_width = 3 * s,
-                                         .label_gap = 14 * s,
-                                         .label_width = 180 * s,
-                                         .ring_selected = bright,
-                                         .dot = bright}));
-    auto size_host = host(292, 212, 252, 168, "size_host");
     constexpr std::array<std::string_view, 3> SIZES{"Small", "Medium",
                                                      "Large"};
-    radio_group(
-        context, mk(size_host.ent()), SIZES, size_choice,
-        ComponentConfig{}
-            .with_size({pixels(252 * s), pixels(42 * s)})
-            .with_font("AtkinsonMock", pixels(19 * s))
-            .with_debug_name_prefix("export_size")
-            .with_radio_style(RadioStyle{.ring_size = 15 * s,
-                                         .dot_size = 7 * s,
-                                         .border_width = 1.5f * s,
-                                         .label_width = 180 * s,
-                                         .show_dash = false}));
+    const auto radio = [&](float x, const std::string &host_name,
+                           const std::array<std::string_view, 3> &options,
+                           size_t &value, const char *prefix,
+                           RadioStyle style) {
+      auto radio_host = host(x, 212, 252, 168, host_name);
+      radio_group(context, mk(radio_host.ent()), options, value,
+                  ComponentConfig{}
+                      .with_size({pixels(252 * s), pixels(42 * s)})
+                      .with_font("AtkinsonMock", pixels(19 * s))
+                      .with_debug_name_prefix(prefix)
+                      .with_radio_style(style));
+    };
+    radio(20, "quality_host", QUALITIES, quality, "quality",
+          RadioStyle{.ring_size = 34 * s,
+                     .dot_size = 16 * s,
+                     .border_width = 3 * s,
+                     .label_gap = 14 * s,
+                     .label_width = 180 * s,
+                     .ring_selected = bright,
+                     .dot = bright});
+    radio(292, "size_host", SIZES, size_choice, "export_size",
+          RadioStyle{.ring_size = 15 * s,
+                     .dot_size = 7 * s,
+                     .border_width = 1.5f * s,
+                     .label_width = 180 * s,
+                     .show_dash = false});
 
     frame.text("A long track, and a heavier check.", 20, 388, 524, 26, 17,
                {.muted = true, .key = 102});
@@ -123,24 +118,25 @@ struct DialogPartsLab : ScreenSystem<UIContext<InputAction>> {
 
     frame.text("Drawn chevron on the left; the text mark stays the default.",
                20, 478, 524, 26, 17, {.muted = true, .key = 104});
-    auto drop_host = host(20, 508, 252, 48, "harbour_host");
-    dropdown(context, mk(drop_host.ent()), harbours, harbour,
-             ComponentConfig{}
-                 .with_size({pixels(252 * s), pixels(48 * s)})
-                 .with_font("AtkinsonMock", pixels(18 * s))
-                 .with_debug_name("parts_harbour")
-                 .with_debug_name_prefix("harbour_pick")
-                 .with_dropdown_chevron(ChevronStyle{.size = 18 * s,
-                                                     .thickness = 3 * s,
-                                                     .color = bright,
-                                                     .inset = 12 * s}));
-    auto plain_host = host(292, 508, 252, 48, "plain_host");
-    dropdown(context, mk(plain_host.ent()), harbours, plain_harbour,
-             ComponentConfig{}
-                 .with_size({pixels(252 * s), pixels(48 * s)})
-                 .with_font("AtkinsonMock", pixels(18 * s))
-                 .with_debug_name("parts_plain")
-                 .with_debug_name_prefix("plain_pick"));
+    const auto pick = [&](float x, const std::string &host_name,
+                          size_t &value, const char *name, const char *prefix,
+                          std::optional<ChevronStyle> chevron = {}) {
+      auto pick_host = host(x, 508, 252, 48, host_name);
+      auto config = ComponentConfig{}
+                        .with_size({pixels(252 * s), pixels(48 * s)})
+                        .with_font("AtkinsonMock", pixels(18 * s))
+                        .with_debug_name(name)
+                        .with_debug_name_prefix(prefix);
+      if (chevron)
+        config.with_dropdown_chevron(*chevron);
+      dropdown(context, mk(pick_host.ent()), harbours, value, config);
+    };
+    pick(20, "harbour_host", harbour, "parts_harbour", "harbour_pick",
+         ChevronStyle{.size = 18 * s,
+                      .thickness = 3 * s,
+                      .color = bright,
+                      .inset = 12 * s});
+    pick(292, "plain_host", plain_harbour, "parts_plain", "plain_pick");
     frame.text(std::format("Quality {}, size {}, sync {}.", QUALITIES[quality],
                            SIZES[size_choice], sync_on ? "on" : "off"),
                20, 576, 524, 28, 18,
@@ -270,7 +266,7 @@ struct DialogPartsLab : ScreenSystem<UIContext<InputAction>> {
             .with_panel_overrides(ComponentConfig{}.with_custom_background(
                 theme.raised_surface())));
     if (face) {
-      // None of these names a face. Only their sizes are their own.
+      // No child names a face; only their sizes are their own.
       auto note = div(context, mk(face.ent()),
                       ComponentConfig{}
                           .with_label("This label was built after the modal "

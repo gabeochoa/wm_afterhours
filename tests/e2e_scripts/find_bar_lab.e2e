@@ -1,5 +1,3 @@
-# Cmd+F and text-field doors (AH #858, #910). The shortcut is the real
-# chord, and the fold is not built until its hit becomes current.
 goto_screen find_bar_lab
 resize 1280 720
 wait 0.5

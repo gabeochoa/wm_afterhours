@@ -1,6 +1,3 @@
-# Layout QA, draw boundaries and the accessibility tree (AH #812, #846,
-# #1007). The specimen starts broken on purpose; fixing it has to leave
-# the whole screen clean under assert_layout_qa too.
 goto_screen screen_audit_lab
 resize 1280 720
 wait 0.6
@@ -13,9 +10,6 @@ expect_text "audit_archive is clean."
 expect_text "44 binds"
 expect_text "Reasons: texture 41, scissor 58"
 expect_text "5 distinct textures"
-# AH #1007 does not work in a real app yet, and this pins why rather
-# than faking a tree. When publish() stops pruning the unrendered UI
-# root, these lines fail and the screen shows the tree instead.
 expect_text "publish() returned"
 expect_text "ui_root was rendered: no."
 expect_text "prunes it and every widget under it"

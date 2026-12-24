@@ -10,10 +10,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Three questions a screenshot cannot answer, asked of the frame that was
-// actually laid out: which controls are fighting or buried, why the draws
-// broke from each other, and what a screen reader would get. Every readout
-// here comes from the library's own report, one frame behind the build.
 struct ScreenAuditLab : ScreenSystem<UIContext<InputAction>> {
   bool broken = true;
   bool muted = true;
@@ -46,10 +42,7 @@ struct ScreenAuditLab : ScreenSystem<UIContext<InputAction>> {
     return line;
   }
 
-  // WM has no place to register PublishAccessibilityBridge after setup, so
-  // this screen publishes at the end of its build instead. The children
-  // exist again by then and the rects are last frame's layout, which is
-  // why the readouts settle a frame after a change.
+  // Published at build end; rects are last frame's, so readouts settle late.
   void refresh_reports(afterhours::Entity &root,
                        UIContext<InputAction> &context) {
     const auto report = afterhours::ui::layout_qa::audit();
@@ -90,11 +83,6 @@ struct ScreenAuditLab : ScreenSystem<UIContext<InputAction>> {
         tree[row++] = element_line(child, true);
       }
     } else {
-      // AH #1007 in a real app, as opposed to its harness. publish()
-      // walks from the parentless entities and the builder returns at
-      // once for anything that was not rendered; nothing ever queues
-      // the UI root for render, so the whole screen is pruned. The
-      // library test marks every entity rendered, which hides this.
       const bool root_rendered =
           root.has<UIComponent>() &&
           root.get<UIComponent>().was_rendered_to_screen;
@@ -215,39 +203,33 @@ struct ScreenAuditLab : ScreenSystem<UIContext<InputAction>> {
             .with_corner_radius(10 * s)
             .with_accessible(AccessibleRole::Group, "Settings")
             .with_debug_name("audit_settings"));
+    const auto setting = [&](float x, float y, float w, float h,
+                             const char *label, const char *name,
+                             bool sized_font = true) {
+      auto config = frame.layout(x, y, w, h)
+                        .with_label(label)
+                        .with_debug_name(name);
+      if (sized_font)
+        config.with_font("AtkinsonMock", pixels(18 * s));
+      return config;
+    };
     if (button(context, mk(settings.ent(), 1),
-               frame.layout(16, 12, 150, 40)
-                   .with_label("Save")
-                   .with_font("AtkinsonMock", pixels(18 * s))
+               setting(16, 12, 150, 40, "Save", "at_save")
                    .with_background(Theme::Usage::Primary)
-                   .with_corner_radius(8 * s)
-                   .with_debug_name("at_save")))
+                   .with_corner_radius(8 * s)))
       ++saves;
     button(context, mk(settings.ent(), 2),
-           frame.layout(182, 12, 150, 40)
-               .with_label("Delete")
-               .with_font("AtkinsonMock", pixels(18 * s))
+           setting(182, 12, 150, 40, "Delete", "at_delete")
                .with_disabled(true)
-               .with_corner_radius(8 * s)
-               .with_debug_name("at_delete"));
+               .with_corner_radius(8 * s));
     checkbox(context, mk(settings.ent(), 3), muted,
-             frame.layout(16, 60, 300, 40)
-                 .with_label("Mute")
-                 .with_font("AtkinsonMock", pixels(18 * s))
-                 .with_debug_name("at_mute"));
+             setting(16, 60, 300, 40, "Mute", "at_mute"));
     toggle_switch(context, mk(settings.ent(), 4), wifi,
-                  frame.layout(16, 106, 316, 42)
-                      .with_label("Wi-Fi")
-                      .with_font("AtkinsonMock", pixels(18 * s))
-                      .with_debug_name("at_wifi"));
+                  setting(16, 106, 316, 42, "Wi-Fi", "at_wifi"));
     slider(context, mk(settings.ent(), 5), volume,
-           frame.layout(16, 152, 316, 34)
-               .with_label("Volume")
-               .with_debug_name("at_volume"));
+           setting(16, 152, 316, 34, "Volume", "at_volume", false));
     progress_bar(context, mk(settings.ent(), 6), 0.75f,
-                 frame.layout(16, 188, 316, 24)
-                     .with_label("Loading")
-                     .with_debug_name("at_loading"));
+                 setting(16, 188, 316, 24, "Loading", "at_loading", false));
     for (size_t i = 0; i < tree_lines.size(); ++i)
       frame.text(tree_lines[i], 400, 434 + static_cast<float>(i) * 26, 724,
                  26, 17,

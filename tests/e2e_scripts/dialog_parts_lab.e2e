@@ -1,6 +1,3 @@
-# Dialog presentations and named parts (AH #856, #916, #934, #818).
-# The ring sizes and dialog dimensions below are the whole point: none of
-# them was sayable without forking the widget or walking its children.
 goto_screen dialog_parts_lab
 resize 1280 720
 wait 0.5
@@ -66,8 +63,6 @@ expect_text "Notes closed."
 
 click_ui send_toast
 wait 0.4
-# Toasts live outside the UI collection, so assert_ui cannot see the
-# debug name the style set. The drawn rect is the honest check.
 expect_drawn_at rectangle_rounded x=410 w=460 tol=4 color=#1c2230
 expect_text "The ferry leaves in ten minutes."
 expect_no_text "[!]"

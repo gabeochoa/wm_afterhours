@@ -7,10 +7,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Cmd+F over a real document, including a fold that is not built while it
-// is collapsed. The screen registers its text; the library owns the
-// shortcut, cycling, focus and the reveal. Beside it, a controller opens
-// a text field already filled, focused and selected.
 struct FindBarLab : ScreenSystem<UIContext<InputAction>> {
   FindSession find;
   bool seeded = false;
@@ -122,8 +118,6 @@ struct FindBarLab : ScreenSystem<UIContext<InputAction>> {
     if (frame.button(rename_shown ? "Open it again" : "Open rename field",
                      780, 282, 220,
                      {.name = "open_rename", .height = 48, .font_size = 18})) {
-      // Queued before the field builds below, so its first build is the
-      // one that focuses it. A frame-late focus would miss typing.
       rename.set_text("Invoice for rope").request_focus().select(12, 16);
       rename_shown = true;
       rename_status = "Opened with \"rope\" selected.";
@@ -159,9 +153,7 @@ struct FindBarLab : ScreenSystem<UIContext<InputAction>> {
                "does not keep stealing focus.",
                780, 560, 344, 64, 16, {.muted = true, .key = 302});
 
-    // Last, every frame, open or not: this is what hears Cmd+F and what
-    // consumes the text the document just registered. The bar's chrome
-    // is fixed-height in the library, so its height does not scale.
+    // Last every frame: this hears Cmd+F and consumes the registered text.
     FindBarConfig options;
     options.field = ComponentConfig{}.with_custom_background(
         theme.background);
