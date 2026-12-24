@@ -217,27 +217,19 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
         .with_text_overflow(TextOverflow::Ellipsis).with_alignment(TextAlignment::Left)
         .with_ignore_pointer_events().with_debug_name("cl_last_submission"));
 
-    // A menu that knows only the composer's id. The buttons are built after
-    // the field, so each verb is queued and drained inside the field's next
-    // call, where its bound string is in scope.
     panel(752, 464, 392, 240);
+    // Buttons built after the field: verbs queue, drain in its next call.
     label("Edit menu / composer", 768, 472, 360, 29, 23, white);
     using afterhours::text_input::EditCommand;
-    const std::array<std::pair<const char *, EditCommand>, 4> verbs{{
-        {"Select all", EditCommand::SelectAll},
-        {"Delete word", EditCommand::DeleteWordBack},
-        {"Undo", EditCommand::Undo},
-        {"Redo", EditCommand::Redo},
-    }};
-    const std::array<const char *, 4> verb_names{
-        {"cl_edit_all", "cl_edit_word", "cl_edit_undo", "cl_edit_redo"}};
-    for (size_t i = 0; i < verbs.size(); ++i) {
-      const float x = 768 + static_cast<float>(i % 2) * 184;
-      const float y = 508 + static_cast<float>(i / 2) * 44;
-      if (control(verbs[i].first, x, y, 176, verb_names[i]))
-        afterhours::text_input::queue_edit_command(sent.ent().id,
-                                                    verbs[i].second);
-    }
+    struct Verb { const char *label; EditCommand command; const char *name; };
+    const std::array<Verb, 4> verbs{{{"Select all", EditCommand::SelectAll, "cl_edit_all"},
+        {"Delete word", EditCommand::DeleteWordBack, "cl_edit_word"},
+        {"Undo", EditCommand::Undo, "cl_edit_undo"},
+        {"Redo", EditCommand::Redo, "cl_edit_redo"}}};
+    for (size_t i = 0; i < verbs.size(); ++i)
+      if (control(verbs[i].label, 768 + (i % 2) * 184.f, 508 + (i / 2) * 44.f,
+                  176, verbs[i].name))
+        afterhours::text_input::queue_edit_command(sent.ent().id, verbs[i].command);
     label("Keyboard and mouse", 768, 606, 360, 26, 19, white);
     const std::array<const char *, 3> shortcuts{
         "Move by word / row / row ends",

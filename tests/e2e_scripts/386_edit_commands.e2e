@@ -1,5 +1,3 @@
-# Queued edit verbs from a menu that knows only the composer's id. Each edit
-# is still there frames later, bound string and undo history included.
 goto_screen composer_lab
 resize 1280 720
 wait 0.5
