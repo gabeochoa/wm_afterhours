@@ -132,33 +132,28 @@ struct MultiLineTextLab : ScreenSystem<UIContext<InputAction>> {
             afterhours::draw_line_ex({r.x, r.y + r.height}, {r.x + r.width, r.y + r.height}, s, muted);
           }));
       label(37, "7 / Tight bubbles / 24px type", 704, 470, 528, 22);
-      // A bubble sized a little tighter than its face. The label boxes are
-      // 18px and 40px, so the first line is shaved and the second is cut
-      // through; both still draw, and only the third line, whose top is
-      // past its box, is dropped. The red overlay is the overflow
-      // indicator saying the box is tight.
-      div(context, mk(entity), at(704, 506, 240, 46)
-          .with_custom_background(box).with_corner_radius(14 * s)
-          .with_ignore_pointer_events().with_debug_name("ml_tight_bubble_one"));
-      auto tight_one = div(context, mk(entity), at(718, 520, 212, 18)
-          .with_styled_label({TextSpan{"supper ", white,
-                                       afterhours::colors::FontWeight::Bold},
-                              TextSpan{"is ready", muted}})
-          .with_font("AtkinsonMock", pixels(24 * s)).with_font_size(24 * s)
-          .with_text_inset(0.f, 0.f).with_alignment(TextAlignment::Left)
-          .with_background(Theme::Usage::None)
-          .with_debug_name("ml_tight_one"));
-      div(context, mk(entity), at(968, 506, 264, 68)
-          .with_custom_background(box).with_corner_radius(14 * s)
-          .with_ignore_pointer_events().with_debug_name("ml_tight_bubble_two"));
-      auto tight_two = div(context, mk(entity), at(982, 520, 236, 40)
-          .with_styled_label({TextSpan{"bring the map\n", white},
-                              TextSpan{"and a warm jacket\n", muted},
-                              TextSpan{"before sunset", muted}})
-          .with_font("AtkinsonMock", pixels(24 * s)).with_font_size(24 * s)
-          .with_text_inset(0.f, 0.f).with_alignment(TextAlignment::Left)
-          .with_background(Theme::Usage::None)
-          .with_debug_name("ml_tight_two"));
+      // Tight boxes shave/cut lines; a line past the box is dropped.
+      const auto tight = [&](int id, float x, float w, float h,
+                             std::vector<TextSpan> spans, const char *bubble,
+                             const char *name) {
+        div(context, mk(entity, id), at(x, 506, w, h + 28)
+            .with_custom_background(box).with_corner_radius(14 * s)
+            .with_ignore_pointer_events().with_debug_name(bubble));
+        return div(context, mk(entity, id), at(x + 14, 520, w - 28, h)
+            .with_styled_label(spans)
+            .with_font("AtkinsonMock", pixels(24 * s)).with_font_size(24 * s)
+            .with_text_inset(0.f, 0.f).with_alignment(TextAlignment::Left)
+            .with_background(Theme::Usage::None).with_debug_name(name));
+      };
+      auto tight_one = tight(370, 704, 240, 18,
+          {TextSpan{"supper ", white, afterhours::colors::FontWeight::Bold},
+           TextSpan{"is ready", muted}},
+          "ml_tight_bubble_one", "ml_tight_one");
+      auto tight_two = tight(371, 968, 264, 40,
+          {TextSpan{"bring the map\n", white},
+           TextSpan{"and a warm jacket\n", muted},
+           TextSpan{"before sunset", muted}},
+          "ml_tight_bubble_two", "ml_tight_two");
       label(38, fmt::format("18px and 40px label boxes / truncated: {} / {}",
                             tight_one.ent().get<HasLabel>().truncated ? "yes" : "no",
                             tight_two.ent().get<HasLabel>().truncated ? "yes" : "no"),
