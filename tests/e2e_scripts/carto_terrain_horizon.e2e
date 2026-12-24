@@ -1,0 +1,29 @@
+# The map is coloured by the culler's own answers, so the readouts are
+# the assertion: a ridge with a saddle hides most of the north from a
+# low camera, and far less from a high one.
+goto_screen horizon_culler_lab
+resize 1280 720
+wait 0.4
+expect_text "Horizon culler"
+expect_text "133 of 189 props culled"
+expect_text "Camera 6 m up, looking north. 128 azimuth bins."
+expect_text "Kept (56)"
+assert_ui horizon_map w=760 h=540
+assert_ui horizon_bins w=312 h=170
+assert_within_parents
+screenshot horizon_culler_lab
+
+click_ui horizon_raise
+wait 0.3
+expect_text "50 of 189 props culled"
+expect_text "Camera 55 m up"
+expect_no_text "133 of 189"
+assert_within_parents
+screenshot horizon_culler_lab_high
+
+click_ui horizon_raise
+wait 0.3
+expect_text "133 of 189 props culled"
+resize 1024 768
+wait 0.3
+assert_within_parents
