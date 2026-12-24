@@ -1,12 +1,8 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
 #include "../../plugins/screen_kit/screen_scaffold.h"
-#include "../../theme_presets.h"
 #include "../ExampleScreenRegistry.h"
 #include "../shapes.h"
-#include <afterhours/ah.h>
 #include <algorithm>
 #include <array>
 #include <string>
@@ -15,12 +11,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A transcript minimap: imm::strip draws and hit-tests every mark on one
-// entity (hanabi #327), and the same entity carries the drag listener a
-// ComponentConfig can reach now (#287). A press scrubs at once, with no
-// dead zone, and keeps scrubbing well off the rail because the press
-// belongs to the rail until it is let go. The strip takes no focus, so
-// the page buttons are the keyboard path.
 struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr int COUNT = 180;
   static constexpr int VISIBLE = 8;
@@ -39,8 +29,6 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
   int first = 0;
   int selected = -1;
 
-  // The same thread every run: a baseline of a random transcript would
-  // move for no reason anyone could review.
   static const std::vector<Message> &messages() {
     static const std::vector<Message> thread = [] {
       const std::array<Kind, 10> pattern{Kind::You,   Kind::Agent, Kind::Tool,
@@ -60,17 +48,7 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
   }
 
   static const char *kind_name(Kind kind) {
-    switch (kind) {
-    case Kind::You:
-      return "You";
-    case Kind::Agent:
-      return "Agent";
-    case Kind::Tool:
-      return "Tool";
-    case Kind::Error:
-      return "Error";
-    }
-    return "";
+    return std::array{"You", "Agent", "Tool", "Error"}[size_t(kind)];
   }
 
   static const char *body(int i, Kind kind) {
@@ -102,11 +80,8 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
         "error: a six pixel threshold hid a hundred pixels of thread",
         "error: hover painted last frame's mark",
         "error: the click was renumbered by the next build"};
-    const auto &lines = kind == Kind::You     ? you
-                        : kind == Kind::Agent ? agent
-                        : kind == Kind::Tool  ? tool
-                                              : error;
-    return lines[static_cast<size_t>(i * 7 + 3) % lines.size()];
+    const auto &lines = std::array{you, agent, tool, error}[size_t(kind)];
+    return lines[(i * 7 + 3) % lines.size()];
   }
 
   void for_each_with(afterhours::Entity &entity,
@@ -125,9 +100,12 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
         afterhours::colors::lighten(theme.warning, 0.25f),
         afterhours::colors::lighten(theme.error, 0.30f)};
     const auto colour_of = [&](Kind kind) {
-      return colours[static_cast<size_t>(kind)];
+      return colours[size_t(kind)];
     };
 
+    const auto host = [&](int id, auto config) {
+      return div(context, mk(frame.root.ent(), id), config);
+    };
     auto text = [&](int id, const std::string &label, float x, float y,
                     float w, float h, float size, const std::string &name = "",
                     bool muted = false, bool bold = false) {
@@ -141,12 +119,11 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
                         .with_debug_name(name);
       if (bold)
         config.with_font_weight(afterhours::colors::FontWeight::Bold);
-      return div(context, mk(frame.root.ent(), id), config);
+      return host(id, config);
     };
     auto card = [&](int id, float x, float y, float w, float h,
                     const std::string &name) {
-      return div(context, mk(frame.root.ent(), id),
-                 shapes::card(theme)
+      return host(id, shapes::card(theme)
                      .with_size({pixels(w * s), pixels(h * s)})
                      .with_absolute_position(x * s, y * s)
                      .with_corner_radius(12 * s)
@@ -160,9 +137,7 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
     card(2, 48, 88, 880, 544, "mm_transcript_panel");
     card(3, 952, 88, 280, 544, "mm_rail_panel");
 
-    // The rail first, so a scrub moves the transcript built below it in
-    // the same frame. Offsets are content pixels and the strip scales
-    // them against whatever rect layout gave it.
+    // Rail before transcript: a scrub moves it this frame.
     std::vector<StripItem<int>> marks;
     marks.reserve(COUNT);
     for (int i = 0; i < COUNT; ++i)
@@ -173,10 +148,10 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
         [colours, s, chosen](const StripDraw &d, const StripItem<int> &mark,
                              size_t) {
           const Message &message =
-              messages()[static_cast<size_t>(mark.payload)];
+              messages()[mark.payload];
           const std::array<float, 4> insets{16.f, 4.f, 10.f, 4.f};
           const float inset =
-              d.hovered ? 2.f : insets[static_cast<size_t>(message.kind)];
+              d.hovered ? 2.f : insets[size_t(message.kind)];
           const float width =
               d.hovered ? RAIL_W - 4.f
                         : 10.f + static_cast<float>(message.length) * 2.f;
@@ -185,8 +160,8 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
                std::max(1.5f * s, d.rect.height - 1.f * s)},
               mark.payload == chosen
                   ? afterhours::colors::lighten(
-                        colours[static_cast<size_t>(message.kind)], 0.45f)
-                  : colours[static_cast<size_t>(message.kind)]);
+                        colours[size_t(message.kind)], 0.45f)
+                  : colours[size_t(message.kind)]);
         },
         StripOptions{.total = static_cast<float>(COUNT) * CONTENT_PX},
         frame.layout(RAIL_X, RAIL_Y, RAIL_W, RAIL_H)
@@ -199,9 +174,6 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
             .with_accessible_name("Transcript minimap")
             .with_debug_name("mm_rail"));
 
-    // An anchor, not a delta: where the pointer is says which message is
-    // at the top, so clamping at either end cannot detach the thumb from
-    // the cursor the way accumulated movement does.
     if (rail.element.drag_down()) {
       const float fraction =
           std::clamp((context.mouse.pos.y / s - RAIL_Y) / RAIL_H, 0.f, 1.f);
@@ -211,9 +183,7 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
     if (rail.clicked)
       selected = rail.clicked->payload;
 
-    // What is on screen, drawn over the marks and out of the press's way.
-    div(context, mk(frame.root.ent(), 5),
-        frame.layout(RAIL_X - 3,
+    host(5, frame.layout(RAIL_X - 3,
                      RAIL_Y + RAIL_H * static_cast<float>(first) / COUNT,
                      RAIL_W + 6, RAIL_H * VISIBLE / COUNT)
             .with_border(theme.accent, 2.f * s)
@@ -223,17 +193,15 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
 
     for (int slot = 0; slot < VISIBLE; ++slot) {
       const int i = first + slot;
-      const Message &message = messages()[static_cast<size_t>(i)];
+      const Message &message = messages()[i];
       const float y = 104.f + static_cast<float>(slot) * 64.f;
       if (i == selected)
-        div(context, mk(frame.root.ent(), 100 + slot * 4),
-            frame.layout(64, y - 4, 776, 60)
+        host(100 + slot * 4, frame.layout(64, y - 4, 776, 60)
                 .with_custom_background(theme.selection)
                 .with_corner_radius(8 * s)
                 .with_ignore_pointer_events()
                 .with_debug_name("mm_selected_row"));
-      div(context, mk(frame.root.ent(), 101 + slot * 4),
-          frame.layout(72, y + 4, 4, 40)
+      host(101 + slot * 4, frame.layout(72, y + 4, 4, 40)
               .with_custom_background(colour_of(message.kind))
               .with_ignore_pointer_events());
       auto heading =
@@ -245,7 +213,7 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
               .with_custom_text_color(colour_of(message.kind))
               .with_ignore_pointer_events()
               .with_debug_name(slot == 0 ? "mm_first_message" : "");
-      div(context, mk(frame.root.ent(), 102 + slot * 4), heading);
+      host(102 + slot * 4, heading);
       text(103 + slot * 4, body(i, message.kind), 92, y + 26, 740, 26, 19,
            slot == 0 ? "mm_first_body" : "");
     }
@@ -257,9 +225,7 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
     text(202,
          rail.hovered
              ? fmt::format("Hover: #{:03} {}", rail.hovered->payload + 1,
-                           kind_name(messages()[static_cast<size_t>(
-                                                    rail.hovered->payload)]
-                                         .kind))
+                           kind_name(messages()[rail.hovered->payload].kind))
              : "Hover: —",
          976, 192, 232, 26, 18, "mm_hover", true);
     text(203,
