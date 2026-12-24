@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../plugins/screen_kit/lab_chrome.h"
+#include "../../plugins/screen_kit/toss_rock_lab.h"
 #include <afterhours/src/drawing_helpers_3d.h>
 #include <afterhours/src/plugins/collision_shapes.h>
 #include <fmt/format.h>
@@ -13,12 +13,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Four spheres over two crates and a floor, stepped by the real solver.
-// The slider is time, and each stop starts again from the same bodies
-// and runs step() at a fixed 1/60, so scrubbing backwards gives the
-// bodies back rather than an undo. The white ring is a catcher's reach,
-// and the balls it highlights are the ones closest_within_radius
-// returns, nearest first.
 struct CollisionShapesLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr afterhours::Color SKY = {164, 198, 224, 255};
   static constexpr afterhours::Color FLOOR = {54, 108, 92, 255};
@@ -75,8 +69,6 @@ struct CollisionShapesLab : ScreenSystem<UIContext<InputAction>> {
       ball.friction = 0.4f;
       bodies.push_back(ball);
     }
-    // Slow impacts don't bounce here, and that's said out loud in the
-    // options rather than hidden in the solver, which is the point.
     const cs::SolveOptions options{.resting_speed = 0.7f};
     const int frames = static_cast<int>(std::lround(seconds * 60.f));
     for (int i = 0; i < frames; ++i)
@@ -95,16 +87,10 @@ struct CollisionShapesLab : ScreenSystem<UIContext<InputAction>> {
                       .stage_width = 1144,
                       .lab_defaults = true});
     const float s = frame.s;
-    const int time_index = std::clamp(
-        static_cast<int>(std::lround(time_t * 6.f)), 0, 6);
-    time_t = static_cast<float>(time_index) / 6.f;
-    const float seconds = TIMES[static_cast<size_t>(time_index)];
+    const float seconds = TIMES[toss_rock_lab::snap(time_t, 7)];
     const std::vector<cs::Body3D> bodies = bodies_at(seconds);
 
-    // contact() reports penetration, so bodies the solver left exactly
-    // touching have no contact to report. Support therefore asks the
-    // same question of each sphere grown by a millimetre, and the worst
-    // penetration beside it is the unexpanded answer.
+    // Exactly-touching bodies penetrate 0, so support grows spheres 1mm.
     float worst = 0.f;
     int touching_pairs = 0;
     for (size_t i = 0; i < bodies.size(); ++i)
@@ -137,8 +123,6 @@ struct CollisionShapesLab : ScreenSystem<UIContext<InputAction>> {
         ++resting;
     }
 
-    // The catching query, over the balls rather than the whole scene,
-    // because a hand doesn't want to catch the floor.
     std::vector<Vector3Type> centres;
     for (size_t i = 3; i < bodies.size(); ++i)
       centres.push_back(bodies[i].center());
@@ -163,24 +147,11 @@ struct CollisionShapesLab : ScreenSystem<UIContext<InputAction>> {
                 "what a frame is. Scrub time and the solver runs again.",
                 {.title_name = "collision_shapes_title"});
 
-    div(context, mk(frame.root.ent(), 10),
-        frame.layout(0, 138, 1144, 420)
-            .with_custom_background(SKY)
-            .with_ignore_pointer_events()
-            .with_debug_name("collision_shapes_viewport")
-            .with_on_draw_fg([bodies, caught](RectangleType r) {
-              afterhours::Camera3D cam{};
-              cam.position = {6.5f, 5.8f, 11.f};
-              cam.target = {0.f, 1.7f, 0.f};
-              cam.up = {0.f, 1.f, 0.f};
-              cam.fovy = 46.f;
-              cam.projection = afterhours::camera::PERSPECTIVE;
-              afterhours::ScopedScissor clip(
-                  static_cast<int>(r.x), static_cast<int>(r.y),
-                  static_cast<int>(r.width), static_cast<int>(r.height));
+    toss_rock_lab::viewport(frame, SKY, "collision_shapes_viewport",
+        [bodies, caught] {
+              auto cam = toss_rock_lab::camera(
+                                  {6.5f, 5.8f, 11.f}, {0.f, 1.7f, 0.f}, 46.f);
               afterhours::ScopedMode3D scope(cam);
-              // A yard behind the slab. None of it is a body, and the
-              // balls would fall straight through it.
               afterhours::draw_plane({0.f, -1.01f, 0.f}, {34.f, 20.f},
                                      GRASS);
               for (int i = -7; i <= 7; ++i)
@@ -229,14 +200,12 @@ struct CollisionShapesLab : ScreenSystem<UIContext<InputAction>> {
                                               EDGE);
                 }
               }
-              // The catcher's reach in the plane it sits in, plus the
-              // catcher itself.
               afterhours::draw_circle_3d(CATCHER, REACH, {0.f, 1.f, 0.f}, 0.f,
                                          HIGHLIGHT);
               afterhours::draw_sphere(CATCHER, 0.11f, MARKER);
               afterhours::draw_sphere_wires(CATCHER, 0.18f, 6, 10,
                                             HIGHLIGHT);
-            }));
+        });
 
     frame.text(fmt::format("Time · {:.2f}s", seconds), 0, 574, 340, 26, 18,
                {.name = "collision_shapes_time_value", .bold = true});
@@ -249,26 +218,22 @@ struct CollisionShapesLab : ScreenSystem<UIContext<InputAction>> {
     frame.text("resting_speed 0.7 · restitution 0.35", 0, 670, 340, 24, 16,
                {.muted = true, .key = 32});
 
-    frame.text("The bodies", 380, 574, 390, 26, 20, {.bold = true});
-    const std::array<std::pair<std::string, std::string>, 3> body_rows{{
+    toss_rock_lab::readout_column(frame, "The bodies", 380, 390, 400,
+        "collision_shapes_bodies", {
         {"", fmt::format("ball heights {:.2f} · {:.2f} · {:.2f} · {:.2f} m",
                          bodies[3].center().y, bodies[4].center().y,
                          bodies[5].center().y, bodies[6].center().y)},
         {"", fmt::format("resting {} of 4 · {} touching pairs", resting,
                          touching_pairs)},
         {"", fmt::format("worst penetration {:.5f} m", worst)},
-    }};
-    lab::readouts(frame, 380, 608, 400, body_rows,
-                  {.row_h = 26, .name_prefix = "collision_shapes_bodies"});
+        });
 
-    frame.text("Closest in reach", 800, 574, 344, 26, 20, {.bold = true});
-    const std::array<std::pair<std::string, std::string>, 3> catch_rows{{
+    toss_rock_lab::readout_column(frame, "Closest in reach", 800, 344, 344,
+        "collision_shapes_catch", {
         {"", caught_names},
         {"", fmt::format("closest_within_radius · {:.0f} m, cap 2", REACH)},
         {"", "nearest first, and the floor can't win"},
-    }};
-    lab::readouts(frame, 800, 608, 344, catch_rows,
-                  {.row_h = 26, .name_prefix = "collision_shapes_catch"});
+        });
   }
 };
 

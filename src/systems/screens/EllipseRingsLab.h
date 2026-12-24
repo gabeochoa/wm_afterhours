@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../plugins/screen_kit/lab_chrome.h"
+#include "../../plugins/screen_kit/toss_rock_lab.h"
 #include <afterhours/src/drawing_helpers_3d.h>
 #include <fmt/format.h>
 #include <algorithm>
@@ -11,12 +11,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// The same water and the same stone twice. On the left,
-// draw_ellipse_outline_3d spreads hollow rings and the water shows
-// through between them; on the right the filled draw_ellipse_3d covers
-// the whole splash, which was the only thing the library offered. Both
-// stones sit at the same radii, so the comparison is the shape rather
-// than the staging.
 struct EllipseRingsLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr afterhours::Color SKY = {170, 202, 226, 255};
   static constexpr afterhours::Color WATER = {28, 98, 150, 255};
@@ -32,8 +26,6 @@ struct EllipseRingsLab : ScreenSystem<UIContext<InputAction>> {
     float radius_z;
     float thickness_share; // inner rings stay finer than the outer one
   };
-  // This list is the draw calls: the closure draws one outline per entry
-  // and the readout counts the same list, so they can't drift apart.
   static constexpr std::array<Ring, 4> RINGS{{
       {0.70f, 0.50f, 0.55f},
       {1.30f, 0.92f, 0.72f},
@@ -56,39 +48,20 @@ struct EllipseRingsLab : ScreenSystem<UIContext<InputAction>> {
                       .stage_width = 1144,
                       .lab_defaults = true});
     const float s = frame.s;
-    const auto snap = [](float &t) {
-      const int i =
-          std::clamp(static_cast<int>(std::lround(t * 3.f)), 0, 3);
-      t = static_cast<float>(i) / 3.f;
-      return static_cast<size_t>(i);
-    };
-    const float thickness = THICKNESSES[snap(thickness_t)];
-    const int segments = SEGMENTS[snap(segments_t)];
+    const float thickness = THICKNESSES[toss_rock_lab::snap(thickness_t, 4)];
+    const int segments = SEGMENTS[toss_rock_lab::snap(segments_t, 4)];
 
     lab::header(frame, "Ellipse rings",
                 "A splash needs hollow rings on the water. The filled "
                 "ellipse next to it is what the library had before.",
                 {.title_name = "ellipse_rings_title"});
 
-    div(context, mk(frame.root.ent(), 10),
-        frame.layout(0, 138, 1144, 420)
-            .with_custom_background(SKY)
-            .with_ignore_pointer_events()
-            .with_debug_name("ellipse_rings_viewport")
-            .with_on_draw_fg([thickness, segments](RectangleType r) {
-              afterhours::Camera3D cam{};
-              cam.position = {0.f, 6.f, 11.5f};
-              cam.target = {0.f, 0.3f, -0.5f};
-              cam.up = {0.f, 1.f, 0.f};
-              cam.fovy = 47.f;
-              cam.projection = afterhours::camera::PERSPECTIVE;
-              afterhours::ScopedScissor clip(
-                  static_cast<int>(r.x), static_cast<int>(r.y),
-                  static_cast<int>(r.width), static_cast<int>(r.height));
+    toss_rock_lab::viewport(frame, SKY, "ellipse_rings_viewport",
+        [thickness, segments] {
+              auto cam = toss_rock_lab::camera(
+                                  {0.f, 6.f, 11.5f}, {0.f, 0.3f, -0.5f}, 47.f);
               afterhours::ScopedMode3D scope(cam);
               afterhours::draw_plane({0.f, 0.f, 0.f}, {24.f, 14.f}, WATER);
-              // A far shore, so the water reads as water at a distance
-              // instead of a blue rectangle.
               afterhours::draw_cube({0.f, 0.35f, -6.4f}, 24.f, 0.7f, 2.2f,
                                     SHORE);
               const std::array<Vector3Type, 5> trees{{
@@ -117,8 +90,6 @@ struct EllipseRingsLab : ScreenSystem<UIContext<InputAction>> {
                     reed, {reed.x + 0.08f, 1.1f, reed.z}, 0.035f, 0.02f, 6,
                     REED);
 
-              // Rings first, stone over them, and the filled patch at
-              // the outer ring's own radii.
               for (const Ring ring : RINGS)
                 afterhours::draw_ellipse_outline_3d(
                     {-3.f, 0.02f, 0.f}, ring.radius_x, ring.radius_z,
@@ -128,7 +99,7 @@ struct EllipseRingsLab : ScreenSystem<UIContext<InputAction>> {
                                           RINGS.back().radius_z, FOAM);
               afterhours::draw_sphere({-3.f, 0.22f, 0.f}, 0.32f, STONE);
               afterhours::draw_sphere({3.f, 0.22f, 0.f}, 0.32f, STONE);
-            }));
+        });
     frame.text("draw_ellipse_outline_3d", 250, 500, 300, 24, 17,
                {.name = "ellipse_rings_label_outline",
                 .bold = true,
@@ -153,27 +124,23 @@ struct EllipseRingsLab : ScreenSystem<UIContext<InputAction>> {
                .with_debug_name("ellipse_rings_segments"));
 
     const Ring outer = RINGS.back();
-    frame.text("The rings", 360, 574, 390, 26, 20, {.bold = true});
-    const std::array<std::pair<std::string, std::string>, 3> ring_rows{{
+    toss_rock_lab::readout_column(frame, "The rings", 360, 390, 400,
+        "ellipse_rings_calls", {
         {"", fmt::format("{} outline calls · {} segments each", RINGS.size(),
                          segments)},
         {"", fmt::format("outer band {:.2f} to {:.2f} m on x",
                          outer.radius_x - thickness / 2,
                          outer.radius_x + thickness / 2)},
         {"", "radii name the middle of the band"},
-    }};
-    lab::readouts(frame, 360, 608, 400, ring_rows,
-                  {.row_h = 26, .name_prefix = "ellipse_rings_calls"});
+        });
 
-    frame.text("The comparison", 800, 574, 344, 26, 20, {.bold = true});
-    const std::array<std::pair<std::string, std::string>, 3> compare_rows{{
+    toss_rock_lab::readout_column(frame, "The comparison", 800, 344, 344,
+        "ellipse_rings_compare", {
         {"", fmt::format("filled patch at {:.2f} by {:.2f} m", outer.radius_x,
                          outer.radius_z)},
         {"", "same stone, same outer radii"},
         {"", "quads, not lines, so rings hold up far away"},
-    }};
-    lab::readouts(frame, 800, 608, 344, compare_rows,
-                  {.row_h = 26, .name_prefix = "ellipse_rings_compare"});
+        });
   }
 };
 

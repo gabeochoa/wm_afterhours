@@ -1,7 +1,3 @@
-# Ellipse rings: four hollow outlines beside the filled ellipse.
-# expect_drawn counts the outline calls, and the band readout follows
-# the thickness slider rather than restating the default.
-
 goto_screen ellipse_rings_lab
 resize 1280 720
 wait 0.5

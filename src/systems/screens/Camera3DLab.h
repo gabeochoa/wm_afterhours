@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../plugins/screen_kit/lab_chrome.h"
+#include "../../plugins/screen_kit/toss_rock_lab.h"
 #include <afterhours/src/drawing_helpers_3d.h>
 #include <afterhours/src/plugins/camera3d.h>
 #include <fmt/format.h>
@@ -12,12 +12,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// One yard, one Camera3DRig, and the slider walks the rig through named
-// stops: the fixed camera a perspective game starts with, following the
-// red ball, the boot roll still on it, and the thud when the ball lands.
-// Every stop rebuilds the rig and runs its update at a fixed 1/60, so a
-// screenshot never depends on how the screen was reached, and the
-// readouts are the rig's own camera rather than a description of it.
 struct Camera3DLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr afterhours::Color SKY = {152, 192, 222, 255};
   static constexpr afterhours::Color GROUND = {66, 124, 84, 255};
@@ -55,18 +49,9 @@ struct Camera3DLab : ScreenSystem<UIContext<InputAction>> {
   float stop_t = 4.f / 7.f;
 
   static afterhours::Camera3D fixed_camera() {
-    afterhours::Camera3D cam{};
-    cam.position = {0.f, 3.2f, 13.f};
-    cam.target = {0.f, 0.8f, 0.f};
-    cam.up = {0.f, 1.f, 0.f};
-    cam.fovy = 45.f;
-    cam.projection = afterhours::camera::PERSPECTIVE;
-    return cam;
+    return toss_rock_lab::camera({0.f, 3.2f, 13.f}, {0.f, 0.8f, 0.f}, 45.f);
   }
 
-  // The whole history of one stop, from the fixed camera. A hook adds the
-  // boot push-in, and because each update applies hooks to a fresh copy
-  // it adds five degrees at most, never five a frame.
   static afterhours::Camera3DRig rig_at(size_t stop) {
     afterhours::Camera3DRig rig(fixed_camera());
     rig.on_frame([](afterhours::Camera3D &c,
@@ -108,14 +93,10 @@ struct Camera3DLab : ScreenSystem<UIContext<InputAction>> {
                       .stage_width = 1144,
                       .lab_defaults = true});
     const float s = frame.s;
-    const int stop_index = std::clamp(
-        static_cast<int>(std::lround(stop_t * 7.f)), 0, 7);
-    stop_t = static_cast<float>(stop_index) / 7.f;
-    const size_t stop = static_cast<size_t>(stop_index);
+    const size_t stop = toss_rock_lab::snap(stop_t, 8);
 
     const afterhours::Camera3DRig rig = rig_at(stop);
-    // Draw with a copy because begin_3d takes its camera by reference,
-    // and the closure outlives this update.
+    // A copy: begin_3d takes a reference, the closure outlives update.
     afterhours::Camera3D drawn = rig.camera();
 
     lab::header(frame, "Camera 3D",
@@ -123,22 +104,13 @@ struct Camera3DLab : ScreenSystem<UIContext<InputAction>> {
                 "roll, and takes the thud when the ball lands.",
                 {.title_name = "camera_3d_title"});
 
-    div(context, mk(frame.root.ent(), 10),
-        frame.layout(0, 138, 1144, 420)
-            .with_custom_background(SKY)
-            .with_ignore_pointer_events()
-            .with_debug_name("camera_3d_viewport")
-            .with_on_draw_fg([drawn](RectangleType r) mutable {
-              afterhours::ScopedScissor clip(
-                  static_cast<int>(r.x), static_cast<int>(r.y),
-                  static_cast<int>(r.width), static_cast<int>(r.height));
+    toss_rock_lab::viewport(frame, SKY, "camera_3d_viewport",
+        [drawn]() mutable {
               afterhours::ScopedMode3D scope(drawn);
               afterhours::draw_plane({0.f, -0.01f, 0.f}, {26.f, 15.f},
                                      GROUND);
               afterhours::draw_circle_3d({BALL_AT.x, 0.02f, BALL_AT.z}, 1.35f,
                                          {0.f, 1.f, 0.f}, 0.f, RING);
-              // Fence and trees, because roll is easiest to see against a
-              // horizon that should be level.
               for (int i = -6; i <= 6; ++i)
                 afterhours::draw_cube({i * 1.6f, 0.75f, -4.6f}, 0.18f, 1.5f,
                                       0.12f, FENCE);
@@ -173,7 +145,7 @@ struct Camera3DLab : ScreenSystem<UIContext<InputAction>> {
               crate({6.4f, 0.7f, -1.4f}, 1.5f, 1.4f, 1.5f,
                     CRATES[3]);
               afterhours::draw_sphere(BALL_AT, 0.85f, BALL);
-            }));
+        });
 
     frame.text(fmt::format("Camera stop · {}", STOPS[stop].name), 0, 574, 380,
                26, 18,
@@ -191,29 +163,25 @@ struct Camera3DLab : ScreenSystem<UIContext<InputAction>> {
 
     const afterhours::Camera3D &cam = rig.camera();
     const afterhours::Camera3D &rest = rig.rest();
-    frame.text("The rig", 380, 574, 380, 26, 20, {.bold = true});
-    const std::array<std::pair<std::string, std::string>, 3> rig_rows{{
+    toss_rock_lab::readout_column(frame, "The rig", 380, 380, 390,
+        "camera_3d_rig", {
         {"", fmt::format("elapsed {:.2f}s · lag {:.3f} m", rig.elapsed(),
                          rig.lag())},
         {"", fmt::format("camera {:.2f}, {:.2f}, {:.2f}", cam.position.x,
                          cam.position.y, cam.position.z)},
         {"", fmt::format("target {:.2f}, {:.2f}, {:.2f}", cam.target.x,
                          cam.target.y, cam.target.z)},
-    }};
-    lab::readouts(frame, 380, 608, 390, rig_rows,
-                  {.row_h = 26, .name_prefix = "camera_3d_rig"});
+        });
 
-    frame.text("This frame", 800, 574, 344, 26, 20, {.bold = true});
-    const std::array<std::pair<std::string, std::string>, 3> frame_rows{{
+    toss_rock_lab::readout_column(frame, "This frame", 800, 344, 344,
+        "camera_3d_frame", {
         {"", fmt::format("roll {:.0f} degrees · up {:.2f}, {:.2f}, {:.2f}",
                          rig.roll_degrees, cam.up.x, cam.up.y, cam.up.z)},
         {"", fmt::format("fovy {:.1f} · rest {:.0f} · hook {:+.1f}", cam.fovy,
                          rest.fovy, cam.fovy - rest.fovy)},
         {"", fmt::format("thud {:.3f} · offset y {:+.3f} m", rig.thud_amount(),
                          cam.position.y - rest.position.y)},
-    }};
-    lab::readouts(frame, 800, 608, 344, frame_rows,
-                  {.row_h = 26, .name_prefix = "camera_3d_frame"});
+        });
   }
 };
 

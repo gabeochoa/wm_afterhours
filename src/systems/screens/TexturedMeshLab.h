@@ -2,7 +2,7 @@
 
 #include "../../plugins/artwork/artwork_atlas.h"
 #include "../../plugins/artwork/artwork_frames.h"
-#include "../../plugins/screen_kit/lab_chrome.h"
+#include "../../plugins/screen_kit/toss_rock_lab.h"
 #include <afterhours/src/drawing_helpers_3d.h>
 #include <afterhours/src/image.h>
 #include <fmt/format.h>
@@ -16,12 +16,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Textured 3D draws without a material the caller has to build. The cube
-// on the left is an uploaded mesh whose UVs remap_texcoords put inside
-// one cell of WM's cafe atlas before upload, so the rest of the atlas
-// never reaches it. The patchwork crate and the floor are the immediate
-// textured cube and quad, tiling because this screen opted their
-// textures into wrapping; the draws themselves leave texture state alone.
 struct TexturedMeshLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr afterhours::Color SKY = {176, 205, 224, 255};
   static constexpr afterhours::Color INK_ON_SKY = {30, 42, 58, 255};
@@ -54,8 +48,6 @@ struct TexturedMeshLab : ScreenSystem<UIContext<InputAction>> {
     atlas.load("cafe.png");
     atlas_texture = atlas.sprite(artwork::cafe_frames[0]).texture;
     if (atlas_texture.id != 0) {
-      // One upload per cell, because the region lives in the geometry's
-      // UVs. The readout's UV bounds come back out of the remapped mesh.
       for (size_t i = 0; i < cells.size(); ++i) {
         afterhours::CpuMesh cube = afterhours::mesh_cube(2.6f, 2.6f, 2.6f);
         cells[i].mapped = afterhours::remap_texcoords(
@@ -73,8 +65,6 @@ struct TexturedMeshLab : ScreenSystem<UIContext<InputAction>> {
         cells[i].mesh = afterhours::upload_mesh(cube);
       }
     }
-    // Four quadrants, so tiling and orientation are both visible at a
-    // glance rather than something the caption has to claim.
     constexpr int SIDE = 64;
     const std::array<afterhours::Color, 4> quadrants = {{
         {214, 92, 74, 255},
@@ -115,17 +105,8 @@ struct TexturedMeshLab : ScreenSystem<UIContext<InputAction>> {
     const float s = frame.s;
     ensure_loaded();
 
-    // Continuous sliders, snapped to stops and written back, so the
-    // picture and every readout describe a state somebody chose.
-    const auto snap = [](float &t, int stops) {
-      const int i = std::clamp(
-          static_cast<int>(std::lround(t * static_cast<float>(stops - 1))),
-          0, stops - 1);
-      t = static_cast<float>(i) / static_cast<float>(stops - 1);
-      return static_cast<size_t>(i);
-    };
-    const size_t cell = snap(cell_t, 5);
-    const int repeats = static_cast<int>(snap(repeats_t, 4)) + 1;
+    const size_t cell = toss_rock_lab::snap(cell_t, 5);
+    const int repeats = static_cast<int>(toss_rock_lab::snap(repeats_t, 4)) + 1;
     const auto region = artwork::cafe_frames[cell];
     const std::string cell_name(artwork::cafe_frame_names[cell]);
 
@@ -134,23 +115,10 @@ struct TexturedMeshLab : ScreenSystem<UIContext<InputAction>> {
                 "library borrows the material, so this screen never owns one.",
                 {.title_name = "textured_mesh_title"});
 
-    // The projection is the full screen and the scissor only clips, which
-    // is why the viewport spans the stage: its centre is the camera's.
-    div(context, mk(frame.root.ent(), 10),
-        frame.layout(0, 138, 1144, 420)
-            .with_custom_background(SKY)
-            .with_ignore_pointer_events()
-            .with_debug_name("textured_mesh_viewport")
-            .with_on_draw_fg([this, cell, repeats](RectangleType r) {
-              afterhours::Camera3D cam{};
-              cam.position = {5.f, 4.8f, 10.5f};
-              cam.target = {-0.2f, 1.1f, 0.f};
-              cam.up = {0.f, 1.f, 0.f};
-              cam.fovy = 46.f;
-              cam.projection = afterhours::camera::PERSPECTIVE;
-              afterhours::ScopedScissor clip(
-                  static_cast<int>(r.x), static_cast<int>(r.y),
-                  static_cast<int>(r.width), static_cast<int>(r.height));
+    toss_rock_lab::viewport(frame, SKY, "textured_mesh_viewport",
+        [this, cell, repeats] {
+              auto cam = toss_rock_lab::camera(
+                                  {5.f, 4.8f, 10.5f}, {-0.2f, 1.1f, 0.f}, 46.f);
               afterhours::ScopedMode3D scope(cam);
               if (floor_tile.valid())
                 afterhours::draw_textured_quad_3d(
@@ -158,12 +126,7 @@ struct TexturedMeshLab : ScreenSystem<UIContext<InputAction>> {
                     {6.5f, 0.f, -3.8f}, {-6.5f, 0.f, -3.8f}, UNTINTED,
                     {static_cast<float>(repeats * 3),
                      static_cast<float>(repeats * 2)});
-              // The cafe cells are transparent around the artwork, so a
-              // plain uploaded cube a touch smaller gives the flower
-              // something to sit on. It has to be a mesh rather than an
-              // immediate cube: draw_mesh_textured doesn't flush the
-              // render batch first, and its transparent faces write
-              // depth that the batched cube then fails.
+              // Mesh, not immediate: draw_mesh_textured won't flush the batch.
               afterhours::draw_mesh(
                   base_mesh, afterhours::matrix_translate(-2.7f, 1.3f, 0.f),
                   CUBE_BASE);
@@ -181,7 +144,7 @@ struct TexturedMeshLab : ScreenSystem<UIContext<InputAction>> {
                      static_cast<float>(repeats)});
               afterhours::draw_cube_wires({2.5f, 1.1f, 0.2f}, 2.22f, 2.22f,
                                           2.22f, EDGE);
-            }));
+        });
     frame.text("draw_mesh_textured", 300, 160, 260, 24, 17,
                {.name = "textured_mesh_label_atlas",
                 .bold = true,
@@ -204,8 +167,8 @@ struct TexturedMeshLab : ScreenSystem<UIContext<InputAction>> {
                .with_corner_radius(8 * s)
                .with_debug_name("textured_mesh_repeats"));
 
-    frame.text("Atlas mesh", 360, 574, 380, 26, 20, {.bold = true});
-    const std::array<std::pair<std::string, std::string>, 3> atlas_rows{{
+    toss_rock_lab::readout_column(frame, "Atlas mesh", 360, 380, 400,
+        "textured_mesh_atlas", {
         {"", fmt::format("cafe.png {}x{} · {} at {:.0f},{:.0f} {:.0f}x{:.0f}",
                          atlas_texture.width, atlas_texture.height, cell_name,
                          region.x, region.y, region.width, region.height)},
@@ -215,20 +178,16 @@ struct TexturedMeshLab : ScreenSystem<UIContext<InputAction>> {
         {"", cells[cell].mapped
                  ? "remap_texcoords accepted the region before upload"
                  : "remap_texcoords refused the region"},
-    }};
-    lab::readouts(frame, 360, 608, 400, atlas_rows,
-                  {.row_h = 26, .name_prefix = "textured_mesh_atlas"});
+        });
 
-    frame.text("Tiling", 792, 574, 352, 26, 20, {.bold = true});
-    const std::array<std::pair<std::string, std::string>, 3> tile_rows{{
+    toss_rock_lab::readout_column(frame, "Tiling", 792, 352, 352,
+        "textured_mesh_tiling", {
         {"", fmt::format("draw_textured_cube · {}x{} repeats", repeats,
                          repeats)},
         {"", fmt::format("draw_textured_quad_3d · floor {}x{}", repeats * 3,
                          repeats * 2)},
         {"", "TEXTURE_WRAP_REPEAT is this screen's choice"},
-    }};
-    lab::readouts(frame, 792, 608, 352, tile_rows,
-                  {.row_h = 26, .name_prefix = "textured_mesh_tiling"});
+        });
   }
 };
 

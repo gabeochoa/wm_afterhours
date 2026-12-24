@@ -1,7 +1,3 @@
-# View model: the wall is closer than the hand's whole depth. The pass
-# records whether the backend really cleared depth, and turning it off
-# has to remove that draw entirely. The screenshots carry the pixels.
-
 goto_screen view_model_lab
 resize 1280 720
 wait 0.5
@@ -19,7 +15,6 @@ assert_no_overflow
 assert_within_parents
 screenshot toss_rock_3d_view_model_lab
 
-# Shared depth: the same hand draws and the wall takes all of it.
 click_ui view_model_toggle
 wait 0.4
 expect_text "ScopedViewModel pass · off"

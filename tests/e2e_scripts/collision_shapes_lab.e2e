@@ -1,8 +1,3 @@
-# Collision shapes: the same four spheres, stepped from the same start
-# for every time stop. Heights, resting count and penetration come off
-# the bodies after step(), so a solver that tunnelled or left a ball
-# inside a crate fails here rather than looking plausible.
-
 goto_screen collision_shapes_lab
 resize 1280 720
 wait 0.5
@@ -21,7 +16,6 @@ assert_no_overflow
 assert_within_parents
 screenshot toss_rock_3d_collision_shapes_lab
 
-# The start again, which scrubbing backwards has to give back exactly.
 set_slider collision_shapes_time 0.02
 wait 0.3
 expect_text "Time · 0.00s"
@@ -30,7 +24,6 @@ expect_text "resting 0 of 4 · 0 touching pairs"
 expect_text "nothing in reach"
 screenshot toss_rock_3d_collision_start
 
-# Mid-fall, and then three down with the blue ball still bouncing.
 set_slider collision_shapes_time 0.5
 wait 0.3
 expect_text "Time · 0.80s"

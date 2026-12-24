@@ -1,8 +1,3 @@
-# Textured meshes: one cafe atlas cell on an uploaded cube, plus the
-# tiled cube and quad. expect_drawn is the honest part, since an empty
-# texture or a refused region draws nothing at all however good the
-# labels around the viewport look.
-
 goto_screen textured_mesh_lab
 resize 1280 720
 wait 0.5
@@ -24,8 +19,6 @@ assert_no_overflow
 assert_within_parents
 screenshot toss_rock_3d_textured_mesh_lab
 
-# The last cell of the atlas. The UVs move with it, which a screen that
-# echoed its own constants couldn't show.
 set_slider textured_mesh_cell 0.95
 wait 0.3
 expect_text "Atlas cell · crafting"

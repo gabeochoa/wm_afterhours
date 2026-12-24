@@ -1,8 +1,3 @@
-# Camera 3D: one rig through named stops, rebuilt and stepped at a fixed
-# 1/60 for each. The numbers are the rig's own, so following has to
-# leave exp(-3) of its lag after a second and a thud's first frame has
-# to be the whole dip.
-
 goto_screen camera_3d_lab
 resize 1280 720
 wait 0.5
@@ -23,8 +18,6 @@ assert_no_overflow
 assert_within_parents
 screenshot toss_rock_3d_camera_3d_lab
 
-# Rest is the fixed camera, with the boot push-in still whole. The hook
-# adds five degrees rather than five a frame.
 set_slider camera_3d_stop 0.02
 wait 0.3
 expect_text "Camera stop · Rest"
@@ -40,7 +33,6 @@ expect_text "Camera stop · Following the ball · 0.50s"
 expect_text "elapsed 0.50s · lag 1.551 m"
 expect_text "fovy 47.5 · rest 45 · hook +2.5"
 
-# The hit, then rung out to exactly nothing.
 set_slider camera_3d_stop 0.71
 wait 0.3
 expect_text "Camera stop · Thud · the hit"
