@@ -1,0 +1,64 @@
+# Nested containers: one absolute panel, and every rect inside it has to
+# follow from padding, gap, percent, expand and children() rather than
+# from a coordinate someone tuned for 720p. The same tree is pinned
+# again at 800x500, where each axis rescales by a different amount.
+goto_screen ross_nested_shop_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Ross's art shop"
+expect_text "240 coins"
+# 64% of 1280 by 82% of 720, offset from the root's content box.
+assert_ui ross_shop_panel x=230 y=64 w=819 h=590
+# 70% of the panel's content width (771), inside the 24px padding.
+assert_ui ross_shop_title x=254 y=88 w=540 h=42
+# The trailing badge ends exactly on the content edge, 254 + 771.
+assert_ui ross_shop_coins x=893 y=88 w=132 h=36
+# expand() takes what the title, subtitle, footer and three gaps leave.
+assert_ui ross_shop_items x=254 y=178 w=771 h=390
+# percent(1) buttons: content width 771 - 32 padding, stacked on a
+# 62px height and a 10px gap.
+assert_ui ross_shop_item_0 x=270 y=192 w=739 h=62
+assert_ui ross_shop_item_1 x=270 y=264 w=739 h=62
+assert_ui ross_shop_item_4 x=270 y=480 w=739 h=62
+# children() footer is its tallest child, and it holds the panel's
+# bottom content edge: 64 + 590 - 24.
+assert_ui ross_shop_footer x=254 y=580 w=771 h=50
+assert_ui ross_shop_checkout x=855 y=580 w=170 h=50
+assert_within_parents
+screenshot ross_nested_shop_lab_a
+
+# The shop is a consumer, so buying has to move the badge and the
+# summary together.
+click_ui ross_shop_item_4
+wait 0.3
+expect_text "Selected: Wooden easel"
+click_ui ross_shop_checkout
+wait 0.3
+expect_text "Bought: Wooden easel"
+expect_text "120 coins"
+focus_ui ross_shop_item_2
+wait 0.2
+key ENTER
+wait 0.3
+expect_text "Selected: Titanium white"
+screenshot ross_nested_shop_lab_b
+
+# 800x500: w1280 and h720 scale by different factors, and the
+# relationships still have to hold to the pixel.
+resize 800 500
+wait 0.4
+assert_ui ross_shop_panel x=144 y=44 w=512 h=410
+assert_ui ross_shop_title x=159 y=61 w=337 h=29
+assert_ui ross_shop_coins x=558 y=61 w=83 h=25
+assert_ui ross_shop_items x=159 y=124 w=482 h=271
+assert_ui ross_shop_item_0 x=169 y=133 w=462 h=43
+assert_ui ross_shop_item_4 x=169 y=333 w=462 h=43
+assert_ui ross_shop_footer x=159 y=403 w=482 h=35
+assert_ui ross_shop_checkout x=535 y=403 w=106 h=35
+assert_within_parents
+screenshot ross_nested_shop_lab_c
+
+resize 1024 768
+wait 0.4
+assert_within_parents
