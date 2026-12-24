@@ -110,14 +110,13 @@ struct TouchTargetDemo : ScreenSystem<UIContext<InputAction>> {
     }
     label(content.ent(), 20, std::format("Button presses: {}", clicks), 736, 102, width - 736, "touch_clicks");
 
-    // A preset that draws small and hits bigger, in one config. The button
-    // is 20px tall and asks for 14px more on each side, so the target is
-    // the 48px dashed box; the dashes are the lab drawing that box, since
-    // a hit area nobody can see is the thing a capture has to be told.
-    auto hit_card = div(context, mk(content.ent(), 30), ComponentConfig{base}
-        .with_size({pixels(card_width), pixels(156)})
-        .with_absolute_position(0, 504)
-        .with_custom_background(theme.surface).with_corner_radius(12));
+    const auto bottom_card = [&](int id, float x) {
+      return div(context, mk(content.ent(), id), ComponentConfig{base}
+          .with_size({pixels(card_width), pixels(156)})
+          .with_absolute_position(x, 504)
+          .with_custom_background(theme.surface).with_corner_radius(12));
+    };
+    auto hit_card = bottom_card(30, 0);
     label(hit_card.ent(), 0, "Hit expand from the config", 24, 12, card_width - 48);
     label(hit_card.ent(), 1, "Click the dashed box, outside the button.", 24, 46, card_width - 48);
     const auto dashed = afterhours::colors::lighten(theme.accent, 0.45f);
@@ -146,35 +145,26 @@ struct TouchTargetDemo : ScreenSystem<UIContext<InputAction>> {
     label(hit_card.ent(), 4, "20 px drawn / 48 px target", 192, 102,
           card_width - 216, "touch_hit_readout");
 
-    // Buttons used to get Spacing::sm nobody asked for, in units of the
-    // window. A children()-sized button is now the size of its words at
-    // any window, and the old pixels are one call away -- which is also
-    // the call that gets it back over a touch minimum.
-    auto padding_card = div(context, mk(content.ent(), 31), ComponentConfig{base}
-        .with_size({pixels(card_width), pixels(156)})
-        .with_absolute_position(card_width + 24, 504)
-        .with_custom_background(theme.surface).with_corner_radius(12));
+    auto padding_card = bottom_card(31, card_width + 24);
     label(padding_card.ent(), 0, "Unpadded buttons", 24, 12, card_width - 48);
     small_label(padding_card.ent(), 1, "children() alone", 24, 54, 200);
     small_label(padding_card.ent(), 2, "with_padding(Spacing::sm)", 272, 54,
                 card_width - 296);
-    if (button(context, mk(padding_card.ent(), 3), ComponentConfig{base}
-            .with_size({children(), children()})
-            .with_absolute_position(24, 82)
-            .with_label("Save changes")
-            .with_custom_background(theme.primary)
-            .with_alignment(TextAlignment::Center).with_corner_radius(6)
-            .with_debug_name("touch_unpadded")))
-      ++clicks;
-    if (button(context, mk(padding_card.ent(), 4), ComponentConfig{base}
-            .with_size({children(), children()})
-            .with_absolute_position(272, 82)
-            .with_padding(Spacing::sm)
-            .with_label("Save changes")
-            .with_custom_background(theme.primary)
-            .with_alignment(TextAlignment::Center).with_corner_radius(6)
-            .with_debug_name("touch_padded")))
-      ++clicks;
+    const auto save = [&](int id, float x, const char *name, bool padded) {
+      auto config = ComponentConfig{base}
+          .with_size({children(), children()})
+          .with_absolute_position(x, 82)
+          .with_label("Save changes")
+          .with_custom_background(theme.primary)
+          .with_alignment(TextAlignment::Center).with_corner_radius(6)
+          .with_debug_name(name);
+      if (padded)
+        config.with_padding(Spacing::sm);
+      if (button(context, mk(padding_card.ent(), id), config))
+        ++clicks;
+    };
+    save(3, 24, "touch_unpadded", false);
+    save(4, 272, "touch_padded", true);
   }
 };
 

@@ -1,25 +1,14 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../../theme_presets.h"
-#include <afterhours/ah.h>
-
-using namespace afterhours::ui;
-using namespace afterhours::ui::imm;
-
 #include "../../plugins/screen_kit/screen_scaffold.h"
 #include "../ExampleScreenRegistry.h"
 #include "../shapes.h"
 #include <cmath>
 #include <string>
 
-// Theme::show_layout_violations. Every specimen here is wrong on purpose
-// except the ones that prove the stripe stays quiet: a bar that fits, and a
-// scroll view holding taller content than itself. The readouts come from
-// UIComponent::layout_violation rather than from the numbers typed into the
-// specimens, so a readout that disagreed with its stripe would be visible
-// in the capture.
+using namespace afterhours::ui;
+using namespace afterhours::ui::imm;
+
 struct LayoutViolationLab : ScreenSystem<UIContext<InputAction>> {
   bool show = true;
 
@@ -63,8 +52,6 @@ struct LayoutViolationLab : ScreenSystem<UIContext<InputAction>> {
                      .with_ignore_pointer_events()
                      .with_debug_name(name));
     };
-    // Sharp, bordered and unrounded: the parent's edge is the number the
-    // caller has to change, so it should be exactly where it looks.
     auto container = [&](float x, float y, float w, float h,
                          const std::string &name) {
       return frame.layout(x, y, w, h)
@@ -92,6 +79,9 @@ struct LayoutViolationLab : ScreenSystem<UIContext<InputAction>> {
       return child.ent().get<UIComponent>().layout_violation;
     };
 
+    const auto host = [&](int id, auto config) {
+      return div(context, mk(frame.root.ent(), id), config);
+    };
     text(0, "Layout violations", 48, 20, 700, 42, 32,
          "layout_violation_title", false, true);
     if (button(context, mk(frame.root.ent(), 1),
@@ -114,42 +104,28 @@ struct LayoutViolationLab : ScreenSystem<UIContext<InputAction>> {
     text(13, "Padding", 472, 404, 300, 30, 20, "", false, true);
     text(14, "Scroll view", 872, 404, 300, 30, 20, "", false, true);
 
-    // The find bar from the gap report, widened: a 600px row holding a
-    // 564px field and an 84px close button. The sizes are pixels(), so the
-    // solver can't quietly shrink the button back inside, and the stripe
-    // covers only what is outside with the bar's own edge solid.
-    auto bar = div(context, mk(frame.root.ent(), 20),
-                   container(72, 140, 600, 56, "layout_violation_bar")
-                       .with_flex_direction(FlexDirection::Row)
-                       .with_no_wrap()
-                       .with_ignore_pointer_events());
-    div(context, mk(bar.ent(), 0),
-        block(564, 56, "Find in document", theme.secondary,
-              "layout_violation_field"));
-    auto close = div(context, mk(bar.ent(), 1),
-                     block(84, 56, "Close", theme.primary,
-                           "layout_violation_close"));
+    const auto find_bar = [&](int id, float y, float field_w, const char *name,
+                              const char *field_name, const char *close_name) {
+      auto bar = host(id, container(72, y, 600, 56, name)
+                              .with_flex_direction(FlexDirection::Row)
+                              .with_no_wrap()
+                              .with_ignore_pointer_events());
+      div(context, mk(bar.ent(), 0),
+          block(field_w, 56, "Find in document", theme.secondary, field_name));
+      return div(context, mk(bar.ent(), 1),
+                 block(84, 56, "Close", theme.primary, close_name));
+    };
+    auto close = find_bar(20, 140, 564, "layout_violation_bar",
+                          "layout_violation_field", "layout_violation_close");
     text(40,
          fmt::format("{} px past the right edge", px(violation(close).past_right)),
          72, 206, 500, 24, 16, "layout_violation_bar_readout", true);
-
-    auto fixed = div(context, mk(frame.root.ent(), 21),
-                     container(72, 248, 600, 56, "layout_violation_fixed")
-                         .with_flex_direction(FlexDirection::Row)
-                         .with_no_wrap()
-                         .with_ignore_pointer_events());
-    div(context, mk(fixed.ent(), 0),
-        block(516, 56, "Find in document", theme.secondary));
-    div(context, mk(fixed.ent(), 1),
-        block(84, 56, "Close", theme.primary, "layout_violation_fixed_close"));
+    find_bar(21, 248, 516, "layout_violation_fixed", "",
+             "layout_violation_fixed_close");
     text(41, "Same bar, field narrowed to fit / no stripe", 72, 314, 560, 24,
          16, "", true);
 
-    // One child wrong in both directions. The corner belongs to the right
-    // stripe, so the bottom one stops short rather than stacking two
-    // translucent reds into a third colour.
-    auto axes = div(context, mk(frame.root.ent(), 22),
-                    container(872, 152, 220, 148, "layout_violation_axes")
+    auto axes = host(22, container(872, 152, 220, 148, "layout_violation_axes")
                         .with_flex_direction(FlexDirection::Column)
                         .with_no_wrap()
                         .with_ignore_pointer_events());
@@ -164,11 +140,7 @@ struct LayoutViolationLab : ScreenSystem<UIContext<InputAction>> {
                      px(violation(body).past_bottom)),
          856, 124, 352, 24, 16, "layout_violation_axes_readout", true);
 
-    // Allowed to wrap, so nothing ends up outside. The record still knows
-    // the child didn't fit on its line, and the marker is a bar on its
-    // leading edge instead of a stripe over nothing.
-    auto wrapping = div(context, mk(frame.root.ent(), 30),
-                        container(80, 456, 300, 176, "layout_violation_wrap")
+    auto wrapping = host(30, container(80, 456, 300, 176, "layout_violation_wrap")
                             .with_flex_direction(FlexDirection::Row)
                             .with_wrap()
                             .with_ignore_pointer_events());
@@ -180,8 +152,6 @@ struct LayoutViolationLab : ScreenSystem<UIContext<InputAction>> {
     text(43, "Second wrapped / red leading edge", 72, 648, 336, 24, 16, "",
          true);
 
-    // The stripe sits on the content box, not the border box: 24px of
-    // padding leaves 252px to give, and the child asks for 296.
     auto padded = div(
         context, mk(frame.root.ent(), 31),
         container(480, 456, 300, 176, "layout_violation_padded")
@@ -196,10 +166,7 @@ struct LayoutViolationLab : ScreenSystem<UIContext<InputAction>> {
          fmt::format("{} px past the content box", px(violation(wide).past_right)),
          472, 648, 336, 24, 16, "layout_violation_padding_readout", true);
 
-    // A scroll view holds oversized children on purpose, so layout doesn't
-    // warn and nothing paints.
-    auto view = div(context, mk(frame.root.ent(), 32),
-                    container(880, 456, 300, 176, "layout_violation_scroll")
+    auto view = host(32, container(880, 456, 300, 176, "layout_violation_scroll")
                         .with_overflow(Overflow::Scroll, Axis::Y));
     auto rows = div(context, mk(view.ent(), 0),
                     ComponentConfig{}
