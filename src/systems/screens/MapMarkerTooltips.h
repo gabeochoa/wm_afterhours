@@ -8,9 +8,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A survey map whose markers stay nearly square while their tooltips do
-// not. Only one tooltip can show at a time, so the harbour starts focused;
-// hovering or tabbing to another marker swaps in that marker's own style.
 struct MapMarkerTooltips : ScreenSystem<UIContext<InputAction>> {
   int selected = 0;
   bool seeded_focus = false;
@@ -49,7 +46,6 @@ struct MapMarkerTooltips : ScreenSystem<UIContext<InputAction>> {
               afterhours::ScopedScissor clip(
                   static_cast<int>(r.x), static_cast<int>(r.y),
                   static_cast<int>(r.width), static_cast<int>(r.height));
-              // Hills in the north-east, then the river they feed.
               for (const auto [x, y, w, h] :
                    {std::array{760.f, 130.f, 190.f, 120.f},
                     std::array{900.f, 150.f, 220.f, 145.f},
@@ -84,7 +80,6 @@ struct MapMarkerTooltips : ScreenSystem<UIContext<InputAction>> {
                                                          14 * s},
                                            theme.secondary);
               }
-              // A lake under the camp, and a compass the surveyor can trust.
               afterhours::draw_circle_v(at(950, 455), 58 * s, river);
               afterhours::draw_circle_v(at(1085, 62), 34 * s, theme.surface);
               art::triangle(at(1085, 34), at(1074, 66), at(1096, 66),
@@ -103,9 +98,6 @@ struct MapMarkerTooltips : ScreenSystem<UIContext<InputAction>> {
       TooltipStyle style;
       bool radius_only = false;
     };
-    // The styles are the point: a pill with a heavy border, a sharp paper
-    // card, a borderless warning, and two that leave most fields to the
-    // theme. The markers themselves all keep a 3px corner.
     const std::array<Marker, 5> markers{{
         {"map_harbour",
          "H",
@@ -189,8 +181,6 @@ struct MapMarkerTooltips : ScreenSystem<UIContext<InputAction>> {
       if (pin)
         selected = i;
       if (i == 0 && !seeded_focus) {
-        // A game opens its map with the harbour picked, so the screen does
-        // the same instead of waiting for a cursor that capture has not got.
         seeded_focus = true;
         context.set_focus(pin.ent().id);
       }

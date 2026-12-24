@@ -7,9 +7,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A pack and a journal page. Nothing here became a button to earn an icon:
-// rows are divs, the notes are labels whose text clears the picture, and
-// the pressed specimen is a sprite wearing a star.
 struct SurveyorsPack : ScreenSystem<UIContext<InputAction>> {
   bool moss_packed = false;
 
@@ -49,12 +46,11 @@ struct SurveyorsPack : ScreenSystem<UIContext<InputAction>> {
         {"pack_honey_dew", "potion_crafting/honey_dew.png", "Honey dew  x1"},
         {"pack_sea_salt", "potion_crafting/sea_salt.png", "Sea salt  x4"},
     }};
-    for (int i = 0; i < static_cast<int>(items.size()); ++i) {
-      const auto &item = items[static_cast<size_t>(i)];
+    const auto pack_row = [&](const Item &item, float y, float w, float text_w) {
       const auto texture = art::texture(item.path);
       auto row = div(
           context, mk(frame.root.ent(), ScreenFrame::identity(item.name, {})),
-          face(frame.layout(28, 196 + static_cast<float>(i) * 88, 594, 74))
+          face(frame.layout(28, y, w, 74))
               .with_padding(Padding::all(pixels(12 * s)))
               .with_gap(pixels(18 * s))
               .with_icon(texture, whole(texture))
@@ -64,7 +60,7 @@ struct SurveyorsPack : ScreenSystem<UIContext<InputAction>> {
           mk(row.ent(),
              ScreenFrame::identity(std::string(item.name) + "_text", {})),
           ComponentConfig{}
-              .with_size({pixels(430 * s), pixels(48 * s)})
+              .with_size({pixels(text_w * s), pixels(48 * s)})
               .with_label(item.text)
               .with_font(frame.font, pixels(23 * s))
               .with_custom_text_color(theme.font)
@@ -74,38 +70,16 @@ struct SurveyorsPack : ScreenSystem<UIContext<InputAction>> {
               .with_self_align(SelfAlign::Center)
               .with_ignore_pointer_events()
               .with_debug_name(std::string(item.name) + "_text"));
-    }
-
-    // The pocket starts empty, which is also the state a pack spends most
-    // of a walk in.
-    if (moss_packed) {
-      const auto moss = art::texture("potion_crafting/shadow_moss.png");
-      auto row = div(
-          context,
-          mk(frame.root.ent(), ScreenFrame::identity("pack_shadow_moss", {})),
-          face(frame.layout(28, 548, 380, 74))
-              .with_padding(Padding::all(pixels(12 * s)))
-              .with_gap(pixels(18 * s))
-              .with_icon(moss, whole(moss))
-              .with_icon_size({pixels(48 * s), pixels(48 * s)})
-              .with_debug_name("pack_shadow_moss"));
-      div(context,
-          mk(row.ent(), ScreenFrame::identity("pack_shadow_moss_text", {})),
-          ComponentConfig{}
-              .with_size({pixels(250 * s), pixels(48 * s)})
-              .with_label("Shadow moss  x1")
-              .with_font(frame.font, pixels(23 * s))
-              .with_custom_text_color(theme.font)
-              .with_background(Theme::Usage::None)
-              .with_corner_radius(0)
-              .with_skip_grid_snap(true)
-              .with_self_align(SelfAlign::Center)
-              .with_ignore_pointer_events()
-              .with_debug_name("pack_shadow_moss_text"));
-    } else {
+    };
+    for (int i = 0; i < static_cast<int>(items.size()); ++i)
+      pack_row(items[i], 196 + float(i) * 88, 594, 430);
+    if (moss_packed)
+      pack_row({"pack_shadow_moss", "potion_crafting/shadow_moss.png",
+                "Shadow moss  x1"},
+               548, 380, 250);
+    else
       frame.text("One pocket is still empty.", 28, 570, 380, 32, 19,
                  {.name = "pack_icons_empty", .muted = true});
-    }
     const auto moss = art::texture("potion_crafting/shadow_moss.png");
     if (button(context, mk(frame.root.ent()),
                frame.layout(428, 560, 194, 52)
@@ -133,8 +107,6 @@ struct SurveyorsPack : ScreenSystem<UIContext<InputAction>> {
               .with_icon(clock, whole(clock))
               .with_icon_size({pixels(38 * s), pixels(38 * s)})
               .with_debug_name("pack_journal_when"));
-    // A right-aligned label with a right icon: the text gives the picture
-    // its room instead of running under it.
     label(context, mk(frame.root.ent()), "Worth the climb",
           face(frame.layout(702, 270, 414, 62))
               .with_padding(Padding::all(pixels(10 * s)))
@@ -156,7 +128,6 @@ struct SurveyorsPack : ScreenSystem<UIContext<InputAction>> {
     frame.text("Pressed moonpetal", 702, 562, 250, 28, 17,
                {.name = "pack_journal_caption", .muted = true});
 
-    // Wax stamps: a centred icon in a box that has no text and no click.
     const std::array<std::pair<const char *, const char *>, 3> stamps{{
         {"pack_stamp_flower", "cozy_cafe/flower.png"},
         {"pack_stamp_research", "cozy_cafe/research.png"},

@@ -1,5 +1,3 @@
-# Each marker styles its own tooltip. The harbour starts focused, so the
-# baseline state has a tooltip up; hovering and clicking move to other styles.
 goto_screen map_marker_tooltips
 resize 1280 720
 wait 0.4

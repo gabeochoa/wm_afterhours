@@ -5,10 +5,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A journal menu whose buttons carry their own corners: an arrow, unread
-// badges and shortcut chips. Every button has fat padding on purpose, so a
-// chip that anchored to the content box instead of the button box would sit
-// visibly inboard. Compact resizes the buttons and the trailing chips follow.
 struct JournalButtonCorners : ScreenSystem<UIContext<InputAction>> {
   bool compact = false;
   std::string status = "Three new entries since Lowford.";
@@ -34,8 +30,6 @@ struct JournalButtonCorners : ScreenSystem<UIContext<InputAction>> {
                  {.name = "button_corners_panel"});
     const float width = compact ? 500.f : 680.f;
 
-    // One chip, placed by the caller. Chips ignore the pointer so the whole
-    // button stays clickable underneath them.
     const auto chip = [&](const std::string &name, const std::string &text,
                           float w, float h, afterhours::Color fill,
                           afterhours::Color ink) {
@@ -74,7 +68,6 @@ struct JournalButtonCorners : ScreenSystem<UIContext<InputAction>> {
         menu_button("journal_back", "Back to the map", 176, theme.secondary);
     if (back)
       status = "Back to the map.";
-    // The cartographer case, in its original spelling.
     div(context,
         mk(back.ent(), ScreenFrame::identity("journal_back_arrow", {})),
         chip("journal_back_arrow", "<", 44, 36, theme.error, theme.surface)
@@ -111,8 +104,6 @@ struct JournalButtonCorners : ScreenSystem<UIContext<InputAction>> {
              theme.font)
             .with_absolute_position(AbsoluteAnchor::LeadingBottom,
                                     pixels(12 * s), pixels(10 * s)));
-    // A percent offset measures the button box too, so this marker stays at
-    // the middle of the button rather than the middle of its padding.
     div(context,
         mk(satchel.ent(), ScreenFrame::identity("journal_satchel_middle", {})),
         chip("journal_satchel_middle", "", 14, 14, theme.accent, theme.surface)

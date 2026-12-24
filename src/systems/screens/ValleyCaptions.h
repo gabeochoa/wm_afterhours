@@ -9,10 +9,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Closed captions over the valley they describe. WM has no audio assets, so
-// the registered sounds are empty SoundTypes; everything after that is the
-// library's real path. play_at hands the caption and its world position to
-// the sink, repeats merge, and the chevrons read the same side the pan does.
 struct ValleyCaptions : ScreenSystem<UIContext<InputAction>> {
   float caption_now = 0.f;
   bool attached = false;
@@ -25,6 +21,7 @@ struct ValleyCaptions : ScreenSystem<UIContext<InputAction>> {
     auto &queue = afterhours::closed_captions::queue();
     queue.clear();
     queue.enabled = true;
+    // Screen owns the clock: captures age captions deterministically.
     queue.set_clock({});
     afterhours::sound_system::set_listener(
         afterhours::sound_system::Listener{});
@@ -41,8 +38,6 @@ struct ValleyCaptions : ScreenSystem<UIContext<InputAction>> {
     auto &queue = afterhours::closed_captions::queue();
     queue.clear();
     queue.enabled = true;
-    // The screen owns the clock, so a capture, an e2e run and a pause all
-    // age captions the same way.
     queue.set_clock([this] { return caption_now; });
     afterhours::closed_captions::attach();
     afterhours::sound_system::set_listener(
@@ -60,8 +55,6 @@ struct ValleyCaptions : ScreenSystem<UIContext<InputAction>> {
         sounds.add(name, afterhours::SoundType{});
       sounds.set_caption(name, text, 6.f, priority);
     }
-    // One sound from each side, with the bird played three times so the
-    // queue has something to merge before anyone touches it.
     play("wm_valley_bird", {-6, 3, -4});
     play("wm_valley_bird", {-6, 3, -4});
     play("wm_valley_bird", {-6, 3, -4});
@@ -119,7 +112,6 @@ struct ValleyCaptions : ScreenSystem<UIContext<InputAction>> {
               const Vector2Type water[] = {at(700, 300), at(640, 380),
                                            at(680, 455), at(610, 545)};
               afterhours::draw_spline_linear(water, 4, 24 * s, stream);
-              // The gate ahead, on the track the footsteps are coming up.
               art::triangle(at(350, 545), at(405, 350), at(470, 545),
                             afterhours::colors::mix(theme.secondary,
                                                     theme.surface, 0.4f));
@@ -147,12 +139,9 @@ struct ValleyCaptions : ScreenSystem<UIContext<InputAction>> {
                                                          26 * s},
                                            theme.secondary);
               }
-              // The bird, off to the left where its chevron says it is.
               afterhours::draw_circle_v(at(165, 205), 13 * s, theme.error);
               art::triangle(at(175, 200), at(205, 185), at(180, 215),
                             theme.accent);
-              // The scene is the viewport here, so pills centre and stack
-              // inside it at any window size.
               afterhours::closed_captions::draw(2 * (r.x + r.width / 2),
                                                 r.y + r.height,
                                                 {.font_size = 20 * s,
