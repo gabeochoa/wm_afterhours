@@ -1,11 +1,7 @@
 #pragma once
 
-#include "../../external.h"
-#include "../../input_mapping.h"
-#include "../../theme_presets.h"
 #include "../ExampleScreenRegistry.h"
 #include "../shapes.h"
-#include <afterhours/ah.h>
 #include <array>
 #include <cstdint>
 #include <format>
@@ -17,18 +13,8 @@ using namespace afterhours::ui::imm;
 
 #include "../../plugins/screen_kit/screen_scaffold.h"
 
-// Texture anisotropy and the trilinear default. The atlas is fine vertical
-// stripes squeezed to a strip, which gives every pixel a footprint far
-// taller than it is wide: the shape a receding floor makes, without a
-// camera to arrange it. Isotropic filtering picks one coarse mip level and
-// washes the stripes out; anisotropy samples along the long axis. Every
-// readout is read back off the texture rather than restated.
 struct TextureSamplingLab : ScreenSystem<UIContext<InputAction>> {
-  afterhours::OwnedTexture isotropic;
-  afterhours::OwnedTexture anisotropic;
-  afterhours::OwnedTexture point;
-  afterhours::OwnedTexture bilinear;
-  afterhours::OwnedTexture tile;
+  afterhours::OwnedTexture isotropic, anisotropic, point, bilinear, tile;
   bool loaded = false;
   int selected = 16;
 
@@ -41,35 +27,35 @@ struct TextureSamplingLab : ScreenSystem<UIContext<InputAction>> {
       return;
     loaded = true;
 
-    std::vector<uint8_t> atlas;
-    atlas.reserve(512 * 512 * 4);
-    for (int y = 0; y < 512; ++y)
-      for (int x = 0; x < 512; ++x)
-        push(atlas, y % 64 < 5    ? theme.warning
-                    : (x / 4) % 2 ? theme.primary
-                                  : theme.font);
-    // No filter named on the first one: trilinear is what loading means now.
+    const auto make = [](int n, auto color) {
+      std::vector<uint8_t> out;
+      out.reserve(n * n * 4);
+      for (int y = 0; y < n; ++y)
+        for (int x = 0; x < n; ++x)
+          push(out, color(x, y));
+      return out;
+    };
+    const auto atlas = make(512, [&](int x, int y) {
+      return y % 64 < 5 ? theme.warning
+                        : (x / 4) % 2 ? theme.primary : theme.font;
+    });
+    // No filter named first: trilinear is what loading means now.
     isotropic = afterhours::OwnedTexture::from_rgba(atlas, 512, 512);
     anisotropic = afterhours::OwnedTexture::from_rgba(atlas, 512, 512);
     anisotropic.set_anisotropy(selected);
-
-    std::vector<uint8_t> checker;
-    for (int y = 0; y < 16; ++y)
-      for (int x = 0; x < 16; ++x)
-        push(checker, ((x / 4) + (y / 4)) % 2 ? theme.accent : theme.secondary);
-    point = afterhours::OwnedTexture::from_rgba(
-        checker, 16, 16, afterhours::TEXTURE_FILTER_POINT);
+    const auto checker = make(16, [&](int x, int y) {
+      return ((x / 4) + (y / 4)) % 2 ? theme.accent : theme.secondary;
+    });
+    point = afterhours::OwnedTexture::from_rgba(checker, 16, 16,
+                                                afterhours::TEXTURE_FILTER_POINT);
     bilinear = afterhours::OwnedTexture::from_rgba(
         checker, 16, 16, afterhours::TEXTURE_FILTER_BILINEAR);
-
-    std::vector<uint8_t> tile_pixels;
-    for (int y = 0; y < 32; ++y)
-      for (int x = 0; x < 32; ++x)
-        push(tile_pixels, x < 3 || y < 3 ? theme.font
-                          : x > y        ? theme.success
-                                         : theme.primary);
     tile = afterhours::OwnedTexture::from_rgba(
-        tile_pixels, 32, 32, afterhours::TEXTURE_FILTER_POINT);
+        make(32, [&](int x, int y) {
+          return x < 3 || y < 3 ? theme.font
+                                : x > y ? theme.success : theme.primary;
+        }),
+        32, 32, afterhours::TEXTURE_FILTER_POINT);
     tile.set_wrap(afterhours::TEXTURE_WRAP_REPEAT);
   }
 
@@ -179,15 +165,22 @@ struct TextureSamplingLab : ScreenSystem<UIContext<InputAction>> {
       panel(columns[i], 444, 378, 228, std::format("sampling_panel_{}", i));
       text(headings[i], columns[i] + 24, 460, 330, 30, 20, "", false, true);
     }
-    image(72, 508, 330, 104, point.handle, {0, 0, 16, 16}, "sampling_point");
-    image(475, 508, 330, 104, bilinear.handle, {0, 0, 16, 16},
-          "sampling_bilinear");
-    // Five tiles of source for one 32-texel texture, and the wrap survives
-    // the point filter it was given first.
-    image(878, 508, 330, 104, tile.handle, {0, 0, 160, 32}, "sampling_repeat");
-    text("16x16, nearest texel", 72, 630, 330, 24, 16, "", true);
-    text("16x16, blended", 475, 630, 330, 24, 16, "", true);
-    text("32 texels, five tiles", 878, 630, 330, 24, 16, "", true);
+    struct Specimen {
+      afterhours::TextureType texture;
+      afterhours::RectangleType source;
+      const char *name, *caption;
+    };
+    // Repeat: five tiles of source, wrap survives the point filter.
+    const std::array<Specimen, 3> specimens{{
+        {point.handle, {0, 0, 16, 16}, "sampling_point", "16x16, nearest texel"},
+        {bilinear.handle, {0, 0, 16, 16}, "sampling_bilinear", "16x16, blended"},
+        {tile.handle, {0, 0, 160, 32}, "sampling_repeat", "32 texels, five tiles"},
+    }};
+    for (size_t i = 0; i < specimens.size(); ++i) {
+      image(columns[i] + 24, 508, 330, 104, specimens[i].texture,
+            specimens[i].source, specimens[i].name);
+      text(specimens[i].caption, columns[i] + 24, 630, 330, 24, 16, "", true);
+    }
   }
 };
 

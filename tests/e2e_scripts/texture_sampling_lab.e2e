@@ -1,7 +1,3 @@
-# Texture sampling lab: a 512 atlas squeezed so anisotropy has something to
-# do, the loaded default read back off the texture, and point, bilinear and
-# repeat wrap underneath.
-
 goto_screen texture_sampling_lab
 resize 1280 720
 wait 0.5
@@ -20,8 +16,6 @@ assert_ui sampling_repeat w=330 h=104
 assert_within_parents
 screenshot texture_sampling_lab
 
-# The readout is texture_anisotropy(), so a setting the backend refused
-# would not show up here as the one that was asked for.
 click_ui sampling_aniso_1
 wait 0.2
 expect_text "Anisotropy, 1x"
