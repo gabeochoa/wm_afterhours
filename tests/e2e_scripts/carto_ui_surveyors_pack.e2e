@@ -1,0 +1,33 @@
+# with_icon on div rows, labels, a sprite and centred stamps. Icon children
+# share the library debug name, so each assertion scopes to its container.
+goto_screen surveyors_pack
+resize 1280 720
+wait 0.4
+
+expect_text "Surveyor's pack"
+expect_text "One pocket is still empty."
+expect_text "Four pockets full."
+assert_ui pack_moonpetal x=96 y=196 w=594 h=74
+assert_ui icon under=pack_moonpetal x=108 y=209 w=48 h=48
+assert_ui icon under=pack_journal_when x=780 y=208 w=38 h=38
+assert_ui icon under=pack_journal_worth x=1136 y=282 w=38 h=38
+assert_ui icon under=pack_journal_specimen x=966 w=42 h=42
+assert_ui icon under=pack_stamp_flower x=1057 y=369 w=38 h=38
+assert_within_parents
+screenshot carto_ui_pack
+
+click_ui pack_icons_toggle
+wait 0.3
+expect_text "Shadow moss  x1"
+expect_text "Five pockets full."
+expect_no_text "One pocket is still empty."
+assert_ui icon under=pack_shadow_moss w=48 h=48
+screenshot carto_ui_pack_full
+
+click_ui pack_icons_toggle
+wait 0.2
+expect_text "One pocket is still empty."
+
+resize 1024 768
+wait 0.3
+assert_within_parents
