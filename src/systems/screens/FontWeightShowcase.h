@@ -8,13 +8,11 @@
 #include <afterhours/ah.h>
 #include <array>
 #include <optional>
+#include <tuple>
 
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Font families, not aliases. The rows ask Archivo for every weight; the
-// panel asks for faces the files do not have, where the nearest real face
-// and resolved_face()'s account of it are the point.
 struct FontWeightShowcase : ScreenSystem<UIContext<InputAction>> {
   bool show_guides = false;
 
@@ -56,17 +54,16 @@ struct FontWeightShowcase : ScreenSystem<UIContext<InputAction>> {
     label(7, "Rendered sample / 22px", 384, 138, 440, 30, 20, muted);
 
     auto *fonts = afterhours::EntityHelper::get_singleton_cmp<FontManager>();
-    if (fonts && !fonts->has_family("Archivo")) {
-      fonts->register_family_font("Archivo", 400, false, fonts->get_font("Archivo"));
-      fonts->register_family_font("Archivo", 500, false, fonts->get_font("Archivo@medium"));
-      fonts->register_family_font("Archivo", 600, false, fonts->get_font("Archivo@semibold"));
-      fonts->register_family_font("Archivo", 700, false, fonts->get_font("Archivo@bold"));
-      fonts->register_family_font("Archivo", 700, true, fonts->get_font("ArchivoMockBoldItalic"));
-    }
-    if (fonts && !fonts->has_family("DGOne")) {
-      fonts->register_family_font("DGOne", 400, false, fonts->get_font("DGOne"));
-      fonts->register_family_font("DGOne", 700, false, fonts->get_font("DGOne@bold"));
-    }
+    const auto family = [fonts](const char *name, auto faces) {
+      if (fonts && !fonts->has_family(name))
+        for (const auto &[weight, italic, font] : faces)
+          fonts->register_family_font(name, weight, italic, fonts->get_font(font));
+    };
+    using Face = std::tuple<int, bool, const char *>;
+    family("Archivo", std::array<Face, 5>{{{400, false, "Archivo"}, {500, false, "Archivo@medium"},
+        {600, false, "Archivo@semibold"}, {700, false, "Archivo@bold"},
+        {700, true, "ArchivoMockBoldItalic"}}});
+    family("DGOne", std::array<Face, 2>{{{400, false, "DGOne"}, {700, false, "DGOne@bold"}}});
     const auto resolved_line = [fonts](const char *family, int weight, bool italic) {
       if (!fonts) return std::string("no font manager");
       const auto face = fonts->resolved_face(family, weight, italic);
@@ -81,8 +78,7 @@ struct FontWeightShowcase : ScreenSystem<UIContext<InputAction>> {
       int number;
       afterhours::colors::FontWeight weight;
     };
-    // Archivo Narrow ships no Light face. resolved_face() says what the row
-    // actually got, rather than this screen inferring it from an alias.
+    // resolved_face() says what a row got; no Light face ships.
     const std::array<Row, 5> rows{{
         {"Light", 300, afterhours::colors::FontWeight::Light},
         {"Regular", 400, afterhours::colors::FontWeight::Regular},
@@ -162,7 +158,6 @@ struct FontWeightShowcase : ScreenSystem<UIContext<InputAction>> {
         .with_ignore_pointer_events().with_debug_name("fw_no_italic"));
     label(87, resolved_line("DGOne", 400, true), 874, 470, 254, 24, 18, accent, "fw_no_italic_resolved");
 
-    // Emphasis and code in one sentence, measured in their own faces.
     div(context, mk(root.ent()), box(0, 522, 1144, 150)
         .with_custom_background({27, 38, 55, 255}).with_corner_radius(12 * scale));
     label(81, "One sentence, three faces", 20, 536, 1104, 34, 26, white);
