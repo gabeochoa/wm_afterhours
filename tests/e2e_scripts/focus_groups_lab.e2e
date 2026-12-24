@@ -1,5 +1,3 @@
-# One Tab stop for the toolbar, arrows inside it, and a scrambled row
-# whose Tab order changes when the context reads position instead.
 goto_screen focus_groups_lab
 resize 1280 720
 wait 0.5
@@ -10,7 +8,6 @@ assert_ui focus_groups_toolbar x=238 y=192 w=740 h=68
 assert_within_parents
 screenshot focus_groups_lab
 
-# The toolbar order itself, not a drawing of it.
 focus_ui focus_groups_open
 wait 0.2
 tab
@@ -22,25 +19,21 @@ expect_focused focus_groups_italic
 key RIGHT
 wait 0.2
 expect_focused focus_groups_link
-# Archived is disabled, so the arrows skip it.
 key RIGHT
 wait 0.2
 expect_focused focus_groups_quote
 key RIGHT
 wait 0.2
 expect_focused focus_groups_comment
-# Arrows wrap inside the group.
 key RIGHT
 wait 0.2
 expect_focused focus_groups_bold
 key LEFT
 wait 0.2
 expect_focused focus_groups_comment
-# One Tab leaves from wherever the arrows got to.
 tab
 wait 0.2
 expect_focused focus_groups_share
-# Coming back lands on the member that was left, not the first tool.
 shift_tab
 wait 0.2
 expect_focused focus_groups_comment
@@ -52,16 +45,13 @@ expect_focused focus_groups_open
 tab
 wait 0.2
 expect_focused focus_groups_comment
-# Enter still acts on the real focused member.
 key ENTER
 wait 0.2
 expect_text "Comment on"
-# Down crosses a row instead of walking it.
 key DOWN
 wait 0.2
 expect_focused focus_groups_share
 
-# The page column keeps Up and Down, and Enter chooses.
 focus_ui focus_groups_cover
 wait 0.2
 key DOWN
@@ -84,7 +74,6 @@ wait 0.2
 expect_text "Page: Notes"
 screenshot focus_groups_pages
 
-# Tree order believes the source, scrambled as it is.
 focus_ui focus_groups_gamma
 wait 0.2
 tab
