@@ -1,0 +1,58 @@
+# Scalar noise: the measured range comes from the cached field itself, so a
+# seed or octave change that failed to rebuild a panel would fail here rather
+# than merely move a slider thumb.
+goto_screen noise_lab
+resize 1280 720
+wait 0.4
+mouse_move 20 20
+wait 0.2
+
+expect_text "Scalar noise"
+expect_text "value(x, y)"
+expect_text "measured [0.012, 0.999]"
+expect_text "measured [-0.697, 0.729]"
+expect_text "measured [-0.960, 0.998]"
+expect_text "fbm(x, y, 6)"
+expect_text "measured [-0.517, 0.536]"
+expect_text "at (1.25, 2.5): 0.6993"
+expect_text "Seed · 42"
+expect_text "fBm octaves · 6"
+assert_ui noise_panel_0 x=68 y=140 w=272 h=300
+assert_ui noise_panel_3 x=940 y=140 w=272 h=300
+assert_ui noise_controls x=68 y=568 w=1144 h=112
+expect_drawn rectangle_outline min_count=4
+assert_no_overflow
+assert_within_parents
+screenshot plant-tetr_noise_seed42
+
+# A new seed is a new world in every panel, not a relabelled one.
+set_slider noise_seed 0.95
+wait 0.3
+expect_text "Seed · 2026"
+expect_text "measured [0.005, 1.000]"
+expect_text "measured [-0.652, 0.667]"
+expect_text "measured [-0.473, 0.507]"
+expect_text "at (1.25, 2.5): 0.5205"
+screenshot plant-tetr_noise_seed2026
+
+# One octave is the base Perlin field, and the readouts have to agree.
+set_slider noise_octaves 0.05
+wait 0.3
+expect_text "fBm octaves · 1"
+expect_text "fbm(x, y, 1)"
+expect_text "measured [-0.652, 0.667]"
+set_slider noise_octaves 0.95
+wait 0.3
+expect_text "fBm octaves · 8"
+expect_text "measured [-0.469, 0.505]"
+assert_no_overflow
+assert_within_parents
+
+resize 1024 768
+wait 0.3
+assert_no_overflow
+assert_within_parents
+screenshot plant-tetr_noise_1024
+resize 1280 720
+wait 0.2
+expect_text "Scalar noise"
