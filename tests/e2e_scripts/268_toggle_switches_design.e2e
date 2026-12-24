@@ -10,8 +10,6 @@ expect_text "Unavailable in read-only mode"
 expect_text "Track On / thumb On"
 assert_ui toggle_card x=304 y=24 w=672 h=672
 assert_ui toggle_notifications x=854 y=170 w=64 h=38
-# ToggleStyle: each track is the size the caller stated, inside the same
-# 64x38 row, and the parts are named from the switch.
 assert_ui toggle_notifications_track x=854 w=52 h=28
 assert_ui toggle_notifications_knob w=20 h=20
 assert_ui toggle_sound_track x=854 w=38 h=22

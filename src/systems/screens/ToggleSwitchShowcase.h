@@ -97,8 +97,6 @@ struct ToggleSwitchShowcase : ScreenSystem<UIContext<InputAction>> {
     // ── Pill Style Section ──
     label(3, "General", 328, 131, 260, 28, 23);
     label(4, "Pill switches in three sizes", 666, 133, 286, 26, 18);
-    // ToggleStyle states the track; the knob and its travel follow. Sound
-    // is the compact settings switch, dark knob while off.
     row(0, "Notifications (52x28)", enable_notifications, 170, false, false, "toggle_notifications",
         ToggleStyle{.track_w = 52 * s, .track_h = 28 * s, .pad = 4 * s});
     row(1, "Sound Effects (38x22)", enable_sound, 214, false, false, "toggle_sound",
