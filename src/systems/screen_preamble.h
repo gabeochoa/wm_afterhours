@@ -1,13 +1,6 @@
 #pragma once
 
-// What a screen header may assume has already been included.
-//
-// Screens used to be included by main.cpp, under exactly this list, so this
-// is the contract they were written against whether or not they say so.
-// main.cpp includes it too, and the makefile puts it at the top of every
-// generated screen translation unit, so the two cannot drift apart. Trimming
-// the list is worth doing, but it means giving the screens that lean on it
-// their own includes first.
+// Contract screens were written against; main and every screen TU include it.
 
 #include "../game.h"
 #include "../headless_screenshots.h"

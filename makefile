@@ -6,8 +6,6 @@ UNAME_S := $(shell uname -s)
 # failing with "file is empty" until you find and delete it by hand.
 .DELETE_ON_ERROR:
 
-# Build in parallel by default. The app, tests and screen translation units
-# compiled serially were several minutes of every `make test`.
 NPROC := $(shell sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)
 MAKEFLAGS += -j$(NPROC)
 
@@ -113,7 +111,6 @@ endif
 # Raylib graphics backend (enabled by default when using raylib)
 RAYLIB_BACKEND_CXXFLAGS := -DAFTER_HOURS_USE_RAYLIB
 
-
 # Debug text overflow (show red indicators when text can't fit in containers)
 # Enabled by default, disable with DEBUG_TEXT_OVERFLOW=0
 DEBUG_TEXT_OVERFLOW ?= 1
@@ -145,24 +142,9 @@ OBJ_DIR := $(OUTPUT_DIR)/objs/$(SCREEN_VARIANT)
 TRACE_DIR := $(OUTPUT_DIR)/traces
 TRACE_FILE := $(TRACE_DIR)/ui_tester.trace
 
-# Screens (auto-discovered from the wildcard, or the SCREEN= filter)
+# Screens in generated TUs of SCREENS_PER_TU (groups until a PCH is cheap).
 # Usage: make SCREEN=StepperShowcase  (builds only that screen)
 #        make                          (builds all screens)
-#        make SCREENS_PER_TU=1          (one translation unit per screen)
-#
-# They used to be included by main.cpp, so touching any screen recompiled
-# every screen, the tests and main together. Now the sorted headers are cut
-# into consecutive groups and each group gets a generated .cpp under the
-# object dir, so adding a screen is still just adding the header.
-#
-# A group, not a screen, because there is no PCH yet: a screen translation
-# unit spends most of its time on the shared preamble before it reaches the
-# screen, so one per screen multiplies that fixed cost by the screen count
-# and makes a clean build far more CPU for a slightly cheaper edit. Eight
-# is where the measurements landed; lower it when a PCH makes the preamble
-# cheap. A header a screen includes itself (the dialog helpers, or
-# DragDropShowcase including HorizontalDragShowcase) is compiled in that
-# screen's group as well as its own, exactly as it was under SCREEN=.
 ifdef SCREEN
     SCREEN_HEADERS := src/systems/screens/$(SCREEN).h
     ifeq ($(wildcard $(SCREEN_HEADERS)),)
@@ -190,7 +172,6 @@ $(SCREEN_SELECTION): force-screen-config | $(OUTPUT_DIR)/.stamp
 	@cmp -s $@.tmp $@ || mv $@.tmp $@
 	@rm -f $@.tmp
 
-# Source files (screens are the generated objects below, not sources here)
 MAIN_SRC := $(wildcard src/*.cpp)
 MAIN_SRC += $(wildcard src/components/*.cpp)
 MAIN_SRC += $(wildcard src/systems/*.cpp)
@@ -200,9 +181,7 @@ MAIN_SRC += $(wildcard src/engine/*.cpp)
 
 # Object files
 MAIN_OBJS := $(MAIN_SRC:src/%.cpp=$(OBJ_DIR)/main/%.o)
-# Ordinary objects in the link, never an archive: the only thing a screen
-# object exports that the app needs is a registrar static, and an archive
-# member nothing references is a member the linker leaves out.
+# Ordinary objects, never an archive: nothing references a registrar.
 MAIN_OBJS += $(SCREEN_OBJS)
 MAIN_OBJS += $(OBJ_DIR)/main/vendor_afterhours_files.o
 MAIN_OBJS += $(OBJ_DIR)/main/vendor_afterhours_yyjson.o
@@ -263,12 +242,7 @@ $(OBJ_DIR)/main/vendor_afterhours_yyjson.o: vendor/afterhours/vendor/yyjson/yyjs
 	@mkdir -p $(dir $@)
 	$(CCACHE) cc -std=c99 -g -O2 -c $< -o $@ -MD -MP -MF $(@:.o=.d) -MT $@
 
-# Generate one screen translation unit: the shared preamble, then this
-# group's headers in sorted order. Rewritten only when the group actually
-# changed, so an unrelated build does not recompile every group. Adding or
-# removing a screen shifts the groups after it, and those rebuild; the
-# header itself is tracked by the .d file, so editing a screen rebuilds
-# only its own group.
+# Rewritten only when the group changed.
 $(SCREEN_GEN_DIR)/screen_tu_%.cpp: force-screen-config
 	@mkdir -p $(dir $@)
 	@first=$$(( $* * $(SCREENS_PER_TU) )); \
@@ -282,7 +256,6 @@ $(SCREEN_GEN_DIR)/screen_tu_%.cpp: force-screen-config
 	cmp -s $@.tmp $@ || mv $@.tmp $@; \
 	rm -f $@.tmp
 
-# A static pattern, so this cannot be confused with the src/%.cpp rule above.
 $(SCREEN_OBJS): $(OBJ_DIR)/main/screens/%.o: $(SCREEN_GEN_DIR)/%.cpp | $(OBJ_DIR)/main
 	@echo "Compiling $<..."
 	@mkdir -p $(dir $@)
@@ -418,12 +391,9 @@ cppcheck:
 		--suppress=useInitializationList --suppress=duplicateCondition \
 		--suppress=nullPointerRedundantCheck --suppress=cstyleCast
 
-
 profile: $(MAIN_EXE)
 	@mkdir -p $(TRACE_DIR)
 	@rm -rf $(TRACE_FILE)
 	-xcrun xctrace record --template 'Time Profiler' --output $(TRACE_FILE) --launch -- ./$(MAIN_EXE)
 	@echo "Trace saved to $(TRACE_FILE)"
 	@echo "Open with: open $(TRACE_FILE)"
-
-

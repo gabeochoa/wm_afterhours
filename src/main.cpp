@@ -6,11 +6,6 @@ backward::SignalHandling sh;
 #endif
 
 #include "argh.h"
-// Screens are not included here any more. The makefile generates a
-// translation unit per handful of src/systems/screens/*.h, each starting
-// with this same preamble, and their REGISTER_EXAMPLE_SCREEN statics fill
-// the registry at startup. They are linked as ordinary objects, never an
-// archive, so nothing can drop a registrar for looking unreferenced.
 #include "systems/screen_preamble.h"
 #include "testing/e2e_integration.h"
 #include "testing/test_macros.h"
