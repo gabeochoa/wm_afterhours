@@ -7,12 +7,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// with_absolute_center() in the three shapes a game asks for: a panel
-// with a fixed size, a card nobody can centre by hand because its
-// children decide how big it is, and a reminder pushed down and to the
-// right of centre by an offset. The crosshairs aren't decoration — each
-// one is itself an absolute-centred line through its container, and the
-// e2e pins the equal space on both sides of every panel.
 struct RossCenteredPanelsLab : ScreenSystem<UIContext<InputAction>> {
   int print_size = 1;
   std::string status = "Medium print selected.";
@@ -47,20 +41,16 @@ struct RossCenteredPanelsLab : ScreenSystem<UIContext<InputAction>> {
       containers[i] = &box.ent();
       const auto line = afterhours::colors::opacity_pct(frame.theme.accent,
                                                         0.8f);
-      div(context, mk(box.ent(), 0),
-          ComponentConfig{}
-              .with_size({pixels(1), percent(1.f)})
-              .with_absolute_center()
-              .with_custom_background(line)
-              .with_corner_radius(0)
-              .with_ignore_pointer_events());
-      div(context, mk(box.ent(), 1),
-          ComponentConfig{}
-              .with_size({percent(1.f), pixels(1)})
-              .with_absolute_center()
-              .with_custom_background(line)
-              .with_corner_radius(0)
-              .with_ignore_pointer_events());
+      const ComponentSize lines[] = {{pixels(1), percent(1.f)},
+                                     {percent(1.f), pixels(1)}};
+      for (int k = 0; k < 2; ++k)
+        div(context, mk(box.ent(), k),
+            ComponentConfig{}
+                .with_size(lines[k])
+                .with_absolute_center()
+                .with_custom_background(line)
+                .with_corner_radius(0)
+                .with_ignore_pointer_events());
     }
 
     const auto panel = [&](int i, ComponentConfig config) {
@@ -88,6 +78,19 @@ struct RossCenteredPanelsLab : ScreenSystem<UIContext<InputAction>> {
       div(context, mk(parent, key), config);
     };
 
+    const auto action = [&](afterhours::Entity &parent, int key,
+                            const std::string &text, ComponentSize size,
+                            Theme::Usage usage, const std::string &name) {
+      return button(context, mk(parent, key),
+                    ComponentConfig{}
+                        .with_label(text)
+                        .with_size(size)
+                        .with_font(frame.font, pixels(17 * s))
+                        .with_background(usage)
+                        .with_corner_radius(9 * s)
+                        .with_debug_name(name));
+    };
+
     auto fixed = panel(0, ComponentConfig{}
                               .with_size({pixels(288 * s), pixels(216 * s)})
                               .with_absolute_center()
@@ -102,28 +105,13 @@ struct RossCenteredPanelsLab : ScreenSystem<UIContext<InputAction>> {
                        .with_flex_direction(FlexDirection::Row)
                        .with_no_wrap()
                        .with_gap(pixels(12 * s)));
-    if (button(context, mk(row.ent(), 0),
-               ComponentConfig{}
-                   .with_label("Keep painting")
-                   .with_size({expand(), pixels(44 * s)})
-                   .with_font(frame.font, pixels(17 * s))
-                   .with_background(Theme::Usage::Secondary)
-                   .with_corner_radius(9 * s)
-                   .with_debug_name("ross_center_keep")))
+    if (action(row.ent(), 0, "Keep painting", {expand(), pixels(44 * s)},
+               Theme::Usage::Secondary, "ross_center_keep"))
       status = "Still painting.";
-    if (button(context, mk(row.ent(), 1),
-               ComponentConfig{}
-                   .with_label("Save")
-                   .with_size({pixels(92 * s), pixels(44 * s)})
-                   .with_font(frame.font, pixels(17 * s))
-                   .with_background(Theme::Usage::Primary)
-                   .with_corner_radius(9 * s)
-                   .with_debug_name("ross_center_save")))
+    if (action(row.ent(), 1, "Save", {pixels(92 * s), pixels(44 * s)},
+               Theme::Usage::Primary, "ross_center_save"))
       status = "Painting saved.";
 
-    // Nothing declares this card's size. The solver places it again after
-    // its children are laid out, which is why the padding and gaps are
-    // inside the centred rect rather than pushing it off the crosshair.
     auto card = panel(1, ComponentConfig{}
                              .with_size({children(), children()})
                              .with_absolute_center()
@@ -132,26 +120,20 @@ struct RossCenteredPanelsLab : ScreenSystem<UIContext<InputAction>> {
     label(card.ent(), 0, "Export a print", 264, 32, 22, false);
     label(card.ent(), 1, "The card hugs whatever is in it.", 264, 24, 17,
           true);
-    const std::array<const char *, 3> sizes = {
-        "Small  ·  8 x 10", "Medium  ·  16 x 20", "Large  ·  24 x 36"};
-    const std::array<const char *, 3> names = {"Small", "Medium", "Large"};
+    const std::array<std::pair<const char *, const char *>, 3> sizes = {{
+        {"Small", "Small  ·  8 x 10"},
+        {"Medium", "Medium  ·  16 x 20"},
+        {"Large", "Large  ·  24 x 36"}}};
     for (int i = 0; i < 3; ++i)
-      if (button(context, mk(card.ent(), 10 + i),
-                 ComponentConfig{}
-                     .with_label(sizes[i])
-                     .with_size({pixels(264 * s), pixels(46 * s)})
-                     .with_font(frame.font, pixels(17 * s))
-                     .with_background(i == print_size
-                                          ? Theme::Usage::Primary
-                                          : Theme::Usage::Secondary)
-                     .with_corner_radius(9 * s)
-                     .with_debug_name(std::format("ross_center_size_{}", i)))) {
+      if (action(card.ent(), 10 + i, sizes[i].second,
+                 {pixels(264 * s), pixels(46 * s)},
+                 i == print_size ? Theme::Usage::Primary
+                                 : Theme::Usage::Secondary,
+                 std::format("ross_center_size_{}", i))) {
         print_size = i;
-        status = std::format("{} print selected.", names[i]);
+        status = std::format("{} print selected.", sizes[i].first);
       }
 
-    // A positive offset moves right and down from the middle, so the
-    // crosshair should miss this panel's centre by exactly 36 by 56.
     auto offset =
         panel(2, ComponentConfig{}
                      .with_size({pixels(240 * s), pixels(168 * s)})
@@ -161,14 +143,8 @@ struct RossCenteredPanelsLab : ScreenSystem<UIContext<InputAction>> {
     label(offset.ent(), 0, "Brushes packed", 0, 30, 21, false);
     label(offset.ent(), 1, "The easel goes in the car last.", 0, 0, 17, true,
           true);
-    if (button(context, mk(offset.ent(), 2),
-               ComponentConfig{}
-                   .with_label("Mark done")
-                   .with_size({percent(1.f), pixels(42 * s)})
-                   .with_font(frame.font, pixels(17 * s))
-                   .with_background(Theme::Usage::Secondary)
-                   .with_corner_radius(9 * s)
-                   .with_debug_name("ross_center_done")))
+    if (action(offset.ent(), 2, "Mark done", {percent(1.f), pixels(42 * s)},
+               Theme::Usage::Secondary, "ross_center_done"))
       status = "Packed and ready.";
 
     frame.text(status, 0, 656, 1144, 28, 17,

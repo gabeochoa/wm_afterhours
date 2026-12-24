@@ -7,16 +7,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// The break-ross shop as a WM consumer, built through imm:: rather than
-// by including the vendor example. One absolute panel owns the size;
-// everything inside it is ordinary flow, so percent buttons read the
-// column's content area, the items column expands into what the title
-// and footer leave, and the footer is only as tall as its children.
-//
-// The tree keeps the vendor's w1280/h720 sizing, which is the point:
-// resizing rescales each axis, and no number here was tuned for one
-// window. Buying something is real state, not a pose, so the badge and
-// summary have to agree about what happened.
 struct RossNestedShopLab : ScreenSystem<UIContext<InputAction>> {
   int selected = 1;
   int coins = 240;
@@ -29,8 +19,6 @@ struct RossNestedShopLab : ScreenSystem<UIContext<InputAction>> {
                                   .bg_name = "ross_shop_bg",
                                   .lab_defaults = true,
                               });
-    // Padding resolves each side against its own axis, so the horizontal
-    // sides want w1280 and the vertical sides h720.
     const auto scaled_padding = [](float x, float y) {
       return Padding{.top = h720(y),
                      .left = w1280(x),
@@ -38,10 +26,7 @@ struct RossNestedShopLab : ScreenSystem<UIContext<InputAction>> {
                      .right = w1280(x)};
     };
 
-    // The absolute panel. Its size is definite on both axes, which is
-    // what lets the percent and expand children inside it mean
-    // anything. No margins: a percent size subtracts its own margins,
-    // and the panel would quietly stop being 64% of the screen.
+    // No margins: a percent size subtracts its own margins.
     auto panel = div(context, mk(frame.root.ent(), 1),
                      ComponentConfig{}
                          .with_size({percent(0.64f), percent(0.82f)})
@@ -69,9 +54,6 @@ struct RossNestedShopLab : ScreenSystem<UIContext<InputAction>> {
             .with_text_color(Theme::Usage::FontMuted)
             .with_debug_name("ross_shop_subtitle"));
 
-    // Anchored to the trailing edge of the panel's content box. It takes
-    // no part in the column: absolute children contribute to neither
-    // the stacking nor a children()-sized parent.
     div(context, mk(panel.ent(), 2),
         ComponentConfig{}
             .with_label(std::format("{} coins", coins))
@@ -85,8 +67,6 @@ struct RossNestedShopLab : ScreenSystem<UIContext<InputAction>> {
             .with_corner_radius(18.f)
             .with_debug_name("ross_shop_coins"));
 
-    // expand() height, because children() here would shrink-wrap the
-    // buttons and let the footer float up into the middle of the panel.
     auto items = div(context, mk(panel.ent(), 3),
                      ComponentConfig{}
                          .with_size({percent(1.f), expand()})
@@ -106,9 +86,6 @@ struct RossNestedShopLab : ScreenSystem<UIContext<InputAction>> {
         {"Wooden easel", 120},
     }};
     for (int i = 0; i < static_cast<int>(stock.size()); ++i) {
-      // percent(1) is exactly the column's content width at any
-      // resolution. The loop index goes to mk(), or one call site would
-      // hand back the same entity five times.
       if (button(context, mk(items.ent(), i),
                  ComponentConfig{}
                      .with_label(std::format("{}  ·  {} coins", stock[i].first,
@@ -125,9 +102,6 @@ struct RossNestedShopLab : ScreenSystem<UIContext<InputAction>> {
       }
     }
 
-    // children() height: changing the checkout button moves the items
-    // column rather than clipping anything. Inside, the summary expands
-    // into whatever the button doesn't take.
     auto footer = div(context, mk(panel.ent(), 4),
                       ComponentConfig{}
                           .with_size({percent(1.f), children()})
@@ -137,10 +111,8 @@ struct RossNestedShopLab : ScreenSystem<UIContext<InputAction>> {
                           .with_debug_name("ross_shop_footer"));
     div(context, mk(footer.ent(), 0),
         ComponentConfig{}
-            .with_label(bought ? std::format("Bought: {}",
-                                             stock[selected].first)
-                               : std::format("Selected: {}",
-                                             stock[selected].first))
+            .with_label(std::format("{}: {}", bought ? "Bought" : "Selected",
+                                    stock[selected].first))
             .with_size({expand(), h720(50.f)})
             .with_font_size(h720(19.f))
             .with_text_color(Theme::Usage::FontMuted)

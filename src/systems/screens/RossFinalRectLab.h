@@ -8,18 +8,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// The real LayoutInspector over a shop list whose fan brush button
-// carries a flow translate. Layout never heard about that translate, so
-// the dashed box is where the solver put the button and the solid
-// outline is where it drew; the panel prints both rects because
-// final_rect() composes the same transforms the renderer does.
-//
-// WM doesn't register the inspector as a render system, so this screen
-// poses it the way the vendor capture does: enabled, with selected_id
-// set, drawn by its own once() from an on_draw_over that runs after
-// layout. That means the inspector's click picker isn't running here —
-// clicking a stock button sets selected_id instead, which still proves
-// the drawn pixels are the ones that take the click.
 struct RossFinalRectLab : ScreenSystem<UIContext<InputAction>> {
   int selected = 1;
 
@@ -44,30 +32,36 @@ struct RossFinalRectLab : ScreenSystem<UIContext<InputAction>> {
                         .with_border(frame.theme.subtle_border(), 1.f)
                         .with_corner_radius(16 * s)
                         .with_debug_name("ross_final_shop"));
-    div(context, mk(shop.ent(), 0),
-        ComponentConfig{}
-            .with_label("Art shop")
-            .with_size({percent(1.f), pixels(38 * s)})
-            .with_font(frame.font, pixels(30 * s))
-            .with_debug_name("ross_final_title"));
-    div(context, mk(shop.ent(), 1),
-        ComponentConfig{}
-            .with_label("One button carries with_translate(392, 36). "
-                        "Click any of them to inspect it.")
-            .with_size({percent(1.f), pixels(24 * s)})
-            .with_font(frame.font, pixels(18 * s))
-            .with_text_color(Theme::Usage::FontMuted));
+    const auto text = [&](int key, const std::string &label, float h,
+                          float size, bool muted = false,
+                          const char *name = nullptr, bool wrap = false) {
+      auto config = ComponentConfig{}
+                        .with_label(label)
+                        .with_size({percent(1.f), pixels(h * s)})
+                        .with_font(frame.font, pixels(size * s));
+      if (wrap)
+        config.with_font_size(pixels(size * s))
+            .with_text_overflow(TextOverflow::Wrap);
+      if (muted)
+        config.with_text_color(Theme::Usage::FontMuted);
+      if (name)
+        config.with_debug_name(name);
+      div(context, mk(shop.ent(), key), config);
+    };
+    text(0, "Art shop", 38, 30, false, "ross_final_title");
+    text(1,
+         "One button carries with_translate(392, 36). "
+         "Click any of them to inspect it.",
+         24, 18, true);
 
-    const std::array<const char *, 4> stock = {
-        "Canvas roll  ·  40 coins", "Fan brush  ·  25 coins",
-        "Titanium white  ·  18 coins", "Wooden easel  ·  120 coins"};
-    const std::array<const char *, 4> names = {"Canvas roll", "Fan brush",
-                                               "Titanium white",
-                                               "Wooden easel"};
+    const std::array<std::pair<const char *, int>, 4> stock = {{
+        {"Canvas roll", 40}, {"Fan brush", 25}, {"Titanium white", 18},
+        {"Wooden easel", 120}}};
     afterhours::EntityID selected_id = -1;
     for (int i = 0; i < 4; ++i) {
       auto config = ComponentConfig{}
-                        .with_label(stock[i])
+                        .with_label(std::format("{}  ·  {} coins", stock[i].first,
+                                             stock[i].second))
                         .with_size({pixels(330 * s), pixels(60 * s)})
                         .with_font(frame.font, pixels(19 * s))
                         .with_background(i == 1 ? Theme::Usage::Success
@@ -83,10 +77,6 @@ struct RossFinalRectLab : ScreenSystem<UIContext<InputAction>> {
         selected_id = result.ent().id;
     }
 
-    // The same two rects the inspector prints, as screen text: the e2e
-    // can assert a label, and a drawn debug panel isn't one. Both come
-    // from the library — cmp.rect() and final_rect() — never from the
-    // numbers this screen happened to pass in.
     std::string readout = "…";
     if (auto opt = UICollectionHolder::getEntityForID(selected_id);
         opt.has_value()) {
@@ -94,28 +84,16 @@ struct RossFinalRectLab : ScreenSystem<UIContext<InputAction>> {
       const auto drawn = final_rect(opt.asE());
       readout = std::format("{} — layout {:.0f}, {:.0f}  ·  final {:.0f}, "
                             "{:.0f}  ·  {:.0f} x {:.0f}",
-                            names[selected], layout.x, layout.y, drawn.x,
+                            stock[selected].first, layout.x, layout.y, drawn.x,
                             drawn.y, drawn.width, drawn.height);
     }
-    div(context, mk(shop.ent(), 20),
-        ComponentConfig{}
-            .with_label(readout)
-            .with_size({percent(1.f), pixels(30 * s)})
-            .with_font(frame.font, pixels(19 * s))
-            .with_debug_name("ross_final_readout"));
-    div(context, mk(shop.ent(), 21),
-        ComponentConfig{}
-            .with_label("Dashed is where layout put it. The solid outline "
-                        "is where it drew, and the inspector prints both.")
-            .with_size({percent(1.f), pixels(48 * s)})
-            .with_font(frame.font, pixels(18 * s))
-            .with_font_size(pixels(18 * s))
-            .with_text_overflow(TextOverflow::Wrap)
-            .with_text_color(Theme::Usage::FontMuted));
+    text(20, readout, 30, 19, false, "ross_final_readout");
+    text(21,
+         "Dashed is where layout put it. The solid outline is where it "
+         "drew, and the inspector prints both.",
+         48, 18, true, nullptr, true);
 
-    // Last child, ignores the pointer, and draws over what's under it.
-    // once() reads the context singleton and the selected entity itself,
-    // so the panel, ghost and outline are all vendor pixels.
+    // Last child: the inspector draws over the shop, pointer ignored.
     div(context, mk(frame.root.ent(), 99),
         ComponentConfig{}
             .with_size({pixels(context.screen_width),
