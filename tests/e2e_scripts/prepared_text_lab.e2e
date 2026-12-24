@@ -1,0 +1,40 @@
+# afterhours #817, stacked on #692's label layout. The bubbles have no
+# label of their own: their sizes come from laid_out_size() before the
+# bubble exists, the glyphs and find bands draw from the stored copy, and
+# a click asks the stored grapheme boxes which byte it aimed at.
+goto_screen prepared_text_lab
+resize 1280 720
+wait 0.5
+expect_text "Prepared text"
+expect_text "Cache keeps 8 layouts; asking again is 1 hit, 0 misses."
+expect_text "2 lines, 31 grapheme boxes"
+expect_text "A 44px box drew 2 of 5 lines; it wants 95px."
+assert_ui prep_bubble_0 w=218 h=44
+assert_ui prep_bubble_1 w=442 h=64
+assert_ui prep_bubble_3 w=453 h=64
+assert_ui prep_bubble_5 w=268 h=44
+assert_within_parents
+screenshot prepared_text_lab
+
+# Clicking the long bubble lands a caret through byte_offset_at().
+click_ui prep_bubble_1
+wait 0.3
+expect_text "Caret: byte 79 of 93"
+screenshot prepared_text_lab_caret
+
+# A narrower column is a different question, so the bubbles rewrap and
+# grow a line instead of keeping the wide answer.
+click_ui prep_width
+wait 0.3
+assert_ui prep_bubble_1 h=84
+assert_ui prep_bubble_0 h=44
+screenshot prepared_text_lab_narrow_column
+click_ui prep_width
+wait 0.3
+assert_ui prep_bubble_1 h=64
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+screenshot prepared_text_lab_narrow
+resize 1280 720
