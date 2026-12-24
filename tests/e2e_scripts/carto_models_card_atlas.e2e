@@ -1,0 +1,34 @@
+# Sixty cards of five models, with the call count read back from
+# capture::calls() on both draw paths.
+goto_screen card_atlas_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Card atlas"
+expect_text "Draw calls: 1"
+expect_text "Cards: 60"
+expect_text "Models: 5"
+expect_text "3x2 cells"
+assert_ui card_atlas_viewport w=800 h=500
+assert_within_parents
+screenshot carto_models_card_atlas
+
+click_ui card_atlas_toggle
+wait 0.3
+expect_text "Draw calls: 5"
+expect_text "Each model from its own Cards"
+screenshot carto_models_card_atlas_per_model
+
+click_ui card_atlas_toggle
+wait 0.3
+expect_text "Draw calls: 1"
+
+click_ui card_atlas_orbit
+wait 0.3
+expect_text "Camera: 30 degrees"
+assert_within_parents
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+screenshot carto_models_card_atlas_small
