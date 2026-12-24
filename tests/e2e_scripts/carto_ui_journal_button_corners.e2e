@@ -1,0 +1,45 @@
+# Absolute children anchor to the button box, not its 28px padding. The
+# same corners are checked wide, compact, and at a smaller window.
+goto_screen journal_button_corners
+resize 1280 720
+wait 0.4
+
+expect_text "Journal"
+expect_text "Wide, 680"
+assert_ui journal_back x=108 y=176 w=680 h=102
+assert_ui journal_back_arrow x=120 y=186 w=44 h=36
+assert_ui journal_back_key x=724 y=238
+assert_ui journal_quest_badge x=702 y=308
+assert_ui journal_quest_key x=740 y=360
+assert_ui journal_satchel_count x=120 y=482
+assert_ui journal_satchel_middle x=448 y=430
+assert_ui journal_camp_note x=672 y=552
+assert_within_parents
+screenshot carto_ui_journal_wide
+
+click_ui journal_quests
+wait 0.2
+expect_text "Quest journal open. Three entries are new."
+
+click_ui button_corners_resize
+wait 0.3
+expect_text "Compact, 500"
+assert_ui journal_back x=108 w=500
+# Leading chips stay put; trailing and percent chips follow the box.
+assert_ui journal_back_arrow x=120 y=186
+assert_ui journal_satchel_count x=120 y=482
+assert_ui journal_back_key x=544 y=238
+assert_ui journal_quest_badge x=522 y=308
+assert_ui journal_quest_key x=560 y=360
+assert_ui journal_satchel_middle x=358 y=430
+assert_within_parents
+screenshot carto_ui_journal_compact
+
+click_ui journal_camp
+wait 0.2
+expect_text "Quest journal open. Three entries are new."
+
+resize 1024 768
+wait 0.3
+assert_ui journal_back_arrow x=96 y=245
+assert_within_parents
