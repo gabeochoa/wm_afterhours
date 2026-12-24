@@ -1,0 +1,66 @@
+# One field table becomes a settings screen. The readouts read the bound
+# struct itself, so an edit that only repainted a row would fail here.
+goto_screen form_screen_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Settings from a table"
+expect_text "Audio"
+expect_text "Master volume"
+expect_text "Display"
+expect_text "Quality"
+assert_ui form_data_4 text="Italiano (index 2)"
+assert_ui form_event_0 text="0"
+assert_ui form_event_2 text="none yet"
+assert_ui form_screen x=68 y=140 w=744 h=552
+assert_ui form_screen_body x=88 y=212 w=704 h=400
+assert_ui form_screen_footer x=88 y=624 w=704 h=48
+assert_ui form_screen_back x=88 w=128 h=42
+# The last rows are below the fold, not missing.
+expect_no_text "1.4.2"
+assert_within_parents
+screenshot pharm-ui_form_screen
+
+# Editing the toggle changes the struct and fires its own callback once.
+click_ui setting_row_toggle
+wait 0.3
+assert_ui form_data_2 text="off"
+assert_ui form_event_0 text="1"
+assert_ui form_event_1 text="1"
+assert_ui form_event_2 text="Fullscreen"
+
+# A shrunk option list clamps the index in the shell, and the clamp is a
+# change rather than a silent correction.
+click_ui form_screen_shrink
+wait 0.3
+assert_ui form_data_4 text="Deutsch (index 1)"
+assert_ui form_event_0 text="2"
+assert_ui form_event_2 text="Language"
+
+# Reset is an external write: defaults come back, the counters don't move.
+click_ui form_screen_reset
+wait 0.3
+assert_ui form_data_2 text="on"
+assert_ui form_data_4 text="Italiano (index 2)"
+assert_ui form_event_0 text="2"
+assert_ui form_event_3 text="0 save, 1 reset, 0 back"
+
+# Scrolling the body reaches the text and display rows while the footer
+# stays exactly where it was.
+scroll_wheel_ui form_screen_body 0 -10
+wait 0.4
+expect_text "Bar name"
+expect_text "Version"
+expect_text "1.4.2"
+assert_ui form_screen_footer x=88 y=624 w=704 h=48
+screenshot pharm-ui_form_screen_scrolled
+click_ui form_screen_save
+wait 0.3
+assert_ui form_event_3 text="1 save, 1 reset, 0 back"
+
+resize 1920 1080
+wait 0.4
+assert_ui form_screen x=102 y=210 w=1116 h=828
+assert_within_parents
+resize 1280 720
+wait 0.3
