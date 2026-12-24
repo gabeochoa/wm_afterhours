@@ -71,6 +71,19 @@ Json describe(Entity &entity, UIContext<InputAction> &context) {
   return data;
 }
 
+// A return token is an identity first and a handle second, so the audit
+// reports both. The handle alone reads -1 for exactly the rebuilt controls
+// the identity exists to find.
+void describe_restore(Json &entry, const FocusReturnToken &token) {
+  auto target = UICollectionHolder::resolve(token.handle);
+  entry["restore_focus"] = target.valid() ? target.asE().id : -1;
+  if (token.identity)
+    entry["restore_identity"] = {{"scope", token.identity->scope},
+                                 {"region", token.identity->region},
+                                 {"item", token.identity->item},
+                                 {"control", token.identity->control}};
+}
+
 std::filesystem::path pending_path;
 bool pending_crop = false;
 
@@ -138,8 +151,7 @@ afterhours::Json snapshot(bool include_elements) {
       if (state.was_open_last_frame && panel.valid() &&
           panel->has<UIComponent>()) {
         auto entry = describe(panel.asE(), *context);
-        auto target = UICollectionHolder::resolve(state.restore_focus);
-        entry["restore_focus"] = target.valid() ? target.asE().id : -1;
+        describe_restore(entry, state.restore_focus);
         entry["kind"] = "menu_or_popover";
         data["popups"].push_back(entry);
       }
@@ -186,8 +198,7 @@ afterhours::Json snapshot(bool include_elements) {
       auto entry = describe(opt.asE(), *context);
       const auto &m = opt->get<modal::Modal>();
       entry["title"] = m.title;
-      auto target = UICollectionHolder::resolve(m.previously_focused_element);
-      entry["restore_focus"] = target.valid() ? target.asE().id : -1;
+      describe_restore(entry, m.previously_focused_element);
       data["modals"].push_back(entry);
     }
   }

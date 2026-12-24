@@ -73,7 +73,7 @@ struct MultiLineTextLab : ScreenSystem<UIContext<InputAction>> {
       if (pinned) config.with_font_size(FS * s);
       else config.with_font("AtkinsonMock", pixels(FS * s)).with_autofit();
       if (wrap) config.with_text_overflow(TextOverflow::Wrap);
-      if (content_height) config.with_size({pixels(w * s), Size{Dim::Text, 0.f, 1.f}});
+      if (content_height) config.with_size({pixels(w * s), afterhours::ui::Size{Dim::Text, 0.f, 1.f}});
       return div(context, mk(entity, id), config);
     };
     const auto metrics = [&](const ElementResult &result) {
