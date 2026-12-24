@@ -1,11 +1,5 @@
 #pragma once
 
-// One small world for the three terrain labs: a lake on the east, a
-// grassy slope on the west, and a ridge with a saddle in it to the
-// north. The height is a plain analytic function, so every lab can
-// hand it to a different library answer -- horizon culling, surface
-// materials, world anchors -- and still draw the same place.
-
 #include "../../plugins/screen_kit/lab_chrome.h"
 #include <afterhours/src/drawing_helpers_3d.h>
 #include <algorithm>
@@ -73,8 +67,6 @@ inline Palette palette(const afterhours::ui::Theme &theme) {
   };
 }
 
-// Flat shading from the terrain's own slope -- the draw calls here
-// carry no lighting, and an unshaded hillside reads as a flat card.
 inline afterhours::Color shade(afterhours::Color color, float x, float z) {
   const float e = 0.7f;
   const float dx = (height(x + e, z) - height(x - e, z)) / (2.f * e);
@@ -131,7 +123,6 @@ inline void draw_world(
   draw_ground(colors, -48.f, 48.f, -30.f, 12.f, 1.f, near_tint);
   afterhours::draw_plane({4.f, water_level, 55.f}, {150.f, 190.f},
                          colors.water);
-  // A few pale streaks where the lake is actually deep enough to hold one.
   for (int i = 0; i < 70; ++i) {
     const float x = 7.f + std::fmod(float(i) * 7.31f, 46.f);
     const float z = -12.f + std::fmod(float(i) * 11.17f, 72.f);
@@ -173,8 +164,6 @@ inline void trees(const Palette &colors) {
     conifer(colors, x, z, s);
 }
 
-// Axis-aligned cottage, door on the -z face. base is the foundation
-// bottom the caller anchored; sill is the top of the door threshold.
 inline void house(const Palette &colors, float x, float z, float base,
                   float sill, float w = 4.6f, float d = 3.6f,
                   float wall = 2.7f) {
@@ -226,25 +215,27 @@ inline void pier(const Palette &colors, float deck_y) {
     }
 }
 
-// The 3D viewport both village labs share: sky, then the scene clipped
-// to the rect. The projection centres on the screen, so the rect wants
-// to sit roughly centred too.
 inline void viewport(afterhours::RectangleType r, const Palette &colors,
                      afterhours::Vector3Type position,
                      afterhours::Vector3Type target, float fovy,
                      const std::function<void()> &scene) {
   afterhours::draw_rectangle_gradient_v(r, colors.sky_top, colors.sky_low);
-  afterhours::Camera3D cam{};
-  cam.position = position;
-  cam.target = target;
-  cam.up = {0.f, 1.f, 0.f};
-  cam.fovy = fovy;
-  cam.projection = afterhours::camera::PERSPECTIVE;
+  afterhours::Camera3D cam{position, target, {0.f, 1.f, 0.f}, fovy,
+                                 afterhours::camera::PERSPECTIVE};
   afterhours::ScopedScissor clip(static_cast<int>(r.x), static_cast<int>(r.y),
                                  static_cast<int>(r.width),
                                  static_cast<int>(r.height));
   afterhours::ScopedMode3D scope(cam);
   scene();
+}
+
+inline ScreenFrame begin(afterhours::ui::UIContext<InputAction> &context,
+                         afterhours::Entity &entity, const char *bg) {
+  return begin_screen(context, entity, afterhours::ui::theme_presets::ocean_navy(),
+                      ScreenOptions{.bg_name = bg,
+                                    .centered_stage = true,
+                                    .stage_width = 1144,
+                                    .lab_defaults = true});
 }
 
 } // namespace carto_terrain

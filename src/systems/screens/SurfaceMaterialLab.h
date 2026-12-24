@@ -7,10 +7,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// One downward probe ray over the lake shore. The terrain answers
-// grass, sand and its dirt path; the pier, boulder and water are
-// tagged shapes, and raycast_surface() hands back whichever hit is
-// nearest -- boards over water, not water through boards.
 struct SurfaceMaterialLab : ScreenSystem<UIContext<InputAction>> {
   enum : afterhours::MaterialID { GRASS = 1, SAND, PATH, ROCK, WATER, BOARDS };
   static constexpr float DECK_Y = 0.65f;
@@ -46,11 +42,7 @@ struct SurfaceMaterialLab : ScreenSystem<UIContext<InputAction>> {
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
     ensure_ground();
-    auto frame = begin_screen(context, entity, theme_presets::ocean_navy(),
-                              ScreenOptions{.bg_name = "surface_bg",
-                                            .centered_stage = true,
-                                            .stage_width = 1144,
-                                            .lab_defaults = true});
+    auto frame = carto_terrain::begin(context, entity, "surface_bg");
     const float s = frame.s;
     const auto colors = carto_terrain::palette(frame.theme);
     lab::header(frame, "What the ray landed on",
@@ -85,22 +77,10 @@ struct SurfaceMaterialLab : ScreenSystem<UIContext<InputAction>> {
     };
     const auto hit = cast(spots[probe]);
     const auto material_name = [](afterhours::MaterialID m) {
-      switch (m) {
-      case GRASS:
-        return "grass";
-      case SAND:
-        return "sand";
-      case PATH:
-        return "dirt path";
-      case ROCK:
-        return "rock";
-      case WATER:
-        return "water";
-      case BOARDS:
-        return "boards";
-      default:
-        return "nothing";
-      }
+      return m >= GRASS && m <= BOARDS
+                 ? std::array{"grass", "sand", "dirt path", "rock", "water",
+                              "boards"}[m - GRASS]
+                 : "nothing";
     };
 
     std::vector<afterhours::SurfaceHit> spot_hits;

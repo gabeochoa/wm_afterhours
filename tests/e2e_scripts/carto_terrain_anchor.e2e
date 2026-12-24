@@ -1,5 +1,3 @@
-# Placements read back from the library, then the lake rises: the boat
-# re-anchors and the cottage, its steps and the bed post don't move.
 goto_screen world_anchor_lab
 resize 1280 720
 wait 0.4

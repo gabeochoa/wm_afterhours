@@ -7,9 +7,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// The culler's own answers, drawn top-down: every prop on the map is
-// coloured by is_occluded(), and the chart is bin_elevations() itself,
-// saddle dip and all. Raising the camera rebuilds the horizon.
 struct HorizonCullerLab : ScreenSystem<UIContext<InputAction>> {
   bool high_camera = false;
 
@@ -41,11 +38,7 @@ struct HorizonCullerLab : ScreenSystem<UIContext<InputAction>> {
 
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
-    auto frame = begin_screen(context, entity, theme_presets::ocean_navy(),
-                              ScreenOptions{.bg_name = "horizon_bg",
-                                            .centered_stage = true,
-                                            .stage_width = 1144,
-                                            .lab_defaults = true});
+    auto frame = carto_terrain::begin(context, entity, "horizon_bg");
     const float s = frame.s;
     const auto colors = carto_terrain::palette(frame.theme);
     lab::header(frame, "Horizon culler",
@@ -72,7 +65,6 @@ struct HorizonCullerLab : ScreenSystem<UIContext<InputAction>> {
     }
     const auto elevations = culler.bin_elevations();
 
-    // Map: x -175..175 across, z -28..220 up the page.
     div(context, mk(frame.root.ent(), 10),
         frame.layout(0, 140, 760, 540)
             .with_custom_background(frame.theme.surface)

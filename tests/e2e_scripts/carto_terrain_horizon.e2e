@@ -1,6 +1,3 @@
-# The map is coloured by the culler's own answers, so the readouts are
-# the assertion: a ridge with a saddle hides most of the north from a
-# low camera, and far less from a high one.
 goto_screen horizon_culler_lab
 resize 1280 720
 wait 0.4

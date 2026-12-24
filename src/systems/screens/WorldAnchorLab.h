@@ -7,22 +7,13 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// The village is placed, not positioned. The cottage takes its lowest
-// footprint corner and gets library-sized door steps, the boat rides
-// the water surface while its mooring posts stand on the bed, and the
-// bird sits on the nearest canopy point. Raising the lake re-anchors
-// the boat and leaves everything else where it was.
 struct WorldAnchorLab : ScreenSystem<UIContext<InputAction>> {
   bool high_water = false;
 
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
     namespace wa = afterhours::world_anchor;
-    auto frame = begin_screen(context, entity, theme_presets::ocean_navy(),
-                              ScreenOptions{.bg_name = "anchor_bg",
-                                            .centered_stage = true,
-                                            .stage_width = 1144,
-                                            .lab_defaults = true});
+    auto frame = carto_terrain::begin(context, entity, "anchor_bg");
     const float s = frame.s;
     const auto colors = carto_terrain::palette(frame.theme);
     lab::header(frame, "Placed by the world",
@@ -85,8 +76,6 @@ struct WorldAnchorLab : ScreenSystem<UIContext<InputAction>> {
                                                   step.size.y, step.size.z,
                                                   colors.ink);
                     }
-                    // The deciduous trees whose crowns the canopy
-                    // points name.
                     for (const auto &top : canopy) {
                       const float ground = carto_terrain::height(top.x, top.z);
                       afterhours::draw_cylinder({top.x, ground, top.z}, 0.14f,
@@ -113,7 +102,6 @@ struct WorldAnchorLab : ScreenSystem<UIContext<InputAction>> {
                         {bird.position.x - 0.55f, bird.position.y + 0.82f,
                          bird.position.z},
                         0.02f, 0.09f, 0.12f, 6, colors.amber);
-                    // Mooring posts, each standing on its own bed.
                     for (float x : {8.f, 10.5f, 15.5f}) {
                       const float bed = x == 8.f
                                             ? post.position.y
@@ -122,7 +110,6 @@ struct WorldAnchorLab : ScreenSystem<UIContext<InputAction>> {
                                             0.20f, 0.75f - bed, 0.20f,
                                             colors.wood);
                     }
-                    // Sailboat, hull built from its anchored waterline.
                     const float bx = boat.position.x, by = boat.position.y;
                     const float ring[][2] = {{-2.0f, 0.f},    {-1.25f, -0.60f},
                                              {1.25f, -0.60f}, {2.0f, 0.f},

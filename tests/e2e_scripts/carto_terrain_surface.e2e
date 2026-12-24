@@ -1,5 +1,3 @@
-# One probe ray, five answers. Boards over the lake is the case that
-# matters: the pier is nearer than the water under it, so it wins.
 goto_screen surface_material_lab
 resize 1280 720
 wait 0.4
