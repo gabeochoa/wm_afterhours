@@ -101,7 +101,7 @@ struct UnicodeEditingLab : ScreenSystem<UIContext<InputAction>> {
     int chip_id = 100;
     for (size_t row = 0; row < word_rows.size(); ++row) {
       float x = 848;
-      const float y = 178 + static_cast<float>(row) * 48;
+      const float y = 172 + static_cast<float>(row) * 44;
       size_t shown = 0;
       for (const auto &seg : split_word_segments(word_rows[row].first)) {
         const std::string piece = std::string(word_rows[row].first)
@@ -132,7 +132,7 @@ struct UnicodeEditingLab : ScreenSystem<UIContext<InputAction>> {
       }
     }
     frame.text("Ideographs one at a time; kana and don't hold together.",
-               848, 330, 370, 24, 15, {.muted = true});
+               848, 342, 370, 24, 15, {.muted = true});
 
     // --- #839 editing ----------------------------------------------------
     lab::section(frame, {48, 388, 640, 296}, "Editing by grapheme  ·  #839",
