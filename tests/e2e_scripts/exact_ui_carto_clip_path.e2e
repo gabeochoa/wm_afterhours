@@ -1,6 +1,3 @@
-# The journal button sits inside the clipped chart at 638,360 of the map.
-# Half surveyed, the diagonal front hasn't reached it, so it isn't drawn
-# and it doesn't take the click either; finished, the same click lands.
 goto_screen carto_clip_path_lab
 resize 1280 720
 wait 0.5
@@ -13,13 +10,11 @@ assert_ui carto_clip_sign w=360 h=82
 assert_within_parents
 screenshot carto_clip_path_lab
 
-# Kept side of the front: ordinary imm content, ordinary click.
 click_ui carto_clip_flag
 wait 0.3
 expect_text "Flags planted: 1"
 
-# Clipped away. The coordinates are well inside the button's layout rect,
-# which is exactly what a scissor-only clip would have let through.
+# Inside layout rect but clipped away; scissor-only would let it through.
 click 791 524
 wait 0.3
 expect_text "Journal opened 0 times"
@@ -32,8 +27,6 @@ click 791 524
 wait 0.3
 expect_text "Journal opened 1 times"
 
-# Back to pencil, where the front runs past the left edge and even the
-# flag button is mostly gone. Its far corner must not answer.
 click_ui carto_clip_stage_pencil
 wait 0.3
 expect_text "Stage: pencil"
