@@ -13,9 +13,7 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// One composer that grows, plus text_area's wrapping and clipping. The
-// first field is text_field() in either shape, so its draft, caret,
-// selection, undo and submit listener are the same state one row or many.
+// One text_field() state in either shape.
 struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
   // Long enough to start at three rows, so the box is visibly taller than the
   // one row it was configured with and auto-grow shows without typing.

@@ -1,5 +1,3 @@
-# text_field(): one composer, either shape. The draft with its line break,
-# the selection and the submit listener survive both flips.
 goto_screen composer_lab
 resize 1280 720
 wait 0.5
