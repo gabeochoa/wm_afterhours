@@ -15,6 +15,7 @@
 #include "systems/RenderRenderTexture.h"
 #include "systems/RenderScreenHUD.h"
 #include "systems/RenderSystemHelpers.h"
+#include "plugins/render_passes/WorldPass.h"
 #include "systems/RenderTestFeedback.h"
 #include "systems/ScreenNavigator.h"
 #include "systems/ProfilerOverlay.h"
@@ -161,6 +162,7 @@ void game() {
 
   {
     systems.register_render_system(std::make_unique<BeginWorldRender>());
+    systems.register_render_system(std::make_unique<RenderWorldPass>());
     afterhours::modal::register_render_systems<InputAction>(systems);
     afterhours::ui::register_batched_render_systems<InputAction>(
         systems, InputAction::ToggleUILayoutDebug);
@@ -289,6 +291,7 @@ void run_test(const std::string &test_name, bool slow_mode, bool hold_on_end) {
 
   {
     systems.register_render_system(std::make_unique<BeginWorldRender>());
+    systems.register_render_system(std::make_unique<RenderWorldPass>());
     afterhours::modal::register_render_systems<InputAction>(systems);
     afterhours::ui::register_batched_render_systems<InputAction>(
         systems, InputAction::ToggleUILayoutDebug);
@@ -460,6 +463,7 @@ void run_screen_demo(const std::string &screen_name, bool /* hold_on_end */,
 
   {
     systems.register_render_system(std::make_unique<BeginWorldRender>());
+    systems.register_render_system(std::make_unique<RenderWorldPass>());
     afterhours::modal::register_render_systems<InputAction>(systems);
     afterhours::ui::register_batched_render_systems<InputAction>(
         systems, InputAction::ToggleUILayoutDebug);
@@ -739,6 +743,7 @@ int run_e2e_tests(const e2e::E2EArgs &args,
 
   {
     systems.register_render_system(std::make_unique<BeginWorldRender>());
+    systems.register_render_system(std::make_unique<RenderWorldPass>());
     afterhours::modal::register_render_systems<InputAction>(systems);
     afterhours::ui::register_batched_render_systems<InputAction>(
         systems, InputAction::ToggleUILayoutDebug);

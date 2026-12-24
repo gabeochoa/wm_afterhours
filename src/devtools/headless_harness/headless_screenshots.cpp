@@ -8,6 +8,7 @@
 #include "../../settings.h"
 #include "../../systems/ExampleScreenRegistry.h"
 #include "../../systems/RenderSystemHelpers.h"
+#include "../../plugins/render_passes/WorldPass.h"
 #include "../../systems/RenderRenderTexture.h"
 #include "../../systems/RenderScreenHUD.h"
 #include "../../systems/UpdateRenderTexture.h"
@@ -237,6 +238,7 @@ create_screen_systems(const std::string &screen_name) {
 
   // Register render systems
   systems.register_render_system(std::make_unique<BeginWorldRender>());
+  systems.register_render_system(std::make_unique<RenderWorldPass>());
   afterhours::modal::register_render_systems<InputAction>(systems);
   afterhours::ui::register_batched_render_systems<InputAction>(
       systems, InputAction::ToggleUILayoutDebug);
@@ -814,6 +816,7 @@ int run_all_tests_headless() {
 
     // Render systems (needed for layout even in headless)
     systems.register_render_system(std::make_unique<BeginWorldRender>());
+    systems.register_render_system(std::make_unique<RenderWorldPass>());
     afterhours::modal::register_render_systems<InputAction>(systems);
     afterhours::ui::register_batched_render_systems<InputAction>(
         systems, InputAction::ToggleUILayoutDebug);
