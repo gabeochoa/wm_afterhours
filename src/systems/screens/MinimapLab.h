@@ -1,21 +1,12 @@
 #pragma once
 
 #include "../../plugins/screen_kit/lab_chrome.h"
+#include <array>
 #include <format>
 
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// The library minimap over the strip (afterhours #1016), driving a real
-// scrolling document.
-//
-// WM already has showcase minimap work built by hand on the strip and a
-// drag listener. This screen is the other half of that comparison: the
-// viewport rectangle and what a press means come from imm::minimap, so
-// the consumer only supplies the lines, says how a line should look at
-// map scale, and applies the scroll the map answers with. A press
-// outside the rectangle jumps and centres; a press inside grabs where
-// it took hold.
 struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
   bool opening_scroll = true;
 
@@ -158,12 +149,14 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
             .with_gap(pixels(0))
             .with_overflow(Overflow::Scroll, Axis::Y)
             .with_debug_name("minimap_document"));
-    if (doc.ent().has<HasScrollView>()) {
-      auto &scroll = doc.ent().get<HasScrollView>();
-      scroll.show_scrollbar = false; // the map is the bar here
+    auto *scroll = doc.ent().has<HasScrollView>()
+                        ? &doc.ent().get<HasScrollView>()
+                        : nullptr;
+    if (scroll) {
+      scroll->show_scrollbar = false; // the map is the bar here
       if (opening_scroll) {
         opening_scroll = false;
-        scroll.scroll_to({0, 592 * s});
+        scroll->scroll_to({0, 592 * s});
       }
     }
     for (size_t i = 0; i < rows.size(); ++i) {
@@ -189,9 +182,6 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
       div(context, mk(doc.ent(), static_cast<int>(i)), config);
     }
 
-    // One mark per line, in content pixels. The callback is the only
-    // place that knows a chapter from a warning from an ordinary line,
-    // and how long that line runs.
     struct Mark {
       int kind;
       float share;
@@ -206,8 +196,8 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
     const auto error = frame.theme.error;
     const auto muted = frame.theme.font_muted;
     MinimapView view;
-    if (doc.ent().has<HasScrollView>())
-      view = minimap_view(doc.ent().get<HasScrollView>(), Axis::Y);
+    if (scroll)
+      view = minimap_view(*scroll, Axis::Y);
     auto map = minimap(
         context, mk(frame.root.ent()), Axis::Y, marks,
         [accent, error, muted, s](const StripDraw &d,
@@ -235,10 +225,9 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
             .with_border(frame.theme.subtle_border(), 1.f)
             .with_accessible_name("Document minimap")
             .with_debug_name("minimap_map"));
-    if (map.scroll_to && doc.ent().has<HasScrollView>()) {
-      apply_minimap_scroll(doc.ent().get<HasScrollView>(), Axis::Y,
-                           *map.scroll_to);
-      view = minimap_view(doc.ent().get<HasScrollView>(), Axis::Y);
+    if (map.scroll_to && scroll) {
+      apply_minimap_scroll(*scroll, Axis::Y, *map.scroll_to);
+      view = minimap_view(*scroll, Axis::Y);
     }
 
     const float offset = s > 0 ? view.offset / s : 0;
@@ -264,8 +253,8 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
                920, 234, 200, 28, 19, {.name = "minimap_lines"});
     frame.text(map.scrubbing ? "Scrubbing" : "Not scrubbing", 920, 270, 200,
                28, 19, {.name = "minimap_state", .muted = true});
-    const std::vector<std::pair<afterhours::Color, const char *>> legend{
-        {accent, "Chapter"}, {error, "Warning"}, {muted, "Line"}};
+    const std::array<std::pair<afterhours::Color, const char *>, 3> legend{{
+        {accent, "Chapter"}, {error, "Warning"}, {muted, "Line"}}};
     for (size_t i = 0; i < legend.size(); ++i) {
       div(context, mk(frame.root.ent(), 500 + static_cast<int>(i)),
           frame.layout(920, 340 + static_cast<float>(i) * 36, 36, 6)
@@ -280,8 +269,8 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
                920, 466, 200, 110, 18, {.muted = true});
     if (frame.button("Back to top", 920, 606, 180,
                      {.name = "minimap_top", .height = 44}) &&
-        doc.ent().has<HasScrollView>())
-      doc.ent().get<HasScrollView>().scroll_to_top();
+        scroll)
+      scroll->scroll_to_top();
   }
 };
 

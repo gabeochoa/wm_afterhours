@@ -6,49 +6,33 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Recursive submenus (afterhours #1027): a menu item with children opens
-// the same menu again beside its row, as deep as the tree goes.
-//
-// The context menu opens near the right edge on purpose, because that's
-// where placement has something to decide. Both submenus flip left and
-// keep going left instead of zigzagging back over the menu that opened
-// them, and the left and right arrows still mean shallower and deeper.
-//
-// No public API opens a submenu, so the baseline shows the menu open with
-// its chevrons and the e2e carries the flipped chain. Poking the menu's
-// internal open path would pose a state no consumer can ask for.
 struct SubmenuLab : ScreenSystem<UIContext<InputAction>> {
   bool open = false;
   int frames = 0;
-  // Where the menu anchors, in stage units, so a resize keeps it against
-  // the same part of the page.
   float at_x = 940.f;
   float at_y = 176.f;
   std::string status = "Nothing chosen yet";
 
   static std::vector<MenuItem> items() {
-    MenuItem legacy{"Legacy", "", false, true};
     return {
-        MenuItem{"Open", "Cmd+O", false, false},
+        MenuItem{"Open", "Cmd+O"},
         MenuItem::submenu(
             "Export",
-            {MenuItem{"PDF", "", false, false},
-             MenuItem::check("Word", true, "Cmd+E"),
+            {MenuItem{"PDF"}, MenuItem::check("Word", true, "Cmd+E"),
              MenuItem::submenu("More formats",
-                               {MenuItem{"Plain text", "", false, false},
-                                MenuItem{"HTML", "", false, false},
+                               {MenuItem{"Plain text"}, MenuItem{"HTML"},
                                 MenuItem::submenu(
                                     "Archive",
-                                    {MenuItem{"Zip", "", false, false},
-                                     MenuItem{"Tar", "", false, false}}),
-                                legacy}),
-             MenuItem{"Print", "Cmd+P", false, false}}),
-        MenuItem::submenu("Share", {MenuItem{"Copy link", "", false, false},
-                                    MenuItem{"Mail", "", false, false}}),
+                                    {MenuItem{"Zip"}, MenuItem{"Tar"}}),
+                                MenuItem{"Legacy", "", false, true}}),
+             MenuItem{"Print", "Cmd+P"}}),
+        MenuItem::submenu("Share",
+                          {MenuItem{"Copy link"}, MenuItem{"Mail"}}),
         MenuItem::sep(),
-        MenuItem{"Quit", "Cmd+Q", false, false},
+        MenuItem{"Quit", "Cmd+Q"},
     };
   }
+
 
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
@@ -68,8 +52,6 @@ struct SubmenuLab : ScreenSystem<UIContext<InputAction>> {
                 "arrow keys. Its submenus have to flip left to fit.",
                 {.title_name = "submenu_title"});
 
-    // The page is a button so a right-click can land on it; its text
-    // ignores the pointer, so the page keeps every press.
     auto page = button(
         context, mk(frame.root.ent()),
         frame.layout(48, 140, 820, 472)
@@ -109,9 +91,7 @@ struct SubmenuLab : ScreenSystem<UIContext<InputAction>> {
     }
     frame.text(status, 316, 640, 780, 30, 20, {.name = "submenu_status"});
 
-    // Open once the screen has laid out. A menu opened on the very first
-    // frame loses focus before its panel has ever rendered, and the
-    // library quite reasonably dismisses it on the next one.
+    // First-frame menus lose focus before rendering and dismiss.
     if (++frames == 3)
       open = true;
     const auto tree = items();

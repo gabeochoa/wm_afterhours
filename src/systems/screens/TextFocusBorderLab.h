@@ -6,14 +6,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A focused text field keeping the edge it was given (afterhours #1026).
-// The same document twice: sunken fields that opt out of the focus border,
-// so the caret carries the state, and default fields that still get the
-// accent border both widgets used to hard-code.
-//
-// Only one field can hold focus, so this screen doesn't pose four focused
-// fields at once. It opens with focus in the sunken title, the way a
-// document editor would, and the e2e moves focus through the rest.
 struct TextFocusBorderLab : ScreenSystem<UIContext<InputAction>> {
   std::string sunken_title = "Harbour notes";
   std::string default_title = "Harbour notes";
@@ -30,9 +22,7 @@ struct TextFocusBorderLab : ScreenSystem<UIContext<InputAction>> {
                      UIContext<InputAction> &context, float) override {
     auto theme = Theme{};
     apply_wm_defaults(theme);
-    // The border is what's under test, so the ring stays off, as it does
-    // in the afterhours capture. A real app can have both.
-    theme.focus_ring_thickness = 0.f;
+    theme.focus_ring_thickness = 0.f; // the border is under test
     auto frame = begin_screen(
         context, entity, theme,
         ScreenOptions{
@@ -47,9 +37,6 @@ struct TextFocusBorderLab : ScreenSystem<UIContext<InputAction>> {
                 "default one gets its accent border.",
                 {.title_name = "text_focus_border_title"});
 
-    // Sunken: the bevel now reaches the field itself instead of sitting
-    // on the wrapper under an opaque field of the same size, and the
-    // field says focus shouldn't repaint it.
     const auto sunken = [&](ComponentConfig config) {
       return config.with_custom_background(frame.theme.background)
           .with_bevel(BevelStyle::Sunken, frame.theme.font_muted,
@@ -69,18 +56,17 @@ struct TextFocusBorderLab : ScreenSystem<UIContext<InputAction>> {
     };
 
     std::string focused = "nothing";
+    namespace ti = afterhours::text_input;
     const auto note_input_focus = [&](const ElementResult &field,
                                       const char *what) {
-      if (field.ent().has<afterhours::text_input::HasTextInputState>() &&
-          field.ent()
-              .get<afterhours::text_input::HasTextInputState>()
-              .is_focused)
+      if (field.ent().has<ti::HasTextInputState>() &&
+          field.ent().get<ti::HasTextInputState>().is_focused)
         focused = what;
     };
     const auto note_area_focus = [&](const ElementResult &field,
                                      const char *what) {
-      if (field.ent().has<afterhours::text_input::HasTextAreaState>() &&
-          field.ent().get<afterhours::text_input::HasTextAreaState>().is_focused)
+      if (field.ent().has<ti::HasTextAreaState>() &&
+          field.ent().get<ti::HasTextAreaState>().is_focused)
         focused = what;
     };
 

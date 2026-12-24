@@ -1,7 +1,3 @@
-# Recursive submenus at the right edge (afterhours #1027). The menu opens
-# with no room on its right, so both submenus have to flip left and keep
-# going left. Keyboard walks in two levels and Escape peels one at a time;
-# the pointer then opens the same chain by hovering.
 goto_screen submenu_lab
 resize 1280 720
 wait 0.4
@@ -15,9 +11,6 @@ assert_ui menu_list x=1008 y=176 w=240
 assert_within_parents
 screenshot submenu_lab_a
 
-# Keyboard: Down to Export, Right into it, Down twice to More formats,
-# Right again. Left and right mean shallower and deeper here even though
-# the panels flipped to the left for room.
 key DOWN
 wait 0.2
 key RIGHT
@@ -34,15 +27,12 @@ wait 0.3
 expect_text "Plain text"
 expect_text "HTML"
 expect_text "Legacy"
-# The second panel keeps going left instead of zigzagging back over the
-# top menu, which is the direction hint in place_submenu.
 assert_ui menu_submenu_2 x=536 y=304 w=240
 assert_within_parents
 key DOWN
 wait 0.2
 screenshot submenu_lab_b
 
-# Escape peels one level and leaves the rest of the chain standing.
 key ESCAPE
 wait 0.3
 expect_no_text "Plain text"
@@ -50,7 +40,6 @@ expect_text "More formats"
 expect_text "Export"
 screenshot submenu_lab_c
 
-# Back in, and Enter on HTML reports the whole path, not a flat index.
 key RIGHT
 wait 0.3
 expect_text "HTML"
@@ -62,8 +51,6 @@ expect_text "Chose HTML · path 1, 2, 1"
 expect_no_text "More formats"
 screenshot submenu_lab_d
 
-# Pointer: hovering a parent opens it at once, two levels in, and a
-# click on a leaf reports that leaf's path.
 click_ui submenu_open
 wait 0.3
 expect_text "Export"
@@ -80,7 +67,6 @@ wait 0.4
 expect_text "Chose Plain text · path 1, 2, 0"
 expect_no_text "More formats"
 
-# A press outside every panel closes all of it.
 click_ui submenu_open
 wait 0.3
 mouse_move 1128 240
@@ -91,7 +77,6 @@ wait 0.4
 expect_no_text "More formats"
 expect_no_text "Export"
 
-# Right-clicking the page opens the menu at the pointer instead.
 right_click 300 300
 wait 0.4
 expect_text "Export"
