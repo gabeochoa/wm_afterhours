@@ -8,11 +8,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// The rounded-rectangle defaults as a consumer meets them. Every
-// specimen is the same rectangle through one of the raw draw calls,
-// because the argument that wasn't passed is the subject: no mask
-// rounds all four corners, and square is still there for anyone who
-// asks for it with an empty one.
 struct RoundedDefaultLab : ScreenSystem<UIContext<InputAction>> {
   bool pronounced = true;
 
@@ -45,9 +40,6 @@ struct RoundedDefaultLab : ScreenSystem<UIContext<InputAction>> {
         afterhours::colors::mix(frame.theme.surface, frame.theme.background,
                                 0.5f);
 
-    // The specimen well. The muted outline behind each rectangle is
-    // its unrounded bounds, so what a corner cut away stays visible
-    // instead of just being absent.
     const auto host = [&](const std::string &name, float x, float y, float w,
                           float h, float inset_x, float inset_y, int key,
                           auto paint) {
@@ -81,9 +73,7 @@ struct RoundedDefaultLab : ScreenSystem<UIContext<InputAction>> {
         {"Top corners only", "rounded_default_top", ", 12, amber, top)",
          "Top round, bottom square."},
     }};
-    std::bitset<4> top;
-    top.set(3);
-    top.set(2);
+    const std::bitset<4> top{0b1100};
 
     const auto cards = lab::grid(0, 138, 3, 3, 368, 292, 388);
     for (int i = 0; i < 3; ++i) {
@@ -124,8 +114,6 @@ struct RoundedDefaultLab : ScreenSystem<UIContext<InputAction>> {
           frame, lower[i], forms[i].title,
           {.name = std::format("rounded_default_form_{}", i),
            .key = 100 + i * 8});
-      // The turned one gets wider insets, or its corners would
-      // leave the well it is supposed to be measured against.
       host(forms[i].name, card.x + 24, card.y + 50, 320, 148,
            i == 2 ? 40.f : 24.f, i == 2 ? 32.f : 20.f, 102 + i * 8,
            [i, roundness, amber, ink](RectangleType rect) {
@@ -136,8 +124,7 @@ struct RoundedDefaultLab : ScreenSystem<UIContext<InputAction>> {
                afterhours::draw_rectangle_rounded_rotated(rect, roundness,
                                                           12, amber);
              else
-               // An angle can't be passed without the mask in front
-               // of it, so this is where the mask gets spelled out.
+               // The angle sits after the mask, so spell the mask out.
                afterhours::draw_rectangle_rounded_rotated(
                    rect, roundness, 12, amber, std::bitset<4>().set(), 14.f);
            });

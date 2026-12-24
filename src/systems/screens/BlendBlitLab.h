@@ -8,11 +8,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// The blend mode carried by one textured blit. A real glow render
-// texture goes over the same grid six times, and the mode is an
-// argument of draw_texture_pro rather than a begin/end pair wrapped
-// round it outside the library's sight. The grid is there so a reader
-// can tell covering from adding from darkening.
 struct BlendBlitLab : ScreenSystem<UIContext<InputAction>> {
   afterhours::graphics::RenderTextureType glow{};
   bool glow_ready = false;
@@ -20,16 +15,6 @@ struct BlendBlitLab : ScreenSystem<UIContext<InputAction>> {
   std::array<std::size_t, 6> changes{};
 
   static constexpr int GLOW_SIZE = 192;
-
-  // Screen blending, spelled as separate factors. CustomSeparate
-  // means whatever factors are already set, so this lab sets these
-  // before that one blit and says so on the card.
-  static afterhours::blend::Separate screen_factors() {
-    afterhours::blend::Separate factors;
-    factors.src_rgb = afterhours::blend::Factor::One;
-    factors.dst_rgb = afterhours::blend::Factor::OneMinusSrcColor;
-    return factors;
-  }
 
   void ensure_glow(const Theme &theme) {
     if (glow_ready)
@@ -64,8 +49,7 @@ struct BlendBlitLab : ScreenSystem<UIContext<InputAction>> {
         });
     const float s = frame.s;
     ensure_glow(frame.theme);
-    // Read before this frame draws, so the footer reports a whole
-    // finished frame instead of the part that has happened so far.
+    // Before drawing, so the footer reports a whole finished frame.
     const auto measured = changes;
     const auto action = lab::header(
         frame, "Blend mode on the blit",
@@ -129,24 +113,26 @@ struct BlendBlitLab : ScreenSystem<UIContext<InputAction>> {
                     r.x + (offset ? 42.f : 22.f) * s,
                     r.y + (offset ? 6.f : 22.f) * s, 144 * s, 144 * s};
                 const std::size_t before = blend::transitions_this_frame();
+                const auto blit = [&](auto mode) {
+                  afterhours::draw_texture_pro(glow.texture, src, dest,
+                                               Vector2Type{0, 0}, 0.f, tint,
+                                               mode);
+                };
                 if (i < 4) {
                   constexpr std::array<blend::Mode, 4> named{
                       blend::Mode::Alpha, blend::Mode::Additive,
                       blend::Mode::Multiplied,
                       blend::Mode::AlphaPremultiply};
-                  afterhours::draw_texture_pro(glow.texture, src, dest,
-                                               Vector2Type{0, 0}, 0.f, tint,
-                                               named[i]);
+                  blit(named[i]);
                 } else if (i == 4) {
-                  afterhours::set_blend_mode_separate(screen_factors());
-                  afterhours::draw_texture_pro(glow.texture, src, dest,
-                                               Vector2Type{0, 0}, 0.f, tint,
-                                               blend::Mode::CustomSeparate);
+                  // CustomSeparate uses whatever factors are already set.
+                  afterhours::set_blend_mode_separate(
+                      {.src_rgb = blend::Factor::One,
+                       .dst_rgb = blend::Factor::OneMinusSrcColor});
+                  blit(blend::Mode::CustomSeparate);
                   afterhours::set_blend_mode(blend::Mode::Alpha);
                 } else {
-                  afterhours::draw_texture_pro(
-                      glow.texture, src, dest, Vector2Type{0, 0}, 0.f, tint,
-                      blend::Separate::multiply_preserving_alpha());
+                  blit(blend::Separate::multiply_preserving_alpha());
                 }
                 changes[i] = blend::transitions_this_frame() - before;
               }));

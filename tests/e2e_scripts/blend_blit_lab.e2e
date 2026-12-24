@@ -1,6 +1,3 @@
-# One glow render texture over the same grid in every blend mode.
-# The footer is the measured transition count, so a blit that stopped
-# carrying its mode would move a number here, not just a pixel.
 goto_screen blend_blit_lab
 resize 1280 720
 wait 0.5
@@ -18,7 +15,6 @@ screenshot blend_blit_lab
 click_ui blend_blit_move
 wait 0.3
 expect_text "Centre the glow"
-# Moving it changes where the texture lands, not what any blit costs.
 expect_text "Alpha 0 / Additive 2 / Multiplied 2"
 screenshot blend_blit_lab_offset
 

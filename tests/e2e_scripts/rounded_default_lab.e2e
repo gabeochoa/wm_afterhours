@@ -1,5 +1,3 @@
-# Rounded-corner defaults: the same rectangle through the raw calls,
-# so only the argument that wasn't passed can explain the difference.
 goto_screen rounded_default_lab
 resize 1280 720
 wait 0.4
@@ -12,8 +10,6 @@ expect_text "Square, because you asked."
 assert_ui rounded_default_card_0 x=68 y=138 w=368 h=292
 assert_ui rounded_default_none x=92 y=188 w=320 h=168
 assert_ui rounded_default_top x=868 y=188 w=320 h=168
-# The draws themselves, not just their hosts: three amber fills at the
-# same size, the outline, and the rotated form with nothing given.
 expect_drawn_at rectangle_rounded x=108 y=202 w=288 h=140 tol=2 color=#b27417
 expect_drawn_at rectangle_rounded x=496 y=202 w=288 h=140 tol=2 color=#b27417
 expect_drawn_at rectangle_rounded x=884 y=202 w=288 h=140 tol=2 color=#b27417

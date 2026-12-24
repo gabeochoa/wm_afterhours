@@ -8,11 +8,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A turned container clipping to the rectangle it paints. Puzzle hit
-// this on a camera feed and overpainted a thick frame instead, so
-// the feed here is deliberately bigger than its card on every side,
-// with a nested card hanging past the edge. The unturned twin is the
-// control: same flag, same content, and the square scissor stays.
 struct PuzzleRotatedClipLab : ScreenSystem<UIContext<InputAction>> {
   int angle = 18;
 
@@ -41,19 +36,27 @@ struct PuzzleRotatedClipLab : ScreenSystem<UIContext<InputAction>> {
                       .height = action.h}))
       angle = std::min(24, angle + 6);
 
-    // Specimen colour comes from status tokens, lightened toward the
-    // font colour so the clip edge reads against the dark panel.
     const auto amber =
         afterhours::colors::mix(frame.theme.warning, frame.theme.font, 0.25f);
     const auto stripe =
         afterhours::colors::mix(frame.theme.error, frame.theme.font, 0.15f);
     const auto sea = frame.theme.success;
 
+    // Feed and nested card overhang on purpose; unturned is the control.
     const auto scene = [&](float panel_x, int rotation,
                            const std::string &prefix, int key) {
+      const auto fill = [&](afterhours::Entity &parent, int id, float x,
+                            float y, float w, float h, auto colour,
+                            const std::string &name = "",
+                            float radius = 0) {
+        div(context, mk(parent, id),
+            frame.layout(x, y, w, h)
+                .with_custom_background(colour)
+                .with_corner_radius(radius * s)
+                .with_ignore_pointer_events()
+                .with_debug_name(name));
+      };
       if (rotation != 0)
-        // The axis-aligned box a scissor had to use. It stays put
-        // while the card turns away from it.
         div(context, mk(frame.root.ent(), key),
             frame.layout(panel_x + 72, 258, 420, 260)
                 .with_border(frame.theme.font_muted, 1.f)
@@ -69,27 +72,12 @@ struct PuzzleRotatedClipLab : ScreenSystem<UIContext<InputAction>> {
         config.with_rotation(static_cast<float>(rotation));
       auto card = div(context, mk(frame.root.ent(), key + 1), config);
 
-      div(context, mk(card.ent(), 0),
-          frame.layout(-80, -60, 580, 380)
-              .with_custom_background(amber)
-              .with_ignore_pointer_events()
-              .with_debug_name(prefix + "_feed"));
+      fill(card.ent(), 0, -80, -60, 580, 380, amber, prefix + "_feed");
       constexpr std::array<float, 4> bands{-36, 60, 156, 252};
       for (int i = 0; i < 4; ++i)
-        div(context, mk(card.ent(), 10 + i),
-            frame.layout(-80, bands[i], 580, 34)
-                .with_custom_background(stripe)
-                .with_ignore_pointer_events());
-      div(context, mk(card.ent(), 20),
-          frame.layout(262, 26, 118, 118)
-              .with_custom_background(frame.theme.primary)
-              .with_corner_radius(59 * s)
-              .with_ignore_pointer_events());
-      div(context, mk(card.ent(), 21),
-          frame.layout(296, 60, 50, 50)
-              .with_custom_background(frame.theme.focus)
-              .with_corner_radius(25 * s)
-              .with_ignore_pointer_events());
+        fill(card.ent(), 10 + i, -80, bands[i], 580, 34, stripe);
+      fill(card.ent(), 20, 262, 26, 118, 118, frame.theme.primary, "", 59);
+      fill(card.ent(), 21, 296, 60, 50, 50, frame.theme.focus, "", 25);
       frame.text(card.ent(), "STUDIO FEED", 28, 20, 220, 36, 27,
                  {.name = prefix + "_feed_label",
                   .bold = true,
@@ -98,9 +86,6 @@ struct PuzzleRotatedClipLab : ScreenSystem<UIContext<InputAction>> {
       frame.text(card.ent(), "Harbour camera, live", 28, 208, 230, 28, 19,
                  {.color = frame.theme.darkfont, .key = 31});
 
-      // Hanging past the right and bottom edges on purpose. Its own
-      // content is bigger again, so both clips have work to do and
-      // the outer one should still have the last word.
       auto nested = div(context, mk(card.ent(), 40),
                         frame.layout(286, 158, 170, 128)
                             .with_custom_background(frame.theme.primary)
@@ -108,11 +93,8 @@ struct PuzzleRotatedClipLab : ScreenSystem<UIContext<InputAction>> {
                             .with_overflow(Overflow::Hidden)
                             .with_rotated_clip()
                             .with_debug_name(prefix + "_nested"));
-      div(context, mk(nested.ent(), 0),
-          frame.layout(-50, -36, 270, 200)
-              .with_custom_background(sea)
-              .with_ignore_pointer_events()
-              .with_debug_name(prefix + "_nested_feed"));
+      fill(nested.ent(), 0, -50, -36, 270, 200, sea,
+           prefix + "_nested_feed");
       frame.text(nested.ent(), "Nested", 16, 12, 120, 28, 21,
                  {.bold = true, .color = frame.theme.font, .key = 10});
       frame.text(nested.ent(), "Cut by the outer card too", 16, 44, 112, 54,

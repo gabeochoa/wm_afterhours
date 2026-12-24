@@ -1,6 +1,3 @@
-# A turned card clips a feed that's bigger than it on every side.
-# The control's geometry pins the leak the clip has to stop: a 580x380
-# feed in a 420x260 card, with a nested card hanging past two edges.
 goto_screen puzzle_rotated_clip_lab
 resize 1280 720
 wait 0.4
@@ -45,7 +42,6 @@ expect_text "Turned 24 degrees"
 assert_within_parents
 screenshot puzzle_rotated_clip_lab_e
 
-# The top of the range holds, then the keyboard brings it back.
 click_ui puzzle_rotated_clip_more
 wait 0.3
 expect_text "Turned 24 degrees"
