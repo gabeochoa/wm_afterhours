@@ -12,21 +12,11 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Resizable split panes (D30), and focus remembered per pane (hanabi
-// #335). Drag the vertical bar to resize the sidebar, the horizontal one
-// to resize the preview -- nested panes divide only the region they sit
-// in. Each pane is a focus scope with a composer and a Send button, and
-// the app only names which pane is active: switching away and back gives
-// that pane the exact widget and caret it was left with, Tab never leaves
-// the pane, and a click in another pane is not undone.
 struct SplitPaneLab : ScreenSystem<UIContext<InputAction>> {
   // The ratios and limits live here; the native panes enforce the limits while dragging.
   float sidebar_ratio = 0.28f;
   float preview_ratio = 0.62f;
-  // Which pane the keyboard belongs to. What had the caret in the other
-  // two is the library's to remember, not a second copy kept here.
   int focused_pane = 1;
-  // Short in the sidebar: at its 15% limit the composer is 77 px wide.
   std::array<std::string, 3> drafts{"Notes", "Preview draft",
                                     "Details draft"};
   std::array<int, 3> sent{0, 0, 0};
@@ -77,17 +67,15 @@ struct SplitPaneLab : ScreenSystem<UIContext<InputAction>> {
     if (preset(11, "Narrow sidebar", 916, 148, "sp_narrow")) sidebar_ratio = 0.15f;
     if (preset(12, "Tall preview", 1072, 156, "sp_tall")) preview_ratio = 0.85f;
 
-    // The switchers take no focus of their own. A switcher that grabbed
-    // it would be focus outside every scope, and a pane being visited for
-    // the first time would wait for a modal that is not there.
-    const std::array<const char *, 3> names{"Sidebar", "Preview", "Details"};
-    const std::array<const char *, 3> slugs{"sidebar", "preview", "details"};
+    // Switchers take no focus: outside every scope.
+    const std::array<std::array<const char *, 2>, 3> panes{{
+        {{"Sidebar", "sidebar"}}, {{"Preview", "preview"}}, {{"Details", "details"}}}};
     text(2, "Keyboard", 48, 54, 90, 24, 17, muted);
     bool switched = false;
     for (int i = 0; i < 3; ++i) {
       if (button(context, mk(root.ent(), 30 + i),
                  box(142.f + static_cast<float>(i) * 118.f, 50, 110, 28)
-                     .with_label(names[static_cast<size_t>(i)])
+                     .with_label(panes[i][0])
                      .with_font("AtkinsonMock", pixels(17 * s))
                      .with_custom_background(i == focused_pane ? bar : panel_a)
                      .with_custom_text_color(white)
@@ -95,7 +83,7 @@ struct SplitPaneLab : ScreenSystem<UIContext<InputAction>> {
                      .with_takes_focus(false)
                      .with_skip_tabbing(true)
                      .with_debug_name(std::string("sp_show_") +
-                                      slugs[static_cast<size_t>(i)]))) {
+                                      panes[i][1]))) {
         focused_pane = i;
         switched = true;
       }
@@ -123,23 +111,21 @@ struct SplitPaneLab : ScreenSystem<UIContext<InputAction>> {
     preview.restyle(context, ComponentConfig{}.with_custom_background(panel_b));
     details.restyle(context, ComponentConfig{}.with_custom_background(panel_a));
 
-    // The split regions are the library's and take no config, so the
-    // scope is a full-size child of each one. Sizes come from the ratios
-    // rather than last frame's rect, which is zero on the first frame --
-    // the frame initial focus is decided on.
+    // Scope is a full-size child; sizes from ratios, not first-frame rects.
     struct PaneFocus {
       bool composer = false;
       bool send = false;
     };
     auto build_pane = [&](ElementResult pane, int index, float w, float h) {
       const size_t i = static_cast<size_t>(index);
+      const auto debug = [&](const char *suffix) {
+        return std::string("sp_") + panes[i][1] + suffix;
+      };
       auto scope_config = box(0, 0, w, h).with_focus_scope().with_debug_name(
-          std::string("sp_") + slugs[i] + "_scope");
+          debug("_scope"));
       if (index == focused_pane)
         scope_config.with_border(white, 2.f * s);
       auto scope = div(context, mk(pane.ent(), 0), scope_config);
-      // The whole app side of a switch, named after the scope and before
-      // its children so a restored composer knows it has the caret.
       if (index == focused_pane)
         context.set_active_focus_scope(scope.id());
 
@@ -158,8 +144,8 @@ struct SplitPaneLab : ScreenSystem<UIContext<InputAction>> {
                 .with_ignore_pointer_events()
                 .with_debug_name(debug));
       };
-      pane_text(0, names[i], 12, 8, std::max(0.f, w - 24), 30, 24, white,
-                std::string("sp_") + slugs[i] + "_label", true);
+      pane_text(0, panes[i][0], 12, 8, std::max(0.f, w - 24), 30, 24, white,
+                debug("_label"), true);
       auto field = text_input(
           context, mk(scope.ent(), 1), drafts[i],
           box(12, 46, std::max(56.f, w - 100.f), 36)
@@ -167,7 +153,7 @@ struct SplitPaneLab : ScreenSystem<UIContext<InputAction>> {
               .with_custom_background(panel_c)
               .with_custom_text_color(white)
               .with_border(bar, 1.f)
-              .with_debug_name(std::string("sp_") + slugs[i] + "_input"));
+              .with_debug_name(debug("_input")));
       auto &state =
           field.ent().get<afterhours::text_input::HasTextInputState>();
       auto send = button(
@@ -178,7 +164,7 @@ struct SplitPaneLab : ScreenSystem<UIContext<InputAction>> {
               .with_custom_background(bar)
               .with_custom_text_color(white)
               .with_corner_radius(6 * s)
-              .with_debug_name(std::string("sp_") + slugs[i] + "_send"));
+              .with_debug_name(debug("_send")));
       if (send && !state.text().empty()) {
         sent[i]++;
         state.storage.clear();
@@ -192,7 +178,7 @@ struct SplitPaneLab : ScreenSystem<UIContext<InputAction>> {
                   sent[i] == 0 ? "Nothing sent yet"
                                : fmt::format("Sent {}", sent[i]),
                   12, 94, std::max(0.f, w - 24), 24, 16, muted,
-                  std::string("sp_") + slugs[i] + "_sent");
+                  debug("_sent"));
       if (h > 180) {
         const auto r = pane.cmp().rect();
         pane_text(4,
@@ -200,7 +186,7 @@ struct SplitPaneLab : ScreenSystem<UIContext<InputAction>> {
                       ? fmt::format("{:.0f} × {:.0f} px", r.width, r.height)
                       : "",
                   12, (h - 30) / 2 + 36, std::max(0.f, w - 24), 30, 24,
-                  muted, std::string("sp_") + slugs[i] + "_size", false,
+                  muted, debug("_size"), false,
                   true);
       }
       return PaneFocus{state.is_focused, context.has_focus(send.id())};
@@ -213,20 +199,15 @@ struct SplitPaneLab : ScreenSystem<UIContext<InputAction>> {
         build_pane(sidebar, 0, sidebar_w, 560),
         build_pane(preview, 1, content_w, preview_h),
         build_pane(details, 2, content_w, 560.f - preview_h - 4.f)};
-    // A click in a pane makes it the active one next frame, and naming it
-    // then keeps what was pressed instead of restoring an older memory.
-    // Never on a switch frame: the pane being left was built first and
-    // still looked focused when it was, and a first visit is only applied
-    // after layout -- following that stale answer would switch straight
-    // back, which is how this was found.
+    // Never follow focus on a switch frame: it is stale.
     std::string keyboard = "Keyboard: outside the panes";
     for (int i = 0; i < 3; ++i) {
-      const PaneFocus &pane = focus[static_cast<size_t>(i)];
+      const PaneFocus &pane = focus[i];
       if (!pane.composer && !pane.send)
         continue;
       if (!switched)
         focused_pane = i;
-      keyboard = fmt::format("Keyboard: {} {}", names[static_cast<size_t>(i)],
+      keyboard = fmt::format("Keyboard: {} {}", panes[i][0],
                              pane.composer ? "composer" : "Send");
     }
 
