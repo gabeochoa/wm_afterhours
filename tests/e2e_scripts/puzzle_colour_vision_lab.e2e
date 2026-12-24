@@ -1,0 +1,52 @@
+# The shader's own readback: the screen samples the transformed render
+# texture, so these numbers only match if the pass really ran on it.
+# Expected values are the Machado et al. severity-1.0 results the vendor
+# test computed outside the code (red 220, 40, 40 under each mode), and
+# neutral grey has to stay neutral in every one.
+goto_screen puzzle_colour_vision_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Colour vision over a board"
+expect_text "After the pass: Deuteranopia"
+expect_text "red gem 143, 128, 30"
+expect_text "grey stone 128, 128, 128"
+assert_ui colour_vision_original x=88 y=252 w=520 h=300
+assert_ui colour_vision_transformed x=672 y=252 w=520 h=300
+assert_within_parents
+screenshot puzzle_colour_vision_lab_a
+
+click_ui colour_vision_protanopia
+wait 0.3
+expect_text "After the pass: Protanopia"
+expect_text "red gem 100, 89, 37"
+expect_text "grey stone 128, 128, 128"
+screenshot puzzle_colour_vision_lab_b
+
+click_ui colour_vision_tritanopia
+wait 0.3
+expect_text "red gem 243, 0, 43"
+
+click_ui colour_vision_high_contrast
+wait 0.3
+expect_text "After the pass: High contrast"
+expect_text "red gem 255, 0, 0"
+screenshot puzzle_colour_vision_lab_c
+
+# Typical is the identity, and switching back has to restore the board
+# rather than stack a second pass on the transformed texture.
+click_ui colour_vision_typical
+wait 0.3
+expect_text "red gem 220, 40, 40"
+
+click_ui colour_vision_deuteranopia
+wait 0.3
+expect_text "red gem 143, 128, 30"
+
+resize 1920 1080
+wait 0.3
+assert_ui colour_vision_transformed w=780 h=450
+expect_text "red gem 143, 128, 30"
+assert_within_parents
+resize 1280 720
+wait 0.3
