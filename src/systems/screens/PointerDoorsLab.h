@@ -113,13 +113,11 @@ struct PointerDoorsLab : ScreenSystem<UIContext<InputAction>> {
     // for the button behind it.
     if (button(context, mk(frame.root.ent(), 40),
                frame.layout(744, 326, 380, 50)
-                   .with_label("Click through")
-                   .with_font(frame.font, pixels(18 * s))
-                   .with_alignment(TextAlignment::Left)
                    .with_background(Theme::Usage::Primary)
                    .with_corner_radius(8 * s)
                    .with_debug_name("pointer_through")))
       ++through_clicks;
+    frame.text("Click through", 756, 339, 98, 24, 16, {.key = 44});
     auto veil = div(
         context, mk(frame.root.ent(), 41),
         frame.layout(856, 314, 268, 74)
@@ -176,7 +174,6 @@ struct PointerDoorsLab : ScreenSystem<UIContext<InputAction>> {
                    ComponentConfig{}
                        .with_size({percent(1.f), pixels(34 * s)})
                        .with_label(BRANCHES[i])
-                       .with_alignment(TextAlignment::Left)
                        .with_font(frame.font, pixels(17 * s))
                        .with_background(i == branch ? Theme::Usage::Primary
                                                     : Theme::Usage::Secondary)

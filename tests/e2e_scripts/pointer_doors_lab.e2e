@@ -46,11 +46,12 @@ expect_text "Through: 1"
 # Pressed-inside while the button stays down.
 mouse_down 588 264
 wait 0.3
-expect_text "Selected: Beacon"
+# WM activates on release, so the card is held before it is selected.
 expect_text "Held: Beacon"
 screenshot pointer_doors_held
 mouse_up
 wait 0.2
+expect_text "Selected: Beacon"
 expect_text "Held: none"
 
 # The popover owns the anchor toggle: open, re-click to close, reopen.
