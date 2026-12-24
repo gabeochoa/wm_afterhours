@@ -1,0 +1,236 @@
+goto_screen dock_workspace_lab
+resize 1280 720
+mouse_move 640 60
+wait 0.5
+expect_text "Dock workspace"
+assert_ui dock_files w=281
+expect_text "T0(editor,notes,build)"
+screenshot dkm_000
+wait 0.12
+screenshot dkm_001
+wait 0.12
+click_ui dock_lab_click_editor
+wait 0.2
+mouse_move 470 129
+wait 0.08
+mouse_down 470 129
+wait 0.08
+mouse_move 459 129
+wait 0.05
+mouse_move 448 129
+wait 0.05
+screenshot dkm_002
+mouse_move 437 129
+wait 0.05
+mouse_move 426 129
+wait 0.05
+screenshot dkm_003
+mouse_move 415 129
+wait 0.05
+mouse_move 404 129
+wait 0.05
+screenshot dkm_004
+mouse_move 393 129
+wait 0.05
+mouse_move 382 129
+wait 0.05
+screenshot dkm_005
+mouse_move 371 129
+wait 0.05
+mouse_move 360 129
+wait 0.05
+screenshot dkm_006
+mouse_up
+wait 0.12
+screenshot dkm_007
+wait 0.12
+screenshot dkm_008
+wait 0.12
+screenshot dkm_009
+expect_text "T0(notes,editor,build)"
+mouse_move 390 129
+wait 0.08
+mouse_down 390 129
+wait 0.08
+mouse_move 409 154
+wait 0.05
+mouse_move 428 179
+wait 0.05
+screenshot dkm_010
+mouse_move 448 204
+wait 0.05
+mouse_move 467 229
+wait 0.05
+screenshot dkm_011
+mouse_move 486 254
+wait 0.05
+mouse_move 505 280
+wait 0.05
+screenshot dkm_012
+mouse_move 524 305
+wait 0.05
+mouse_move 543 330
+wait 0.05
+screenshot dkm_013
+mouse_move 562 355
+wait 0.05
+mouse_move 582 380
+wait 0.05
+screenshot dkm_014
+mouse_move 601 405
+wait 0.05
+mouse_move 620 430
+wait 0.05
+screenshot dkm_015
+expect_text "Drop preview: Float"
+mouse_up
+wait 0.12
+screenshot dkm_016
+wait 0.12
+screenshot dkm_017
+wait 0.12
+screenshot dkm_018
+expect_text "F(notes"
+screenshot dkm_019
+wait 0.12
+screenshot dkm_020
+wait 0.12
+click_ui dock_reset
+wait 0.3
+mouse_move 150 129
+wait 0.08
+mouse_down 150 129
+wait 0.08
+mouse_move 201 148
+wait 0.05
+mouse_move 251 168
+wait 0.05
+screenshot dkm_021
+mouse_move 302 187
+wait 0.05
+mouse_move 353 206
+wait 0.05
+screenshot dkm_022
+mouse_move 404 226
+wait 0.05
+mouse_move 454 245
+wait 0.05
+screenshot dkm_023
+mouse_move 505 264
+wait 0.05
+mouse_move 556 284
+wait 0.05
+screenshot dkm_024
+mouse_move 606 303
+wait 0.05
+mouse_move 657 323
+wait 0.05
+screenshot dkm_025
+mouse_move 708 342
+wait 0.05
+mouse_move 759 361
+wait 0.05
+screenshot dkm_026
+mouse_move 809 381
+wait 0.05
+mouse_move 860 400
+wait 0.05
+screenshot dkm_027
+screenshot dkm_028
+mouse_up
+wait 0.12
+screenshot dkm_029
+wait 0.12
+screenshot dkm_030
+wait 0.12
+screenshot dkm_031
+screenshot dkm_032
+wait 0.12
+screenshot dkm_033
+wait 0.12
+click_ui dock_reset
+wait 0.3
+mouse_move 332 400
+wait 0.08
+mouse_down 332 400
+wait 0.08
+mouse_move 346 400
+wait 0.05
+mouse_move 360 400
+wait 0.05
+screenshot dkm_034
+mouse_move 373 400
+wait 0.05
+mouse_move 387 400
+wait 0.05
+screenshot dkm_035
+mouse_move 401 400
+wait 0.05
+mouse_move 415 400
+wait 0.05
+screenshot dkm_036
+mouse_move 429 400
+wait 0.05
+mouse_move 442 400
+wait 0.05
+screenshot dkm_037
+mouse_move 456 400
+wait 0.05
+mouse_move 470 400
+wait 0.05
+screenshot dkm_038
+mouse_up
+wait 0.12
+screenshot dkm_039
+wait 0.12
+screenshot dkm_040
+wait 0.12
+screenshot dkm_041
+click 500 129
+click 500 129
+wait 0.12
+screenshot dkm_042
+wait 0.12
+screenshot dkm_043
+wait 0.12
+screenshot dkm_044
+wait 0.12
+screenshot dkm_045
+wait 0.12
+screenshot dkm_046
+wait 0.12
+screenshot dkm_047
+wait 0.12
+screenshot dkm_048
+wait 0.12
+screenshot dkm_049
+screenshot dkm_050
+wait 0.12
+screenshot dkm_051
+wait 0.12
+click_ui dock_overview
+wait 0.12
+screenshot dkm_052
+wait 0.12
+screenshot dkm_053
+wait 0.12
+screenshot dkm_054
+wait 0.12
+screenshot dkm_055
+wait 0.12
+screenshot dkm_056
+wait 0.12
+screenshot dkm_057
+wait 0.12
+screenshot dkm_058
+wait 0.12
+screenshot dkm_059
+screenshot dkm_060
+wait 0.12
+screenshot dkm_061
+wait 0.12
+resize 1600 900
+wait 0.4
+assert_within_parents
+resize 1280 720
+wait 0.3
