@@ -7,11 +7,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// One court, one clock, and the three things juice_2d.h computes: the slime
-// squashes where it lands, every ball keeps a shadow under itself that says
-// how high it is, and the ball that leaves the top gets a marker pointing
-// after it. The clock is a slider stop, so the baseline is the second
-// landing, with the launched ball already gone.
 struct Juice2DLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr float PANEL_W = 760.f;
   static constexpr float PANEL_H = 430.f;
@@ -33,10 +28,7 @@ struct Juice2DLab : ScreenSystem<UIContext<InputAction>> {
     float k = 1.f;
   };
 
-  // The whole scene solved for one rectangle. The readouts solve it for the
-  // panel at its design size and the draw solves it for wherever the panel
-  // landed, so both are reading the library's numbers.
-  static Scene make_scene(float time, RectangleType view) {
+  static Scene make_scene(float time, RectangleType view) { // readouts and draw re-solve
     using namespace afterhours;
     Scene out;
     const float k = view.width / PANEL_W;
@@ -48,8 +40,6 @@ struct Juice2DLab : ScreenSystem<UIContext<InputAction>> {
     AltitudeShadowConfig shadows{};
     shadows.max_altitude = 320.f * k;
 
-    // Land, recover, jump between 0.7s and 1.2s, land again. A second
-    // squash out of nowhere would look like the clock teleported it.
     float lift = 0.f;
     float since_impact = time;
     if (time > 0.7f && time < LANDED_AGAIN) {
@@ -125,7 +115,6 @@ struct Juice2DLab : ScreenSystem<UIContext<InputAction>> {
                              {238, 214, 160, 255});
               draw_rectangle({r.x, r.y + 352.f * k, r.width, 5.f * k},
                              {206, 176, 120, 255});
-              // The line the feet answer to.
               draw_line_ex({r.x, r.y + GROUND * k},
                            {r.x + r.width, r.y + GROUND * k}, 2.f * k,
                            {160, 128, 84, 255});
@@ -179,6 +168,10 @@ struct Juice2DLab : ScreenSystem<UIContext<InputAction>> {
                  {.name = "juice_2d_readouts"});
     const auto &low = scene.practice_shadows[0];
     const auto &high = scene.practice_shadows[1];
+    auto shadow_line = [](const char *which, const auto &shadow) {
+      return fmt::format("{} ball · altitude {:.0f}, radius {:.1f}, alpha {:.3f}",
+                         which, shadow.altitude, shadow.radius_x, shadow.alpha);
+    };
     const std::array<std::pair<std::string, bool>, 11> lines{{
         {fmt::format("ImpactSquash · {:.3f} x {:.3f}", scene.scale.x,
                      scene.scale.y),
@@ -192,12 +185,8 @@ struct Juice2DLab : ScreenSystem<UIContext<InputAction>> {
                                       GROUND),
          true},
         {"Altitude shadows", false},
-        {fmt::format("low ball · altitude {:.0f}, radius {:.1f}, alpha {:.3f}",
-                     low.altitude, low.radius_x, low.alpha),
-         true},
-        {fmt::format("high ball · altitude {:.0f}, radius {:.1f}, alpha {:.3f}",
-                     high.altitude, high.radius_x, high.alpha),
-         true},
+        {shadow_line("low", low), true},
+        {shadow_line("high", high), true},
         {scene.ball_shadow.visible()
              ? fmt::format("launched · altitude {:.0f}, alpha {:.3f}",
                            scene.ball_shadow.altitude,

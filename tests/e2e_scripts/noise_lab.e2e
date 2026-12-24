@@ -1,6 +1,3 @@
-# Scalar noise: the measured range comes from the cached field itself, so a
-# seed or octave change that failed to rebuild a panel would fail here rather
-# than merely move a slider thumb.
 goto_screen noise_lab
 resize 1280 720
 wait 0.4
@@ -25,7 +22,6 @@ assert_no_overflow
 assert_within_parents
 screenshot plant-tetr_noise_seed42
 
-# A new seed is a new world in every panel, not a relabelled one.
 set_slider noise_seed 0.95
 wait 0.3
 expect_text "Seed · 2026"
@@ -35,7 +31,6 @@ expect_text "measured [-0.473, 0.507]"
 expect_text "at (1.25, 2.5): 0.5205"
 screenshot plant-tetr_noise_seed2026
 
-# One octave is the base Perlin field, and the readouts have to agree.
 set_slider noise_octaves 0.05
 wait 0.3
 expect_text "fBm octaves · 1"

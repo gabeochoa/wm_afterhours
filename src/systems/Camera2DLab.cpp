@@ -18,10 +18,7 @@ struct Stop {
   std::optional<Vector2Type> cursor;
 };
 
-// Each stop starts from a plain View2D and calls the one operation it's
-// named for. Nothing accumulates between stops, which is what makes a
-// slider a set of cameras rather than a history of where it's been.
-Stop make_stop(int index) {
+Stop make_stop(int index) { // fresh View2D each: no accumulated history
   const Vector2Type panel{PANEL_W, PANEL_H};
   afterhours::camera::View2D view;
   if (index == 0) {
@@ -61,8 +58,6 @@ Stop make_stop(int index) {
   }
   view.centre_on({250.f, 200.f}, panel);
   view.zoom = 1.f;
-  // A second of following at a fixed step. The rate is the feel; the
-  // frame count isn't, which is the point of the exponential.
   for (int i = 0; i < 60; ++i)
     view.follow(PLAYER, 1.f / 60.f, 1.8f);
   const float gap = std::hypot(PLAYER.x - view.target.x,
@@ -86,8 +81,6 @@ void draw_world() {
   for (int y = 0; y <= 720; y += 80)
     draw_rectangle({0.f, static_cast<float>(y), 1280.f, 3.f},
                    {214, 172, 114, 255});
-  // A dry channel running across the flat, so panning has something to
-  // measure itself against besides the grid.
   for (int i = 0; i < 24; ++i) {
     const float x = static_cast<float>(i) * 56.f;
     const float y = 360.f + 90.f * std::sin(static_cast<float>(i) * 0.55f);
@@ -101,7 +94,6 @@ void draw_world() {
     draw_circle_v({x - 21.f, y - 4.f}, 20.f, {120, 166, 88, 255});
     draw_circle_v({x + 20.f, y - 8.f}, 18.f, {82, 126, 68, 255});
   }
-  // The cistern the zoom stop puts under the cursor.
   draw_rectangle({812.f, 424.f, 110.f, 96.f}, {112, 128, 144, 255});
   draw_rectangle({800.f, 404.f, 134.f, 24.f}, {70, 80, 96, 255});
   draw_rectangle({812.f, 462.f, 110.f, 12.f}, {70, 80, 96, 255});
@@ -140,10 +132,7 @@ void Camera2DLab::for_each_with(afterhours::Entity &entity,
           .with_debug_name("camera_2d_viewport")
           .with_on_draw_fg([stop](RectangleType r) {
             using namespace afterhours;
-            // The view was solved for a 740x420 panel. Moving its offset
-            // to where the panel actually is, and scaling the zoom with
-            // it, is the only translation between the two.
-            const float scale = r.width / PANEL_W;
+            const float scale = r.width / PANEL_W; // only translation to panel
             camera::View2D view = stop.view;
             view.zoom *= scale;
             view.offset = {r.x + stop.view.offset.x * scale,
@@ -168,7 +157,6 @@ void Camera2DLab::for_each_with(afterhours::Entity &entity,
             }
           }));
 
-  // --- the app's own resolution state ---------------------------------
   afterhours::window_manager::State state{{1280, 720}};
   state.set_window(640, 520);
   const RectangleType dest = state.dest();
@@ -183,10 +171,7 @@ void Camera2DLab::for_each_with(afterhours::Entity &entity,
           .with_debug_name("camera_2d_window")
           .with_on_draw_fg([state, dest](RectangleType r) {
             using namespace afterhours;
-            // Every rect below is the state's. The window is drawn at
-            // r.width/640 so it fits the panel, and that display scale
-            // is the only number this screen invents.
-            const float k = r.width / 640.f;
+            const float k = r.width / 640.f; // only number this screen invents
             const auto place = [&](RectangleType w) {
               return RectangleType{r.x + w.x * k, r.y + w.y * k,
                                    w.width * k, w.height * k};
@@ -209,8 +194,6 @@ void Camera2DLab::for_each_with(afterhours::Entity &entity,
                             38.f * state.window_scale() * k,
                             {96, 142, 76, 255});
             }
-            // Round in the scene, round in the window, or the letterbox
-            // is lying.
             const Vector2Type centre =
                 state.content_to_window({640.f, 340.f});
             const Vector2Type at{r.x + centre.x * k, r.y + centre.y * k};
@@ -240,7 +223,6 @@ void Camera2DLab::for_each_with(afterhours::Entity &entity,
                {.name = fmt::format("camera_2d_state_{}", i),
                 .muted = i > 1});
 
-  // --- camera controls and readouts ------------------------------------
   lab::section(frame, {0, 576, 740, 104}, "",
                {.name = "camera_2d_controls"});
   frame.text(fmt::format("Camera · {}", stop.name), 24, 594, 300, 26, 18,

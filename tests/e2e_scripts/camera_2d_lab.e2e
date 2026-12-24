@@ -1,6 +1,3 @@
-# View2D and resolution state. Every number asserted here is one the view or
-# the state returned, so a camera that slid at its limit or a letterbox that
-# stretched would fail on the readout, not just look wrong in a screenshot.
 goto_screen camera_2d_lab
 resize 1280 720
 wait 0.4

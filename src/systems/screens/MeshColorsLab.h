@@ -8,11 +8,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// CpuMesh carrying a colour per vertex, in the two shapes a quarry needs.
-// The heightfield is non-indexed and coloured by height, so the whole
-// hillside is one upload and one draw instead of a mesh per tint; the stone
-// pile orders its stones bottom first, which is what lets
-// draw_mesh_triangles shrink it without re-uploading anything.
 struct MeshColorsLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr std::array<int, 4> STONES{{3, 8, 12, 15}};
   int triangles_a_stone = 0; // read off the stone mesh itself
@@ -25,9 +20,7 @@ struct MeshColorsLab : ScreenSystem<UIContext<InputAction>> {
   float stones_t = 2.f / 3.f;
 
   static afterhours::Color shaded(afterhours::Color c, Vector3Type normal) {
-    // Raylib's default material has no light, so an unshaded hillside would
-    // read as a flat gradient. The face normal does that work in the vertex
-    // colours themselves, which is the stream this screen is about.
+    // No light in the default material: normal shading lives in vertices.
     const float light = std::max(
         0.f, normal.x * -0.38f + normal.y * 0.82f + normal.z * 0.43f);
     const float k = 0.66f + 0.40f * light;
@@ -79,7 +72,6 @@ struct MeshColorsLab : ScreenSystem<UIContext<InputAction>> {
     loaded = true;
     const afterhours::noise::Noise world{42};
     constexpr int NX = 36, NZ = 20;
-    // Height and colour come from the same sample, so a rust top is a top.
     const auto sample = [&](int i, int j) {
       const float x = -7.6f + 8.f * static_cast<float>(i) / NX;
       const float z = -3.2f + 6.4f * static_cast<float>(j) / NZ;
@@ -96,9 +88,7 @@ struct MeshColorsLab : ScreenSystem<UIContext<InputAction>> {
                       {b.second, c.second, d.second});
       }
 
-    // Bottom course first, capstones last: a prefix draw can only take
-    // stones off the end, so the geometry has to be ordered for it.
-    std::vector<Vector3Type> centres;
+    std::vector<Vector3Type> centres; // bottom first: prefix draw takes the end
     for (const float z : {-1.1f, 0.f, 1.1f})
       for (const float x : {3.0f, 4.4f, 5.8f})
         centres.push_back({x, 0.35f, z});
@@ -125,9 +115,7 @@ struct MeshColorsLab : ScreenSystem<UIContext<InputAction>> {
             centres[stone].y + v.y * 0.62f,
             centres[stone].z + v.x * std::sin(turn) + v.z * std::cos(turn)};
       };
-      // mesh_sphere is indexed; expanding its indices is what makes the pile
-      // the non-indexed shape a shrinking range wants.
-      for (size_t t = 0; t + 2 < cube.indices.size(); t += 3) {
+      for (size_t t = 0; t + 2 < cube.indices.size(); t += 3) { // expand indices
         std::array<Vector3Type, 3> corners{};
         for (size_t i = 0; i < 3; ++i)
           corners[i] = place(cube.vertices[cube.indices[t + i]]);
@@ -166,11 +154,8 @@ struct MeshColorsLab : ScreenSystem<UIContext<InputAction>> {
     stones_t = static_cast<float>(index) / 3.f;
     const int stones = STONES[static_cast<size_t>(index)];
 
-    // Full width on purpose: the 3D projection is the whole screen and the
-    // scissor only clips, so a viewport centred on the screen is the one
-    // place the camera looks where you'd expect.
     div(context, mk(frame.root.ent(), 10),
-        frame.layout(0, 140, 1144, 420)
+        frame.layout(0, 140, 1144, 420) // centred: projection is full screen
             .with_custom_background(frame.theme.surface)
             .with_ignore_pointer_events()
             .with_debug_name("mesh_colors_viewport")
@@ -182,12 +167,11 @@ struct MeshColorsLab : ScreenSystem<UIContext<InputAction>> {
                                  static_cast<int>(r.height));
               draw_rectangle_gradient_v(r, {64, 92, 128, 255},
                                         {168, 188, 204, 255});
-              Camera3D cam{};
-              cam.position = {0.f, 7.5f, 11.5f};
-              cam.target = {0.f, 0.3f, -0.3f};
-              cam.up = {0.f, 1.f, 0.f};
-              cam.fovy = 46.f;
-              cam.projection = camera::PERSPECTIVE;
+              Camera3D cam{.position = {0.f, 7.5f, 11.5f},
+                           .target = {0.f, 0.3f, -0.3f},
+                           .up = {0.f, 1.f, 0.f},
+                           .fovy = 46.f,
+                           .projection = camera::PERSPECTIVE};
               ScopedMode3D scope(cam);
               draw_plane({0.f, -0.52f, 0.f}, {20.f, 10.f},
                          {104, 96, 84, 255});
@@ -205,7 +189,6 @@ struct MeshColorsLab : ScreenSystem<UIContext<InputAction>> {
            frame.layout(24, 630, 280, 28)
                .with_corner_radius(8 * s)
                .with_debug_name("mesh_colors_slider"));
-    // Every number here is read off the meshes that were uploaded.
     frame.text(fmt::format("Hillside · {} vertices, {} triangles, {} "
                            "colours, no indices",
                            hillside_cpu.vertices.size(),

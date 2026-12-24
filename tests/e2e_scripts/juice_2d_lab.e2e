@@ -1,6 +1,3 @@
-# 2D juice on a stopped clock. The squash scale, the shadow radii and the
-# marker distance are the compute functions' own returns, so stopping the
-# clock somewhere else has to move them or this fails.
 goto_screen juice_2d_lab
 resize 1280 720
 wait 0.4
@@ -19,14 +16,11 @@ expect_text "ball (608, -12)"
 expect_text "marker (608, 24) · 36px out"
 expect_text "direction (0.00, -1.00), the real way there"
 assert_ui juice_2d_court x=68 y=140 w=760 h=430
-# The shadows are rings of triangles and the marker is one more.
 expect_drawn triangle min_count=100
 assert_no_overflow
 assert_within_parents
 screenshot plant-tetr_juice_landed
 
-# Mid-jump the body is off the ground and the launched ball still has a
-# shadow, so there's no marker to draw.
 set_slider juice_2d_clock 0.5625
 wait 0.3
 expect_text "Clock · 0.9s"
@@ -36,8 +30,6 @@ expect_text "ball (596, 66)"
 expect_text "on screen, so no marker at all"
 screenshot plant-tetr_juice_airborne
 
-# The rebound stretches after the second landing, and the marker follows the
-# ball out.
 set_slider juice_2d_clock 1.0
 wait 0.3
 expect_text "Clock · 1.6s"

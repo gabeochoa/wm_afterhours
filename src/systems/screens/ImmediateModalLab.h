@@ -7,11 +7,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// immediate_modal::row over a scene, with no entity and no UI context
-// anywhere near the prompt itself. This screen owns the state, calls row()
-// while the question is open, and closes it by stopping. The input is the
-// real thing: read_input() in update, handed to row() in the draw, so the
-// arrows and clicks the e2e injects go through the door a player's would.
 struct ImmediateModalLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr float SCENE_W = 800.f;
   static constexpr float SCENE_H = 540.f;
@@ -22,27 +17,20 @@ struct ImmediateModalLab : ScreenSystem<UIContext<InputAction>> {
   std::string answer = "No answer yet";
 
   static afterhours::immediate_modal::Spec spec() {
-    afterhours::immediate_modal::Spec out;
-    out.title = "Something is growing";
-    out.body = "A pale shoot came up through the salt overnight. It is "
-               "drinking from the cistern, and the cistern only has three "
-               "days left in it.";
-    out.choices = {"Water it", "Study it", "Leave it"};
-    out.cancel_choice = 2;
-    return out;
+    return {.title = "Something is growing",
+            .body = "A pale shoot came up through the salt overnight. It is "
+                    "drinking from the cistern, and the cistern only has three "
+                    "days left in it.",
+            .choices = {"Water it", "Study it", "Leave it"},
+            .cancel_choice = 2};
   }
 
-  // The default style at this panel's scale. The font stays unset, which is
-  // the backend default the library resolves each frame.
   static afterhours::immediate_modal::Style style(float s) {
-    afterhours::immediate_modal::Style out;
-    out.title_size *= s;
-    out.body_size *= s;
-    out.choice_size *= s;
-    out.panel_width *= s;
-    out.padding *= s;
-    out.gap *= s;
-    out.choice_height *= s;
+    afterhours::immediate_modal::Style out; // font unset: backend default
+    for (float *f : {&out.title_size, &out.body_size, &out.choice_size,
+                     &out.panel_width, &out.padding, &out.gap,
+                     &out.choice_height})
+      *f *= s;
     return out;
   }
 
@@ -68,7 +56,6 @@ struct ImmediateModalLab : ScreenSystem<UIContext<InputAction>> {
       draw_circle_v(at(x - 17.f, y - 50.f), 16.f * k, {120, 166, 88, 255});
       draw_circle_v(at(x + 18.f, y - 54.f), 14.f * k, {82, 126, 68, 255});
     }
-    // The cistern the question is about.
     draw_rectangle(rect(612.f, 262.f, 112.f, 96.f), {112, 128, 144, 255});
     draw_rectangle(rect(600.f, 242.f, 136.f, 24.f), {70, 80, 96, 255});
     draw_rectangle(rect(612.f, 300.f, 112.f, 12.f), {70, 80, 96, 255});
@@ -91,12 +78,7 @@ struct ImmediateModalLab : ScreenSystem<UIContext<InputAction>> {
                 "Closing it is stopping calling it.",
                 {.title_name = "immediate_modal_title"});
 
-    // Raw backend input, taken in update and spent by the draw. WM lays
-    // out in the window's own coordinates, so the mouse needs no letterbox
-    // mapping here; a game that present-letterboxes would map it first and
-    // pass the result in the same Input. Taking it here rather than in the
-    // draw also means a second draw of the same frame can't move the
-    // selection twice.
+    // In update, not draw: a second draw must not move selection twice.
     pending = afterhours::immediate_modal::read_input();
 
     div(context, mk(frame.root.ent(), 10),
@@ -167,10 +149,7 @@ struct ImmediateModalLab : ScreenSystem<UIContext<InputAction>> {
                "doesn't",
                844, 508, 284, 52, 16,
                {.name = "immediate_modal_keys_2", .muted = true});
-    // Only while it's closed. A focusable button sitting beside an open
-    // prompt takes the arrows and then eats the Enter meant for row(),
-    // which the first e2e run demonstrated rather than theorised.
-    if (!open &&
+    if (!open && // focusable button would eat the prompt's Enter
         frame.button("Ask again", 844, 584, 180,
                      {.name = "immediate_modal_again", .height = 44})) {
       state = {};

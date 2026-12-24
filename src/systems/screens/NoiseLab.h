@@ -8,11 +8,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// One seed through the four scalar fields in noise.h, painted with one
-// terrain palette so the only difference on screen is the field itself.
-// The fields are sampled into textures when the seed or the octave count
-// changes and cached after that: sampling 300k pixels of fBm inside a draw
-// closure would make the screen pay for a picture that cannot change.
 struct NoiseLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr int FIELD_W = 272;
   static constexpr int FIELD_H = 300;
@@ -33,8 +28,6 @@ struct NoiseLab : ScreenSystem<UIContext<InputAction>> {
   float seed_t = 1.f / 3.f;
   float octaves_t = 2.f / 3.f;
 
-  // The one palette every panel shares. The short sand step is what turns
-  // a height into a coastline instead of a gradient.
   static afterhours::Color terrain(float t) {
     static constexpr std::array<std::pair<float, afterhours::Color>, 7> STOPS{{
         {0.00f, {16, 52, 92, 255}},
@@ -56,14 +49,13 @@ struct NoiseLab : ScreenSystem<UIContext<InputAction>> {
     return STOPS.back().second;
   }
 
-  void rebuild(std::uint32_t seed, int octaves) {
+  void rebuild(std::uint32_t seed, int octaves) { // cached: draw must not resample
     if (seed == built_seed && octaves == built_octaves)
       return;
     built_seed = seed;
     built_octaves = octaves;
     const afterhours::noise::Noise world{seed};
-    // Value already lives in [0, 1]; the signed fields are centred the same
-    // way Noise::height centres fBm, and the raw values stay in the readouts.
+    // Value is [0,1]; signed fields centre like Noise::height.
     const std::array<std::function<float(float, float)>, 4> samplers{{
         [&](float x, float y) { return world.value(x, y); },
         [&](float x, float y) { return world.perlin(x, y); },
@@ -158,18 +150,18 @@ struct NoiseLab : ScreenSystem<UIContext<InputAction>> {
 
     lab::section(frame, {0, 568, 1144, 112}, "",
                  {.name = "noise_controls"});
-    frame.text(fmt::format("Seed · {}", seed), 24, 588, 300, 26, 18,
-               {.name = "noise_seed_value"});
-    slider(context, mk(frame.root.ent(), 201), seed_t,
-           frame.layout(24, 624, 300, 28)
-               .with_corner_radius(8 * s)
-               .with_debug_name("noise_seed"));
-    frame.text(fmt::format("fBm octaves · {}", octaves), 372, 588, 300, 26,
-               18, {.name = "noise_octaves_value"});
-    slider(context, mk(frame.root.ent(), 202), octaves_t,
-           frame.layout(372, 624, 300, 28)
-               .with_corner_radius(8 * s)
-               .with_debug_name("noise_octaves"));
+    auto control = [&](float x, int key, float &t, const std::string &label,
+                       const char *value_name, const char *name) {
+      frame.text(label, x, 588, 300, 26, 18, {.name = value_name});
+      slider(context, mk(frame.root.ent(), key), t,
+             frame.layout(x, 624, 300, 28)
+                 .with_corner_radius(8 * s)
+                 .with_debug_name(name));
+    };
+    control(24, 201, seed_t, fmt::format("Seed · {}", seed),
+            "noise_seed_value", "noise_seed");
+    control(372, 202, octaves_t, fmt::format("fBm octaves · {}", octaves),
+            "noise_octaves_value", "noise_octaves");
     frame.text(fmt::format("noise::Noise{{{}}} · {} samples a panel · one "
                            "feature about every {:.0f}px",
                            seed, FIELD_W * FIELD_H, LATTICE_PX),
