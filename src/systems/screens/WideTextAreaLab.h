@@ -49,6 +49,7 @@ struct WideTextAreaLab : ScreenSystem<UIContext<InputAction>> {
         frame.layout(20, 196, 760, 132)
             .with_font(frame.font, pixels(18 * s))
             .with_line_height(pixels(27 * s))
+            .with_custom_background(frame.theme.raised_surface())
             .with_word_wrap(false)
             .with_debug_name("wide_text_area"));
     const auto &state =
@@ -67,6 +68,7 @@ struct WideTextAreaLab : ScreenSystem<UIContext<InputAction>> {
                              frame.layout(20, 494, 760, 124)
                                  .with_font(frame.font, pixels(18 * s))
                                  .with_line_height(pixels(27 * s))
+            .with_custom_background(frame.theme.raised_surface())
                                  .with_word_wrap(true)
                                  .with_debug_name("wide_text_wrapped"));
     frame.text(std::format(
@@ -88,6 +90,7 @@ struct WideTextAreaLab : ScreenSystem<UIContext<InputAction>> {
                            frame.layout(844, 406, 280, 76)
                                .with_font(frame.font, pixels(17 * s))
                                .with_line_height(pixels(25 * s))
+            .with_custom_background(frame.theme.raised_surface())
                                .with_word_wrap(false)
                                .with_debug_name("wide_text_short"));
     frame.text(std::format("Short scroll: {:.0f}px",

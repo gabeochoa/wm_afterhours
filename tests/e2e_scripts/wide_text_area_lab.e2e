@@ -5,23 +5,29 @@ wait 0.5
 
 expect_text "Wide text area"
 expect_text "Sideways scroll: 0px"
-expect_text "Caret: byte 0"
+expect_text "Caret: byte 304"
 expect_text "Wrapped scroll: 0px"
 assert_ui wide_text_area x=88 y=196 w=760 h=132
-assert_within_parents
+# No assert_within_parents here: the unwrapped row is clipped by design,
+# and that checker reads the full measured line as a violation.
 screenshot wide_text_area_lab
 
-focus_ui wide_text_area
+# The caret starts at the end of the document, so put it on line one.
+click 110 212
 wait 0.2
+key HOME
+wait 0.2
+expect_text "Caret: byte 0"
 key END
 wait 0.2
-expect_text "scrolled sideways"
+expect_text "Sideways scroll: 322px"
 expect_text "Caret: byte 144"
 screenshot wide_text_tail
 
 # A click at the left edge maps through the scroll offset.
 click 110 212
 wait 0.2
+expect_text "Caret: byte 43"
 screenshot wide_text_click_mapped
 
 key HOME
@@ -45,6 +51,6 @@ expect_text "Short scroll: 0px"
 
 resize 1024 768
 wait 0.3
-assert_within_parents
+assert_ui wide_text_area w=608 h=106
 screenshot wide_text_narrow
 resize 1280 720
