@@ -40,6 +40,9 @@ enum class InputAction {
   ToggleProfiler,
   ToggleTerminal,
   TerminalDemoJump,
+  // At the end, so the actions before them keep their numbers.
+  ValueUp,
+  ValueDown,
 };
 
 inline int to_int(InputAction action) { return static_cast<int>(action); }
@@ -202,6 +205,14 @@ inline auto get_mapping() {
   mapping[to_int(InputAction::ToggleTerminal)] = {raylib::KEY_F2};
   mapping[to_int(InputAction::TerminalDemoJump)] = {raylib::KEY_SPACE};
 
+  // Brackets, not the library's Page Up / Page Down default: game.cpp
+  // already spends those keys (and the comma and period beside them) on
+  // moving between screens, and a value key that also changed the screen
+  // would be the silent collision ValueUp/ValueDown exists to prevent.
+  // Nothing in this mapping or game.cpp claims either bracket.
+  mapping[to_int(InputAction::ValueUp)] = {raylib::KEY_RIGHT_BRACKET};
+  mapping[to_int(InputAction::ValueDown)] = {raylib::KEY_LEFT_BRACKET};
+
   return mapping;
 }
 
@@ -209,6 +220,25 @@ inline auto get_layered_mapping() {
   auto terminal = get_mapping();
   terminal.erase(to_int(InputAction::TerminalDemoJump));
   terminal.erase(to_int(InputAction::ToggleProfiler));
+  // Brackets are text in the terminal.
+  terminal.erase(to_int(InputAction::ValueUp));
+  terminal.erase(to_int(InputAction::ValueDown));
   return std::map<InputLayer, std::map<int, input::ValidInputs>>{
       {InputLayer::App, get_mapping()}, {InputLayer::Terminal, std::move(terminal)}};
+}
+
+// The frame loop checks a plain ProvidesInputMapping for value-key
+// collisions, but ours is layered and its type depends on InputLayer, so
+// the loop cannot see it. A layered app has to ask about the active layer
+// itself; a screen that takes value keys calls this each frame, which also
+// means a runtime remap that fixes a collision clears the refusal.
+inline void refresh_layered_value_actions(
+    afterhours::ui::UIContext<InputAction> &context) {
+  const auto *mapping = afterhours::EntityHelper::get_singleton_cmp<
+      afterhours::ProvidesLayeredInputMapping<InputLayer>>();
+  if (!mapping)
+    return;
+  const auto layer = mapping->layers.find(mapping->active_layer);
+  if (layer != mapping->layers.end())
+    context.refresh_value_actions(layer->second);
 }
