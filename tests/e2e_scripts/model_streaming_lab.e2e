@@ -1,6 +1,3 @@
-# LOD chain at real distances, and lazy models arriving one pump at a
-# time. The readouts come from the batcher's stats and the library's own
-# load states, so a routing or queue change fails here first.
 goto_screen model_streaming_lab
 resize 1280 720
 wait 0.8

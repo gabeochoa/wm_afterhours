@@ -11,10 +11,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// One chain at real distances, then a scene whose models arrive a frame at
-// a time. The lens narrows as the camera pulls back so the tree stays
-// readable, and each panel says so; the distance the chain routed on is
-// the distance the camera really is.
 struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
   bool loaded = false;
   bool ready = false;
@@ -34,17 +30,13 @@ struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
     const std::string standin =
         model_panel::vendored_model("kaykit/Tree_3_C_Color1.gltf");
     models.load(standin.c_str(), "standin");
-    models.register_lazy(model_panel::vendored_model("kaykit/arch_gate.gltf")
-                             .c_str(),
-                         "arch", "standin");
-    models.register_lazy(
-        model_panel::vendored_model("kaykit/lantern.gltf").c_str(), "lantern",
-        "standin");
-    // A chain of fallbacks: the compass leans on the lantern, which leans
-    // on the tree, so it upgrades its stand-in before it arrives itself.
-    models.register_lazy(
-        model_panel::vendored_model("kaykit/drafting_compass.gltf").c_str(),
-        "compass", "lantern");
+    for (const auto &[file, name, fallback] :
+         std::initializer_list<std::array<const char *, 3>>{
+             {"kaykit/arch_gate.gltf", "arch", "standin"},
+             {"kaykit/lantern.gltf", "lantern", "standin"},
+             {"kaykit/drafting_compass.gltf", "compass", "lantern"}})
+      models.register_lazy(model_panel::vendored_model(file).c_str(), name,
+                           fallback);
     if (auto bounds = models.bounds("arch"))
       pending_height = bounds->size().y;
     pumps = 0;
@@ -53,12 +45,7 @@ struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
 
   void render_scene(afterhours::Color sky, const Theme &theme) {
     scene.create(1520, 600);
-    afterhours::Camera3D camera{};
-    camera.position = {0.f, 3.2f, 10.5f};
-    camera.target = {0, 1.4f, 0};
-    camera.up = {0, 1, 0};
-    camera.fovy = 42.f;
-    camera.projection = raylib::CAMERA_PERSPECTIVE;
+    auto camera = model_panel::camera({0.f, 3.2f, 10.5f}, {0, 1.4f, 0}, 42.f);
     raylib::BeginTextureMode(scene.target);
     raylib::ClearBackground(sky);
     raylib::BeginMode3D(camera);
@@ -69,11 +56,9 @@ struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
       const auto *model = models.get_or_fallback(NAMES[i]);
       if (!model)
         continue;
-      // Every exhibit ends up the same height, which a compass and an
-      // arch otherwise wouldn't.
-      const float drawn = afterhours::model_bounds(*model).size().y;
-      const float scale = drawn > 0.f ? 2.7f / drawn : 1.f;
       const auto bounds = afterhours::model_bounds(*model);
+      const float drawn = bounds.size().y;
+      const float scale = drawn > 0.f ? 2.7f / drawn : 1.f;
       afterhours::draw_model(
           *model, {x, -bounds.min.y * scale, 0}, -18.f + static_cast<float>(i) * 14.f,
           {scale, scale, scale});
@@ -108,8 +93,6 @@ struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
       auto card_shader = hoc::load_shader();
       afterhours::LodChainBatcher batcher;
 
-      // A whole field in one flush, counted rather than drawn: nine copies
-      // at nine distances sort themselves across the chain.
       {
         std::vector<afterhours::LodState> states;
         const float distances[] = {4.f, 8.f, 14.f, 24.f, 34.f,
@@ -141,18 +124,13 @@ struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
       for (int i = 0; i < 4; ++i) {
         levels[i].create(584, 440);
         const float d = shots[i].distance;
-        afterhours::Camera3D camera{};
-        // Exactly d from the target, so the label is the measurement.
         const Vector3Type dir{0.42f, 0.16f, 0.82f};
         const float len = std::sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
-        camera.position = {dir.x / len * d, 1.f + dir.y / len * d,
-                           dir.z / len * d};
-        camera.target = {0, 1.f, 0};
-        camera.up = {0, 1, 0};
-        // Keep the tree the same size on screen at every distance.
-        camera.fovy = 2.f * std::atan(std::tan(21.f * DEG2RAD) * 4.f / d) /
-                      DEG2RAD;
-        camera.projection = raylib::CAMERA_PERSPECTIVE;
+        // Exactly d away; the lens narrows to hold the tree's screen size.
+        auto camera = model_panel::camera(
+            {dir.x / len * d, 1.f + dir.y / len * d, dir.z / len * d},
+            {0, 1.f, 0},
+            2.f * std::atan(std::tan(21.f * DEG2RAD) * 4.f / d) / DEG2RAD);
         afterhours::LodState state;
         state.update(shots[i].settled, chain.thresholds, 0.f);
         batcher.add(chain, state, camera.position, Vector3Type{0, 1.f, 0},
@@ -177,8 +155,6 @@ struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
       hoc::unload(cards);
       raylib::UnloadModel(tree);
       reset_models();
-      // One pump before the baseline, so the picture holds a real model
-      // and two stand-ins rather than three trees.
       models.pump_lazy(0.0);
       pumps = 1;
       ready = true;
@@ -214,8 +190,7 @@ struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
       if (drained) {
         reset_models();
       } else {
-        // A budget of zero still loads one model: a model can't be split,
-        // and a pump free to make no progress can stall a scene forever.
+        // Zero budget still loads one, or the scene can stall forever.
         models.pump_lazy(0.0);
         ++pumps;
         scene_dirty = true;
@@ -224,14 +199,7 @@ struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
 
     auto panel = [&](float x, float y, float w, float h,
                      const model_panel::Panel &value, const std::string &name) {
-      const auto copy = value;
-      return div(context, mk(frame.root.ent(), ScreenFrame::identity(name, {})),
-                 frame.layout(x, y, w, h)
-                     .with_custom_background(theme.background)
-                     .with_ignore_pointer_events()
-                     .with_debug_name(name)
-                     .with_on_draw_fg(
-                         [copy](RectangleType r) { copy.blit(r); }));
+      model_panel::show(frame, theme.background, x, y, w, h, value, name);
     };
 
     const char *distances[] = {"4m", "24m, crossing", "40m", "120m"};
