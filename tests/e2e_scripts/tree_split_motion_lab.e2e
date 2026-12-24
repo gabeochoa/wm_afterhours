@@ -1,0 +1,142 @@
+# Tree identity and chevrons, the virtual list empty slot, and a split
+# pane glide with a divider drag past its clamp. Frames every 0.12s.
+goto_screen tree_split_motion_lab
+resize 1280 720
+mouse_move 640 60
+wait 0.5
+expect_text "Tree, list and split pane"
+expect_text "Notes row 3"
+assert_ui ts_tree w=460 h=196
+assert_ui ts_list w=588 h=190
+screenshot tsm_000
+wait 0.12
+screenshot tsm_001
+wait 0.12
+click 220 317
+wait 0.12
+screenshot tsm_002
+wait 0.12
+screenshot tsm_003
+wait 0.12
+screenshot tsm_004
+wait 0.12
+screenshot tsm_005
+wait 0.12
+screenshot tsm_006
+wait 0.12
+screenshot tsm_007
+expect_text "Plan.md"
+click_ui ts_inbox
+wait 0.12
+screenshot tsm_008
+wait 0.12
+screenshot tsm_009
+wait 0.12
+screenshot tsm_010
+wait 0.12
+screenshot tsm_011
+expect_text "Inbox"
+expect_text "Notes row 3"
+click_ui ts_list_toggle
+wait 0.12
+screenshot tsm_012
+wait 0.12
+screenshot tsm_013
+wait 0.12
+screenshot tsm_014
+expect_text "No builds match this filter"
+assert_ui ts_empty_restore w=190 h=40
+click_ui ts_empty_restore
+wait 0.12
+screenshot tsm_015
+wait 0.12
+screenshot tsm_016
+wait 0.12
+screenshot tsm_017
+expect_text "240 rows"
+click_ui ts_wide
+wait 0.12
+screenshot tsm_018
+wait 0.12
+screenshot tsm_019
+wait 0.12
+screenshot tsm_020
+wait 0.12
+screenshot tsm_021
+wait 0.12
+screenshot tsm_022
+wait 0.12
+screenshot tsm_023
+wait 0.12
+screenshot tsm_024
+wait 0.12
+screenshot tsm_025
+wait 0.12
+screenshot tsm_026
+expect_text "caught mid-glide: yes"
+click_ui ts_collapse
+wait 0.12
+screenshot tsm_027
+wait 0.12
+screenshot tsm_028
+wait 0.12
+screenshot tsm_029
+wait 0.12
+screenshot tsm_030
+wait 0.12
+screenshot tsm_031
+wait 0.12
+screenshot tsm_032
+wait 0.12
+screenshot tsm_033
+wait 0.12
+screenshot tsm_034
+wait 0.12
+screenshot tsm_035
+mouse_move 267 636
+wait 0.08
+mouse_down 267 636
+wait 0.08
+mouse_move 350 636
+wait 0.04
+mouse_move 434 636
+wait 0.04
+screenshot tsm_036
+mouse_move 517 636
+wait 0.04
+mouse_move 600 636
+wait 0.04
+screenshot tsm_037
+mouse_move 684 636
+wait 0.04
+mouse_move 767 636
+wait 0.04
+screenshot tsm_038
+mouse_move 850 636
+wait 0.04
+mouse_move 933 636
+wait 0.04
+screenshot tsm_039
+mouse_move 1017 636
+wait 0.04
+mouse_move 1100 636
+wait 0.04
+screenshot tsm_040
+mouse_move 1000 636
+wait 0.1
+screenshot tsm_041
+expect_text "Goal 70%"
+mouse_up
+wait 0.12
+screenshot tsm_042
+wait 0.12
+screenshot tsm_043
+screenshot tsm_044
+wait 0.12
+screenshot tsm_045
+wait 0.12
+resize 1600 900
+wait 0.4
+assert_within_parents
+resize 1280 720
+wait 0.3
