@@ -1,0 +1,82 @@
+# The prompt has no UI context, so the only way to test it is the way a
+# player uses it: injected keys and mouse through read_input(), with the
+# answer the library returned read back off the screen. Choice rects come
+# from layout() -- first choice (194, 309) 129x46 in an 800x540 scene at
+# (68, 140), which puts the third choice's centre at (609, 472).
+goto_screen immediate_modal_lab
+resize 1280 720
+wait 0.4
+mouse_move 20 20
+wait 0.2
+
+expect_text "Immediate modal"
+expect_text "No answer yet"
+expect_text "Open · row() runs this frame"
+expect_text "selected 0 · Water it"
+expect_text "panel (170, 161) 460x218 in the scene"
+expect_text "3 body lines, 3 choice rects"
+expect_text "first choice (194, 309) 129x46"
+assert_ui immediate_modal_scene x=68 y=140 w=800 h=540
+expect_drawn rectangle_rounded min_count=4
+assert_no_overflow
+assert_within_parents
+screenshot plant-tetr_modal_open
+
+# A stray click on the world behind the prompt doesn't answer it.
+click 120 620
+wait 0.3
+expect_text "No answer yet"
+expect_text "Open · row() runs this frame"
+
+key RIGHT
+wait 0.2
+expect_text "selected 1 · Study it"
+key RIGHT
+wait 0.2
+expect_text "selected 2 · Leave it"
+# A row of three shouldn't have dead ends.
+key RIGHT
+wait 0.2
+expect_text "selected 0 · Water it"
+key RIGHT
+wait 0.2
+expect_text "selected 1 · Study it"
+screenshot plant-tetr_modal_study
+key ENTER
+wait 0.3
+expect_text "Chosen · Study it"
+expect_text "Closed · row() isn't called"
+screenshot plant-tetr_modal_chosen
+
+click_ui immediate_modal_again
+wait 0.3
+mouse_move 20 20
+wait 0.2
+expect_text "No answer yet"
+expect_text "selected 0 · Water it"
+key ESCAPE
+wait 0.3
+expect_text "Cancelled · cancel choice 2 (Leave it)"
+expect_text "Closed · row() isn't called"
+
+# And the mouse, against the same rects the drawing used.
+click_ui immediate_modal_again
+wait 0.3
+click 609 472
+wait 0.3
+expect_text "Chosen · Leave it"
+expect_text "selected 2 · Leave it"
+assert_no_overflow
+assert_within_parents
+
+click_ui immediate_modal_again
+wait 0.3
+resize 1024 768
+wait 0.3
+expect_text "Open · row() runs this frame"
+assert_no_overflow
+assert_within_parents
+screenshot plant-tetr_modal_1024
+resize 1280 720
+wait 0.2
+expect_text "Immediate modal"
