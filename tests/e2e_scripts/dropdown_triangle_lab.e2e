@@ -1,6 +1,3 @@
-# Drawn marks at two font sizes, one tray open, and the string opt-out.
-# Indicator geometry is the witness for font tracking: the 29 px slot has
-# to be wider than the 18 px one, and both triangles paint in ink.
 goto_screen dropdown_triangle_lab
 resize 1280 720
 wait 0.4
@@ -18,14 +15,12 @@ expect_drawn triangle color=#3e2c23 min_count=4
 assert_within_parents
 screenshot dropdown_triangle_lab_a
 
-# Choosing Heading updates the value and closes the tray.
 click_ui drop_style_opt_1
 wait 0.3
 expect_text "Paragraph style: Heading"
 expect_no_ui drop_style_options_tray
 screenshot dropdown_triangle_lab_b
 
-# The small font dropdown opens, chooses, and closes the same way.
 click_ui drop_font_trigger
 wait 0.3
 assert_ui drop_font_options_tray w=520
@@ -34,7 +29,6 @@ click_ui drop_font_opt_1
 wait 0.3
 expect_text "Font: Georgia"
 
-# The opt-out still types its mark, and the string flips while open.
 click_ui drop_list_trigger
 wait 0.3
 expect_text "Normal ^"
@@ -44,7 +38,6 @@ wait 0.3
 expect_text "List: Numbered"
 expect_text "Numbered v"
 
-# Keyboard opens the display dropdown and Escape closes it untouched.
 focus_ui drop_display_trigger
 key ENTER
 wait 0.3

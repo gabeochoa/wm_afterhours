@@ -5,11 +5,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A formatting panel whose dropdowns draw their own triangle. Layout
-// reserves the mark's room, so the long template name stops before it
-// instead of running underneath, and the slot is sized in font units, so
-// the display dropdown gets a bigger mark for free. Only the paragraph
-// style is open: one tray at a time is what the app can actually reach.
 struct DropdownTriangleLab : ScreenSystem<UIContext<InputAction>> {
   const std::vector<std::string> fonts{"Helvetica", "Georgia", "Courier"};
   const std::vector<std::string> displays{"Georgia", "Helvetica", "Courier"};
@@ -25,16 +20,12 @@ struct DropdownTriangleLab : ScreenSystem<UIContext<InputAction>> {
   size_t style = 0;
   bool posed = false;
 
-  // Every dropdown names its insides the same way, so five of them leave
-  // the e2e with nothing unique to point at. Prefix the debug names.
-  // Two things the composite doesn't inherit ride along: a text inset
-  // for tray rows, which otherwise sit flush on the border, and ellipsis
-  // on the value, since with_text_overflow stops at the holder.
+  // Dropdowns name their insides alike; prefix them, inset and ellipsize.
   static void name_insides(ElementResult result, const std::string &name,
                            float s) {
     const auto renamed = [&](afterhours::Entity &child) {
       if (!child.has<UIComponentDebug>())
-        return std::string{};
+        return;
       const std::string old = child.get<UIComponentDebug>().name();
       std::string next;
       if (old == "option 1")
@@ -49,7 +40,6 @@ struct DropdownTriangleLab : ScreenSystem<UIContext<InputAction>> {
         if (old == "option 1" || old.starts_with("dropdown_opt_"))
           child.get<HasLabel>().text_x_offset = 12 * s;
       }
-      return old;
     };
     for (const auto child_id : result.cmp().children) {
       auto &child = UICollectionHolder::getEntityForIDEnforce(child_id);
@@ -90,34 +80,32 @@ struct DropdownTriangleLab : ScreenSystem<UIContext<InputAction>> {
                 "A string opts out.",
                 {.title_name = "dropdown_triangle_title"});
 
-    div(context, mk(frame.root.ent()),
-        frame.layout(0, 140, 560, 556)
-            .with_custom_background(frame.theme.surface)
-            .with_debug_name("dropdown_triangle_closed_panel"));
+    lab::section(frame, {0, 140, 560, 556}, "",
+                 {.name = "dropdown_triangle_closed_panel", .radius = 0});
     frame.text("Closed", 20, 156, 300, 32, 24);
     const auto label = [&](const std::string &text, float y, int key) {
       frame.text(text, 20, y, 520, 24, 17, {.muted = true, .key = key});
     };
+    const auto drop = [&](int key, const std::vector<std::string> &options,
+                          size_t &index, float x, float y, float w, float h,
+                          float size, const char *name,
+                          bool string_mark = false) {
+      auto config = field(x, y, w, h, size, name);
+      if (string_mark)
+        config.with_dropdown_indicators(" v", " ^");
+      auto result = dropdown(context, mk(frame.root.ent(), key), options,
+                             index, config);
+      name_insides(result, name, s);
+      return result;
+    };
     label("Font, 18 px", 198, 10);
-    auto font_result = dropdown(context, mk(frame.root.ent(), 100), fonts,
-                                font, field(20, 226, 520, 44, 18, "drop_font"));
-    name_insides(font_result, "drop_font", s);
+    drop(100, fonts, font, 20, 226, 520, 44, 18, "drop_font");
     label("Display font, 29 px", 292, 11);
-    auto display_result =
-        dropdown(context, mk(frame.root.ent(), 101), displays, display,
-                 field(20, 320, 520, 66, 29, "drop_display"));
-    name_insides(display_result, "drop_display", s);
+    drop(101, displays, display, 20, 320, 520, 66, 29, "drop_display");
     label("Template, with a name that doesn't fit", 408, 12);
-    auto template_result =
-        dropdown(context, mk(frame.root.ent(), 102), templates, templ,
-                 field(20, 436, 310, 44, 18, "drop_template"));
-    name_insides(template_result, "drop_template", s);
+    drop(102, templates, templ, 20, 436, 310, 44, 18, "drop_template");
     label("List style, string opt-out", 502, 13);
-    auto list_result = dropdown(
-        context, mk(frame.root.ent(), 103), lists, list,
-        field(20, 530, 380, 44, 18, "drop_list")
-            .with_dropdown_indicators(" v", " ^"));
-    name_insides(list_result, "drop_list", s);
+    drop(103, lists, list, 20, 530, 380, 44, 18, "drop_list", true);
     frame.text(std::format("Font: {} · display: {}", fonts[font],
                            displays[display]),
                20, 602, 520, 28, 19, {.name = "dropdown_triangle_fonts"});
@@ -125,19 +113,14 @@ struct DropdownTriangleLab : ScreenSystem<UIContext<InputAction>> {
                "is glued to the value, the way it used to be.",
                20, 640, 520, 48, 16, {.muted = true});
 
-    div(context, mk(frame.root.ent()),
-        frame.layout(584, 140, 560, 556)
-            .with_custom_background(frame.theme.surface)
-            .with_debug_name("dropdown_triangle_open_panel"));
+    lab::section(frame, {584, 140, 560, 556}, "",
+                 {.name = "dropdown_triangle_open_panel", .radius = 0});
     frame.text("Open", 604, 156, 300, 32, 24);
     frame.text("Paragraph style, 22 px", 604, 198, 520, 24, 17,
                {.muted = true});
-    auto style_result =
-        dropdown(context, mk(frame.root.ent(), 104), styles, style,
-                 field(604, 226, 520, 54, 22, "drop_style"));
-    name_insides(style_result, "drop_style", s);
-    // The real state, flipped once. After that the tray opens and closes
-    // only the way a person makes it.
+    auto style_result = drop(104, styles, style, 604, 226, 520, 54, 22,
+                             "drop_style");
+    // Real state, flipped once; then the person owns it.
     if (!posed) {
       style_result.ent().get<HasDropdownState>().on = true;
       posed = true;

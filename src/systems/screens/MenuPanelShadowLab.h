@@ -6,20 +6,10 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// One hard shadow under a whole menu. The config used to accept
-// with_hard_shadow and quietly drop it, because panels are built through
-// inherit_from and shadows don't inherit -- for good reason, since rows
-// inherit too and a shadow under each one would stripe the panel. The
-// library copies it onto the floating panel explicitly now, so the band
-// runs unbroken past the separators and the rows stay flat.
 struct MenuPanelShadowLab : ScreenSystem<UIContext<InputAction>> {
-  // Open by default through the menu's own bool. A closed menu is an
-  // empty page, and this one's the subject.
   bool edit_open = true;
   bool file_open = false;
   bool spellcheck = true;
-  // Where the last right-click landed, in screen space. Empty means the
-  // posed spot over the second paragraph.
   std::optional<Vector2Type> at;
   std::string status = "Menu open over the letter";
 
@@ -46,8 +36,6 @@ struct MenuPanelShadowLab : ScreenSystem<UIContext<InputAction>> {
             .with_bevel(BevelStyle::Sunken, frame.theme.surface,
                         frame.theme.primary, 2.f)
             .with_debug_name("menu_panel_shadow_well"));
-    // The page is a button so a right-click on it is a real hit, the way
-    // a word processor's document is.
     auto page = button(context, mk(frame.root.ent()),
                        frame.layout(28, 164, 704, 484)
                            .with_custom_background(frame.theme.surface)
@@ -78,10 +66,8 @@ struct MenuPanelShadowLab : ScreenSystem<UIContext<InputAction>> {
     frame.text("Right-click the page to open the menu where you point.",
                28, 656, 704, 26, 16, {.muted = true});
 
-    div(context, mk(frame.root.ent()),
-        frame.layout(784, 140, 360, 556)
-            .with_custom_background(frame.theme.surface)
-            .with_debug_name("menu_panel_shadow_side"));
+    lab::section(frame, {784, 140, 360, 556}, "",
+                 {.name = "menu_panel_shadow_side", .radius = 0});
     frame.text("Same config, closed", 804, 156, 320, 32, 24);
     frame.text("The File trigger below carries the same shadow config and "
                "shows none of it while closed. The config's shadow means "
@@ -106,21 +92,18 @@ struct MenuPanelShadowLab : ScreenSystem<UIContext<InputAction>> {
           .with_alignment(TextAlignment::Left)
           .with_skip_grid_snap()
           .with_render_layer(20)
-          // No colour stated here: the library's hard shadow brings its
-          // own, and the theme owns everything else on the screen.
           .with_hard_shadow(11 * s, 13 * s);
     };
 
     const std::vector<MenuItem> file_items{
-        MenuItem{"New", "Cmd+N", false, false},
-        MenuItem{"Open", "Cmd+O", false, false},
-        MenuItem{"Save", "Cmd+S", false, false},
+        MenuItem{"New", "Cmd+N"},
+        MenuItem{"Open", "Cmd+O"},
+        MenuItem{"Save", "Cmd+S"},
         MenuItem::sep(),
-        MenuItem{"Print", "Cmd+P", false, false},
+        MenuItem{"Print", "Cmd+P"},
     };
+    // A usage background wouldn't reach the trigger; state the face.
     auto file_config = menu_config(320);
-    // A usage background doesn't inherit onto the trigger, which then
-    // takes the button default. The chrome face is stated for this one.
     file_config.with_custom_background(face)
         .with_alignment(TextAlignment::Center);
     file_config.with_absolute_position(804 * s, 312 * s);
@@ -133,12 +116,12 @@ struct MenuPanelShadowLab : ScreenSystem<UIContext<InputAction>> {
     const std::vector<MenuItem> edit_items{
         MenuItem{"Undo", "Cmd+Z", false, true},
         MenuItem::sep(),
-        MenuItem{"Cut", "Cmd+X", false, false},
-        MenuItem{"Copy", "Cmd+C", false, false},
-        MenuItem{"Paste and match style", "Cmd+V", false, false},
+        MenuItem{"Cut", "Cmd+X"},
+        MenuItem{"Copy", "Cmd+C"},
+        MenuItem{"Paste and match style", "Cmd+V"},
         MenuItem::sep(),
         MenuItem::check("Spellcheck", spellcheck),
-        MenuItem{"Look up harbour", "", false, false},
+        MenuItem{"Look up harbour", ""},
     };
     const Vector2Type anchor =
         at.value_or(Vector2Type{(frame.origin_x + 280) * s,

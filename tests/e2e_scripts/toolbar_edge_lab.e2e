@@ -1,6 +1,3 @@
-# State edges are pointer states, so the script carries what no honest
-# still can: it hovers and holds real buttons and reads the edge colours
-# back out of the draw calls at the button's own rect.
 goto_screen toolbar_edge_lab
 resize 1280 720
 mouse_move 640 128
@@ -14,8 +11,6 @@ assert_ui toolbar_edge_undo x=1014 y=196 w=172 h=66
 assert_ui toolbar_edge_style_0 x=88 y=396 w=512 h=58
 assert_within_parents
 
-# Open the document first, the way a person would. It also settles the
-# initial focus ring, which otherwise sits on New through the press.
 click_ui toolbar_edge_button_1
 wait 0.3
 expect_text "Opened harbour-letter.doc"
@@ -23,14 +18,12 @@ mouse_move 640 128
 wait 0.2
 screenshot toolbar_edge_lab_a
 
-# Hover raises Save: light along the top, dark along the bottom.
 mouse_move 548 229
 wait 0.3
 expect_drawn_at rectangle x=462 y=196 w=172 h=1 color=#fffaf2
 expect_drawn_at rectangle x=462 y=261 w=172 h=1 color=#7d6955
 screenshot toolbar_edge_lab_b
 
-# Holding it down sinks the same edge, colours swapped.
 mouse_down 548 229
 wait 0.3
 expect_drawn_at rectangle x=462 y=196 w=172 h=1 color=#7d6955
@@ -38,20 +31,17 @@ expect_drawn_at rectangle x=462 y=261 w=172 h=1 color=#fffaf2
 expect_text "Opened harbour-letter.doc"
 screenshot toolbar_edge_lab_c
 
-# Release is the click.
 mouse_up 548 229
 wait 0.3
 expect_text "Saved harbour-letter.doc"
 screenshot toolbar_edge_lab_d
 
-# Disabled Undo doesn't react and doesn't act.
 mouse_move 1100 229
 wait 0.3
 click_ui toolbar_edge_undo
 wait 0.3
 expect_text "Saved harbour-letter.doc"
 
-# Border states: heavier under the pointer, pressed colour while down.
 mouse_move 344 425
 wait 0.3
 expect_drawn_at triangle x=88 y=396 w=512 h=3 color=#7d6955
@@ -64,8 +54,6 @@ mouse_up 344 425
 wait 0.3
 expect_text "Paragraph style: Heading"
 
-# Keyboard still activates a toolbar button. It doesn't paint pressed;
-# a key press has no held state, which the library says out loud.
 focus_ui toolbar_edge_button_3
 key ENTER
 wait 0.3

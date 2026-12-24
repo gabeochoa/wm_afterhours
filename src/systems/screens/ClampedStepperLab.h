@@ -5,12 +5,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A document's settings, where wrapping is a bug with an arrow on it.
-// Body size sits on its first option and title size on its last, so both
-// clamped ends are in the still: a dead arrow, and an empty neighbour
-// slot where the other end would have promised a press that does nothing.
-// The view stepper beside them keeps the default, because Normal,
-// Outline and Print really do cycle.
 struct ClampedStepperLab : ScreenSystem<UIContext<InputAction>> {
   const std::vector<std::string> body_sizes{"9", "10", "11", "12", "14"};
   const std::vector<std::string> title_sizes{"18", "20", "24", "28", "32"};
@@ -22,10 +16,7 @@ struct ClampedStepperLab : ScreenSystem<UIContext<InputAction>> {
   int to_page = 12;
   int changes = 0;
 
-  // The library names every arrow stepper_left / stepper_right, which is
-  // fine for one stepper and useless for five. Rename them and give them
-  // a target worth clicking; the paint stays the library's, so a disabled
-  // end dims itself rather than being redrawn here.
+  // The library names every arrow alike; five steppers need their own.
   static void name_arrows(ElementResult result, const std::string &name,
                           float s) {
     int direction = 0;
@@ -50,9 +41,6 @@ struct ClampedStepperLab : ScreenSystem<UIContext<InputAction>> {
             .lab_defaults = true,
         });
     const float s = frame.s;
-    // Dark on purpose. The library paints a disabled label by darkening
-    // it, so on the light document theme the dead arrow came out darker
-    // than the live one and read as the emphasis.
     const auto face = afterhours::colors::lighten(frame.theme.surface, .15f);
     const auto field = [&](float x, float y, float w, const std::string &name,
                            float size = 23) {
@@ -68,76 +56,58 @@ struct ClampedStepperLab : ScreenSystem<UIContext<InputAction>> {
                 "modes still wrap.",
                 {.title_name = "clamped_stepper_title"});
 
-    div(context, mk(frame.root.ent()),
-        frame.layout(0, 140, 696, 556)
-            .with_custom_background(frame.theme.surface)
-            .with_debug_name("clamped_stepper_panel"));
+    lab::section(frame, {0, 140, 696, 556}, "",
+                 {.name = "clamped_stepper_panel", .radius = 0});
     frame.text("Document settings", 20, 156, 500, 32, 24);
     frame.text("Both ends are already on screen, dead arrows and all.",
                20, 192, 656, 26, 17, {.muted = true});
 
-    const auto row = [&](const std::string &label, float y, int key) {
-      frame.text(label, 20, y + 14, 164, 30, 20, {.key = key});
+    const auto track = [&](ElementResult result, const char *name) {
+      if (result)
+        ++changes;
+      name_arrows(result, name, s);
     };
-    row("Body size", 240, 10);
-    auto body_result = stepper(context, mk(frame.root.ent(), 100), body_sizes,
-                               body, field(196, 240, 380, "clamped_body"), 3,
-                               StepperEnds::Clamp);
-    if (body_result)
-      ++changes;
-    name_arrows(body_result, "clamped_body", s);
-    row("Title size", 328, 11);
-    auto title_result =
-        stepper(context, mk(frame.root.ent(), 101), title_sizes, title,
-                field(196, 328, 380, "clamped_title"), 3, StepperEnds::Clamp);
-    if (title_result)
-      ++changes;
-    name_arrows(title_result, "clamped_title", s);
-    row("Print from", 416, 12);
-    auto from_result =
-        integer_stepper(context, mk(frame.root.ent(), 102), from_page, 1, 12,
-                        field(196, 416, 380, "clamped_from"),
-                        StepperEnds::Clamp);
-    if (from_result)
-      ++changes;
-    name_arrows(from_result, "clamped_from", s);
-    row("Print to", 504, 13);
-    auto to_result =
-        integer_stepper(context, mk(frame.root.ent(), 103), to_page, 1, 12,
-                        field(196, 504, 380, "clamped_to"), StepperEnds::Clamp);
-    if (to_result)
-      ++changes;
-    name_arrows(to_result, "clamped_to", s);
+    const auto choice = [&](const char *label, float y, int key,
+                            const std::vector<std::string> &options,
+                            size_t &index, const char *name) {
+      frame.text(label, 20, y + 14, 164, 30, 20, {.key = key});
+      track(stepper(context, mk(frame.root.ent(), key + 90), options, index,
+                    field(196, y, 380, name), 3, StepperEnds::Clamp),
+            name);
+    };
+    const auto page = [&](const char *label, float y, int key, int &value,
+                          const char *name) {
+      frame.text(label, 20, y + 14, 164, 30, 20, {.key = key});
+      track(integer_stepper(context, mk(frame.root.ent(), key + 90), value,
+                            1, 12, field(196, y, 380, name),
+                            StepperEnds::Clamp),
+            name);
+    };
+    choice("Body size", 240, 10, body_sizes, body, "clamped_body");
+    choice("Title size", 328, 11, title_sizes, title, "clamped_title");
+    page("Print from", 416, 12, from_page, "clamped_from");
+    page("Print to", 504, 13, to_page, "clamped_to");
 
-    frame.text(body == 0 ? "first size" : body + 1 == body_sizes.size()
-                                              ? "last size"
-                                              : "",
-               592, 256, 104, 26, 17, {.muted = true, .key = 20});
-    frame.text(title == 0 ? "first size" : title + 1 == title_sizes.size()
-                                               ? "last size"
-                                               : "",
-               592, 344, 104, 26, 17, {.muted = true, .key = 21});
+    const auto end_note = [&](size_t index, size_t count, float y, int key) {
+      frame.text(index == 0 ? "first size"
+                            : index + 1 == count ? "last size" : "",
+                 592, y, 104, 26, 17, {.muted = true, .key = key});
+    };
+    end_note(body, body_sizes.size(), 256, 20);
+    end_note(title, title_sizes.size(), 344, 21);
     frame.text(std::format("Body {} pt, title {} pt, pages {} to {}",
                            body_sizes[body], title_sizes[title], from_page,
                            to_page),
                20, 600, 656, 28, 19, {.name = "clamped_stepper_summary"});
-    // Worth its own line: a press at a clamped end reports no change
-    // rather than a change to itself, which is what anyone saving on
-    // changed needs to hear.
     frame.text(std::format("Changes reported: {}", changes), 20, 640, 656,
                28, 19, {.name = "clamped_stepper_changes", .muted = true});
 
-    div(context, mk(frame.root.ent()),
-        frame.layout(720, 140, 424, 216)
-            .with_custom_background(frame.theme.surface)
-            .with_debug_name("clamped_stepper_wrap_panel"));
+    lab::section(frame, {720, 140, 424, 216}, "",
+                 {.name = "clamped_stepper_wrap_panel", .radius = 0});
     frame.text("Still wraps", 740, 156, 300, 32, 24);
-    auto view_result =
-        stepper(context, mk(frame.root.ent(), 104), views, view,
-                field(740, 204, 384, "clamped_view", 20), 3);
-    if (view_result)
-      ++changes;
-    name_arrows(view_result, "clamped_view", s);
+    track(stepper(context, mk(frame.root.ent(), 104), views, view,
+                  field(740, 204, 384, "clamped_view", 20), 3),
+          "clamped_view");
     frame.text(std::format("View: {}", views[view]), 740, 282, 384, 28, 19,
                {.name = "clamped_stepper_view_readout"});
     frame.text("Both neighbours are real destinations here.",
@@ -149,10 +119,8 @@ struct ClampedStepperLab : ScreenSystem<UIContext<InputAction>> {
             .with_bevel(BevelStyle::Sunken, frame.theme.font_muted,
                         frame.theme.background, 2.f)
             .with_debug_name("clamped_stepper_well"));
-    div(context, mk(frame.root.ent()),
-        frame.layout(744, 392, 376, 284)
-            .with_custom_background(frame.theme.surface)
-            .with_debug_name("clamped_stepper_page"));
+    lab::section(frame, {744, 392, 376, 284}, "",
+                 {.name = "clamped_stepper_page", .radius = 0});
     const float title_pt = std::stof(title_sizes[title]);
     const float body_pt = std::stof(body_sizes[body]);
     frame.text("Chapter four", 768, 416, 328, 44, title_pt, {.bold = true});
