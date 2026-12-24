@@ -1,0 +1,98 @@
+goto_screen documents_lab
+resize 1280 720
+wait 0.4
+
+assert_ui documents_strip x=68 y=140 w=1144 h=46
+assert_ui tab_strip_tab_2 x=432 y=140 w=182 h=46 accessible_value=unsaved
+assert_ui tab_strip_label_2 text="Chapter 4"
+assert_ui tab_strip_overflow x=1160 w=52 text="+3"
+assert_ui documents_open_title text="Chapter 4 — The harbour ledger"
+expect_text "9 documents"
+expect_no_text "Epilogue"
+assert_within_parents
+screenshot documents_lab_a
+
+focus_ui tab_strip_tab_3
+wait 0.2
+key ENTER
+wait 0.2
+assert_ui documents_open_title text="Letters"
+click_ui tab_strip_tab_2
+wait 0.2
+assert_ui documents_open_title text="Chapter 4 — The harbour ledger"
+
+click_ui tab_strip_overflow
+wait 0.3
+expect_text "Epilogue"
+expect_text "Appendix"
+screenshot documents_lab_b
+click_ui menu_item_1
+wait 0.3
+assert_ui documents_open_title text="Epilogue"
+assert_ui tab_strip_tab_7 x=978 w=182
+expect_no_ui tab_strip_tab_0
+assert_ui tab_strip_overflow text="+3"
+
+click_ui documents_reset
+wait 0.3
+assert_ui tab_strip_label_0 text="Outline"
+assert_ui documents_open_title text="Outline"
+click_ui tab_strip_tab_2
+wait 0.2
+
+click_ui tab_strip_close_3
+wait 0.3
+expect_text "8 documents"
+expect_text "Letters closed."
+assert_ui tab_strip_overflow text="+2"
+assert_ui tab_strip_label_3 text="Chapter 5"
+click_ui tab_strip_close_3
+wait 0.3
+expect_text "Chapter 5 has unsaved changes. Close it anyway?"
+click_ui documents_keep
+wait 0.2
+assert_ui tab_strip_label_3 text="Chapter 5"
+expect_text "8 documents"
+
+mouse_down_ui tab_strip_tab_0 60 center
+wait 0.2
+mouse_move 160 163
+wait 0.2
+mouse_move 1090 163
+wait 0.3
+mouse_up
+wait 1.2
+assert_ui tab_strip_label_5 text="Outline"
+expect_text "Outline moved to position 6 of 8."
+assert_ui documents_open_title text="Chapter 4 — The harbour ledger"
+screenshot documents_lab_c
+
+click_ui documents_reset
+wait 0.3
+click_ui tab_strip_tab_2
+wait 0.2
+
+mouse_down_ui tab_strip_tab_2 60 center
+wait 0.2
+mouse_move 530 170
+wait 0.2
+mouse_move 640 400
+wait 0.4
+assert_ui tab_strip_detach_title text="Release to detach Chapter 4"
+screenshot documents_lab_d
+mouse_up
+wait 1.0
+assert_ui documents_host_document text="Chapter 4"
+assert_ui documents_host_state text="Document 3 · unsaved changes"
+assert_ui documents_host_release text="Released at 640, 400"
+expect_text "stayed in the strip"
+expect_text "9 documents"
+assert_ui tab_strip_label_2 text="Chapter 4"
+assert_within_parents
+screenshot documents_lab_e
+
+resize 1024 768
+wait 0.3
+assert_ui tab_strip_overflow text="+3"
+assert_ui documents_host_document text="Chapter 4"
+assert_within_parents
