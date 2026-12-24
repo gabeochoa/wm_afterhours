@@ -23,6 +23,23 @@ struct UpdateRenderTexture : afterhours::System<> {
       Settings::get().update_resolution(resolution);
       return;
     }
+    if (afterhours::graphics::is_headless() && !mainRT.owns &&
+        mainRT.rt.id != afterhours::graphics::get_render_texture().id) {
+      // The backend applied a queued set_window_size between passes and
+      // replaced its target, so the borrowed mainRT points at a target
+      // that no longer exists. Headless skips CollectCurrentResolution,
+      // so this is also where the new size reaches layout. A windowed
+      // run doesn't need it: the collector reads the window back.
+      mainRT = afterhours::RenderTarget::borrow(
+          afterhours::graphics::get_render_texture());
+      pcr->current_resolution = {afterhours::graphics::get_screen_width(),
+                                 afterhours::graphics::get_screen_height()};
+      pcr->should_refetch = false;
+      resolution = pcr->current_resolution;
+      Settings::get().update_resolution(resolution);
+      screenRT.ensure(resolution.width, resolution.height);
+      return;
+    }
     if (pcr->current_resolution == resolution) return;
     resolution = pcr->current_resolution;
     Settings::get().update_resolution(resolution);
