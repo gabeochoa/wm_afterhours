@@ -1,6 +1,3 @@
-# The empty rows have to measure the same as the populated ones, and the
-# open tray has to survive the mouse moving back over its own trigger --
-# under FollowsMostRecentInput, which is where it used to close.
 goto_screen dropdown_states_lab
 resize 1280 720
 wait 0.5
@@ -17,8 +14,6 @@ assert_ui dropdown_b_1 text="No options, 0 options, index 0"
 assert_within_parents
 screenshot pharm-ui_dropdown_closed
 
-# Open it, then move over the trigger again. Focus follows the mouse back
-# there, and the list has to still be reachable afterwards.
 click_ui dropdown_language
 wait 0.4
 expect_text "Italiano"
@@ -32,8 +27,6 @@ wait 0.4
 assert_ui dropdown_a_0 text="Italiano (index 2)"
 assert_ui dropdown_c_0 text="1"
 
-# The disabled row becomes a real dropdown in place when options arrive,
-# at the rect it already occupied.
 click_ui dropdown_detect
 wait 0.4
 assert_ui dropdown_resolution x=676 y=240 w=512 h=48
@@ -46,7 +39,6 @@ click_ui dropdown_opt_2 under=dropdown_resolution
 wait 0.4
 assert_ui dropdown_b_0 text="1280 x 720, 3 options"
 assert_ui dropdown_c_0 text="2"
-# The list that never got options is still there.
 expect_text "No options"
 
 resize 1920 1080

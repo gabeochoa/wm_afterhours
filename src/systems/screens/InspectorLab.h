@@ -7,12 +7,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A live bar and the panel you'd debug it with. The customers are real
-// entities in this screen's own collection, the ray that picks one goes
-// through inspector::pick_nearest, and the panel on the right is the
-// library's direct draw -- it never enters this screen's focus order, and
-// its edits land in the components the scene is drawn from. Click a field
-// in the panel, change it, and the patience bar moves.
 namespace inspector_lab {
 
 struct Transform : afterhours::BaseComponent {
@@ -32,8 +26,7 @@ struct Order : afterhours::BaseComponent {
   int count = 2;
   bool ready = false;
 };
-// Never registered. The panel counts these instead of hiding them, which
-// is often the debug answer by itself.
+// Never registered: the panel counts these instead of hiding them.
 struct AiState : afterhours::BaseComponent {
   int step = 0;
 };
@@ -98,43 +91,43 @@ struct InspectorLab : ScreenSystem<UIContext<InputAction>> {
     }
 
     inspector.enabled = true;
+    using afterhours::inspector::field;
+    using afterhours::inspector::field_computed;
+    using afterhours::inspector::field_readonly;
     inspector.registry
         .component<Transform>("Transform",
-                              afterhours::inspector::field("x", &Transform::x),
-                              afterhours::inspector::field("z", &Transform::z))
+                              field("x", &Transform::x),
+                              field("z", &Transform::z))
         .component<Customer>(
             "Customer",
-            afterhours::inspector::field_readonly("name", &Customer::name),
-            afterhours::inspector::field("table", &Customer::table))
+            field_readonly("name", &Customer::name),
+            field("table", &Customer::table))
         .component<Patience>(
             "Patience",
-            afterhours::inspector::field("seconds", &Patience::seconds),
-            afterhours::inspector::field_readonly("total", &Patience::total),
-            afterhours::inspector::field_computed<Patience>(
+            field("seconds", &Patience::seconds),
+            field_readonly("total", &Patience::total),
+            field_computed<Patience>(
                 "pct",
                 [](const Patience &p) {
                   return fmt::format(
                       "{}%", static_cast<int>(100.f * p.seconds / p.total));
                 }),
-            afterhours::inspector::field_computed<Patience>(
+            field_computed<Patience>(
                 "mood", [](const Patience &p) {
                   return std::string(p.seconds <= 5.f    ? "leaving"
                                      : p.seconds <= 12.f ? "urgent"
                                                          : "calm");
                 }))
         .component<Order>("Order",
-                          afterhours::inspector::field("drink", &Order::drink),
-                          afterhours::inspector::field("count", &Order::count),
-                          afterhours::inspector::field("ready", &Order::ready));
+                          field("drink", &Order::drink),
+                          field("count", &Order::count),
+                          field("ready", &Order::ready));
     pick(customers.front());
     inspector.watch(customers.front(), "Patience", "seconds");
     inspector.watch(customers.front(), "Order", "ready");
   }
 
-  // Selection goes through the ray every time, including the first one.
-  // Positions come from the components, so editing Transform.x in the
-  // panel really does move where the picker finds that customer.
-  bool pick(afterhours::EntityID wanted) {
+  bool pick(afterhours::EntityID wanted) { // through the ray, every time
     using namespace inspector_lab;
     std::vector<std::pair<afterhours::EntityID, afterhours::Vec3>> candidates;
     afterhours::Vec3 at{};
@@ -166,8 +159,6 @@ struct InspectorLab : ScreenSystem<UIContext<InputAction>> {
   void draw_scene(RectangleType r, float s, const Theme &theme,
                   afterhours::Font font) {
     using namespace inspector_lab;
-    // The bar counter, then a table per customer. All of it reads the
-    // components, so an inspector edit is visible here next frame.
     afterhours::draw_rectangle_rounded_px(
         {r.x + 28 * s, r.y + 24 * s, r.width - 56 * s, 54 * s}, 10 * s,
         theme.secondary);
@@ -214,15 +205,11 @@ struct InspectorLab : ScreenSystem<UIContext<InputAction>> {
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
     context.show_initial_focus = false;
-    // The panel owns the keyboard here. Grabbing a button first would
-    // make Enter in the panel press that button too.
-    context.grab_initial_focus = false;
+    context.grab_initial_focus = false; // panel Enter must not press a button
     if (!initialized)
       initialize();
 
-    // Poll in update and hand the input to the draw. The panel draws
-    // inside on_draw_fg, and an update can run without a render, so the
-    // input is merged rather than overwritten.
+    // Merge, don't overwrite: update can run without a render.
     const auto fresh = afterhours::inspector::poll_input();
     if (fresh.click)
       pending_input.click = fresh.click;
@@ -242,9 +229,7 @@ struct InspectorLab : ScreenSystem<UIContext<InputAction>> {
     const float s = frame.s;
     const Theme theme = frame.theme;
     panel.theme = theme;
-    // The panel paints theme.background, which is this page's background
-    // too. It needs the surface step to read as a panel at all.
-    panel.theme.background = theme.surface;
+    panel.theme.background = theme.surface; // else it matches the page
     lab::header(frame, "Inspect a live entity",
                 "Click Patience.seconds in the panel, change it, press "
                 "Enter. The customer changes with it.",

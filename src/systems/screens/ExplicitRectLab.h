@@ -6,23 +6,13 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Geometry that already exists somewhere else. The controls on the left
-// take with_rect directly -- slider, checkbox and dropdown, plus a
-// checkbox nested in parent pixels -- and show_initial_focus puts the
-// ring on the slider before anyone touches anything, without claiming an
-// interaction happened. The column on the right is the plainer promise:
-// six labels that have nothing in common but their first letter share one
-// left edge.
 struct ExplicitRectLab : ScreenSystem<UIContext<InputAction>> {
   float volume = 0.65f;
   bool fullscreen = true;
   bool vsync = false;
   size_t language = 1;
 
-  // UIContext::reset() doesn't clear show_initial_focus yet, and the
-  // context is shared. The cycler and the headless harness both destroy
-  // the screen they replace, so the ring leaves with this one.
-  ~ExplicitRectLab() override {
+  ~ExplicitRectLab() override { // reset() doesn't clear it; context is shared
     if (auto *context = afterhours::EntityHelper::get_singleton_cmp<
             UIContext<InputAction>>())
       context->show_initial_focus = false;
@@ -41,8 +31,7 @@ struct ExplicitRectLab : ScreenSystem<UIContext<InputAction>> {
             .lab_defaults = true,
         });
     const float s = frame.s;
-    // No header action: the slider has to be the first thing focus can
-    // grab, because its ring is half the point of the screen.
+    // No header action: the slider must be first for focus.
     lab::header(frame, "Explicit rects, first ring",
                 "Absolute controls placed with with_rect, and a column of "
                 "labels pinned to one edge.",
@@ -51,13 +40,11 @@ struct ExplicitRectLab : ScreenSystem<UIContext<InputAction>> {
     auto panel = frame.panel(0, 140, 560, 424, "explicit_panel");
     frame.text(panel.ent(), "Controls from an export", 24, 16, 512, 32, 25,
                {.name = "explicit_panel_title"});
-    // The slider carries a 30px margin into with_rect on purpose. A rect
-    // is the whole placement, so the margin doesn't offset it.
     auto slider_result = slider(
         context, mk(panel.ent(), 10), volume,
         ComponentConfig{}
             .with_label("Volume")
-            .with_margin(Margin::all(pixels(30)))
+            .with_margin(Margin::all(pixels(30))) // rect must not offset
             .with_rect({24 * s, 68 * s, 512 * s, 48 * s})
             .with_debug_name("explicit_slider"));
     auto checkbox_result = checkbox(
@@ -103,14 +90,10 @@ struct ExplicitRectLab : ScreenSystem<UIContext<InputAction>> {
                           .with_flex_direction(FlexDirection::Column)
                           .with_background(Theme::Usage::None)
                           .with_debug_name("div_edge_column"));
-    constexpr std::array<const char *, 6> LABELS{
-        "M",
-        "Master",
-        "Music volume",
-        "Mouse sensitivity",
-        "Monitor (restart required)",
-        "Master volume for every speaker in the bar",
-    };
+    constexpr std::array LABELS{"M", "Master", "Music volume",
+                                "Mouse sensitivity",
+                                "Monitor (restart required)",
+                                "Master volume for every speaker in the bar"};
     std::vector<afterhours::Entity *> divs;
     for (size_t i = 0; i < LABELS.size(); ++i)
       divs.push_back(
@@ -128,9 +111,7 @@ struct ExplicitRectLab : ScreenSystem<UIContext<InputAction>> {
                24, 370, 512, 40, 16,
                {.name = "div_edge_caption", .muted = true});
 
-    // Rects and text origins come back from last frame's layout, which is
-    // the layout on screen. The readouts say what the solver did, not
-    // what this file asked for.
+    // Last frame's layout: what the solver did, not what we asked.
     const auto rect_text = [](const RectangleType &r) {
       return fmt::format("{:.0f},{:.0f}  {:.0f} x {:.0f}", r.x, r.y, r.width,
                          r.height);
@@ -159,28 +140,26 @@ struct ExplicitRectLab : ScreenSystem<UIContext<InputAction>> {
 
     lab::section(frame, {0, 580, 1144, 112}, "",
                  {.name = "explicit_readouts"});
-    const std::array<std::pair<std::string, std::string>, 2> left{{
-        {"Slider", rect_text(slider_result.cmp().rect())},
-        {"Nested", rect_text(nested_result.cmp().rect())},
-    }};
-    lab::readouts(frame, 20, 600, 340, left,
-                  {.row_h = 26, .label_w = 80, .name_prefix = "explicit_rect"});
-    const std::array<std::pair<std::string, std::string>, 2> middle{{
-        {"Checkbox", rect_text(checkbox_result.cmp().rect())},
-        {"Dropdown", rect_text(dropdown_result.cmp().rect())},
-    }};
-    lab::readouts(frame, 380, 600, 340, middle,
-                  {.row_h = 26,
-                   .label_w = 100,
-                   .name_prefix = "explicit_rect_b"});
-    const std::array<std::pair<std::string, std::string>, 2> right{{
-        {"Div rect x",
-         fmt::format("{:.0f} for six, spread {:.1f}px", div_x, rect_spread)},
-        {"Text origin x",
-         fmt::format("{:.1f} for six, spread {:.1f}px", text_x, text_spread)},
-    }};
-    lab::readouts(frame, 740, 600, 384, right,
-                  {.row_h = 26, .label_w = 120, .name_prefix = "explicit_edge"});
+    auto readout_column =
+        [&](float x, float w, float label_w, const char *prefix,
+            std::initializer_list<std::pair<std::string, std::string>> rows,
+            std::source_location loc = std::source_location::current()) {
+          // Caller location: readout keys restart at 0 in every column.
+          lab::readouts(frame, x, 600, w, std::vector(rows),
+                        {.row_h = 26, .label_w = label_w, .name_prefix = prefix},
+                        loc);
+        };
+    readout_column(20, 340, 80, "explicit_rect",
+           {{"Slider", rect_text(slider_result.cmp().rect())},
+            {"Nested", rect_text(nested_result.cmp().rect())}});
+    readout_column(380, 340, 100, "explicit_rect_b",
+           {{"Checkbox", rect_text(checkbox_result.cmp().rect())},
+            {"Dropdown", rect_text(dropdown_result.cmp().rect())}});
+    readout_column(740, 384, 120, "explicit_edge",
+           {{"Div rect x",
+             fmt::format("{:.0f} for six, spread {:.1f}px", div_x, rect_spread)},
+            {"Text origin x",
+             fmt::format("{:.1f} for six, spread {:.1f}px", text_x, text_spread)}});
     lab::status(
         frame,
         fmt::format("Volume {:.0f}%  -  fullscreen {}  -  {}  -  vsync {}  "

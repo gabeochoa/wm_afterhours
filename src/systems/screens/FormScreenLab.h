@@ -7,11 +7,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A settings screen written as data. The table below is the whole screen:
-// form::settings_screen owns the title, the body that scrolls as one
-// piece, and a footer that stays outside the scroll. Nothing here knows
-// a row's y coordinate, and the panel on the right reads the same struct
-// the rows are bound to, so it can't agree with the form by accident.
 struct FormScreenLab : ScreenSystem<UIContext<InputAction>> {
   struct Data {
     float master = 0.65f;
@@ -33,14 +28,7 @@ struct FormScreenLab : ScreenSystem<UIContext<InputAction>> {
   int resets = 0;
   int backs = 0;
 
-  void note_change(const char *field) {
-    ++on_change_calls;
-    last_on_change = field;
-  }
-
-  std::vector<std::string> languages() const {
-    // The resolution-list case: the options the machine offers can
-    // shrink under an index that was valid when the player picked it.
+  std::vector<std::string> languages() const { // can shrink under a valid index
     return short_languages
                ? std::vector<std::string>{"English", "Deutsch"}
                : std::vector<std::string>{"English", "Deutsch", "Italiano",
@@ -49,8 +37,6 @@ struct FormScreenLab : ScreenSystem<UIContext<InputAction>> {
 
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
-    // The context is shared with every other screen. This one takes the
-    // ordinary focus rules, whatever the last screen asked for.
     context.show_initial_focus = false;
     context.grab_initial_focus = true;
     auto frame = begin_screen(
@@ -75,30 +61,24 @@ struct FormScreenLab : ScreenSystem<UIContext<InputAction>> {
     const std::vector<std::string> quality{"Low", "Medium", "High", "Ultra"};
     std::vector<form::Field> table{
         form::field_section("Audio"),
-        form::field_slider("Master volume", data.master)
-            .with_on_change([this] { note_change("Master volume"); }),
-        form::field_slider("Music", data.music)
-            .with_on_change([this] { note_change("Music"); }),
+        form::field_slider("Master volume", data.master),
+        form::field_slider("Music", data.music),
         form::field_section("Display"),
-        form::field_toggle("Fullscreen", data.fullscreen)
-            .with_on_change([this] { note_change("Fullscreen"); }),
-        form::field_checkbox("VSync", data.vsync)
-            .with_on_change([this] { note_change("VSync"); }),
-        form::field_dropdown("Language", languages(), data.language)
-            .with_on_change([this] { note_change("Language"); }),
-        form::field_stepper("Quality", quality, data.quality)
-            .with_on_change([this] { note_change("Quality"); }),
-        form::field_integer("Players", data.players, 1, 8)
-            .with_on_change([this] { note_change("Players"); }),
+        form::field_toggle("Fullscreen", data.fullscreen),
+        form::field_checkbox("VSync", data.vsync),
+        form::field_dropdown("Language", languages(), data.language),
+        form::field_stepper("Quality", quality, data.quality),
+        form::field_integer("Players", data.players, 1, 8),
         form::field_section("Bar"),
-        form::field_text("Bar name", data.bar)
-            .with_on_change([this] { note_change("Bar name"); }),
+        form::field_text("Bar name", data.bar),
         form::field_display("Version", "1.4.2"),
     };
+    for (auto &f : table) // sections/display never change, so never fire
+      f.with_on_change([this, label = f.label] {
+        ++on_change_calls;
+        last_on_change = label;
+      });
 
-    // A proper stage, because the shell wants a rect and fills it. Only
-    // the panel is placed here; title, scrolling body and footer are the
-    // library's.
     auto panel = frame.layout(0, 140, 744, 552)
                      .with_custom_background(frame.theme.surface)
                      .with_corner_radius(12 * s);
@@ -116,10 +96,7 @@ struct FormScreenLab : ScreenSystem<UIContext<InputAction>> {
       ++saves;
     if (result.back)
       ++backs;
-    if (result.reset) {
-      // An external write, on purpose. The rows show the defaults next
-      // frame and no change event fires, because the player didn't edit
-      // anything.
+    if (result.reset) { // external write: no change event should fire
       ++resets;
       short_languages = false;
       data = Data{};

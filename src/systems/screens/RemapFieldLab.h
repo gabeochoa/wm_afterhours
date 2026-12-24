@@ -8,12 +8,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Controls a player can change, in a file a newer build can still read.
-// The rows are imm::remap_field over one key_remap::Capture, posed in its
-// conflict state because that's the moment the screen exists for. The
-// document on the right starts as a commented v1 file under output/, so
-// every readout comes from settings_store parsing something real, and
-// saving proves the comment and a future build's key both survive.
 struct RemapFieldLab : ScreenSystem<UIContext<InputAction>> {
   enum Action { Jump = 1, Pause, Grab, Serve, Rush };
 
@@ -102,16 +96,11 @@ struct RemapFieldLab : ScreenSystem<UIContext<InputAction>> {
   static std::string status_name(afterhours::settings_store::Status status) {
     using afterhours::settings_store::Status;
     switch (status) {
-    case Status::Missing:
-      return "Missing";
-    case Status::Ok:
-      return "Ok";
-    case Status::Migrated:
-      return "Migrated";
-    case Status::Corrupt:
-      return "Corrupt";
-    case Status::TooNew:
-      return "TooNew";
+    case Status::Missing: return "Missing";
+    case Status::Ok: return "Ok";
+    case Status::Migrated: return "Migrated";
+    case Status::Corrupt: return "Corrupt";
+    case Status::TooNew: return "TooNew";
     }
     return "?";
   }
@@ -130,32 +119,21 @@ struct RemapFieldLab : ScreenSystem<UIContext<InputAction>> {
     store = make_store();
     loaded = store->load(folder() / "settings.json", data);
 
-    // The refusals, each against a copy whose good value would be easy
-    // to lose. A type error beside master must not half-apply master.
-    Data probe;
+    Data probe; // good value a refusal must not half-apply
     probe.master = 0.9f;
+    auto refused = [&](const char *name) {
+      auto probe_store = make_store();
+      return fmt::format("{} (master {:.2f})",
+                         status_name(probe_store.load(folder() / name, probe).status),
+                         probe.master);
+    };
     std::filesystem::remove(folder() / "absent.json", ignored);
-    missing = fmt::format("{} (master {:.2f})",
-                          status_name(make_store()
-                                          .load(folder() / "absent.json",
-                                                probe)
-                                          .status),
-                          probe.master);
-    write_file(folder() / "newer.json",
-               R"({"_version": 9, "master": 0.1})");
-    too_new = fmt::format("{} (master {:.2f})",
-                          status_name(make_store()
-                                          .load(folder() / "newer.json", probe)
-                                          .status),
-                          probe.master);
+    missing = refused("absent.json");
+    write_file(folder() / "newer.json", R"({"_version": 9, "master": 0.1})");
+    too_new = refused("newer.json");
     write_file(folder() / "broken.json",
                R"({"_version": 3, "master": 0.1, "players": "many"})");
-    corrupt = fmt::format("{} (master {:.2f})",
-                          status_name(make_store()
-                                          .load(folder() / "broken.json",
-                                                probe)
-                                          .status),
-                          probe.master);
+    corrupt = refused("broken.json");
   }
 
   void save_and_reload() {
@@ -232,9 +210,7 @@ struct RemapFieldLab : ScreenSystem<UIContext<InputAction>> {
     auto panel = frame.panel(0, 140, 680, 552, "remap_panel");
     frame.text(panel.ent(), "Controls", 24, 16, 632, 32, 25,
                {.name = "remap_panel_title"});
-    // Each row gets a named wrapper. remap_field names every button it
-    // makes "remap_field_button", so the wrapper is what lets a script
-    // say which row it means.
+    // Named wrapper per row: remap_field names every button the same.
     const std::array<int, 5> actions{Jump, Pause, Grab, Serve, Rush};
     for (size_t i = 0; i < actions.size(); ++i) {
       const int action = actions[i];

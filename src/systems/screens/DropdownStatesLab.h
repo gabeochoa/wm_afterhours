@@ -6,12 +6,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Dropdowns that have nothing to offer yet, beside ones that do. An empty
-// list used to render nothing at all, which left a gap the rest of the
-// screen absorbed; now the row stays at full size, disabled, with a
-// placeholder. The populated side runs under FollowsMostRecentInput on
-// purpose, because that's where a mouse moving back over the trigger
-// used to close the tray before an option could be reached.
 struct DropdownStatesLab : ScreenSystem<UIContext<InputAction>> {
   size_t language = 0;
   size_t quality = 2;
@@ -26,7 +20,7 @@ struct DropdownStatesLab : ScreenSystem<UIContext<InputAction>> {
     context.show_initial_focus = false;
     context.grab_initial_focus = true;
     auto theme = theme_presets::neon_dark();
-    theme.highlight_mode = HighlightMode::FollowsMostRecentInput;
+    theme.highlight_mode = HighlightMode::FollowsMostRecentInput; // the bug's mode
     auto frame = begin_screen(
         context, entity, theme,
         ScreenOptions{
@@ -51,9 +45,6 @@ struct DropdownStatesLab : ScreenSystem<UIContext<InputAction>> {
             : std::vector<std::string>{};
     const std::vector<std::string> devices;
 
-    // Labels sit above their controls rather than inside them, so each
-    // dropdown is one full-width trigger and the four rects compare
-    // directly.
     auto field = [&](afterhours::Entity &panel, int id, const char *label,
                      float y, const std::vector<std::string> &options,
                      size_t &index, const char *placeholder,
@@ -73,9 +64,14 @@ struct DropdownStatesLab : ScreenSystem<UIContext<InputAction>> {
       }
     };
 
-    auto populated = frame.panel(0, 140, 560, 424, "dropdown_populated");
-    frame.text(populated.ent(), "Lists with options", 24, 16, 512, 32, 25,
-               {.name = "dropdown_populated_title"});
+    auto titled = [&](float x, const char *name, const char *title,
+                      const char *title_name) {
+      auto panel = frame.panel(x, 140, 560, 424, name);
+      frame.text(panel.ent(), title, 24, 16, 512, 32, 25, {.name = title_name});
+      return panel;
+    };
+    auto populated = titled(0, "dropdown_populated", "Lists with options",
+                            "dropdown_populated_title");
     field(populated.ent(), 10, "Language", 68, languages, language, nullptr,
           "dropdown_language");
     field(populated.ent(), 11, "Quality", 184, qualities, quality, nullptr,
@@ -87,9 +83,8 @@ struct DropdownStatesLab : ScreenSystem<UIContext<InputAction>> {
                24, 300, 512, 76, 16,
                {.name = "dropdown_populated_note", .muted = true});
 
-    auto empty = frame.panel(584, 140, 560, 424, "dropdown_empty");
-    frame.text(empty.ent(), "Lists without", 24, 16, 512, 32, 25,
-               {.name = "dropdown_empty_title"});
+    auto empty = titled(584, "dropdown_empty", "Lists without",
+                        "dropdown_empty_title");
     field(empty.ent(), 10, "Resolution", 68, resolutions, resolution, "Auto",
           "dropdown_resolution");
     field(empty.ent(), 11, "Input device", 184, devices, device, nullptr,
@@ -107,33 +102,33 @@ struct DropdownStatesLab : ScreenSystem<UIContext<InputAction>> {
 
     lab::section(frame, {0, 580, 1144, 112}, "",
                  {.name = "dropdown_readouts"});
-    const std::array<std::pair<std::string, std::string>, 2> left{{
-        {"Language", fmt::format("{} (index {})", languages.at(language),
-                                 language)},
-        {"Quality",
-         fmt::format("{} (index {})", qualities.at(quality), quality)},
-    }};
-    lab::readouts(frame, 20, 600, 360, left,
-                  {.row_h = 26, .label_w = 100, .name_prefix = "dropdown_a"});
-    const std::array<std::pair<std::string, std::string>, 2> middle{{
-        {"Resolution",
-         resolutions.empty()
-             ? fmt::format("Auto, {} options, index {}", resolutions.size(),
-                           resolution)
-             : fmt::format("{}, {} options", resolutions.at(resolution),
-                           resolutions.size())},
-        {"Input device",
-         fmt::format("No options, {} options, index {}", devices.size(),
-                     device)},
-    }};
-    lab::readouts(frame, 400, 600, 400, middle,
-                  {.row_h = 26, .label_w = 120, .name_prefix = "dropdown_b"});
-    const std::array<std::pair<std::string, std::string>, 2> right{{
-        {"Selections", std::to_string(selections)},
-        {"Last", last_selection},
-    }};
-    lab::readouts(frame, 820, 600, 304, right,
-                  {.row_h = 26, .label_w = 100, .name_prefix = "dropdown_c"});
+    auto column =
+        [&](float x, float w, float label_w, const char *prefix,
+            std::initializer_list<std::pair<std::string, std::string>> rows,
+            std::source_location loc = std::source_location::current()) {
+          // Caller location: readout keys restart at 0 in every column.
+          lab::readouts(frame, x, 600, w, std::vector(rows),
+                        {.row_h = 26, .label_w = label_w, .name_prefix = prefix},
+                        loc);
+        };
+    column(20, 360, 100, "dropdown_a",
+           {{"Language", fmt::format("{} (index {})", languages.at(language),
+                                     language)},
+            {"Quality",
+             fmt::format("{} (index {})", qualities.at(quality), quality)}});
+    column(400, 400, 120, "dropdown_b",
+           {{"Resolution",
+             resolutions.empty()
+                 ? fmt::format("Auto, {} options, index {}", resolutions.size(),
+                               resolution)
+                 : fmt::format("{}, {} options", resolutions.at(resolution),
+                               resolutions.size())},
+            {"Input device",
+             fmt::format("No options, {} options, index {}", devices.size(),
+                         device)}});
+    column(820, 304, 100, "dropdown_c",
+           {{"Selections", std::to_string(selections)},
+            {"Last", last_selection}});
     lab::status(frame,
                 "Tab or a click on another widget still closes an open "
                 "list. Only the dropdown's own trigger stopped counting "
