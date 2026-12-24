@@ -1,0 +1,28 @@
+# Cards casting and receiving, measured against the identical scene
+# without a shadow map. The verdict line only passes when the pixel
+# counts do, so a shadow that stops working fails here.
+goto_screen card_shadow_lab
+resize 1280 720
+wait 0.8
+expect_text "Cards that cast and receive"
+expect_text "All three measurements pass."
+expect_text "Cards receive from cards."
+expect_text "partly-covered edge pixels"
+assert_ui cs_plain w=592 h=300
+assert_ui cs_shadowed w=592 h=300
+assert_ui cs_coverage_crop w=216 h=216
+assert_within_parents
+screenshot card_shadow_lab
+
+click_ui cs_move_sun
+wait 0.8
+expect_text "sun position 2 of 3"
+expect_text "All three measurements pass."
+screenshot card_shadow_lab_sun2
+
+resize 1920 1080
+wait 0.3
+assert_ui cs_shadowed w=888 h=450
+assert_within_parents
+resize 1280 720
+wait 0.3
