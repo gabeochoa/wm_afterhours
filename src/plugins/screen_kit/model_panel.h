@@ -1,11 +1,5 @@
 #pragma once
 
-// Fixed 3D panels for the model labs. A shadow pass or a house-of-cards
-// bake has no business running inside a UI draw callback, halfway through
-// the batched renderer, and a scene rebuilt every frame can't be a stable
-// baseline either. The lab renders each panel once during update, from a
-// fixed camera, and the UI only blits the texture.
-
 #include "screen_scaffold.h"
 #include <afterhours/src/plugins/files.h>
 #include <cmath>
@@ -14,10 +8,8 @@
 
 namespace model_panel {
 
-// WM ships no model files of its own. These are the example models the
-// afterhours submodule already carries, so a lab adds no binaries; a
-// bundle without the submodule gets an empty panel and a readout that
-// says so.
+// Render in update and blit in the UI; a bake can't nest in the batch.
+
 inline std::string vendored_model(const std::string &relative) {
   const auto anchor =
       afterhours::files::get_resource_path("images", "avatar_devteam.png");
@@ -38,16 +30,12 @@ struct Panel {
   void blit(RectangleType rect) const {
     if (!valid())
       return;
-    // Render textures are upside down in raylib; the negative height
-    // turns the source back over.
     afterhours::draw_texture_pro(
         target.texture,
         {0.f, 0.f, static_cast<float>(target.texture.width),
          -static_cast<float>(target.texture.height)},
         rect, {0.f, 0.f}, 0.f, raylib::WHITE);
   }
-  // A square of the panel, magnified with point filtering so an edge
-  // reads as pixels rather than as a blur.
   void blit_crop(RectangleType rect, float source_x, float source_y,
                  float source_size) const {
     if (!valid())
@@ -77,9 +65,6 @@ struct Pixels {
   int count() const { return image.width * image.height; }
 };
 
-// How a panel differs from the identical scene without the feature.
-// Sampling a pixel you hope is in shadow passes for the wrong reasons as
-// soon as the scene moves; a shadow darkens a lot and brightens nothing.
 struct Difference {
   long darker = 0;
   long brighter = 0;
@@ -105,18 +90,48 @@ inline Difference difference(const Panel &before, const Panel &after) {
   return out;
 }
 
-inline long covered(const Panel &panel, raylib::Color background) {
-  if (!panel.valid())
-    return 0;
-  Pixels pixels(panel);
-  long out = 0;
-  for (int i = 0; pixels.data() && i < pixels.count(); ++i)
-    if (std::abs(pixels.data()[i].r - background.r) +
-            std::abs(pixels.data()[i].g - background.g) +
-            std::abs(pixels.data()[i].b - background.b) >
-        12)
-      ++out;
-  return out;
+
+inline raylib::Camera3D camera(Vector3Type position, Vector3Type target,
+                               float fovy) {
+  raylib::Camera3D cam{};
+  cam.position = position;
+  cam.target = target;
+  cam.up = {0, 1, 0};
+  cam.fovy = fovy;
+  cam.projection = raylib::CAMERA_PERSPECTIVE;
+  return cam;
+}
+
+inline void show(ScreenFrame &frame, afterhours::Color background, float x,
+                 float y, float w, float h, const Panel &value,
+                 const std::string &name) {
+  const auto copy = value;
+  afterhours::ui::imm::div(
+      *frame.context,
+      afterhours::ui::imm::mk(frame.root.ent(),
+                              ScreenFrame::identity(name, {})),
+      frame.layout(x, y, w, h)
+          .with_custom_background(background)
+          .with_ignore_pointer_events()
+          .with_debug_name(name)
+          .with_on_draw_fg([copy](RectangleType r) { copy.blit(r); }));
+}
+inline void show_crop(ScreenFrame &frame, afterhours::Color background,
+                      float x, float y, float size, const Panel &value,
+                      const std::string &name, float cx, float cy,
+                      float crop) {
+  const auto copy = value;
+  afterhours::ui::imm::div(
+      *frame.context,
+      afterhours::ui::imm::mk(frame.root.ent(),
+                              ScreenFrame::identity(name, {})),
+      frame.layout(x, y, size, size)
+          .with_custom_background(background)
+          .with_ignore_pointer_events()
+          .with_debug_name(name)
+          .with_on_draw_fg([copy, cx, cy, crop](RectangleType r) {
+            copy.blit_crop(r, cx, cy, crop);
+          }));
 }
 
 } // namespace model_panel

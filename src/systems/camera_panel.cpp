@@ -3,8 +3,6 @@
 #include <afterhours/src/plugins/camera.h>
 #include <type_traits>
 
-// #969 also made collision speak the backend's vector. WM typedefs the
-// same name to the same type, so the check is the whole consumer story.
 static_assert(std::is_same_v<::vec2, Vector2Type>);
 
 namespace camera_panel {
@@ -12,9 +10,7 @@ namespace camera_panel {
 long render(model_panel::Panel &panel, float zoom, Vector2Type target,
             const afterhours::ui::Theme &theme) {
   panel.create(528, 480);
-  // The plugin's own state, not a singleton: registering its begin/end
-  // systems in WM would transform the whole UI, so the lab brackets its
-  // panel and leaves the component on the stack.
+  // Stack state, not plugin systems: those would transform the whole UI.
   afterhours::camera::HasCamera holder;
   holder.set_position(target);
   holder.set_offset(Vector2Type{264.f, 240.f});
@@ -50,7 +46,6 @@ long render(model_panel::Panel &panel, float zoom, Vector2Type target,
   afterhours::draw_circle_lines_v({0.f, 0.f}, 22.f, theme.font);
   afterhours::graphics::end_mode_2d();
 
-  // Overlay, in screen space again.
   afterhours::draw_rectangle({0.f, 0.f, 528.f, 44.f}, theme.success);
   afterhours::draw_circle_v({30.f, 22.f}, 12.f, theme.font);
   afterhours::draw_rectangle({58.f, 14.f, 150.f, 16.f}, theme.font);

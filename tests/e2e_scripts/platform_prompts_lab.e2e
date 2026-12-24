@@ -1,6 +1,3 @@
-# Prompts, vignette, accented text, reduced particles and OS accessibility.
-# The Mac row is live, so this asserts the labels and the measured theme
-# change rather than whatever settings the machine happens to carry.
 goto_screen platform_prompts_lab
 resize 1280 720
 wait 0.5

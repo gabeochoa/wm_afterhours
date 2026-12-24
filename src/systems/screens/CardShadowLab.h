@@ -11,7 +11,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-
 extern "C" {
 void glGenFramebuffers(int, unsigned int *);
 void glGenRenderbuffers(int, unsigned int *);
@@ -29,10 +28,6 @@ void glDeleteRenderbuffers(int, const unsigned int *);
 }
 namespace hoc = afterhours::house_of_cards;
 
-// Baked cards that cast and receive a real directional shadow, and the
-// coverage edge under multisampling. Both claims are comparisons against
-// the identical scene without the feature, measured in pixels at load and
-// printed on screen, because a grove that looks shadowy proves nothing.
 struct CardShadowLab : ScreenSystem<UIContext<InputAction>> {
   bool loaded = false;
   bool ready = false;
@@ -60,12 +55,7 @@ struct CardShadowLab : ScreenSystem<UIContext<InputAction>> {
   }
 
   void draw_scene(bool with_shadows, bool with_ground, afterhours::Color sky) {
-    afterhours::Camera3D camera{};
-    camera.position = {8.5f, 7.5f, 13.5f};
-    camera.target = {-0.5f, 1.2f, 0};
-    camera.up = {0, 1, 0};
-    camera.fovy = 42.f;
-    camera.projection = raylib::CAMERA_PERSPECTIVE;
+    auto camera = model_panel::camera({8.5f, 7.5f, 13.5f}, {-0.5f, 1.2f, 0}, 42.f);
     const auto light = lighting();
     raylib::ClearBackground(sky);
     raylib::BeginMode3D(camera);
@@ -91,8 +81,6 @@ struct CardShadowLab : ScreenSystem<UIContext<InputAction>> {
   void render_grove(model_panel::Panel &panel, bool with_shadows,
                     bool with_ground, afterhours::Color sky) {
     panel.create(1184, 600);
-    // The caster turns each card to face the light and writes the baked
-    // surface's depth, so a tree doesn't shadow the ground as a quad.
     afterhours::begin_shadow_map(
         shadows, afterhours::shadow_view({0, 1.f, 0}, lighting().direction,
                                          11.f));
@@ -104,9 +92,7 @@ struct CardShadowLab : ScreenSystem<UIContext<InputAction>> {
     raylib::EndTextureMode();
   }
 
-  // raylib's render textures aren't multisampled, so coverage needs a
-  // framebuffer of WM's own. That's the known limit in the afterhours
-  // PR, and this is the caller-side half of it.
+  // raylib targets aren't multisampled, so coverage owns a framebuffer.
   void render_coverage(model_panel::Panel &panel, bool with_coverage,
                        afterhours::Color sky) {
     panel.create(512, 512);
@@ -127,12 +113,7 @@ struct CardShadowLab : ScreenSystem<UIContext<InputAction>> {
     auto shader = hoc::load_shader({.alpha_to_coverage = with_coverage});
     const MatrixType one =
         afterhours::model_transform({0, 0, 0}, 25.f, {3.f, 3.f, 3.f});
-    afterhours::Camera3D camera{};
-    camera.position = {5.f, 4.f, 8.f};
-    camera.target = {0, 2.6f, 0};
-    camera.up = {0, 1, 0};
-    camera.fovy = 40.f;
-    camera.projection = raylib::CAMERA_PERSPECTIVE;
+    auto camera = model_panel::camera({5.f, 4.f, 8.f}, {0, 2.6f, 0}, 40.f);
     raylib::BeginTextureMode(panel.target);
     glBindFramebuffer(0x8D40, fbo);
     raylib::ClearBackground(sky);
@@ -154,9 +135,6 @@ struct CardShadowLab : ScreenSystem<UIContext<InputAction>> {
     model_panel::Pixels a(alpha_test), b(coverage);
     if (!a.data() || !b.data())
       return;
-    // Partly-covered pixels are the ones coverage changed into neither
-    // background nor tree. Pick the crop where the most of them sit, so
-    // the magnifier can't be aimed at a flattering spot by hand.
     std::vector<int> changed(static_cast<size_t>(a.count()), 0);
     std::vector<int> empty(static_cast<size_t>(a.count()), 0);
     for (int i = 0; i < a.count(); ++i) {
@@ -182,7 +160,6 @@ struct CardShadowLab : ScreenSystem<UIContext<InputAction>> {
             score += changed[static_cast<size_t>(j * 512 + i)];
             bare += empty[static_cast<size_t>(j * 512 + i)];
           }
-        // An edge, not a field of leaves with a corner of sky.
         if (bare < CROP * CROP / 4 || bare > CROP * CROP * 3 / 4)
           score = 0;
         if (score > best) {
@@ -240,7 +217,6 @@ struct CardShadowLab : ScreenSystem<UIContext<InputAction>> {
     dirty = false;
     render_grove(plain, false, true, sky);
     render_grove(shadowed, true, true, sky);
-    // Cards receiving, with no ground in either panel to take the credit.
     model_panel::Panel bare_plain, bare_shadowed;
     render_grove(bare_plain, false, false, sky);
     render_grove(bare_shadowed, true, false, sky);
@@ -249,7 +225,6 @@ struct CardShadowLab : ScreenSystem<UIContext<InputAction>> {
     raylib::UnloadRenderTexture(bare_plain.target);
     raylib::UnloadRenderTexture(bare_shadowed.target);
   }
-
 
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
@@ -280,27 +255,12 @@ struct CardShadowLab : ScreenSystem<UIContext<InputAction>> {
 
     auto panel = [&](float x, float y, float w, float h,
                      const model_panel::Panel &value, const std::string &name) {
-      const auto copy = value;
-      return div(context, mk(frame.root.ent(), ScreenFrame::identity(name, {})),
-                 frame.layout(x, y, w, h)
-                     .with_custom_background(theme.background)
-                     .with_ignore_pointer_events()
-                     .with_debug_name(name)
-                     .with_on_draw_fg(
-                         [copy](RectangleType r) { copy.blit(r); }));
+      model_panel::show(frame, theme.background, x, y, w, h, value, name);
     };
     auto crop = [&](float x, float y, float size,
                     const model_panel::Panel &value, const std::string &name) {
-      const auto copy = value;
-      const float cx = crop_x, cy = crop_y;
-      return div(context, mk(frame.root.ent(), ScreenFrame::identity(name, {})),
-                 frame.layout(x, y, size, size)
-                     .with_custom_background(theme.background)
-                     .with_ignore_pointer_events()
-                     .with_debug_name(name)
-                     .with_on_draw_fg([copy, cx, cy](RectangleType r) {
-                       copy.blit_crop(r, cx, cy, CROP);
-                     }));
+      model_panel::show_crop(frame, theme.background, x, y, size, value, name,
+                             crop_x, crop_y, CROP);
     };
 
     panel(40, 96, 592, 300, plain, "cs_plain");

@@ -1,6 +1,3 @@
-# Cards casting and receiving, measured against the identical scene
-# without a shadow map. The verdict line only passes when the pixel
-# counts do, so a shadow that stops working fails here.
 goto_screen card_shadow_lab
 resize 1280 720
 wait 0.8

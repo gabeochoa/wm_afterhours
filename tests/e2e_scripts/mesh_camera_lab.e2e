@@ -1,5 +1,3 @@
-# Decimation levels with their real triangle counts, rays that stop on
-# stone or pass through the gate, and a camera overlay that doesn't move.
 goto_screen mesh_camera_lab
 resize 1280 720
 wait 0.8

@@ -8,11 +8,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// One shader program for the whole screen. Every coloured box below runs
-// it, and neighbours differ only because each element carries its own
-// uniform block, progress and clip mask into WM's batched renderer. That
-// renderer used to treat an adjacent end/start of the same program as
-// nothing happening, which is why the first two rows touch.
 struct ElementShaderLab : ScreenSystem<UIContext<InputAction>> {
   afterhours::graphics::ShaderType program{};
   bool loaded = false;
@@ -42,9 +37,7 @@ struct ElementShaderLab : ScreenSystem<UIContext<InputAction>> {
     loaded = true;
     namespace g = afterhours::graphics;
     g::ShaderSourceDesc desc;
-    // Raylib's batch gives a plain rectangle the white texture, so there's
-    // no per-element uv in GLSL. The wave keys off gl_FragCoord instead,
-    // and progress moves its phase as well as the colour.
+    // No per-element uv for plain rectangles; the wave keys off gl_FragCoord.
     desc.fragment = R"(#version 330
 in vec2 fragTexCoord; in vec4 fragColor;
 uniform sampler2D texture0;
@@ -103,9 +96,12 @@ void main() {
                        int key) {
       frame.text(label, x, y, w, 22, 15, {.muted = true, .key = key});
     };
+    // Unnamed headings need keys: they now share one source location.
+    auto heading = [&](const char *label, float y, float w, int key) {
+      frame.text(label, 40, y, w, 24, 17, {.bold = true, .key = key});
+    };
 
-    frame.text("Same block, progress per element", 40, 92, 600, 24, 17,
-               {.bold = true});
+    heading("Same block, progress per element", 92, 600, 900);
     const Block ramp = block(.10f, .16f, .58f, .96f, .46f, .14f);
     for (int i = 0; i < 5; ++i) {
       const float progress = static_cast<float>(i) * 0.25f;
@@ -115,8 +111,7 @@ void main() {
               40.f + static_cast<float>(i) * 240.f, 216, 220, 100 + i);
     }
 
-    frame.text("Same progress, uniform block per element", 40, 248, 700, 24,
-               17, {.bold = true});
+    heading("Same progress, uniform block per element", 248, 700, 901);
     const Block blocks[] = {block(.05f, .45f, .30f, .75f, .90f, .35f),
                             block(.45f, .10f, .62f, .92f, .30f, .66f),
                             block(.08f, .32f, .68f, .18f, .82f, .88f),
@@ -130,19 +125,21 @@ void main() {
               120 + i);
     }
 
-    frame.text("Clip masks, against their own bounds", 40, 404, 700, 24, 17,
-               {.bold = true});
+    heading("Clip masks, against their own bounds", 404, 700, 902);
     const char *clip_labels[] = {
         "right half masked off", "inset 24px all round",
         "insets cross: nothing paints", "the next element still paints",
         "mask meets a hidden parent"};
-    for (int i = 0; i < 5; ++i) {
-      const float x = 40.f + static_cast<float>(i) * 244.f;
-      div(context, mk(frame.root.ent(), 500 + i),
-          frame.layout(x, 432, 224, 96)
+    auto backdrop = [&](int id, float x, float y, float w, float h) {
+      div(context, mk(frame.root.ent(), id),
+          frame.layout(x, y, w, h)
               .with_custom_background(theme.background)
               .with_border(theme.control_border(), 1.f)
               .with_ignore_pointer_events());
+    };
+    for (int i = 0; i < 5; ++i) {
+      const float x = 40.f + static_cast<float>(i) * 244.f;
+      backdrop(500 + i, x, 432, 224, 96);
       caption(clip_labels[i], x, 532, 228, 140 + i);
     }
     box(40, 432, 224, 96,
@@ -155,9 +152,6 @@ void main() {
         fx(blocks[3], 0.5f).with_clip(ShaderClip::inset_fraction(.6f, 0, .6f, 0)),
         "es_clip_closed");
     box(772, 432, 224, 96, fx(blocks[0], 0.55f), "es_clip_after");
-    // Wider than its parent and masked off on the left: only the
-    // intersection paints, so the mask folds into the ancestor scissor
-    // instead of replacing it.
     auto parent = div(context, mk(frame.root.ent(), 600),
                       frame.layout(1016, 432, 224, 96)
                           .with_background(Theme::Usage::None)
@@ -178,11 +172,7 @@ void main() {
                            live_progress),
                40, 566, 800, 24, 17,
                {.name = "es_live_readout", .bold = true});
-    div(context, mk(frame.root.ent(), 700),
-        frame.layout(40, 596, 1200, 72)
-            .with_custom_background(theme.background)
-            .with_border(theme.control_border(), 1.f)
-            .with_ignore_pointer_events());
+    backdrop(700, 40, 596, 1200, 72);
     box(40, 596, 1200, 72,
         fx(ramp, live_progress)
             .with_clip(ShaderClip::inset_fraction(0, 0, 1.f - live_progress, 0)),

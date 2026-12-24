@@ -11,10 +11,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Low levels by vertex clustering, rays against a whole model, and the
-// camera plugin's state. WM is raylib, so the camera panels prove the
-// plugin API and the bracket, not sokol; the plugin also needs its own
-// translation unit here, for the reason in camera_panel.h.
 struct MeshCameraLab : ScreenSystem<UIContext<InputAction>> {
   bool loaded = false;
   bool ready = false;
@@ -28,12 +24,7 @@ struct MeshCameraLab : ScreenSystem<UIContext<InputAction>> {
   void render_model(model_panel::Panel &panel, const raylib::Model &model,
                     afterhours::Color sky, afterhours::Color grass) {
     panel.create(784, 472);
-    afterhours::Camera3D camera{};
-    camera.position = {5.f, 3.8f, 8.5f};
-    camera.target = {0, 2.2f, 0};
-    camera.up = {0, 1, 0};
-    camera.fovy = 44.f;
-    camera.projection = raylib::CAMERA_PERSPECTIVE;
+    auto camera = model_panel::camera({5.f, 3.8f, 8.5f}, {0, 2.2f, 0}, 44.f);
     raylib::BeginTextureMode(panel.target);
     raylib::ClearBackground(sky);
     raylib::BeginMode3D(camera);
@@ -77,12 +68,8 @@ struct MeshCameraLab : ScreenSystem<UIContext<InputAction>> {
       low_pillar = afterhours::raycast_model(rays[0], arch_low, identity);
 
       arch_panel.create(1280, 480);
-      afterhours::Camera3D camera{};
-      camera.position = {5.5f, 3.6f, 7.5f};
-      camera.target = {0, 1.6f, 0.8f};
-      camera.up = {0, 1, 0};
-      camera.fovy = 42.f;
-      camera.projection = raylib::CAMERA_PERSPECTIVE;
+      auto camera =
+          model_panel::camera({5.5f, 3.6f, 7.5f}, {0, 1.6f, 0.8f}, 42.f);
       raylib::BeginTextureMode(arch_panel.target);
       raylib::ClearBackground(sky);
       raylib::BeginMode3D(camera);
@@ -93,8 +80,6 @@ struct MeshCameraLab : ScreenSystem<UIContext<InputAction>> {
       const afterhours::Color colors[] = {theme.error, theme.accent,
                                           theme.warning};
       for (int i = 0; i < 3; ++i) {
-        // Stop the line where the library said the ray landed; the one
-        // through the gate keeps going, because nothing stopped it.
         const Vector3Type end =
             hits[i].hit()
                 ? hits[i].collision.point
@@ -107,8 +92,6 @@ struct MeshCameraLab : ScreenSystem<UIContext<InputAction>> {
       raylib::EndMode3D();
       raylib::EndTextureMode();
 
-      // The low levels share the source's textures, and the lab keeps the
-      // panels rather than the models, so everything goes back here.
       afterhours::mesh_decimate::unload_decimated_model(middle);
       afterhours::mesh_decimate::unload_decimated_model(heavy);
       afterhours::mesh_decimate::unload_decimated_model(arch_low);
@@ -157,14 +140,7 @@ struct MeshCameraLab : ScreenSystem<UIContext<InputAction>> {
 
     auto panel = [&](float x, float y, float w, float h,
                      const model_panel::Panel &value, const std::string &name) {
-      const auto copy = value;
-      return div(context, mk(frame.root.ent(), ScreenFrame::identity(name, {})),
-                 frame.layout(x, y, w, h)
-                     .with_custom_background(theme.background)
-                     .with_ignore_pointer_events()
-                     .with_debug_name(name)
-                     .with_on_draw_fg(
-                         [copy](RectangleType r) { copy.blit(r); }));
+      model_panel::show(frame, theme.background, x, y, w, h, value, name);
     };
 
     const char *level_labels[] = {"the KayKit tree as shipped",

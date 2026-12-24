@@ -16,10 +16,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// What the platform actually tells us, drawn with the prompts for the pad
-// in your hands. WM runs on macOS here, so the operating system row shows
-// real NSWorkspace answers; the Windows and GNOME paths compile in
-// afterhours and aren't claimed by this screen.
 struct PlatformPromptsLab : ScreenSystem<UIContext<InputAction>> {
   int selected_button = 7; // Cross / A / B, the row where Switch swaps
   float particle_time = 0.7f;
@@ -30,9 +26,6 @@ struct PlatformPromptsLab : ScreenSystem<UIContext<InputAction>> {
     return !value ? "unknown" : (*value ? "on" : "off");
   }
 
-  // One fixed burst, stepped in sixtieths so the baseline doesn't depend
-  // on how long the capture happened to wait. Both emitters spawn the
-  // identical particles; only reduced_motion differs.
   struct Burst {
     std::vector<afterhours::particles::Particle> particles;
     float furthest = 0.f;
@@ -105,8 +98,6 @@ struct PlatformPromptsLab : ScreenSystem<UIContext<InputAction>> {
                      .with_on_draw_fg(draw));
     };
 
-    // Prompts. The ring marks one button code in every row, which is
-    // where the Switch face swap stops being a trivia fact.
     frame.panel(40, 92, 760, 200, "pp_prompts_panel");
     const struct {
       const char *label;
@@ -155,8 +146,6 @@ struct PlatformPromptsLab : ScreenSystem<UIContext<InputAction>> {
                         selected_button, prompts::ControllerKind::PlayStation)),
         100, 256, 680, 26, 17, {.name = "pp_selected_readout", .muted = true});
 
-    // Vignette over a scene, with the clear half left alone so the
-    // falloff has something to be compared against.
     frame.panel(816, 92, 424, 200, "pp_vignette_panel");
     const auto sky = afterhours::colors::mix(theme.primary, theme.accent, 0.45f);
     const auto far_hill = afterhours::colors::mix(theme.success, theme.accent, 0.35f);
@@ -217,9 +206,7 @@ struct PlatformPromptsLab : ScreenSystem<UIContext<InputAction>> {
                {.name = "pp_accented_before"});
     frame.text(pseudo_localize("Save your progress", PseudoLocale::Accented),
                836, 378, 384, 30, 19, {.name = "pp_accented_after"});
-    // Scoped, so the lab never touches the real clipboard. Calling the
-    // budget form on the provider itself doesn't compile: MemoryProvider's
-    // get_text() hides the base overload.
+    // Scoped provider: the lab never touches the real clipboard.
     afterhours::clipboard::MemoryProvider clipboard;
     afterhours::clipboard::ScopedProvider scoped(clipboard);
     afterhours::clipboard::set_text("pastels for café, with a long tail");
@@ -230,8 +217,6 @@ struct PlatformPromptsLab : ScreenSystem<UIContext<InputAction>> {
                836, 420, 388, 48, 16,
                {.name = "pp_clipboard_readout", .muted = true});
 
-    // apply_accessibility on a theme that needs it: translucent
-    // selection, muted text mixed halfway into its surface, a thin ring.
     Theme plain = theme;
     plain.font_muted =
         afterhours::colors::mix(plain.font_muted, plain.surface, 0.55f);
