@@ -8,14 +8,6 @@ namespace um = afterhours::ui_motion;
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// One matrix for a panel and everything in it (afterhours #913, #914).
-// RotatedSubtreeShowcase already turns a container, and TransitionsLab
-// hand-drives its tilt with a shader, so this lab is about the doors that
-// didn't exist before: scale that glyphs and borders follow, a lean, a
-// perspective flip, a feathered clip, and glyphs that lean on their own.
-// The buttons matter as much as the poses. Hit-testing maps the pointer
-// back into layout space, so the e2e clicks the race button where the flip
-// painted it and the clipped button only where the clip left it.
 struct SubtreeTransformLab : ScreenSystem<UIContext<InputAction>> {
   bool swept = false;
   float volume = 0.6f;
@@ -61,15 +53,10 @@ struct SubtreeTransformLab : ScreenSystem<UIContext<InputAction>> {
                       .height = action.h}))
       swept = !swept;
 
-    // ------------------------------------------------------------- #913
     lab::section(frame, {0, 136, 620, 324}, "Scale a subtree  ·  #913",
                  {.name = "transform_scale_section"});
     frame.text("Plain", 20, 184, 176, 24, 16, {.muted = true});
 
-    // The same panel twice. Nothing inside knows about the scale: the
-    // label carries an explicit size, the border is 3px, and the amber
-    // square is a 12px custom draw. Those are exactly the pieces that
-    // used to stay at 1x inside a bigger box.
     auto audio_panel = [&](int key, float x, const std::string &name,
                            bool scaled) {
       auto config = frame.layout(x, 212, 176, 120)
@@ -105,7 +92,6 @@ struct SubtreeTransformLab : ScreenSystem<UIContext<InputAction>> {
     };
     audio_panel(10, 20, "transform_plain", false);
     auto scaled = audio_panel(11, 224, "transform_scaled", true);
-    // Read back from the library rather than restating the arithmetic.
     const auto bounds = transformed_bounds(scaled.ent());
     frame.text(std::format("Scaled: text, border and slider follow  ·  "
                            "bounds {:.0f} x {:.0f}",
@@ -113,7 +99,6 @@ struct SubtreeTransformLab : ScreenSystem<UIContext<InputAction>> {
                224, 184, 380, 24, 16,
                {.name = "transform_scaled_bounds", .muted = true});
 
-    // Axes apart, statically: a 150 x 56 box at 2.4 x 0.6.
     auto squash = div(context, mk(frame.root.ent(), 12),
                       frame.layout(20, 416, 150, 56)
                           .with_scale_xy(2.4f, 0.6f)
@@ -125,7 +110,6 @@ struct SubtreeTransformLab : ScreenSystem<UIContext<InputAction>> {
                {.bold = true, .alignment = TextAlignment::Center, .key = 1});
     frame.text("2.4 x 0.6", 396, 420, 120, 24, 16, {.muted = true});
 
-    // ------------------------------------------------- #914, perspective
     lab::section(frame, {636, 136, 508, 324},
                  "Flip in perspective  ·  #914",
                  {.name = "transform_flip_section"});
@@ -145,13 +129,12 @@ struct SubtreeTransformLab : ScreenSystem<UIContext<InputAction>> {
                {.bold = true, .key = 2});
     frame.text(card.ent(), "12 turns, rain", 22, 88, 170, 24, 18,
                {.key = 3});
-    const afterhours::Color sun = theme.warning;
-    const afterhours::Color ridge = theme.surface;
     div(context, mk(card.ent(), 4),
         frame.layout(204, 18, 114, 84)
             .with_custom_background(theme.primary)
             .with_corner_radius(8 * s)
-            .with_on_draw_fg([sun, ridge](RenderPrimitive::DrawContext d) {
+            .with_on_draw_fg([sun = theme.warning, ridge = theme.surface](
+                              RenderPrimitive::DrawContext d) {
               const float w = d.rect.width, h = d.rect.height;
               afterhours::draw_circle_v({d.rect.x + w * 0.72f,
                                          d.rect.y + h * 0.32f},
@@ -169,7 +152,6 @@ struct SubtreeTransformLab : ScreenSystem<UIContext<InputAction>> {
                   theme.accent, "transform_join"))
       ++races;
 
-    // ---------------------------------------------- #914, lean and glyphs
     lab::section(frame, {0, 474, 620, 196},
                  "Lean the box, or just the glyphs  ·  #914",
                  {.name = "transform_lean_section"});
@@ -200,18 +182,16 @@ struct SubtreeTransformLab : ScreenSystem<UIContext<InputAction>> {
             .with_label_skew(-18.f)
             .with_ignore_pointer_events()
             .with_debug_name("transform_velocity"));
-    TextEffects lean;
-    lean.skew_x = -18.f;
-    const auto ink = lean.transformed_bounds({0, 0, 270 * s, 82 * s});
+    const auto ink =
+        TextEffects{.skew_x = -18.f}.transformed_bounds({0, 0, 270 * s, 82 * s});
     frame.text(std::format("with_label_skew: ink {:.0f}px, box 270px",
                            ink.width / s),
                330, 630, 290, 22, 16,
                {.name = "transform_ink_bounds", .muted = true});
 
-    // ------------------------------------------------ #914, feathered clip
     lab::section(frame, {636, 474, 508, 196}, "Feathered clip  ·  #914",
                  {.name = "transform_clip_section"});
-    // The feather is static and the wipe rides a motion inset, which adds.
+    // Feather is static; the wipe rides a motion inset, which adds.
     auto clipped = div(
         context, mk(frame.root.ent(), 40),
         frame.layout(656, 536, 468, 82)

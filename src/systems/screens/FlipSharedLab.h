@@ -9,43 +9,21 @@ namespace um = afterhours::ui_motion;
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Layout animation and shared elements (afterhours #915). TransitionsLab
-// hand-drives its accordion, card resize and tab pill, so nothing here does:
-// the rows only change order in a column, the cards only change height, and
-// the hero is a different widget from the thumbnail it flies from. Autolayout
-// owns every rect on the first frame and a transform holds each widget where
-// it used to be while the track walks it home.
-//
-// The tracks are a linear second on purpose. A spring would look better and
-// prove less, because the e2e can read the midpoint of a linear track and
-// tell a glide from a jump.
 struct FlipSharedLab : ScreenSystem<UIContext<InputAction>> {
-  struct Racer {
-    const char *name;
-    const char *slug;
-    const char *time;
-    int tone;
-  };
+  struct Racer { const char *name, *slug, *time; };
   struct Track {
-    const char *name;
-    const char *slug;
-    const char *sub;
-    const char *best;
-    const char *surface;
+    const char *name, *slug, *sub, *best, *surface;
     int tone;
   };
-  static constexpr std::array<Racer, 5> RACERS{{
-      {"Mara", "mara", "1:45.0", 0},
-      {"Juno", "juno", "1:43.9", 1},
-      {"Ivo", "ivo", "1:42.8", 2},
-      {"Sable", "sable", "1:44.4", 3},
-      {"Theo", "theo", "1:43.1", 4},
-  }};
-  static constexpr std::array<Track, 3> TRACKS{{
+  static constexpr Racer RACERS[]{{"Mara", "mara", "1:45.0"},
+                                  {"Juno", "juno", "1:43.9"},
+                                  {"Ivo", "ivo", "1:42.8"},
+                                  {"Sable", "sable", "1:44.4"},
+                                  {"Theo", "theo", "1:43.1"}};
+  static constexpr Track TRACKS[]{
       {"Wyrm Pass", "wyrm", "12 turns, rain", "1:42.8", "Wet stone", 1},
       {"Solar Coast", "solar", "8 turns, dusk", "1:18.3", "Warm asphalt", 0},
-      {"Pine Circuit", "pine", "15 turns, fog", "2:04.7", "Packed dirt", 3},
-  }};
+      {"Pine Circuit", "pine", "15 turns, fog", "2:04.7", "Packed dirt", 3}};
 
   bool seeded = false;
   bool finished = false;
@@ -55,9 +33,7 @@ struct FlipSharedLab : ScreenSystem<UIContext<InputAction>> {
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
     namespace motion = afterhours::motion;
-    if (!seeded) {
-      // A fresh visit is a fresh run, or the first card would fly in from
-      // wherever the last visit left one.
+    if (!seeded) { // or a card flies in from the last visit
       seeded = true;
       um::clear_shared_elements();
     }
@@ -68,6 +44,7 @@ struct FlipSharedLab : ScreenSystem<UIContext<InputAction>> {
                                             .lab_defaults = true});
     const float s = frame.s;
     const Theme &theme = frame.theme;
+    // A linear second, so the e2e can read a midpoint.
     const auto glide = motion::ease(1.f, motion::linear());
     const std::array<afterhours::Color, 5> tones{theme.accent, theme.primary,
                                       theme.secondary, theme.success,
@@ -84,7 +61,6 @@ struct FlipSharedLab : ScreenSystem<UIContext<InputAction>> {
                 "hero, without any of them knowing how.",
                 {.title_name = "flip_title"});
 
-    // ------------------------------------------------------- reorder
     lab::section(frame, {0, 136, 392, 534}, "Leaderboard  ·  #915",
                  {.name = "flip_board_section"});
     if (panel_button(finished ? "Reset grid" : "Finish race", 252, 148, 120,
@@ -100,15 +76,14 @@ struct FlipSharedLab : ScreenSystem<UIContext<InputAction>> {
     const auto &order = finished ? result : grid;
     for (size_t place = 0; place < order.size(); ++place) {
       const Racer &racer = RACERS[static_cast<size_t>(order[place])];
-      // Keyed by racer, not by place. Key it by place and a reorder is
-      // five rows changing their labels, with nothing left to animate.
+      // Keyed by racer, not place, or nothing is left to animate.
       auto row = div(
           context, mk(list.ent(), order[place]),
           ComponentConfig{}
               .with_size({pixels(352 * s), pixels(64 * s)})
               .with(um::with_layout_animation(glide))
               .with_custom_background(
-                  tones[static_cast<size_t>(racer.tone)])
+                  tones[order[place]])
               .with_corner_radius(10 * s)
               .with_skip_grid_snap()
               .with_debug_name(std::format("flip_row_{}", racer.slug)));
@@ -121,20 +96,19 @@ struct FlipSharedLab : ScreenSystem<UIContext<InputAction>> {
     frame.text("Linear one-second tracks, so halfway really is halfway.",
                20, 612, 352, 44, 16, {.muted = true});
 
-    // ------------------------------------------------ shared element
     lab::section(frame, {408, 136, 736, 342}, "Pick a track",
                  {.name = "flip_shared_section"});
     auto art = [&](afterhours::Entity &parent, int key, float x, float y,
                    float w, float h, const Track &track,
                    const std::string &name) {
-      const afterhours::Color sun = theme.warning;
-      const afterhours::Color ridge = theme.surface;
       div(context, mk(parent, key),
           frame.layout(x, y, w, h)
               .with_custom_background(
-                  tones[static_cast<size_t>(track.tone)])
+                  tones[track.tone])
               .with_corner_radius(8 * s)
-              .with_on_draw_fg([sun, ridge](RenderPrimitive::DrawContext d) {
+              .with_on_draw_fg([sun = theme.warning,
+                                ridge = theme.surface](
+                                   RenderPrimitive::DrawContext d) {
                 const float aw = d.rect.width, ah = d.rect.height;
                 afterhours::draw_circle_v(
                     {d.rect.x + aw * 0.74f, d.rect.y + ah * 0.30f},
@@ -152,20 +126,25 @@ struct FlipSharedLab : ScreenSystem<UIContext<InputAction>> {
               .with_debug_name(name));
     };
 
+    const auto shared = [&](int key, float x, float y, float w, float h,
+                            const Track &track, const std::string &name) {
+      return div(context, mk(frame.root.ent(), key),
+                 frame.layout(x, y, w, h)
+                     .with(um::with_shared_id(
+                         std::format("track-{}", track.slug), glide))
+                     .with_custom_background(theme.raised_surface())
+                     .with_border(theme.control_border(), 1.f * s)
+                     .with_corner_radius(12 * s)
+                     .with_debug_name(name));
+    };
     if (selected < 0) {
       frame.text("The card itself travels to the hero, and flies home again.",
                  428, 184, 500, 24, 16, {.muted = true});
-      for (size_t i = 0; i < TRACKS.size(); ++i) {
+      for (size_t i = 0; i < 3; ++i) {
         const Track &track = TRACKS[i];
-        auto card = div(
-            context, mk(frame.root.ent(), 100 + static_cast<int>(i)),
-            frame.layout(428 + static_cast<float>(i) * 236, 216, 224, 232)
-                .with(um::with_shared_id(std::format("track-{}", track.slug),
-                                         glide))
-                .with_custom_background(theme.raised_surface())
-                .with_border(theme.control_border(), 1.f * s)
-                .with_corner_radius(12 * s)
-                .with_debug_name(std::format("flip_card_{}", track.slug)));
+        auto card = shared(100 + static_cast<int>(i),
+                           428 + static_cast<float>(i) * 236, 216, 224, 232,
+                           track, std::format("flip_card_{}", track.slug));
         art(card.ent(), 1, 16, 16, 192, 104, track,
             std::format("flip_art_{}", track.slug));
         frame.text(card.ent(), track.name, 16, 132, 192, 28, 21,
@@ -180,18 +159,8 @@ struct FlipSharedLab : ScreenSystem<UIContext<InputAction>> {
           selected = static_cast<int>(i);
       }
     } else {
-      const Track &track = TRACKS[static_cast<size_t>(selected)];
-      // A different widget, built in a different place, carrying the same
-      // shared id. That's the whole mechanism.
-      auto hero = div(
-          context, mk(frame.root.ent(), 200),
-          frame.layout(428, 184, 456, 272)
-              .with(um::with_shared_id(std::format("track-{}", track.slug),
-                                       glide))
-              .with_custom_background(theme.raised_surface())
-              .with_border(theme.control_border(), 1.f * s)
-              .with_corner_radius(12 * s)
-              .with_debug_name("flip_hero"));
+      const Track &track = TRACKS[selected];
+      auto hero = shared(200, 428, 184, 456, 272, track, "flip_hero");
       art(hero.ent(), 1, 20, 20, 416, 150, track, "flip_hero_art");
       frame.text(hero.ent(), track.name, 20, 186, 320, 38, 30,
                  {.name = "flip_hero_name", .bold = true, .key = 2});
@@ -205,7 +174,6 @@ struct FlipSharedLab : ScreenSystem<UIContext<InputAction>> {
         selected = -1;
     }
 
-    // ---------------------------------------------------------- resize
     lab::section(frame, {408, 492, 736, 178}, "Cards that change height",
                  {.name = "flip_resize_section"});
     if (panel_button(expanded ? "Close both" : "Open both", 1004, 504, 120,
@@ -214,12 +182,10 @@ struct FlipSharedLab : ScreenSystem<UIContext<InputAction>> {
     const float card_h = expanded ? 104.f : 52.f;
     struct ResizeCard {
       float x;
-      const char *slug;
-      const char *title;
-      const char *body;
+      const char *slug, *title, *body;
       bool animate_size;
     };
-    const std::array<ResizeCard, 2> cards{{
+    const ResizeCard cards[]{
         {428, "flip_glide_card", "Size glides",
          "animate_size stays on, so the text stretches for a moment. "
          "That's the trade FLIP makes.",
@@ -227,9 +193,8 @@ struct FlipSharedLab : ScreenSystem<UIContext<InputAction>> {
         {784, "flip_jump_card", "Size jumps",
          "animate_size is off, so this card takes its new height at once "
          "and only its position would glide.",
-         false},
-    }};
-    for (size_t i = 0; i < cards.size(); ++i) {
+         false}};
+    for (size_t i = 0; i < 2; ++i) {
       const ResizeCard &spec = cards[i];
       auto card = div(
           context, mk(frame.root.ent(), 300 + static_cast<int>(i)),
@@ -250,7 +215,7 @@ struct FlipSharedLab : ScreenSystem<UIContext<InputAction>> {
                             finished ? "finished" : "starting grid",
                             selected < 0
                                 ? "browsing"
-                                : TRACKS[static_cast<size_t>(selected)].name,
+                                : TRACKS[selected].name,
                             expanded ? "open" : "closed"),
                 0, 682, 1144, "flip_status");
   }
