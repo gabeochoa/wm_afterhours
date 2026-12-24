@@ -1,0 +1,34 @@
+goto_screen ross_centered_panels_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Centered panels"
+assert_ui ross_center_box_0 x=68 y=184 w=368 h=452
+assert_ui ross_center_fixed x=108 y=302 w=288 h=216
+assert_ui ross_center_box_1 x=456 y=184 w=368 h=452
+assert_ui ross_center_children x=486 y=271 w=308 h=278
+assert_ui ross_center_box_2 x=844 y=184 w=368 h=452
+assert_ui ross_center_offset x=944 y=382 w=240 h=168
+assert_within_parents
+screenshot ross_centered_panels_lab_a
+
+click_ui ross_center_size_2
+wait 0.3
+expect_text "Large print selected."
+focus_ui ross_center_save
+wait 0.2
+key ENTER
+wait 0.3
+expect_text "Painting saved."
+click_ui ross_center_done
+wait 0.3
+expect_text "Packed and ready."
+screenshot ross_centered_panels_lab_b
+
+resize 1024 768
+wait 0.4
+assert_ui ross_center_box_0 x=54 y=243 w=294 h=362
+assert_ui ross_center_fixed x=86 y=338 w=230 h=173
+assert_ui ross_center_children x=389 y=313 w=246 h=222
+assert_ui ross_center_offset x=755 y=402 w=192 h=134
+assert_within_parents
