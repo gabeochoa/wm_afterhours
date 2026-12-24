@@ -1,0 +1,44 @@
+# Asset pack: the dimensions, frame count and peak all come back from the
+# decoded assets, and the bad entries share the pack with the good ones.
+# The key button is the sharp part, since an extensionless key leaves the
+# bytes to name the format.
+goto_screen asset_pack_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Asset pack"
+expect_text "art/town.png · Ok · 1280x720 · 29231 bytes"
+expect_text "fonts/face.ttf · Ok · PACKED"
+expect_text "sfx/thud.wav · Ok · 8820 frames at 44100 Hz"
+expect_text "peak 0.789 · sound"
+expect_text "art/missing.png · Missing"
+expect_text "art/truncated.png · Corrupt"
+expect_text "fonts/truncated.ttf · Corrupt"
+expect_text "sfx/truncated.wav · Corrupt"
+expect_text "empty · Corrupt"
+expect_text "Bad keys, from the same 10-entry"
+expect_drawn text text="PACKED"
+expect_drawn line min_count=100
+assert_ui asset_texture w=640 h=360
+assert_ui asset_waveform w=392 h=100
+assert_within_parents
+screenshot toss_overlays_asset_named
+
+click_ui asset_pack_keys
+wait 0.3
+expect_text "art/no-extension · Ok · 1280x720 · 29231 bytes"
+expect_text "fonts/no-extension · Ok · PACKED"
+expect_text "sfx/no-extension · Ok · 8820 frames at 44100 Hz"
+expect_drawn text text="PACKED"
+screenshot toss_overlays_asset_extensionless
+
+click_ui asset_pack_keys
+wait 0.3
+expect_text "art/town.png · Ok"
+assert_within_parents
+
+resize 1920 1080
+wait 0.3
+assert_within_parents
+resize 1280 720
+wait 0.3
