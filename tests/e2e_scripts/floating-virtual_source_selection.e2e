@@ -1,5 +1,3 @@
-# Selection on the source: the start is hundreds of culled lines above
-# the window, copy still reads every line, and dragging makes a new one.
 goto_screen source_selection_lab
 resize 1280 720
 wait 0.5
@@ -18,7 +16,6 @@ click_ui ss_copy
 wait 0.3
 expect_text "Copied 467 lines"
 
-# Drag a fresh selection across the built rows.
 mouse_down 300 248
 wait 0.2
 mouse_move 420 344
@@ -40,7 +37,6 @@ click_ui ss_copy
 wait 0.3
 expect_text "Copied 1120 lines"
 
-# Jump to either end and scroll; the endpoints don't belong to the rows.
 click_ui ss_go_start
 wait 0.3
 expect_text "#pragma once"

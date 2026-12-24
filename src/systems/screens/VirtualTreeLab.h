@@ -6,10 +6,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A repository browser over imm::virtual_tree. The screen hands over every
-// row in preorder, collapsed branches included, and the tree builds one
-// window of them. Collapsed is a set the screen owns, selection is a path,
-// and picking a changed file reveals it through branches nobody opened.
 struct VirtualTreeLab : ScreenSystem<UIContext<InputAction>> {
   std::vector<VirtualTreeRow> rows;
   VirtualTreeState state;
@@ -23,12 +19,9 @@ struct VirtualTreeLab : ScreenSystem<UIContext<InputAction>> {
 
   void add_dir(const std::string &path, int depth, bool collapsed = true) {
     const size_t slash = path.rfind('/', path.size() - 2);
+    const size_t start = slash == std::string::npos ? 0 : slash + 1;
     rows.push_back(
-        {path,
-         path.substr(slash == std::string::npos ? 0 : slash + 1,
-                     path.size() -
-                         (slash == std::string::npos ? 0 : slash + 1) - 1),
-         depth, true, true});
+        {path, path.substr(start, path.size() - start - 1), depth, true, true});
     if (collapsed)
       state.collapsed.insert(path);
   }
@@ -44,7 +37,6 @@ struct VirtualTreeLab : ScreenSystem<UIContext<InputAction>> {
       add_file(parent + name, depth);
   }
 
-  // A directory full of files whose names are prefix_stem pairs.
   void add_generated(const std::string &parent, int depth,
                      std::initializer_list<const char *> prefixes,
                      std::initializer_list<const char *> stems,
@@ -52,6 +44,17 @@ struct VirtualTreeLab : ScreenSystem<UIContext<InputAction>> {
     for (const char *prefix : prefixes)
       for (const char *stem : stems)
         add_file(std::format("{}{}_{}{}", parent, prefix, stem, ext), depth);
+  }
+
+  void add_dirs(const std::string &parent, int depth,
+                std::initializer_list<const char *> names,
+                std::initializer_list<const char *> prefixes,
+                std::initializer_list<const char *> stems, const char *ext) {
+    for (const char *name : names) {
+      const std::string base = std::format("{}{}/", parent, name);
+      add_dir(base, depth);
+      add_generated(base, depth + 1, prefixes, stems, ext);
+    }
   }
 
   void build_rows() {
@@ -64,24 +67,18 @@ struct VirtualTreeLab : ScreenSystem<UIContext<InputAction>> {
           "mosaic", "nightmarket", "orchard", "puffin", "quarry", "relay"}) {
       const std::string base = std::format("apps/{}/", app);
       add_dir(base, 1);
-      for (const char *part : {"screens", "systems", "assets"}) {
-        add_dir(std::format("{}{}/", base, part), 2);
-        add_generated(std::format("{}{}/", base, part), 3,
-                      {"main", "panel", "list", "detail"},
-                      {"view", "model", "input"}, ".h");
-      }
+      add_dirs(base, 2, {"screens", "systems", "assets"},
+               {"main", "panel", "list", "detail"},
+               {"view", "model", "input"}, ".h");
       add_files(base, 2, {"main.cpp", "README.md"});
     }
 
     add_dir("docs/", 0);
-    for (const char *topic :
-         {"animation", "architecture", "input", "layout", "performance",
-          "plugins", "rendering", "testing"}) {
-      add_dir(std::format("docs/{}/", topic), 1);
-      add_generated(std::format("docs/{}/", topic), 2,
-                    {"getting_started", "deep_dive", "recipes", "faq"},
-                    {"basics", "advanced", "notes"}, ".md");
-    }
+    add_dirs("docs/", 1,
+             {"animation", "architecture", "input", "layout", "performance",
+              "plugins", "rendering", "testing"},
+             {"getting_started", "deep_dive", "recipes", "faq"},
+             {"basics", "advanced", "notes"}, ".md");
     add_files("docs/", 1, {"architecture.md", "plugins.md", "README.md"});
 
     add_dir("examples/", 0, false);
@@ -99,31 +96,22 @@ struct VirtualTreeLab : ScreenSystem<UIContext<InputAction>> {
     }
 
     add_dir("resources/", 0);
-    for (const char *kind : {"icons", "portraits", "tiles", "ui"}) {
-      add_dir(std::format("resources/{}/", kind), 1);
-      add_generated(std::format("resources/{}/", kind), 2,
-                    {"amber", "birch", "cedar", "dune", "ember", "fern",
-                     "granite", "harbor", "indigo", "juniper", "kelp", "linen"},
-                    {"arrow", "badge", "card", "dot", "frame", "glyph",
-                     "handle", "inset", "knob", "label", "mark", "rail"},
-                    ".png");
-    }
+    add_dirs("resources/", 1, {"icons", "portraits", "tiles", "ui"},
+             {"amber", "birch", "cedar", "dune", "ember", "fern", "granite",
+              "harbor", "indigo", "juniper", "kelp", "linen"},
+             {"arrow", "badge", "card", "dot", "frame", "glyph", "handle",
+              "inset", "knob", "label", "mark", "rail"},
+             ".png");
 
     add_dir("src/", 0);
-    for (const char *part : {"core", "ecs", "graphics", "input"}) {
-      add_dir(std::format("src/{}/", part), 1);
-      add_generated(std::format("src/{}/", part), 2,
-                    {"arena", "batch", "cache", "dispatch", "events", "handles",
-                     "pool", "queue"},
-                    {"impl", "types", "util"}, ".h");
-    }
+    add_dirs("src/", 1, {"core", "ecs", "graphics", "input"},
+             {"arena", "batch", "cache", "dispatch", "events", "handles",
+              "pool", "queue"},
+             {"impl", "types", "util"}, ".h");
     add_dir("src/plugins/", 1);
-    for (const char *part : {"animation", "audio", "files", "input"}) {
-      add_dir(std::format("src/plugins/{}/", part), 2);
-      add_generated(std::format("src/plugins/{}/", part), 3,
-                    {"clip", "curve", "mixer", "player", "store", "stream"},
-                    {"impl", "types"}, ".h");
-    }
+    add_dirs("src/plugins/", 2, {"animation", "audio", "files", "input"},
+             {"clip", "curve", "mixer", "player", "store", "stream"},
+             {"impl", "types"}, ".h");
     add_dir("src/plugins/ui/", 2);
     add_dir("src/plugins/ui/text_input/", 3);
     add_files("src/plugins/ui/text_input/", 4,
@@ -144,11 +132,8 @@ struct VirtualTreeLab : ScreenSystem<UIContext<InputAction>> {
     add_file("tests/virtual_tree_test.cpp", 1);
 
     add_dir("tools/", 0);
-    for (const char *tool : {"capture", "lint", "release", "screenshots"}) {
-      add_dir(std::format("tools/{}/", tool), 1);
-      add_generated(std::format("tools/{}/", tool), 2,
-                    {"check", "report", "run"}, {"main", "util"}, ".py");
-    }
+    add_dirs("tools/", 1, {"capture", "lint", "release", "screenshots"},
+             {"check", "report", "run"}, {"main", "util"}, ".py");
     add_dir("vendor/", 0);
     for (const char *lib :
          {"argon",  "basalt", "citrus", "delta",  "eider",   "flint",
@@ -157,18 +142,14 @@ struct VirtualTreeLab : ScreenSystem<UIContext<InputAction>> {
           "sable",  "topaz",  "umber",  "velvet", "wolfram", "zephyr"}) {
       const std::string base = std::format("vendor/{}/", lib);
       add_dir(base, 1);
-      for (const char *part : {"include", "src", "tests", "docs"}) {
-        add_dir(std::format("{}{}/", base, part), 2);
-        add_generated(std::format("{}{}/", base, part), 3,
-                      {"arena", "buffer", "codec", "stream", "table", "vector"},
-                      {"impl", "types", "util", "detail"}, ".h");
-      }
+      add_dirs(base, 2, {"include", "src", "tests", "docs"},
+               {"arena", "buffer", "codec", "stream", "table", "vector"},
+               {"impl", "types", "util", "detail"}, ".h");
     }
     add_files("", 0, {"CHANGELOG.md", "README.md", "makefile"});
   }
 
-  void reset() {
-    // build_rows recorded the collapsed set; a reset has to restore it.
+  void reset() { // rebuild restores the collapsed set build_rows records
     rows.clear();
     state = VirtualTreeState{};
     build_rows();
@@ -176,16 +157,12 @@ struct VirtualTreeLab : ScreenSystem<UIContext<InputAction>> {
     state.request_reveal(TARGET, true);
   }
 
-  static const std::vector<std::pair<const char *, const char *>> &changed() {
-    static const std::vector<std::pair<const char *, const char *>> FILES = {
-        {"src/plugins/ui/tree_view.h", "+417"},
-        {"src/plugins/ui/imm_virtual_list.h", "+22"},
-        {"src/plugins/ui/source_selection.h", "+613"},
-        {"tests/virtual_tree_test.cpp", "+494"},
-        {"docs/plugins.md", "+9"},
-    };
-    return FILES;
-  }
+  static constexpr std::array<std::pair<const char *, const char *>, 5>
+      CHANGED{{{"src/plugins/ui/tree_view.h", "+417"},
+               {"src/plugins/ui/imm_virtual_list.h", "+22"},
+               {"src/plugins/ui/source_selection.h", "+613"},
+               {"tests/virtual_tree_test.cpp", "+494"},
+               {"docs/plugins.md", "+9"}}};
 
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
@@ -226,7 +203,7 @@ struct VirtualTreeLab : ScreenSystem<UIContext<InputAction>> {
       const bool expandable = info.expandable;
       const bool expanded = info.expanded;
       const auto chevron = info.selected ? theme.font : frame.muted;
-      auto line = div(
+      div(
           context, mk(row, 0),
           ComponentConfig{}
               .with_size({percent(1.f), percent(1.f)})
@@ -253,8 +230,7 @@ struct VirtualTreeLab : ScreenSystem<UIContext<InputAction>> {
                              : afterhours::polyline::ChevronDirection::Right,
                     2.f * s, chevron);
               }));
-      (void)line;
-      for (const auto &[path, stat] : changed()) {
+      for (const auto &[path, stat] : CHANGED) {
         if (node.id != path)
           continue;
         div(context, mk(row, 1),
@@ -283,8 +259,6 @@ struct VirtualTreeLab : ScreenSystem<UIContext<InputAction>> {
     if (!result.activated_id.empty())
       opened = result.activated_id;
 
-    // The detail side of the review: what's selected, then the changed
-    // files, which reveal themselves when you pick one.
     frame.panel(564, 140, 580, 512, "vt_detail");
     const std::string selected =
         state.selected_id.empty() ? "Nothing selected" : state.selected_id;
@@ -303,9 +277,9 @@ struct VirtualTreeLab : ScreenSystem<UIContext<InputAction>> {
          .color = afterhours::colors::mix(theme.primary, theme.font, 0.5f)});
 
     frame.text("Changed in this branch", 592, 292, 400, 30, 20, {.bold = true});
-    float y = 332;
-    int index = 0;
-    for (const auto &[path, stat] : changed()) {
+    for (size_t index = 0; index < CHANGED.size(); ++index) {
+      const auto &[path, stat] = CHANGED[index];
+      const float y = 332 + static_cast<float>(index) * 54;
       const std::string label = std::format("{}   {}", path, stat);
       if (button(context,
                  mk(frame.root.ent(),
@@ -321,8 +295,6 @@ struct VirtualTreeLab : ScreenSystem<UIContext<InputAction>> {
                      .with_corner_radius(8 * s)
                      .with_debug_name(std::format("vt_changed_{}", index))))
         state.request_reveal(path, true);
-      y += 54;
-      ++index;
     }
 
     frame.text(std::format("{} rows · {} visible · {} built", rows.size(),

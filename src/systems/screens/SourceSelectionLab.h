@@ -7,10 +7,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A file reader whose selection lives on the source. The rows are a virtual
-// list, so almost none of them exist; the controller keeps line-and-byte
-// endpoints, paints highlights for the rows that happen to be built, and
-// copies by reading the source back in bounded chunks.
 struct SourceSelectionLab : ScreenSystem<UIContext<InputAction>> {
   using Controller = source_selection::Controller;
   using Row = source_selection::Row;
@@ -93,10 +89,10 @@ struct SourceSelectionLab : ScreenSystem<UIContext<InputAction>> {
         lines.push_back("");
       }
     };
-    const std::vector<const char *> verbs = {"reveal",  "measure", "clip",
+    constexpr std::array verbs = {"reveal",  "measure", "clip",
                                              "resolve", "paint",   "collect",
                                              "clamp",   "advance", "settle"};
-    const std::vector<const char *> nouns = {"window", "region", "spacer",
+    constexpr std::array nouns = {"window", "region", "spacer",
                                              "thumb",  "anchor", "offset",
                                              "gutter", "card",   "selection"};
     size_t at = 0;
@@ -161,8 +157,7 @@ struct SourceSelectionLab : ScreenSystem<UIContext<InputAction>> {
     std::string text;
     for (size_t i = 0; i < lines.size(); ++i) {
       text += lines[i];
-      // Tabs and mixed endings in the source, because copy has to keep them.
-      if (i + 1 < lines.size())
+      if (i + 1 < lines.size()) // mixed endings: copy must keep them
         text += i % 7 == 3 ? "\r\n" : "\n";
     }
     return text;
@@ -180,13 +175,9 @@ struct SourceSelectionLab : ScreenSystem<UIContext<InputAction>> {
                               });
     const float s = frame.s;
     const auto &theme = frame.theme;
-    // Surface, not a dark well: against a near-black pane the unselected
-    // tail of a selected line reads as a redaction block.
-    const auto well = theme.surface;
-    // Opaque, because a translucent highlight leaves the captured frame
-    // semi-transparent and viewers composite it into dark blocks.
+    const auto well = theme.surface; // dark pane reads as redaction
     auto selection = afterhours::colors::mix(well, theme.selection, 0.65f);
-    selection.a = 255;
+    selection.a = 255; // translucent captures composite into dark blocks
     lab::header(frame, "imm_virtual_list.h",
                 std::format("src/plugins/ui · {} lines · drag to select",
                             controller.source.line_count),
@@ -205,6 +196,25 @@ struct SourceSelectionLab : ScreenSystem<UIContext<InputAction>> {
           scroll.last_eased_offset.y =
               static_cast<float>(FIRST_LINE) * ROW_HEIGHT * s;
     }
+    auto row_text = [&](afterhours::Entity &row, int key, float x, float w,
+                        const std::string &label, float font, auto align,
+                        auto color, bool ellipsis = false) {
+      auto config = ComponentConfig{}
+                        .with_size({pixels(w * s), percent(1.f)})
+                        .with_absolute_position(x * s, 0)
+                        .with_skip_grid_snap(true)
+                        .with_label(label)
+                        .with_font("AtkinsonMock", pixels(font * s))
+                        .with_alignment(align)
+                        .with_text_inset(0, 0)
+                        .with_background(Theme::Usage::None)
+                        .with_custom_text_color(color)
+                        .with_corner_radius(0)
+                        .with_ignore_pointer_events();
+      if (ellipsis)
+        config.with_text_overflow(TextOverflow::Ellipsis);
+      div(context, mk(row, key), config);
+    };
     built = 0;
     auto list = virtual_list(
         context, pair, controller.source.line_count, ROW_HEIGHT * s,
@@ -236,40 +246,16 @@ struct SourceSelectionLab : ScreenSystem<UIContext<InputAction>> {
                     .with_corner_radius(2 * s)
                     .with_ignore_pointer_events()
                     .with_debug_name(std::format("ss_highlight_{}", i)));
-          div(context, mk(row, 2),
-              ComponentConfig{}
-                  .with_size({pixels(56 * s), percent(1.f)})
-                  .with_absolute_position(0, 0)
-                  .with_skip_grid_snap(true)
-                  .with_label(std::to_string(i + 1))
-                  .with_font("AtkinsonMock", pixels(14 * s))
-                  .with_alignment(TextAlignment::Right)
-                  .with_text_inset(0, 0)
-                  .with_background(Theme::Usage::None)
-                  .with_custom_text_color(frame.muted)
-                  .with_corner_radius(0)
-                  .with_ignore_pointer_events());
-          div(context, mk(row, 3),
-              ComponentConfig{}
-                  .with_size({pixels((LIST_W - TEXT_X - 18) * s), percent(1.f)})
-                  .with_absolute_position(TEXT_X * s, 0)
-                  .with_skip_grid_snap(true)
-                  .with_label(geometry.display_text)
-                  .with_font("AtkinsonMock", pixels(17 * s))
-                  .with_alignment(TextAlignment::Left)
-                  .with_text_inset(0, 0)
-                  .with_text_overflow(TextOverflow::Ellipsis)
-                  .with_background(Theme::Usage::None)
-                  .with_custom_text_color(frame.ink)
-                  .with_corner_radius(0)
-                  .with_ignore_pointer_events());
+          row_text(row, 2, 0, 56, std::to_string(i + 1), 14,
+                   TextAlignment::Right, frame.muted);
+          row_text(row, 3, TEXT_X, LIST_W - TEXT_X - 18, geometry.display_text,
+                   17, TextAlignment::Left, frame.ink, true);
         },
         frame.layout(0, LIST_Y, LIST_W, LIST_H)
             .with_custom_background(well)
             .with_corner_radius(10 * s)
             .with_debug_name("ss_list"));
 
-    // Pointer input uses the geometry of the rows this build produced.
     auto &scroll = list.ent().get<HasScrollView>();
     const RectangleType viewport{frame.origin_x * s,
                                  frame.origin_y * s + LIST_Y * s, LIST_W * s,

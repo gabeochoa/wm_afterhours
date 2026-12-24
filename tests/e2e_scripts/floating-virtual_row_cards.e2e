@@ -1,4 +1,3 @@
-# Diff file cards over ranges of virtual rows, starting half a card in.
 goto_screen virtual_row_cards_lab
 resize 1280 720
 wait 0.5
