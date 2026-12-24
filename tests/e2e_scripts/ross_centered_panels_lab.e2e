@@ -1,0 +1,51 @@
+# Absolute centering: a fixed panel, a card whose children decide its
+# size, and a centred panel with an offset. The numbers below are the
+# equal-space claim written out, because a panel that's off by its own
+# padding would otherwise pass a "it's on screen" test.
+goto_screen ross_centered_panels_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Centered panels"
+# Container 68..436 by 184..636. The 288x216 panel leaves 40 on each
+# side and 118 above and below.
+assert_ui ross_center_box_0 x=68 y=184 w=368 h=452
+assert_ui ross_center_fixed x=108 y=302 w=288 h=216
+# Container 456..824. Nobody declared 308x278: it's 264 of content
+# plus 44 of padding, and 32 + 24 + three 46px buttons + four 10px
+# gaps + 44. It leaves 30 on each side and 87 above and below.
+assert_ui ross_center_box_1 x=456 y=184 w=368 h=452
+assert_ui ross_center_children x=486 y=271 w=308 h=278
+# Container 844..1212. Centred first, the 240x168 panel would sit at
+# 908, 326; the offset moves it right 36 and down 56, and the
+# crosshair misses its middle by exactly that much.
+assert_ui ross_center_box_2 x=844 y=184 w=368 h=452
+assert_ui ross_center_offset x=944 y=382 w=240 h=168
+assert_within_parents
+screenshot ross_centered_panels_lab_a
+
+# Anchoring is layout position, so the buttons take clicks where they
+# drew.
+click_ui ross_center_size_2
+wait 0.3
+expect_text "Large print selected."
+focus_ui ross_center_save
+wait 0.2
+key ENTER
+wait 0.3
+expect_text "Painting saved."
+click_ui ross_center_done
+wait 0.3
+expect_text "Packed and ready."
+screenshot ross_centered_panels_lab_b
+
+# 1024x768 letterboxes the stage. Centering has to survive a scale
+# nobody wrote the panels for: 32 each side of the fixed panel, 24
+# each side of the card, and the offset scaled with everything else.
+resize 1024 768
+wait 0.4
+assert_ui ross_center_box_0 x=54 y=243 w=294 h=362
+assert_ui ross_center_fixed x=86 y=338 w=230 h=173
+assert_ui ross_center_children x=389 y=313 w=246 h=222
+assert_ui ross_center_offset x=755 y=402 w=192 h=134
+assert_within_parents
