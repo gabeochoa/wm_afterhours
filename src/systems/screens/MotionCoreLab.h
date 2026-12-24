@@ -10,10 +10,6 @@
 
 namespace motion_core = afterhours::motion;
 
-// The motion core without the widgets: curves as data, tracks a screen can
-// pause and repeat, a scope that owns its motion, and the rule builders the
-// controls are made from. Play runs everything, so a still screenshot is the
-// settled state and the GIF is where the claims are.
 struct MotionCoreLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
   using Track = motion_core::Track<float>;
 
@@ -38,22 +34,24 @@ struct MotionCoreLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
                      {1.6f, 1.f}}};
   }
 
+  static std::array<motion_core::Easing, 5> easings() {
+    return {motion_core::cubic_bezier(0.2f, 0.9f, 0.3f, 1.25f),
+            motion_core::ease_out_strong(),
+            motion_core::ease_in_out_strong(), motion_core::ease_drawer(),
+            motion_core::steps(5)};
+  }
+
   void play() {
     ++stamp;
     loops_on = true;
     state_on = true;
-    const std::array<motion_core::Easing, 5> easings{
-        motion_core::cubic_bezier(0.2f, 0.9f, 0.3f, 1.25f),
-        motion_core::ease_out_strong(), motion_core::ease_in_out_strong(),
-        motion_core::ease_drawer(), motion_core::steps(5)};
+    const auto easings = MotionCoreLab::easings();
     for (size_t i = 0; i < easings.size(); ++i)
       curves[i].from(0.f).to(1.f, motion_core::ease(1.6f, easings[i]));
     curves[5].from(0.f).to(1.f, per_key());
     motion_core::Spring playful = motion_core::Spring::playful();
     playful.response = 0.8f;
     curves[6].from(0.f).to(1.f, playful);
-    // Stiffness 70, damping 26 is well past critical, so this one never
-    // overshoots and spends a long time on the last few percent.
     curves[7].from(0.f).to(1.f, motion_core::Spring::from_physics(70.f, 26.f));
 
     std::array<Track *, 5> pointers;
@@ -99,10 +97,8 @@ struct MotionCoreLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
       t.advance(step);
     for (auto &t : staggered)
       t.advance(step);
-    repeating.advance(step);
-    from_rest.advance(step);
-    thrown.advance(step);
-    pausable.advance(step);
+    for (Track *track : {&repeating, &from_rest, &thrown, &pausable})
+      track->advance(step);
     meter.set(meter_goal); // every frame; it only retargets on a change
     meter.advance(step);
 
@@ -147,15 +143,10 @@ struct MotionCoreLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
           .with_alignment(TextAlignment::Center)
           .with_ignore_pointer_events();
     };
-    // One lane: a rail, a tick where the move is going, and the dot. The
-    // tick sits short of the end so an overshoot has somewhere to go.
     const auto lane = [&](float x, float y, float w, float value,
                           afterhours::Color fill, const std::string &name) {
       const float travel = w * 0.84f;
-      // The dot is painted by the rail, because an absolute div whose x
-      // changes every frame doesn't repaint in this tree until something
-      // else dirties layout -- the GIF showed dots teleporting at the end.
-      // The invisible div below keeps the same geometry for e2e.
+      // Paint the dot on the rail: a moving absolute div may not repaint.
       place(frame.root.ent(), name + "_rail",
             config(x, y, w, 15, name + "_rail")
                 .with_ignore_pointer_events()
@@ -209,14 +200,9 @@ struct MotionCoreLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
                      {.name = "mc_reduced", .height = 40}))
       motion_core::set_reduced(!reduced);
 
-    // AH #776. The plot draws five of the easings; every lane is a real
-    // track, so the springs beside them are the same code the widgets run.
     panel({0, 136, 564, 270}, "Curves, drawn and driven   #776", "mc_curves");
     {
-      const std::array<motion_core::Easing, 5> easings{
-          motion_core::cubic_bezier(0.2f, 0.9f, 0.3f, 1.25f),
-          motion_core::ease_out_strong(), motion_core::ease_in_out_strong(),
-          motion_core::ease_drawer(), motion_core::steps(5)};
+      const auto easings = MotionCoreLab::easings();
       const auto axis = theme.subtle_border();
       place(frame.root.ent(), "mc_plot",
             config(20, 196, 146, 172, "mc_plot")
@@ -266,7 +252,6 @@ struct MotionCoreLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
                  {.name = "mc_curve_readout", .muted = true});
     }
 
-    // AH #778.
     panel({580, 136, 564, 270}, "Track control   #778", "mc_tracks");
     if (frame.button(pausable.paused() ? "Resume" : "Pause", 1030, 146, 94,
                      {.name = "mc_pause", .height = 32, .font_size = 15}))
@@ -280,19 +265,23 @@ struct MotionCoreLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
                  std::format("mc_stagger_{}", i))
                 .with_opacity(0.35f + 0.65f * std::clamp(v, 0.f, 1.f)));
     }
-    frame.text("repeat(3) alternate", 600, 284, 160, 20, 14, {.muted = true});
-    lane(768, 286, 270, repeating.value(), hues[1], "mc_repeat");
+    const auto labelled_lane = [&](const std::string &label, float y,
+                                   float value, afterhours::Color fill,
+                                   const char *name, const char *text_name = "") {
+      frame.text(label, 600, y, 160, 20, 14,
+                 {.name = text_name, .muted = true,
+                  .key = ScreenFrame::identity(name, {})});
+      lane(768, y + 2, 270, value, fill, name);
+    };
+    labelled_lane("repeat(3) alternate", 284, repeating.value(), hues[1],
+                  "mc_repeat");
     frame.text(std::format("{} of 3 plays", repeating.iterations()), 1050,
                284, 94, 20, 14, {.name = "mc_repeat_readout", .muted = true});
-    frame.text("from rest", 600, 312, 160, 20, 14, {.muted = true});
-    lane(768, 314, 270, from_rest.value(), hues[5], "mc_rest");
-    frame.text("thrown, 3.2/s", 600, 340, 160, 20, 14, {.muted = true});
-    lane(768, 342, 270, thrown.value(), hues[3], "mc_thrown");
-    frame.text(pausable.paused() ? "paused" : "pausable", 600, 368, 160, 20,
-               14, {.name = "mc_pause_readout", .muted = true});
-    lane(768, 370, 270, pausable.value(), hues[2], "mc_pausable");
+    labelled_lane("from rest", 312, from_rest.value(), hues[5], "mc_rest");
+    labelled_lane("thrown, 3.2/s", 340, thrown.value(), hues[3], "mc_thrown");
+    labelled_lane(pausable.paused() ? "paused" : "pausable", 368,
+                  pausable.value(), hues[2], "mc_pausable", "mc_pause_readout");
 
-    // AH #780.
     panel({0, 420, 368, 272}, "A screen owns its tracks   #780", "mc_scope");
     frame.text("Scope bar", 20, 476, 200, 20, 15, {.muted = true});
     bar(20, 500, 328, scope->anim(Key::Bar).value(), hues[0], "mc_scope_bar");
@@ -314,8 +303,6 @@ struct MotionCoreLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
     frame.text(std::format("{:.0f}%", meter.value() * 100.f), 20, 656, 200,
                20, 14, {.name = "mc_meter_readout", .muted = true});
 
-    // AH #782. The four rows arrive on one key, so a new key is a new
-    // appearance; the state card comes in fast and leaves slowly.
     panel({388, 420, 368, 272}, "Rule knobs   #782", "mc_rules");
     {
       auto rows = place(
@@ -357,7 +344,6 @@ struct MotionCoreLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
     frame.text("Fast in, slow out. Opacity keeps its own mode.", 408, 660,
                328, 20, 14, {.muted = true});
 
-    // AH #785.
     panel({776, 420, 368, 272}, "Builders   #785", "mc_builders");
     {
       const std::array<std::pair<presets::Direction, const char *>, 4> sides{
@@ -393,9 +379,6 @@ struct MotionCoreLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
                         : "Play starts the loops.",
                796, 594, 328, 20, 14,
                {.name = "mc_loop_readout", .muted = true});
-    // initial() is the dim pose; the state rule fades text and border, not
-    // just a background, and the card grows from the edge an overlay below
-    // its anchor would touch.
     place(frame.root.ent(), "mc_initial_card",
           config(796, 622, 328, 46, "mc_initial_card")
               .with_custom_background(theme.background)

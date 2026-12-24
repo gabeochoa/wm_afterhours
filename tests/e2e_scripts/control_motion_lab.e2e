@@ -1,6 +1,3 @@
-# Widget motion in the real widgets. Settled geometry and the readouts the
-# library reports are asserted; the middles are in the GIF, because a
-# mid-flight check here would race the runner's frame count.
 goto_screen control_motion_lab
 resize 1280 720
 wait 0.5
@@ -9,7 +6,6 @@ assert_ui dropdown_label w=90
 assert_ui slider_handle w=20 h=20 under=cm_slider_long
 assert_ui slider_handle w=20 h=20 under=cm_slider_short
 
-# The tray opens, a selection closes it, and the trigger keeps the value.
 click_ui option 1
 wait 0.6
 expect_text "Ultra"
@@ -17,8 +13,6 @@ click_ui dropdown_opt_2
 wait 0.8
 expect_text "quality: High"
 
-# Uneven tabs: the one indicator ends up exactly on the long tab, and the
-# bar remembers where the selection came from.
 click_ui tab_2 under=cm_tabs
 wait 1.0
 expect_text "tab_previous_index: 0"
@@ -31,7 +25,6 @@ click_ui radio_2
 wait 0.6
 expect_text "receipts on"
 expect_text "period 2"
-# The whole toggle row is the target, label included.
 click_ui cm_wifi
 wait 0.6
 expect_text "Wi-Fi on"
@@ -51,7 +44,6 @@ click_ui cm_press
 wait 0.3
 expect_text "presses 1"
 
-# The whole screen travels between presets and lands exactly.
 click_ui cm_theme
 wait 1.8
 expect_text "Theme::lerp 1.00"
@@ -60,7 +52,6 @@ click_ui cm_theme
 wait 1.8
 expect_text "Theme::lerp 0.00"
 
-# Reduced motion still lets every widget work; transforms just land.
 click_ui cm_reduced
 click_ui tab_0 under=cm_tabs
 wait 0.4

@@ -1,12 +1,5 @@
-# Motion core: curves, track control, scoped tracks, rule knobs and
-# builders. Mid-flight geometry isn't asserted here, because how many frames
-# the runner burned before a check is a race. The settled ends are exact,
-# the counters come from the tracks themselves, and the GIF carries the
-# middles.
 goto_screen motion_core_lab
 resize 1280 720
-# AH #778's own command. Nothing loops yet, so the appear rules settle and
-# it returns without anyone guessing a wait.
 wait_until 4 wait_for_motion
 expect_text "Motion core"
 expect_text "out strong at 1/4 time:"
@@ -17,8 +10,6 @@ click_ui mc_play
 click_ui mc_pause
 expect_text "paused"
 wait 3.5
-# Every curve landed on its tick, springs included. 302 + 238*0.84 - 7,
-# plus the centred stage's 68.
 assert_ui mc_curve_0 x=563
 assert_ui mc_curve_1 x=563
 assert_ui mc_curve_4 x=563
@@ -33,12 +24,10 @@ assert_ui mc_scope_bar w=328
 assert_ui mc_meter w=279
 screenshot motion_core_lab_played
 
-# The paused track is the only one that didn't finish with the rest.
 click_ui mc_pause
 wait 3.0
 assert_ui mc_pausable x=1056
 
-# The state card leaves slowly, then comes back.
 click_ui mc_state
 wait 1.2
 expect_text "state: off"
@@ -46,14 +35,11 @@ click_ui mc_state
 wait 0.8
 expect_text "state: on"
 
-# Reset is the whole cleanup a screen has to remember.
 click_ui mc_scope_reset
 wait 0.2
 assert_ui mc_scope_bar w=2
 expect_text "active: no"
 
-# Reduced motion lands transforms instead of playing them: a 1.6s curve is
-# on its tick a quarter of a second after Play.
 click_ui mc_reduced
 expect_text "Reduced: on"
 click_ui mc_play
