@@ -1,0 +1,91 @@
+# The outline and Problems panels, driven where they live: real divider
+# drags in both signs, a clamp, and the collapse strip.
+goto_screen dock_panel_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Docked panels"
+assert_ui dock_outline x=68 y=140 w=1144 h=500
+assert_ui dock_outline_panel w=248
+assert_ui dock_problems_panel h=140
+assert_ui dock_outline_divider w=4
+assert_ui dock_problems_divider h=4
+assert_ui dock_document_title text="A letter arrives"
+assert_within_parents
+screenshot dock_panel_lab_a
+
+# The outline is a working outline, not furniture.
+click_ui dock_chapter_3
+wait 0.2
+assert_ui dock_document_title text="The harbour ledger"
+expect_text "Spelling — 4 words to look at"
+
+# Drag the outline divider 72px right. The move is addressed off the
+# divider's own rect, so the delta stays exact if the stage moves.
+mouse_down_ui dock_outline_divider
+wait 0.2
+mouse_move_ui dock_outline_divider 74 center
+wait 0.3
+mouse_up
+wait 0.2
+assert_ui dock_outline_panel w=320
+expect_text "Outline 320 px"
+assert_ui dock_problems_panel h=140
+screenshot dock_panel_lab_b
+
+# The bottom panel grows as its bar moves up, which is the sign this
+# helper exists to get right.
+mouse_down_ui dock_problems_divider
+wait 0.2
+mouse_move_ui dock_problems_divider center -46
+wait 0.3
+mouse_up
+wait 0.2
+assert_ui dock_problems_panel h=188
+expect_text "Problems 188 px"
+assert_within_parents
+screenshot dock_panel_lab_c
+
+# Collapse leaves a titled 32px strip, no divider and no body, and the
+# dragged height is still there when the panel comes back.
+click_ui dock_problems_toggle
+wait 0.2
+assert_ui dock_problems_panel h=32
+assert_ui dock_problems_title text="Problems"
+expect_no_ui dock_problems_divider
+expect_no_text "Spelling — 4 words to look at"
+expect_text "Problems put away at 188 px"
+screenshot dock_panel_lab_d
+click_ui dock_problems_toggle
+wait 0.2
+assert_ui dock_problems_panel h=188
+expect_text "Spelling — 4 words to look at"
+
+# Dragging hard left stops at the outline's floor, not at the pointer.
+mouse_down_ui dock_outline_divider
+wait 0.2
+mouse_move_ui dock_outline_divider -300 center
+wait 0.3
+mouse_up
+wait 0.2
+assert_ui dock_outline_panel w=160
+
+# The chevron is a real button, so the keyboard gets it too.
+focus_ui dock_problems_toggle
+wait 0.2
+key ENTER
+wait 0.2
+assert_ui dock_problems_panel h=32
+
+click_ui dock_panel_reset
+wait 0.2
+assert_ui dock_outline_panel w=248
+assert_ui dock_problems_panel h=140
+assert_within_parents
+
+resize 1024 768
+wait 0.3
+assert_ui dock_outline_panel w=198
+assert_ui dock_problems_panel h=112
+expect_text "Outline 248 px"
+assert_within_parents
