@@ -1,0 +1,36 @@
+goto_screen widget_parts_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Widget parts"
+expect_text "28 entities"
+expect_text "+0,+0  255 x 26"
+expect_text "none / none"
+expect_text "+28,+4  20 x 20"
+expect_text "XP: 37%"
+assert_ui wp_specimens x=68 y=138 w=736 h=538
+assert_ui wp_xp x=92 y=222 w=688 h=26
+assert_ui wp_measurements x=824 y=138 w=388 h=538
+assert_no_overflow
+screenshot mail-kart_widget_parts_lab
+
+click_ui wp_pose
+wait 0.5
+expect_text "XP: 82%"
+expect_text "+0,+0  564 x 26"
+expect_text "28 entities"
+expect_text "+4,+4  20 x 20"
+screenshot mail-kart_widget_parts_second
+
+set_slider wp_volume 0.90
+wait 0.4
+expect_slider wp_volume 0.90 0.03
+screenshot mail-kart_widget_parts_dragged
+
+resize 1024 768
+wait 0.3
+assert_no_overflow
+resize 1280 720
+wait 0.3
