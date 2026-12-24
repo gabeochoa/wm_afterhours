@@ -6,6 +6,7 @@
 #include "../../input_mapping.h"
 #include "../../log.h"
 #include "../../settings.h"
+#include "../../time_of_day_host.h"
 #include "../../systems/ExampleScreenRegistry.h"
 #include "../../systems/RenderSystemHelpers.h"
 #include "../../systems/RenderRenderTexture.h"
@@ -224,6 +225,7 @@ create_screen_systems(const std::string &screen_name) {
     afterhours::ui_motion::register_bridge<afterhours::ui::UIContext<InputAction>>();
 
   afterhours::ui::register_before_ui_updates<InputAction>(systems);
+  install_time_of_day(systems);
 
   auto screen_system = ExampleScreenRegistry::get().create_screen(screen_name);
   if (!screen_system) {
