@@ -1,5 +1,3 @@
-# One glyph origin per field, measured off the draw calls: the band and the
-# caret start where the text call started, padding and inset included.
 goto_screen text_area_lab
 resize 1280 720
 wait 0.5
