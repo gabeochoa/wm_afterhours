@@ -1,0 +1,133 @@
+# Tab skips disabled controls, the opted-in slider gets the full
+# keyboard, and a twenty-preset dropdown stays five rows tall.
+goto_screen focus_and_keys_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Focus and keys"
+expect_text "Keyboard slider: 50%"
+expect_text "Selected preset: Preset 01"
+assert_ui focus_keys_presets x=812 y=218 w=380 h=44
+assert_within_parents
+screenshot focus_and_keys_lab
+
+# Disabled sits between these two in the tree and on screen.
+focus_ui focus_keys_start
+wait 0.2
+tab
+wait 0.2
+expect_focused focus_keys_after
+screenshot focus_keys_tab_skips_disabled
+shift_tab
+wait 0.2
+expect_focused focus_keys_start
+
+# Disabling the focused control hands focus on instead of stranding Tab.
+focus_ui focus_keys_disable_me
+wait 0.2
+key ENTER
+wait 0.3
+expect_text "Disabled now"
+expect_focused focus_keys_landing
+click_ui focus_keys_reset
+wait 0.2
+expect_text "Disable me"
+
+focus_ui focus_keys_keyboard_slider
+wait 0.2
+key RIGHT
+wait 0.2
+expect_text "Keyboard slider: 51%"
+key SHIFT+RIGHT
+wait 0.2
+expect_text "Keyboard slider: 61%"
+key PAGEUP
+wait 0.2
+expect_text "Keyboard slider: 71%"
+key PAGEDOWN
+wait 0.2
+expect_text "Keyboard slider: 61%"
+key HOME
+wait 0.2
+expect_text "Keyboard slider: 0%"
+key END
+wait 0.2
+expect_text "Keyboard slider: 100%"
+screenshot focus_keys_slider_end
+
+# The opt-in is real: this slider keeps the arrows and nothing else.
+focus_ui focus_keys_arrows_slider
+wait 0.2
+key END
+wait 0.2
+expect_text "Arrows slider: 50%"
+key RIGHT
+wait 0.2
+expect_text "Arrows slider: 51%"
+
+# Twenty rows would take the screen; the tray is exactly five.
+click_ui focus_keys_presets
+wait 0.3
+assert_ui dropdown_options_tray h=220 w=380
+expect_text "Preset 05"
+screenshot focus_keys_dropdown_open
+key DOWN
+wait 0.05
+key DOWN
+wait 0.05
+key DOWN
+wait 0.05
+key DOWN
+wait 0.05
+key DOWN
+wait 0.05
+key DOWN
+wait 0.05
+key DOWN
+wait 0.05
+key DOWN
+wait 0.05
+key DOWN
+wait 0.05
+key DOWN
+wait 0.05
+key DOWN
+wait 0.05
+key DOWN
+wait 0.05
+key DOWN
+wait 0.05
+key DOWN
+wait 0.05
+key DOWN
+wait 0.05
+key DOWN
+wait 0.05
+key DOWN
+wait 0.05
+key DOWN
+wait 0.05
+key DOWN
+wait 0.05
+wait 0.3
+assert_ui dropdown_options_tray h=220
+expect_text "Preset 20"
+screenshot focus_keys_dropdown_scrolled
+key ENTER
+wait 0.3
+expect_text "Selected preset: Preset 20"
+
+# A cap above the count changes nothing.
+click_ui focus_keys_quality
+wait 0.3
+assert_ui dropdown_options_tray h=132
+screenshot focus_keys_quality_open
+key ESCAPE
+wait 0.2
+expect_text "Quality: Balanced"
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+screenshot focus_keys_narrow
+resize 1280 720
