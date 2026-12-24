@@ -14,15 +14,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Trackpad gestures, whole (hanabi #657). This used to compose a drained
-// delta because that was all there was: no phase, no anchor, no way to
-// tell a cancellation from stillness. Now the zoom is the gesture's own
-// arithmetic -- the scale it started at times its cumulative
-// magnification -- so a cancelled gesture puts the square back, and the
-// crosshair is where the fingers actually began. Rotate turns the same
-// square, smart magnify fits it and a swipe pans it. The gestures cannot
-// be produced headlessly, so the e2e verbs write the same state the
-// monitor writes.
 struct PinchZoomLab : ScreenSystem<UIContext<InputAction>> {
   float zoom = 1.f;
   float rotation = 0.f;
@@ -30,8 +21,6 @@ struct PinchZoomLab : ScreenSystem<UIContext<InputAction>> {
   float pan_y = 0.f;
   int events = 0;
 
-  // One latch per gesture identity. The id is what says a new gesture
-  // began, including the bare `pinch 0.25` a script can still say.
   std::uint64_t pinch_id = 0;
   float zoom_at_start = 1.f;
   std::uint64_t rotate_id = 0;
@@ -49,20 +38,8 @@ struct PinchZoomLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr float MAX_ZOOM = 4.f;
 
   static const char *phase_name(afterhours::gestures::Phase phase) {
-    using afterhours::gestures::Phase;
-    switch (phase) {
-    case Phase::None:
-      return "none";
-    case Phase::Began:
-      return "began";
-    case Phase::Changed:
-      return "changed";
-    case Phase::Ended:
-      return "ended";
-    case Phase::Cancelled:
-      return "cancelled";
-    }
-    return "none";
+    return std::array{"none", "began", "changed", "ended",
+                      "cancelled"}[size_t(phase)];
   }
 
   void for_each_with(afterhours::Entity &entity,
@@ -85,8 +62,7 @@ struct PinchZoomLab : ScreenSystem<UIContext<InputAction>> {
     const auto idle_state = afterhours::colors::lighten(context.theme.surface, 0.15f);
     UIStylingDefaults::get().set_default_font("AtkinsonMock", pixels(20 * s));
 
-    // The whole integration. Points arrive in content space; the stage is
-    // in design units, so the anchor is kept in those.
+    // Cancelled restores the latched start; anchor in design units.
     const auto gesture = afterhours::input::pinch();
     if (gesture.phase != Phase::None) {
       if (gesture.id != pinch_id) {
@@ -102,8 +78,6 @@ struct PinchZoomLab : ScreenSystem<UIContext<InputAction>> {
       now_x = (gesture.x - left) / s;
       now_y = (gesture.y - top) / s;
       cumulative = gesture.cumulative;
-      // A cancelled gesture is an answer, not an absence: it arrives
-      // with what it had reached, and the square goes back.
       zoom = gesture.phase == Phase::Cancelled
                  ? zoom_at_start
                  : std::clamp(zoom_at_start * gesture.scale(), MIN_ZOOM,
@@ -199,8 +173,6 @@ struct PinchZoomLab : ScreenSystem<UIContext<InputAction>> {
       div(context, mk(stage.ent(), 100 + static_cast<int>(i)), box(r.x, r.y, r.width, r.height)
           .with_custom_background(outline).with_ignore_pointer_events());
     }
-    // Where the fingers began, kept after the gesture is gone. A pinch
-    // that started off the stage has no crosshair to draw on it.
     if (have_gesture && anchor_x >= 48 && anchor_x <= 864 &&
         anchor_y >= 214 && anchor_y <= 638) {
       div(context, mk(stage.ent(), 110),

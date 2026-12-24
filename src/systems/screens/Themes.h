@@ -12,12 +12,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Theme specimens, plus System (hanabi #16): the OS light/dark flip
-// arrives as a window event, so a "System" choice follows the desktop
-// without polling a default every frame. Ocean Navy stays the default on
-// purpose -- a baseline seeded from whoever's laptop rendered it would
-// move between machines, and the flip itself needs a live OS toggle, so
-// that half is manual evidence rather than a script pretending.
 struct ThemesScreen : ScreenSystem<UIContext<InputAction>> {
   enum struct ThemeChoice {
     CozyKraft,
@@ -33,8 +27,6 @@ struct ThemesScreen : ScreenSystem<UIContext<InputAction>> {
   bool checkbox_state = true;
   bool toggle_state = false;
   bool observer_asked = false;
-  // Unknown until System is chosen or a flip lands. Reading the OS for
-  // the default screen is what would make its pixels machine-shaped.
   afterhours::os::Appearance system_appearance =
       afterhours::os::Appearance::Unknown;
 
@@ -97,12 +89,7 @@ struct ThemesScreen : ScreenSystem<UIContext<InputAction>> {
   std::string last_action = "Choose a specimen";
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
-    // Explicit and idempotent, once: registering with the distributed
-    // centre is not something a query should do behind the app's back.
-    // A flip queues AppearanceChanged and requests a frame; last_appearance
-    // is the queue's memory of it, for a frame that would rather poll than
-    // drain a queue other systems may read. Choosing System before any
-    // flip asks the query what the desktop starts in.
+    // Observer once, explicitly; default stays machine-independent.
     if (!observer_asked) {
       observer_asked = true;
       afterhours::os::install_appearance_observer();
@@ -165,8 +152,6 @@ struct ThemesScreen : ScreenSystem<UIContext<InputAction>> {
       if (!selected) btn_cfg.with_border(subtle_border, s);
       auto option = button(context, mk(root.ent(), 10 + static_cast<int>(i)), btn_cfg);
       option.ent().get<HasLabel>().text_x_offset = 14 * s;
-      // Preview swatches for each theme. System wears both of its
-      // palettes, and the same two on every machine.
       const std::array<afterhours::Color, 3> dots =
           choices[i] == ThemeChoice::System
               ? std::array<afterhours::Color, 3>{
