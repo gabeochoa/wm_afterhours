@@ -1,0 +1,87 @@
+# Escape peels one layer per press: the app branch picker, then the
+# library file menu, then the dialog. Before the shared stack, the menu
+# closed as soon as focus moved into the picker, so this frame was not
+# even reachable.
+goto_screen dismissal_stack_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Dismissal stack"
+expect_text "Relink repository"
+expect_text "Copy path"
+expect_text "release/12-24"
+expect_text "Open: relink dialog, file menu, branch picker"
+assert_ui dismissal_dialog x=250 y=135 w=780 h=450
+assert_ui dismissal_picker w=336 h=196
+assert_within_parents
+screenshot dismissal_stack_lab
+
+# First Escape: only the picker goes, even though the dialog would
+# happily take Escape and the menu sits between them.
+key ESCAPE
+wait 0.3
+expect_no_ui dismissal_picker
+expect_no_text "release/12-24"
+expect_text "Copy path"
+expect_text "Relink repository"
+expect_text "Open: relink dialog, file menu"
+screenshot dismissal_stack_menu_left
+
+# Second Escape: the menu, with the dialog untouched underneath.
+key ESCAPE
+wait 0.3
+expect_no_text "Copy path"
+expect_text "Relink repository"
+expect_text "Open: relink dialog"
+
+# Third Escape: the dialog itself.
+key ESCAPE
+wait 0.3
+expect_no_ui dismissal_dialog
+expect_text "Open: nothing"
+expect_text "Repositories"
+screenshot dismissal_stack_closed
+
+# Build the stack back up through the real paths. B is the interesting
+# one: the picker joins over an open menu, where a footer click is an
+# outside press and would dismiss the menu first.
+click_ui dismissal_open_dialog
+wait 0.3
+expect_text "Open: relink dialog"
+click_ui dismissal_open_menu
+wait 0.3
+expect_text "Copy path"
+key B
+wait 0.3
+expect_text "Open: relink dialog, file menu, branch picker"
+expect_text "Copy path"
+
+# One outside press is supposed to dismiss one layer, and in the library
+# test it does -- for that frame. In a running app it cascades: the picker
+# closes on the press without restoring focus, the menu finds itself on top
+# with focus outside it and closes on focus loss the next frame, and the
+# backdrop release then light-dismisses the dialog. This pins what WM
+# actually does today, so a library fix will fail here and get noticed.
+click 40 690
+wait 0.3
+expect_no_ui dismissal_picker
+expect_no_text "Copy path"
+expect_text "Open: nothing"
+
+# The picker really picks, and the layout holds at the smaller size.
+resize 1024 768
+wait 0.3
+click_ui dismissal_open_dialog
+wait 0.3
+key B
+wait 0.3
+expect_text "release/12-24"
+assert_within_parents
+screenshot dismissal_stack_1024
+click_ui dismissal_branch_2
+wait 0.3
+expect_no_ui dismissal_picker
+expect_text "Branch: release/12-24"
+key ESCAPE
+wait 0.3
+expect_text "Open: nothing"
