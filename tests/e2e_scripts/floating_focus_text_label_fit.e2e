@@ -1,6 +1,3 @@
-# A tab can fit inside its parent while its title still ellipsizes. The
-# renderer records what it measured, so a script can say so without a
-# person opening the screenshot.
 goto_screen label_fit_lab
 resize 1280 720
 wait 0.5
@@ -10,7 +7,6 @@ expect_text "ellipsized"
 assert_ui label_fit_tab_long w=240 h=44 truncated=true text_width=387 font_size=18 text_inset_x=12 text_inset_y=4
 assert_ui label_fit_tab_context truncated=false
 assert_ui label_fit_tab_notes truncated=false
-# The bold run and the whole bold label are the same size on screen.
 assert_ui label_fit_bold_run h=56
 assert_ui label_fit_whole_bold h=56
 expect_text "BY IDENTITY, WHOLE LABEL"
@@ -20,7 +16,6 @@ click_ui label_fit_guides
 wait 0.3
 expect_text "Hide guides"
 
-# Widening the tabs is the fix the probe exists to check.
 click_ui label_fit_widen
 wait 0.4
 assert_ui label_fit_tab_long w=610 truncated=false text_width=387

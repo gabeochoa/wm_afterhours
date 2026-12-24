@@ -9,9 +9,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A code reader after its file picker closes. Closing rebuilds the search
-// and the hunk under new entities, and the return stack finds the same
-// control by identity while the search wrapper answers for its field.
 struct FocusReturnLab : ScreenSystem<UIContext<InputAction>> {
   std::string query = "focus return";
   int generation = 0;
@@ -36,9 +33,6 @@ struct FocusReturnLab : ScreenSystem<UIContext<InputAction>> {
 
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
-    // A close is applied before anything is built. Resolving it in the
-    // frame the old reader still rendered would spend the request on an
-    // entity that is about to be retired.
     if (picker_open && context.pressed(InputAction::MenuBack))
       close_requested = true;
     if (close_requested) {
@@ -91,8 +85,7 @@ struct FocusReturnLab : ScreenSystem<UIContext<InputAction>> {
                  {.bold = i == 1, .key = 100 + static_cast<int>(i)});
     }
 
-    // frame.panel ignores the pointer, and a focus region is meant to be
-    // clickable, so this one is built from the panel config directly.
+    // Panel config directly: frame.panel would ignore the pointer.
     auto code =
         div(context, mk(frame.root.ent(), 80),
             frame.panel_config(264, 140, 584, 540, "focus_return_code"));
@@ -115,8 +108,6 @@ struct FocusReturnLab : ScreenSystem<UIContext<InputAction>> {
                        .with_border(theme.control_border(), 1 * s)
                        .with_corner_radius(8 * s)
                        .with_debug_name("focus_search"));
-    // No control in the identity: the wrapper's debug name becomes it, so
-    // the field inside returns as "focus_search".
     bind_semantic_focus(search.ent(),
                         {.scope = "afterhours/focus.h", .region = "code"});
     if (seed_step == 0) {

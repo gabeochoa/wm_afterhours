@@ -9,8 +9,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// An editor whose tab strip the renderer can vouch for, over the release
-// notes it opens. A tab can sit inside its parent and still ellipsize.
 struct LabelFitLab : ScreenSystem<UIContext<InputAction>> {
   bool wide_tabs = false;
   bool guides = false;
@@ -113,15 +111,10 @@ struct LabelFitLab : ScreenSystem<UIContext<InputAction>> {
                 TextSpan{" NOW", theme.font, FontWeight::Regular},
             }));
     div(context, mk(frame.root.ent(), 401),
-        frame.layout(28, 470, 1088, 56)
+        line(470, 56, 38, "label_fit_whole_bold")
             .with_label("BY IDENTITY, WHOLE LABEL")
             .with_font("AtkinsonMock@bold", pixels(38 * s))
-            .with_text_inset(0.f)
-            .with_custom_text_color(theme.primary)
-            .with_alignment(TextAlignment::Left)
-            .with_text_overflow(TextOverflow::Clip)
-            .with_ignore_pointer_events()
-            .with_debug_name("label_fit_whole_bold"));
+            .with_custom_text_color(theme.primary));
     if (guides) {
       for (int i = 0; i < 2; ++i)
         div(context, mk(frame.root.ent(), 410 + i),

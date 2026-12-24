@@ -71,9 +71,7 @@ Json describe(Entity &entity, UIContext<InputAction> &context) {
   return data;
 }
 
-// A return token is an identity first and a handle second, so the audit
-// reports both. The handle alone reads -1 for exactly the rebuilt controls
-// the identity exists to find.
+// Identity first: the handle reads -1 for rebuilt controls.
 void describe_restore(Json &entry, const FocusReturnToken &token) {
   auto target = UICollectionHolder::resolve(token.handle);
   entry["restore_focus"] = target.valid() ? target.asE().id : -1;

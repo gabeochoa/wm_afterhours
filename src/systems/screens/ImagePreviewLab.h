@@ -13,8 +13,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// An asset preview pane. Three containers stb cannot read share one
-// decoded-byte budget, so a fourth decode is refused until one is evicted.
 struct ImagePreviewLab : ScreenSystem<UIContext<InputAction>> {
   struct Preview {
     std::string title;
@@ -85,8 +83,6 @@ struct ImagePreviewLab : ScreenSystem<UIContext<InputAction>> {
       }
       previews.push_back(std::move(preview));
     }
-    // Exactly the first three. Guessing a round number would put the
-    // refusal somewhere the screen could not explain.
     budget = std::make_shared<afterhours::DecodedByteBudget>(
         std::max<size_t>(limit, 1));
     for (auto &preview : previews)
@@ -206,30 +202,30 @@ struct ImagePreviewLab : ScreenSystem<UIContext<InputAction>> {
             .with_ignore_pointer_events()
             .with_debug_name("image_preview_budget_fill"));
 
-    if (button(context, mk(frame.root.ent(), 810),
-               frame.layout(756, 562, 170, 44)
-                   .with_label("Evict AVIF")
-                   .with_font(frame.font, pixels(18 * s))
-                   .with_background(Theme::Usage::Secondary)
-                   .with_corner_radius(8 * s)
-                   .with_disabled(previews[1].evicted ||
-                                  previews[1].decoded.reserved_bytes == 0)
-                   .with_debug_name("image_preview_evict"))) {
+    const auto action = [&](int id, const char *label, float x, float w,
+                            bool primary, bool disabled, const char *name) {
+      return button(context, mk(frame.root.ent(), id),
+                    frame.layout(x, 562, w, 44)
+                        .with_label(label)
+                        .with_font(frame.font, pixels(18 * s))
+                        .with_background(primary ? Theme::Usage::Primary
+                                                 : Theme::Usage::Secondary)
+                        .with_corner_radius(8 * s)
+                        .with_disabled(disabled)
+                        .with_debug_name(name));
+    };
+    if (action(810, "Evict AVIF", 756, 170, false,
+               previews[1].evicted || previews[1].decoded.reserved_bytes == 0,
+               "image_preview_evict")) {
       previews[1].decoded.reset();
       if (previews[1].texture.id != 0)
         afterhours::unload_texture(previews[1].texture);
       previews[1].evicted = true;
       status = "AVIF evicted. The fourth decode has room now.";
     }
-    if (button(context, mk(frame.root.ent(), 811),
-               frame.layout(942, 562, 182, 44)
-                   .with_label("Retry WebP")
-                   .with_font(frame.font, pixels(18 * s))
-                   .with_background(Theme::Usage::Primary)
-                   .with_corner_radius(8 * s)
-                   .with_disabled(previews[3].status ==
-                                  afterhours::ImageDecodeStatus::Ok)
-                   .with_debug_name("image_preview_retry"))) {
+    if (action(811, "Retry WebP", 942, 182, true,
+               previews[3].status == afterhours::ImageDecodeStatus::Ok,
+               "image_preview_retry")) {
       decode(previews[3]);
       status = previews[3].status == afterhours::ImageDecodeStatus::Ok
                    ? "Fourth preview decoded"

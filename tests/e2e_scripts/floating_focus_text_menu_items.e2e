@@ -1,6 +1,3 @@
-# The branch menu is open in the baseline: a destructive Delete in the
-# theme error colour, a caller-drawn commit row at its own height, and
-# names a script can keep using after the menu grows a row above them.
 goto_screen menu_items_lab
 resize 1280 720
 wait 0.5
@@ -9,14 +6,11 @@ expect_text "Menu items"
 expect_text "Delete branch"
 expect_text "Return focus by identity"
 expect_text "HEAD"
-# Sage error is #a01919. The custom row is 72 tall where the rest are 46,
-# and it kept its label as the accessible name.
 assert_ui menu_delete_branch fg=#a01919ff h=46
 assert_ui menu_latest_commit h=72 accessible_name="Latest commit: Return focus by identity"
 assert_ui menu_force_push h=46
 screenshot floating_focus_text_menu_items
 
-# The caller-drawn row is still a button underneath.
 click_ui menu_latest_commit
 wait 0.3
 expect_text "Opened f140479"
@@ -28,7 +22,6 @@ click_ui menu_track_upstream
 wait 0.3
 expect_text "tracks its upstream"
 
-# Pull now sits above Delete. Deleting by name still finds Delete.
 click_ui menu_items_reopen
 wait 0.3
 expect_text "Pull"

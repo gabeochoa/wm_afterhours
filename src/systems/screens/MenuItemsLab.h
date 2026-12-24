@@ -9,8 +9,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// A branch menu with the rows a plain label could not express: a destructive
-// Delete, a commit the caller draws at its own height, and stable names.
 struct MenuItemsLab : ScreenSystem<UIContext<InputAction>> {
   struct Branch {
     std::string name;
@@ -118,8 +116,9 @@ struct MenuItemsLab : ScreenSystem<UIContext<InputAction>> {
     }
     selected = std::min(selected, branches.size() - 1);
 
-    MenuItem checkout{.label = "Checkout branch", .shortcut = "Return"};
-    checkout.debug_name = "menu_checkout_branch";
+    MenuItem checkout{.label = "Checkout branch",
+                      .shortcut = "Return",
+                      .debug_name = "menu_checkout_branch"};
     MenuItem commit;
     commit.label = "Latest commit: Return focus by identity";
     commit.debug_name = "menu_latest_commit";
@@ -153,14 +152,14 @@ struct MenuItemsLab : ScreenSystem<UIContext<InputAction>> {
     };
     MenuItem track = MenuItem::check("Track upstream", tracking);
     track.debug_name = "menu_track_upstream";
-    MenuItem pull{.label = "Pull", .shortcut = "Cmd+P"};
-    pull.debug_name = "menu_pull";
-    MenuItem rename{.label = "Rename branch…", .shortcut = "F2"};
-    rename.debug_name = "menu_rename_branch";
+    MenuItem pull{.label = "Pull", .shortcut = "Cmd+P", .debug_name = "menu_pull"};
+    MenuItem rename{.label = "Rename branch…",
+                    .shortcut = "F2",
+                    .debug_name = "menu_rename_branch"};
     MenuItem remove = MenuItem::destructive_item("Delete branch…", "Cmd+Del");
     remove.debug_name = "menu_delete_branch";
-    MenuItem force{.label = "Force push", .disabled = true};
-    force.debug_name = "menu_force_push";
+    MenuItem force{
+        .label = "Force push", .disabled = true, .debug_name = "menu_force_push"};
 
     std::vector<MenuItem> items{checkout, commit, track};
     if (tracking)
@@ -170,8 +169,7 @@ struct MenuItemsLab : ScreenSystem<UIContext<InputAction>> {
     items.push_back(remove);
     items.push_back(force);
 
-    // No custom hover on the menu config: it would replace the destructive
-    // row's own error-tinted hover.
+    // No custom hover: it would replace the destructive row's.
     const int picked =
         context_menu(context, mk(frame.root.ent(), 900), items,
                      Vector2Type{(frame.origin_x + menu_x) * s,

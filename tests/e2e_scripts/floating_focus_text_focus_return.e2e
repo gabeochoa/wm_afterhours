@@ -1,11 +1,3 @@
-# The screen seeds a real cycle: focus search, push the return, open the
-# picker, then close it while rebuilding the search and hunk under new
-# entities. expect_focused asks through has_focus, so naming the wrapper
-# also proves the wrapper answers for the field that holds focus.
-#
-# The 130-frame waits are the retire grace. An unbuilt widget lives
-# another 90 frames, and expect_focused resolves names at any visibility,
-# so the old and new search both answer to focus_search until then.
 goto_screen focus_return_lab
 resize 1280 720
 wait_frames 130
@@ -19,13 +11,11 @@ assert_ui focus_return_row_3 text="yes"
 assert_ui focus_return_row_4 text="not focused"
 screenshot floating_focus_text_focus_return
 
-# Typing goes to the rebuilt field, not to the entity that was retired.
 key END
 type "!"
 wait 0.3
 expect_input_text focus_search "focus return!"
 
-# The same cycle from the hunk, closed with Escape.
 click_ui focus_picker_from_hunk
 wait 0.4
 expect_text "Open file"
@@ -37,7 +27,6 @@ expect_focused focus_hunk
 expect_text "focus in hunk"
 assert_ui focus_return_row_0 text="not focused"
 
-# And back to search, closed by choosing a file this time.
 click_ui focus_picker_from_search
 wait 0.4
 click_ui focus_picker_choice_1

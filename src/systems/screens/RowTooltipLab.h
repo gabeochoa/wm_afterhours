@@ -9,8 +9,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Changed files where the tooltip lives on the row and the path that
-// ellipsized is a child. Fitting rows stay quiet on their own.
 struct RowTooltipLab : ScreenSystem<UIContext<InputAction>> {
   int selected = 1;
   bool seeded_focus = false;
@@ -85,8 +83,6 @@ struct RowTooltipLab : ScreenSystem<UIContext<InputAction>> {
                   .with_text_overflow(TextOverflow::Ellipsis)
                   .with_ignore_pointer_events()
                   .with_debug_name(std::format("{}_label", ROWS[i].name)));
-      // The hash row's tooltip is not its label, so it has to say which
-      // label decides.
       if (ROWS[i].explicit_label)
         set_tooltip_label(row.ent(), label.id());
       div(context, mk(row.ent(), 1),
@@ -101,8 +97,6 @@ struct RowTooltipLab : ScreenSystem<UIContext<InputAction>> {
         status = std::format("{} selected", ROWS[i].path);
       }
       if (!seeded_focus && i == 1) {
-        // Keyboard focus shows the tooltip without a pointer, which is
-        // also how a baseline can hold one.
         context.set_focus(row.id());
         seeded_focus = true;
       }
