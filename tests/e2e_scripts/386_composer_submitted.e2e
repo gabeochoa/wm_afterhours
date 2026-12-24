@@ -1,5 +1,3 @@
-# ElementResult::changed() and submitted(), read in the frame's own scope.
-# Shift+Enter is an edit; Enter is the submit.
 goto_screen composer_lab
 resize 1280 720
 wait 0.5

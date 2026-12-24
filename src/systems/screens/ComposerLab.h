@@ -101,8 +101,6 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
         }));
     auto sent = text_area(context, mk(root.ent()), composer,
                           field_config(186, 28, "cl_composer").with_auto_grow().with_max_lines(5).with_submit_on_enter());
-    // The result, in this frame's scope, rather than a listener parked on
-    // the entity: changed() for an edit, submitted() for Enter.
     if (sent.changed()) last_event = "changed";
     if (sent.submitted()) {
       last_submitted = composer;
