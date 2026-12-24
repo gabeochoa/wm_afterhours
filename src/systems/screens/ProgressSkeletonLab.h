@@ -6,10 +6,6 @@
 
 namespace progress_motion = afterhours::motion;
 
-// Progress that admits what it knows. A changed value tweens to the truth, an
-// unknown one sweeps instead of printing a percentage, and a skeleton holds
-// the layout still until the content lands. The hold button is the same idea
-// in reverse: the fill is a timer the person controls.
 struct ProgressSkeletonLab
     : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
   float value = 0.2f;
@@ -44,6 +40,14 @@ struct ProgressSkeletonLab
       return mk(frame.root.ent(), ScreenFrame::identity(name, {}));
     };
 
+    const auto ring = [&](float x, float value, const char *name, auto finish) {
+      auto cfg = config(x, 282, 92, 92, name)
+                     .with_background(Theme::Usage::Primary)
+                     .with_border(theme.secondary, 10.f);
+      finish(cfg);
+      circular_progress(context, mk_name(name), value, cfg);
+    };
+
     const auto action = lab::header(
         frame, "Progress and skeletons",
         "Tweened values, honest unknowns, placeholders and a hold button.",
@@ -68,31 +72,22 @@ struct ProgressSkeletonLab
                {.muted = true});
     progress_bar(context, mk_name("ps_bar_plain"), value,
                  config(20, 298, 360, 34, "ps_bar_plain"));
-    circular_progress(context, mk_name("ps_ring"), value,
-                      config(430, 282, 92, 92, "ps_ring")
-                          .with_background(Theme::Usage::Primary)
-                          .with_border(theme.secondary, 10.f)
-                          .with_value_motion(0.9f));
+    ring(430, value, "ps_ring",
+         [](ComponentConfig &c) { c.with_value_motion(0.9f); });
     frame.text("ring, same tween", 410, 378, 134, 20, 14, {.muted = true});
 
-    // No percentage on either of these, because nobody has one to print.
     panel({580, 136, 564, 270}, "Unknown stays unknown", "ps_indeterminate");
     frame.text("A segment sweeps the track.", 600, 190, 400, 20, 15,
                {.muted = true});
     progress_bar(context, mk_name("ps_sweep"), 0.5f,
                  config(600, 218, 524, 34, "ps_sweep")
                      .with_indeterminate(1.4f));
-    circular_progress(context, mk_name("ps_sweep_ring"), 0.5f,
-                      config(600, 282, 92, 92, "ps_sweep_ring")
-                          .with_background(Theme::Usage::Primary)
-                          .with_border(theme.secondary, 10.f)
-                          .with_indeterminate(1.4f));
+    ring(600, 0.5f, "ps_sweep_ring",
+         [](ComponentConfig &c) { c.with_indeterminate(1.4f); });
     frame.text("A quarter arc keeps turning, including under reduced "
                "motion. It's the information.",
                720, 308, 390, 44, 15, {.muted = true});
 
-    // The skeleton blocks and the loaded card share their geometry, so
-    // landing content doesn't move the layout.
     panel({0, 420, 564, 272}, "Skeletons hold the layout", "ps_skeletons");
     if (frame.button(loaded ? "Back to loading" : "Finish loading", 380, 430,
                      164,
@@ -118,14 +113,14 @@ struct ProgressSkeletonLab
                config(20, 488, 88, 88, "ps_avatar")
                    .with_corner_radius(44 * s),
                1.4f);
-      skeleton(context, mk_name("ps_line_name"),
-               config(132, 492, 240, 28, "ps_line_name"), 1.4f);
-      skeleton(context, mk_name("ps_line_sub"),
-               config(132, 532, 360, 20, "ps_line_sub"), 1.4f);
-      skeleton(context, mk_name("ps_line_body"),
-               config(20, 600, 524, 20, "ps_line_body"), 1.4f);
-      skeleton(context, mk_name("ps_line_body_2"),
-               config(20, 632, 430, 20, "ps_line_body_2"), 1.4f);
+      for (const auto &[x, y, w, h, name] :
+           std::initializer_list<std::tuple<float, float, float, float,
+                                            const char *>>{
+               {132, 492, 240, 28, "ps_line_name"},
+               {132, 532, 360, 20, "ps_line_sub"},
+               {20, 600, 524, 20, "ps_line_body"},
+               {20, 632, 430, 20, "ps_line_body_2"}})
+        skeleton(context, mk_name(name), config(x, y, w, h, name), 1.4f);
       frame.text(reduced ? "Reduced motion: plain blocks, no shimmer."
                          : "A soft band travels each block.",
                  20, 664, 400, 20, 14,

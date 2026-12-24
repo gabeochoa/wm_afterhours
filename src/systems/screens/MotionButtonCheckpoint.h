@@ -44,8 +44,7 @@ struct MotionButtonCheckpoint : ScreenSystem<UIContext<InputAction>> {
                           .with_custom_background(coral).with_font("AtkinsonMock", pixels(24 * s))
                           .with_custom_text_color(ink).with_corner_radius(16 * s).with_debug_name("motion_btn")
                           .with(um::on_appear({.translate_y = {24.f * s, 0.f}, .opacity = {0.f, 1.f}}, motion::Spring::gentle(), 0.1f))
-                          // This checkpoint means the focus scale, so it takes the raw
-                          // rule; on_focus now strips transforms.
+                          // Raw focus rule: on_focus now strips transforms.
                           .with(um::MotionRule{um::MotionTrigger::Focus, {.scale = 1.03f}, motion::Spring::snappy()})
                           .with(um::on_hover({.scale = 1.05f, .translate_y = -4.f * s}))
                           .with(um::on_press({.scale = 0.92f})));
