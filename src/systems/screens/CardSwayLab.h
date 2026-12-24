@@ -4,15 +4,12 @@
 #include <afterhours/src/plugins/house_of_cards.h>
 #include <cmath>
 #include <format>
+#include <tuple>
 
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 namespace hoc = afterhours::house_of_cards;
 
-// The same grove of tree cards at two stated sway times. Phase comes
-// from where each card stands, so stepping the clock is the only thing
-// that moves the crowns and a capture at the stated phase repeats
-// exactly. Shadows are blobs, and the lab says so.
 struct CardSwayLab : ScreenSystem<UIContext<InputAction>> {
   hoc::Cards cards;
   std::vector<MatrixType> left;
@@ -72,12 +69,7 @@ struct CardSwayLab : ScreenSystem<UIContext<InputAction>> {
   }
 
   void render_scene(const Theme &theme) {
-    afterhours::Camera3D camera{};
-    camera.position = {0.f, 6.f, 19.f};
-    camera.target = {0.f, 2.5f, -4.f};
-    camera.up = {0.f, 1.f, 0.f};
-    camera.fovy = 50.f;
-    camera.projection = raylib::CAMERA_PERSPECTIVE;
+    const afterhours::Camera3D camera{{0.f, 6.f, 19.f}, {0.f, 2.5f, -4.f}, {0.f, 1.f, 0.f}, 50.f, raylib::CAMERA_PERSPECTIVE};
     viewport.render(camera, model_lab::sky(theme), [&] {
       afterhours::draw_plane({0.f, 0.f, -4.f}, {80.f, 60.f},
                              model_lab::ground(theme));
@@ -144,18 +136,15 @@ struct CardSwayLab : ScreenSystem<UIContext<InputAction>> {
             .with_custom_background(frame.theme.surface)
             .with_ignore_pointer_events()
             .with_debug_name("card_sway_divider"));
-    frame.text(std::format("t = {:.1f} s", left_time()), 120,
-               model_lab::CONTENT_Y + 14, 160, 26, 18,
-               {.name = "card_sway_left_label",
-                .bold = true,
-                .color = frame.theme.darkfont,
-                .alignment = TextAlignment::Center});
-    frame.text(std::format("t = {:.1f} s", right_time()), 520,
-               model_lab::CONTENT_Y + 14, 160, 26, 18,
-               {.name = "card_sway_right_label",
-                .bold = true,
-                .color = frame.theme.darkfont,
-                .alignment = TextAlignment::Center});
+    for (const auto &[time, x, name] : std::array{
+             std::tuple{left_time(), 120.f, "card_sway_left_label"},
+             std::tuple{right_time(), 520.f, "card_sway_right_label"}})
+      frame.text(std::format("t = {:.1f} s", time), x,
+                 model_lab::CONTENT_Y + 14, 160, 26, 18,
+                 {.name = name,
+                  .bold = true,
+                  .color = frame.theme.darkfont,
+                  .alignment = TextAlignment::Center});
 
     frame.text(
         std::format("Phase: {:.1f} s / {:.1f} s", left_time(), right_time()), x,

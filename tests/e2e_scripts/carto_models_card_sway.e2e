@@ -1,5 +1,3 @@
-# The phase is stated and only the button moves it, so a capture at
-# 1.3 s / 3.9 s repeats exactly.
 goto_screen card_sway_lab
 resize 1280 720
 wait 0.5
