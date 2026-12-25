@@ -64,6 +64,15 @@ static void configure_validation() {
   config.highlight_violations = true; // Draw red borders on violations
 }
 
+static bool focused_slider_claims_page_keys() {
+  auto *ctx =
+      afterhours::EntityHelper::get_singleton_cmp<UIContext<InputAction>>();
+  if (!ctx)
+    return false;
+  auto focused = afterhours::ui::UICollectionHolder::getEntityForID(ctx->focus_id);
+  return focused.valid() && focused.asE().has<afterhours::ui::HasSliderState>();
+}
+
 #ifdef AFTER_HOURS_ENABLE_MCP
 #include "engine/input_injector.h"
 #include <afterhours/src/plugins/mcp_server.h>
@@ -589,12 +598,13 @@ void run_screen_demo(const std::string &screen_name, bool /* hold_on_end */,
 #endif
 
     // Screen navigation: . or PageDown = next, , or PageUp = previous
-    if (!navigator->visible && !afterhours::modal::is_active() && (afterhours::input::is_key_pressed(raylib::KEY_PAGE_DOWN) ||
+    const bool slider_claims_page = focused_slider_claims_page_keys();
+    if (!navigator->visible && !afterhours::modal::is_active() && ((!slider_claims_page && afterhours::input::is_key_pressed(raylib::KEY_PAGE_DOWN)) ||
         afterhours::input::is_key_pressed(raylib::KEY_PERIOD))) {
       current_screen_index = (current_screen_index + 1) % screen_names.size();
       load_screen(current_screen_index);
     }
-    if (!navigator->visible && !afterhours::modal::is_active() && (afterhours::input::is_key_pressed(raylib::KEY_PAGE_UP) ||
+    if (!navigator->visible && !afterhours::modal::is_active() && ((!slider_claims_page && afterhours::input::is_key_pressed(raylib::KEY_PAGE_UP)) ||
         afterhours::input::is_key_pressed(raylib::KEY_COMMA))) {
       current_screen_index = static_cast<int>(
           (current_screen_index - 1 + static_cast<int>(screen_names.size())) %
@@ -1094,13 +1104,16 @@ int run_e2e_tests(const e2e::E2EArgs &args,
     // Screen navigation via test input (AFTER E2E commands are processed)
     // Check the afterhours input_injector since E2E handlers use that
     namespace ah_input = afterhours::testing::input_injector;
-    if (!navigator->visible && !afterhours::modal::is_active() && (ah_input::consume_press(afterhours::keys::PAGE_DOWN) ||
+    const bool slider_claims_page = focused_slider_claims_page_keys();
+    const bool page_down = ah_input::consume_press(afterhours::keys::PAGE_DOWN);
+    const bool page_up = ah_input::consume_press(afterhours::keys::PAGE_UP);
+    if (!navigator->visible && !afterhours::modal::is_active() && ((page_down && !slider_claims_page) ||
         ah_input::consume_press(afterhours::keys::PERIOD))) {
       current_screen_index =
           (current_screen_index + 1) % static_cast<int>(screen_names.size());
       load_screen(current_screen_index);
     }
-    if (!navigator->visible && !afterhours::modal::is_active() && (ah_input::consume_press(afterhours::keys::PAGE_UP) ||
+    if (!navigator->visible && !afterhours::modal::is_active() && ((page_up && !slider_claims_page) ||
         ah_input::consume_press(afterhours::keys::COMMA))) {
       current_screen_index =
           (current_screen_index - 1 + static_cast<int>(screen_names.size())) %
