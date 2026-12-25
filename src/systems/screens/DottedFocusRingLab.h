@@ -16,7 +16,7 @@ struct DottedFocusRingLab : ScreenSystem<UIContext<InputAction>> {
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
     auto theme = theme_presets::neon_dark();
-    theme.focus_ring_offset = 6.f; // inside, where the classic rect lives
+    theme.focus_ring_offset = 6.f;
     auto frame = begin_screen(context, entity, theme,
                               ScreenOptions{.bg_name = "dotted_focus_bg",
                                             .centered_stage = true,

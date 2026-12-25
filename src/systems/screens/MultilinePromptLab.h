@@ -96,7 +96,6 @@ struct MultilinePromptLab : ScreenSystem<UIContext<InputAction>> {
     frame.flow_text(notes.ent(), saved_note, 348, 17,
                     {.name = "multiline_prompt_saved_note", .muted = true});
 
-    // Only width named: height comes from the requested lines.
     const auto dialog = [&](float width, int lines) {
       return afterhours::DialogConfig{}
           .with_width(h720(width))
