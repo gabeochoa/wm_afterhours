@@ -132,7 +132,6 @@ struct MultiLineTextLab : ScreenSystem<UIContext<InputAction>> {
             afterhours::draw_line_ex({r.x, r.y + r.height}, {r.x + r.width, r.y + r.height}, s, muted);
           }));
       label(37, "7 / Tight bubbles / 24px type", 704, 470, 528, 22);
-      // Tight boxes shave/cut lines; a line past the box is dropped.
       const auto tight = [&](int id, float x, float w, float h,
                              std::vector<TextSpan> spans, const char *bubble,
                              const char *name) {
