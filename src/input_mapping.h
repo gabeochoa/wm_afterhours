@@ -40,6 +40,9 @@ enum class InputAction {
   ToggleProfiler,
   ToggleTerminal,
   TerminalDemoJump,
+  // At the end, so the actions before them keep their numbers.
+  ValueUp,
+  ValueDown,
 };
 
 inline int to_int(InputAction action) { return static_cast<int>(action); }
@@ -202,6 +205,10 @@ inline auto get_mapping() {
   mapping[to_int(InputAction::ToggleTerminal)] = {raylib::KEY_F2};
   mapping[to_int(InputAction::TerminalDemoJump)] = {raylib::KEY_SPACE};
 
+  // Brackets: game.cpp already spends Page Up/Down on screen changes.
+  mapping[to_int(InputAction::ValueUp)] = {raylib::KEY_RIGHT_BRACKET};
+  mapping[to_int(InputAction::ValueDown)] = {raylib::KEY_LEFT_BRACKET};
+
   return mapping;
 }
 
@@ -209,6 +216,20 @@ inline auto get_layered_mapping() {
   auto terminal = get_mapping();
   terminal.erase(to_int(InputAction::TerminalDemoJump));
   terminal.erase(to_int(InputAction::ToggleProfiler));
+  terminal.erase(to_int(InputAction::ValueUp));
+  terminal.erase(to_int(InputAction::ValueDown));
   return std::map<InputLayer, std::map<int, input::ValidInputs>>{
       {InputLayer::App, get_mapping()}, {InputLayer::Terminal, std::move(terminal)}};
+}
+
+// The loop can't see layered mappings; value-key screens call this.
+inline void refresh_layered_value_actions(
+    afterhours::ui::UIContext<InputAction> &context) {
+  const auto *mapping = afterhours::EntityHelper::get_singleton_cmp<
+      afterhours::ProvidesLayeredInputMapping<InputLayer>>();
+  if (!mapping)
+    return;
+  const auto layer = mapping->layers.find(mapping->active_layer);
+  if (layer != mapping->layers.end())
+    context.refresh_value_actions(layer->second);
 }

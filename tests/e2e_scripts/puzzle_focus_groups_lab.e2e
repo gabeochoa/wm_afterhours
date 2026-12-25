@@ -1,0 +1,87 @@
+goto_screen puzzle_focus_groups_lab
+resize 1280 720
+wait 0.4
+mouse_move 20 20
+wait 0.2
+
+expect_text "Focus groups"
+expect_text "Focus: Lighthouse at dusk"
+expect_focused puzzle_focus_lighthouse
+assert_ui puzzle_focus_lighthouse x=88 y=212 w=328 h=56
+assert_ui puzzle_focus_tray x=844 y=140 w=368 h=440
+assert_ui puzzle_focus_broadcast x=864 y=280 w=328 h=56
+assert_within_parents
+screenshot puzzle_focus_groups_lab_a
+
+key DOWN
+wait 0.2
+expect_focused puzzle_focus_harbour
+expect_text "Focus: Harbour in autumn"
+screenshot puzzle_focus_groups_lab_b
+key DOWN
+wait 0.2
+expect_focused puzzle_focus_market
+key DOWN
+wait 0.2
+expect_focused puzzle_focus_lighthouse
+key UP
+wait 0.2
+expect_focused puzzle_focus_market
+key DOWN
+wait 0.2
+key DOWN
+wait 0.2
+expect_focused puzzle_focus_harbour
+
+key TAB
+wait 0.2
+expect_focused puzzle_focus_option_0
+key DOWN
+wait 0.2
+expect_focused puzzle_focus_option_1
+key ENTER
+wait 0.2
+expect_text "Reduce motion: on"
+screenshot puzzle_focus_groups_lab_c
+
+key TAB
+wait 0.2
+expect_focused puzzle_focus_tray
+expect_text "Focus: Difficulty tray"
+screenshot puzzle_focus_groups_lab_d
+key TAB
+wait 0.2
+expect_focused puzzle_focus_harbour
+key SHIFT+TAB
+wait 0.2
+expect_focused puzzle_focus_tray
+
+mouse_move 1028 308
+wait 0.3
+expect_focused puzzle_focus_broadcast
+expect_text "Focus: Broadcast"
+expect_text "Difficulty: Broadcast"
+screenshot puzzle_focus_groups_lab_e
+key DOWN
+wait 0.2
+expect_focused puzzle_focus_live
+expect_text "Difficulty: Live"
+screenshot puzzle_focus_groups_lab_f
+
+mouse_move 1028 376
+wait 0.3
+expect_focused puzzle_focus_live
+mouse_move 1028 512
+wait 0.3
+expect_focused puzzle_focus_live
+expect_text "Difficulty: Live"
+
+key TAB
+wait 0.2
+expect_focused puzzle_focus_harbour
+assert_within_parents
+
+resize 1024 768
+wait 0.3
+assert_ui puzzle_focus_lighthouse w=262 h=45
+assert_within_parents
