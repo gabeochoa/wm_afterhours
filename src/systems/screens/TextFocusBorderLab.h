@@ -22,7 +22,7 @@ struct TextFocusBorderLab : ScreenSystem<UIContext<InputAction>> {
                      UIContext<InputAction> &context, float) override {
     auto theme = Theme{};
     apply_wm_defaults(theme);
-    theme.focus_ring_thickness = 0.f; // the border is under test
+    theme.focus_ring_thickness = 0.f;
     auto frame = begin_screen(
         context, entity, theme,
         ScreenOptions{

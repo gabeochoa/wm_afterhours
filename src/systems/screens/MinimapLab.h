@@ -153,7 +153,7 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
                         ? &doc.ent().get<HasScrollView>()
                         : nullptr;
     if (scroll) {
-      scroll->show_scrollbar = false; // the map is the bar here
+      scroll->show_scrollbar = false;
       if (opening_scroll) {
         opening_scroll = false;
         scroll->scroll_to({0, 592 * s});
