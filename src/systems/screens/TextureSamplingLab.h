@@ -39,7 +39,6 @@ struct TextureSamplingLab : ScreenSystem<UIContext<InputAction>> {
       return y % 64 < 5 ? theme.warning
                         : (x / 4) % 2 ? theme.primary : theme.font;
     });
-    // No filter named first: trilinear is what loading means now.
     isotropic = afterhours::OwnedTexture::from_rgba(atlas, 512, 512);
     anisotropic = afterhours::OwnedTexture::from_rgba(atlas, 512, 512);
     anisotropic.set_anisotropy(selected);
@@ -170,7 +169,6 @@ struct TextureSamplingLab : ScreenSystem<UIContext<InputAction>> {
       afterhours::RectangleType source;
       const char *name, *caption;
     };
-    // Repeat: five tiles of source, wrap survives the point filter.
     const std::array<Specimen, 3> specimens{{
         {point.handle, {0, 0, 16, 16}, "sampling_point", "16x16, nearest texel"},
         {bilinear.handle, {0, 0, 16, 16}, "sampling_bilinear", "16x16, blended"},
