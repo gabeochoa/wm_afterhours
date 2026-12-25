@@ -18,7 +18,7 @@ struct SpriteTextureLab : ScreenSystem<UIContext<InputAction>> {
   std::array<std::optional<afterhours::SpriteInk>, 5> readback;
   raylib::Texture2D gear{};
   bool loaded = false;
-  size_t selected = 2; // trophy: its ink sits well inside the cell
+  size_t selected = 2;
   size_t role = 1;
   bool styled_neighbors = true;
   std::vector<std::string> roles{"Healer", "Warrior", "Mage", "Rogue"};
@@ -185,7 +185,6 @@ struct SpriteTextureLab : ScreenSystem<UIContext<InputAction>> {
         {Align::Left, "Left (beside the box)"}};
     for (size_t i = 0; i < 4; ++i) {
       const float y = 190 + static_cast<float>(i) * 78;
-      // Caption is position_texture's answer, not a typed number.
       const auto placed = position_texture(
           gear, {48, 48}, {0, 0, 260, 48}, aligns[i].first);
       frame.text(std::format("{} - texture ends at {:.0f}px",

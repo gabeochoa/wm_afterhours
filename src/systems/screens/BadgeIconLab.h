@@ -47,7 +47,6 @@ struct BadgeIconLab : ScreenSystem<UIContext<InputAction>> {
                 "itself.",
                 {.title_name = "badge_icon_title"});
 
-    // Library default is 18 real px; scaled 24 here, tucked keeps default.
     const auto scaled = [&](const std::string &name) {
       return ComponentConfig{}
           .with_font("AtkinsonMock", pixels(14 * s))

@@ -12,7 +12,7 @@ using namespace afterhours::ui::imm;
 struct StoredResultsLab : ScreenSystem<UIContext<InputAction>> {
   int selected = 2;
   bool guest_present = true;
-  ElementResult guest; // kept across frames on purpose
+  ElementResult guest;
   ElementResult never_built;
   std::string last_clicked = "nothing yet";
 
