@@ -45,6 +45,13 @@
 #include <iostream>
 #include <thread>
 
+// last_action still names the key only when no scrolling view took it.
+static bool page_key_left_for_gallery(InputAction action) {
+  auto *ctx = afterhours::EntityHelper::get_singleton_cmp<
+      afterhours::ui::UIContext<InputAction>>();
+  return !ctx || ctx->last_action == action;
+}
+
 // Configure UI validation for design rule enforcement
 // Call this before running any screens
 static void configure_validation() {
@@ -588,19 +595,6 @@ void run_screen_demo(const std::string &screen_name, bool /* hold_on_end */,
     }
 #endif
 
-    // Screen navigation: . or PageDown = next, , or PageUp = previous
-    if (!navigator->visible && !afterhours::modal::is_active() && (afterhours::input::is_key_pressed(raylib::KEY_PAGE_DOWN) ||
-        afterhours::input::is_key_pressed(raylib::KEY_PERIOD))) {
-      current_screen_index = (current_screen_index + 1) % screen_names.size();
-      load_screen(current_screen_index);
-    }
-    if (!navigator->visible && !afterhours::modal::is_active() && (afterhours::input::is_key_pressed(raylib::KEY_PAGE_UP) ||
-        afterhours::input::is_key_pressed(raylib::KEY_COMMA))) {
-      current_screen_index = static_cast<int>(
-          (current_screen_index - 1 + static_cast<int>(screen_names.size())) %
-          static_cast<int>(screen_names.size()));
-      load_screen(current_screen_index);
-    }
     // Escape closes the window unless a modal, screen navigator, or
     // temporary layer (open dropdown/menu/focused text input) is active.
     const bool escape_pressed = !g_mcp_mode && afterhours::input::is_key_pressed(raylib::KEY_ESCAPE);
@@ -640,6 +634,24 @@ void run_screen_demo(const std::string &screen_name, bool /* hold_on_end */,
 #if AFTERHOURS_ENABLE_PROFILING
     afterhours::profiling::default_collector().end_frame();
 #endif
+
+    // After systems: a keyboard-scrolling view gets first claim on Page keys.
+    if (!navigator->visible && !afterhours::modal::is_active()) {
+      const bool next =
+          (afterhours::input::is_key_pressed(raylib::KEY_PAGE_DOWN) &&
+           page_key_left_for_gallery(InputAction::ScrollPageDown)) ||
+          afterhours::input::is_key_pressed(raylib::KEY_PERIOD);
+      const bool prev =
+          !next && ((afterhours::input::is_key_pressed(raylib::KEY_PAGE_UP) &&
+                     page_key_left_for_gallery(InputAction::ScrollPageUp)) ||
+                    afterhours::input::is_key_pressed(raylib::KEY_COMMA));
+      if (next || prev) {
+        const int count = static_cast<int>(screen_names.size());
+        current_screen_index =
+            (current_screen_index + (next ? 1 : count - 1)) % count;
+        load_screen(current_screen_index);
+      }
+    }
 
 #ifdef AFTER_HOURS_ENABLE_MCP
     if (g_mcp_mode) {
@@ -1094,18 +1106,24 @@ int run_e2e_tests(const e2e::E2EArgs &args,
     // Screen navigation via test input (AFTER E2E commands are processed)
     // Check the afterhours input_injector since E2E handlers use that
     namespace ah_input = afterhours::testing::input_injector;
-    if (!navigator->visible && !afterhours::modal::is_active() && (ah_input::consume_press(afterhours::keys::PAGE_DOWN) ||
-        ah_input::consume_press(afterhours::keys::PERIOD))) {
-      current_screen_index =
-          (current_screen_index + 1) % static_cast<int>(screen_names.size());
-      load_screen(current_screen_index);
-    }
-    if (!navigator->visible && !afterhours::modal::is_active() && (ah_input::consume_press(afterhours::keys::PAGE_UP) ||
-        ah_input::consume_press(afterhours::keys::COMMA))) {
-      current_screen_index =
-          (current_screen_index - 1 + static_cast<int>(screen_names.size())) %
-          static_cast<int>(screen_names.size());
-      load_screen(current_screen_index);
+    if (!navigator->visible && !afterhours::modal::is_active()) {
+      const bool page_down =
+          ah_input::consume_press(afterhours::keys::PAGE_DOWN) &&
+          page_key_left_for_gallery(InputAction::ScrollPageDown);
+      const bool page_up =
+          ah_input::consume_press(afterhours::keys::PAGE_UP) &&
+          page_key_left_for_gallery(InputAction::ScrollPageUp);
+      // Page presses are consumed either way; only an untaken one cycles.
+      const bool next =
+          page_down || ah_input::consume_press(afterhours::keys::PERIOD);
+      const bool prev =
+          !next && (page_up || ah_input::consume_press(afterhours::keys::COMMA));
+      if (next || prev) {
+        const int count = static_cast<int>(screen_names.size());
+        current_screen_index =
+            (current_screen_index + (next ? 1 : count - 1)) % count;
+        load_screen(current_screen_index);
+      }
     }
 
     if (!afterhours::modal::is_active() && ah_input::consume_press(afterhours::keys::GRAVE)) {

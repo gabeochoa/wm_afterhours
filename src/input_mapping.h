@@ -18,6 +18,10 @@ enum class InputAction {
   PauseButton,
   ToggleUIDebug,
   ToggleUILayoutDebug,
+  ScrollPageUp,
+  ScrollPageDown,
+  ScrollHome,
+  ScrollEnd,
   // Text editing actions
   TextBackspace,
   TextDelete,
@@ -109,6 +113,11 @@ inline auto get_mapping() {
   mapping[to_int(InputAction::ToggleUILayoutDebug)] = {
       raylib::KEY_EQUAL,
   };
+
+  mapping[to_int(InputAction::ScrollPageUp)] = {raylib::KEY_PAGE_UP};
+  mapping[to_int(InputAction::ScrollPageDown)] = {raylib::KEY_PAGE_DOWN};
+  mapping[to_int(InputAction::ScrollHome)] = {raylib::KEY_HOME};
+  mapping[to_int(InputAction::ScrollEnd)] = {raylib::KEY_END};
 
   // Text editing
   mapping[to_int(InputAction::TextBackspace)] = {

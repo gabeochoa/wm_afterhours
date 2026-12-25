@@ -163,7 +163,7 @@ struct FormsGallery : ScreenSystem<UIContext<InputAction>> {
         .with_overflow(Overflow::Scroll, Axis::Y)
         .with_debug_name("forms_options"));
     auto &scroll = options.ent().get<HasScrollView>();
-    scroll.scroll_speed = 32 * s;
+    scroll.scroll_speed = pixels(32 * s);
     scroll.scrollbar_thickness = pixels(8 * s);
     scroll.scrollbar_track_color = afterhours::Color{55, 76, 95, 255};
     scroll.scrollbar_thumb_color = afterhours::Color{180, 205, 222, 255};
