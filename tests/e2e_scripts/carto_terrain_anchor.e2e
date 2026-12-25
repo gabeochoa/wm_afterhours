@@ -1,0 +1,27 @@
+goto_screen world_anchor_lab
+resize 1280 720
+wait 0.4
+expect_text "Placed by the world"
+expect_text "Cottage base 1.78 m"
+expect_text "5 steps"
+expect_text "Boat -0.50 m"
+expect_text "Bird 7.0 m up"
+expect_text "A boat anchor inland answers nothing"
+assert_ui anchor_viewport w=1144 h=432
+assert_within_parents
+screenshot world_anchor_lab
+
+click_ui anchor_water
+wait 0.3
+expect_text "Boat 0.15 m"
+expect_text "Cottage base 1.78 m"
+expect_no_text "Boat -0.50 m"
+assert_within_parents
+screenshot world_anchor_lab_high_water
+
+click_ui anchor_water
+wait 0.3
+expect_text "Boat -0.50 m"
+resize 1024 768
+wait 0.3
+assert_within_parents
