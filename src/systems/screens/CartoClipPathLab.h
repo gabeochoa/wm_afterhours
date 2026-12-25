@@ -135,7 +135,6 @@ struct CartoClipPathLab : ScreenSystem<UIContext<InputAction>> {
                      "carto_clip_journal"))
       ++opens;
 
-    // Concave: ear clipping keeps the notch, a fan would fill it.
     auto sign = div(context, mk(frame.root.ent(), 9701),
                     frame.layout(68, 592, 360, 82)
                         .with_custom_background(frame.theme.accent)

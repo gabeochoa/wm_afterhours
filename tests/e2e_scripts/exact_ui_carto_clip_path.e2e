@@ -14,7 +14,6 @@ click_ui carto_clip_flag
 wait 0.3
 expect_text "Flags planted: 1"
 
-# Inside layout rect but clipped away; scissor-only would let it through.
 click 791 524
 wait 0.3
 expect_text "Journal opened 0 times"
