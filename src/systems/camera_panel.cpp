@@ -62,4 +62,4 @@ long render(model_panel::Panel &panel, float zoom, Vector2Type target,
   return bar;
 }
 
-} // namespace camera_panel
+}

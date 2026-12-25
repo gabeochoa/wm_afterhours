@@ -8,4 +8,4 @@ namespace camera_panel {
 long render(model_panel::Panel &panel, float zoom, Vector2Type target,
             const afterhours::ui::Theme &theme);
 
-} // namespace camera_panel
+}

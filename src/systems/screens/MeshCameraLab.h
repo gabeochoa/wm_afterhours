@@ -15,7 +15,7 @@ struct MeshCameraLab : ScreenSystem<UIContext<InputAction>> {
   bool loaded = false;
   bool ready = false;
   bool camera_dirty = true;
-  int camera_state = 0; // zoomed, panned, pulled back
+  int camera_state = 0;
   model_panel::Panel levels[3], arch_panel, camera_one, camera_live;
   int triangles[3] = {0, 0, 0};
   afterhours::ModelRayHit pillar{}, opening{}, other_pillar{}, low_pillar{};
