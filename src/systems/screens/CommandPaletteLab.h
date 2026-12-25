@@ -129,7 +129,7 @@ struct CommandPaletteLab : ScreenSystem<UIContext<InputAction>> {
         "By six the harbor lights were on, though the sky stayed pale.",
         "She wrote the count in pencil, in the margin of last week's list.",
         "A harbor seal surfaced beside the fuel dock and watched her work.",
-        "", // the spelling line, whose words a command can fix
+        "",
         "Tomas arrived with coffee and the keys to the smaller boat.",
         "He said the harbor master wanted the channel markers checked.",
         "They cast off slowly, because the tide was doing most of the work.",

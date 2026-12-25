@@ -11,7 +11,7 @@ using namespace afterhours::ui::imm;
 struct MixedMenuMarkLab : ScreenSystem<UIContext<InputAction>> {
   enum class Italic { None, Mixed, All };
 
-  bool menu_open = true; // through the menu's own state
+  bool menu_open = true;
   bool bold = true;
   Italic italic = Italic::Mixed;
   bool underline = false;
