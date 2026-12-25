@@ -1,0 +1,32 @@
+goto_screen document_spans_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Document spans"
+expect_text "Plant after the last frost"
+expect_text "Wait until the soil has held ten degrees"
+expect_text "tide and frost table"
+expect_text "Editor's notes"
+assert_ui document_spans_page x=68 y=112 w=1144 h=584
+assert_ui document_spans_opening x=108 y=238 w=772 h=129
+assert_ui document_spans_glasshouse y=383 h=75
+assert_ui document_spans_frost h=51
+assert_ui document_spans_closing h=46
+assert_ui document_spans_price y=602 h=39
+assert_within_parents
+screenshot document_spans_lab_a
+
+resize 1600 720
+wait 0.4
+assert_ui document_spans_page w=1464
+assert_ui document_spans_opening w=1092 h=106
+assert_ui document_spans_glasshouse y=360 h=50
+assert_ui document_spans_closing h=23
+assert_within_parents
+screenshot document_spans_lab_b
+
+resize 1024 768
+wait 0.3
+assert_ui document_spans_opening x=86 y=190 w=618 h=103
+assert_within_parents
+resize 1280 720
