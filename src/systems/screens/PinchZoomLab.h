@@ -94,7 +94,7 @@ struct PinchZoomLab : ScreenSystem<UIContext<InputAction>> {
                      : rotation_at_start + turn.cumulative;
     }
     if (afterhours::input::smart_magnify()) {
-      zoom = 1.8f; // the square, fitted to the stage with a margin
+      zoom = 1.8f;
       pan_x = pan_y = 0.f;
       last_discrete = "smart magnify";
     }
