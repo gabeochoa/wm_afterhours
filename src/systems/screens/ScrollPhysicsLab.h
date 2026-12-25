@@ -8,7 +8,6 @@
 using namespace afterhours::ui;
 using namespace afterhours::ui::imm;
 
-// Peak/stretch are remembered: both are over before a screenshot.
 struct ScrollPhysicsLab : ScreenSystem<UIContext<InputAction>> {
   float hook_progress = 0.f;
   int entered = 0;

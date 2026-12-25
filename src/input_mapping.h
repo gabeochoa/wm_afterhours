@@ -18,7 +18,6 @@ enum class InputAction {
   PauseButton,
   ToggleUIDebug,
   ToggleUILayoutDebug,
-  // ScrollHome/End double-bind the text keys; a focused field keeps them.
   ScrollPageUp,
   ScrollPageDown,
   ScrollHome,
