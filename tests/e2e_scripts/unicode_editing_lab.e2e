@@ -1,0 +1,85 @@
+enable_animations
+goto_screen unicode_editing_lab
+resize 1280 720
+wait 0.5
+expect_text "Unicode editing"
+assert_ui ue_wrap_japanese h=66
+assert_ui ue_wrap_thai h=48
+assert_ui ue_wrap_english h=57
+assert_ui ue_word_0_0 text="設"
+assert_ui ue_word_0_1 text="定"
+assert_ui ue_word_0_2 text="の"
+assert_ui ue_word_0_4 text="面"
+assert_ui ue_word_1_0 text="ひらがな"
+assert_ui ue_word_1_1 text="カタカナ"
+assert_ui ue_word_2_0 text="don't"
+assert_ui ue_word_2_2 text="3.14"
+# No assert_within_parents: it reads a Japanese paragraph as one word.
+screenshot unicode_editing_lab
+
+focus_ui ue_ideographs
+key CTRL+A
+key LEFT
+wait 0.1
+expect_input_selection ue_ideographs 0 0
+key ALT+RIGHT
+wait 0.2
+expect_input_selection ue_ideographs 3 3
+key ALT+RIGHT
+wait 0.2
+expect_input_selection ue_ideographs 6 6
+
+focus_ui ue_kana
+key CTRL+A
+key LEFT
+key ALT+RIGHT
+wait 0.2
+expect_input_selection ue_kana 12 12
+key ALT+RIGHT
+wait 0.2
+expect_input_selection ue_kana 24 24
+
+focus_ui ue_capped
+key CTRL+A
+key RIGHT
+type "えおかきく"
+wait 0.3
+expect_input_text ue_capped "あいうえおか"
+
+focus_ui ue_thai
+key CTRL+A
+key RIGHT
+key BACKSPACE
+wait 0.2
+expect_input_text ue_thai "x"
+
+click_ui ue_fare
+wait 0.25
+expect_text "leaving: 1240"
+expect_text "in flight"
+screenshot unicode_editing_lab_crossfade
+wait 1.8
+expect_text "harbour fare 1860 credits"
+expect_text "nothing leaving"
+expect_text "settled"
+
+click_ui ue_insert
+wait 0.25
+expect_text "nothing leaving"
+wait 1.8
+expect_text "today harbour fare 1860 credits"
+expect_text "settled"
+
+click_ui ue_clear
+wait 0.25
+expect_text "leaving:"
+wait 1.8
+click_ui ue_clear
+wait 1.8
+expect_text "today harbour fare 1860 credits"
+
+resize 1024 768
+wait 0.3
+assert_ui ue_motion_line w=384
+screenshot unicode_editing_lab_narrow
+resize 1280 720

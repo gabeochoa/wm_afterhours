@@ -1,0 +1,49 @@
+goto_screen typography_doors_lab
+resize 1280 720
+wait 0.5
+expect_text "Typography doors"
+expect_text "3 faces loaded; Japanese packs: 460 codepoints"
+expect_text "ui: claimed 2 times"
+expect_text "設定の画面を開く。"
+assert_ui td_prop_0 w=102
+assert_ui td_prop_1 w=127
+assert_ui td_tabular_0 w=130
+assert_ui td_tabular_1 w=130
+assert_ui td_tabular_2 w=130
+assert_ui td_tabular_3 w=130
+assert_ui td_tabular_4 w=130
+assert_ui td_track_0 w=95
+assert_ui td_track_em w=114
+assert_ui td_tier_xl w=137
+assert_ui td_tier_small w=190
+assert_ui td_mock_bar_0 w=23
+assert_ui td_mock_bar_1 w=75
+assert_ui td_mock_bar_2 w=104
+assert_ui td_mock_bar_3 w=39
+assert_within_parents
+screenshot typography_doors_lab
+
+focus_ui td_password
+key CTRL+A
+wait 0.2
+expect_input_selection td_password 0 11
+key RIGHT
+wait 0.1
+expect_input_selection td_password 11 11
+key LEFT
+wait 0.1
+expect_input_selection td_password 10 10
+key LEFT
+wait 0.1
+expect_input_selection td_password 8 8
+click_ui td_reveal
+wait 0.2
+expect_input_text td_password "contraseña"
+screenshot typography_doors_lab_revealed
+click_ui td_reveal
+wait 0.2
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+resize 1280 720
