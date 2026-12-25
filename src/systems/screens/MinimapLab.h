@@ -14,7 +14,7 @@ using namespace afterhours::ui::imm;
 struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr int COUNT = 180;
   static constexpr int VISIBLE = 8;
-  static constexpr float CONTENT_PX = 64.f; // one message, in content units
+  static constexpr float CONTENT_PX = 64.f;
   static constexpr float RAIL_X = 864.f;
   static constexpr float RAIL_Y = 104.f;
   static constexpr float RAIL_W = 48.f;
@@ -23,7 +23,7 @@ struct MinimapLab : ScreenSystem<UIContext<InputAction>> {
   enum struct Kind { You, Agent, Tool, Error };
   struct Message {
     Kind kind;
-    int length; // 3..10, how far its mark reaches across the rail
+    int length;
   };
 
   int first = 0;
