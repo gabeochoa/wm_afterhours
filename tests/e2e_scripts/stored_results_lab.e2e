@@ -1,0 +1,49 @@
+goto_screen stored_results_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Stored results and child order"
+expect_text "6 chips, 6 live, 6 distinct ids. The map's Games is chip 2: yes."
+expect_text "Selected: Games"
+assert_ui stored_chip_0 x=98 y=196 w=196 h=50
+assert_ui stored_chip_3 x=98 h=50
+expect_text "Stored guest result: live"
+expect_text "A result nothing built: not live"
+
+assert_ui plain_input y=508 h=56
+assert_ui plain_meter y=574 h=38
+assert_ui plain_chips y=622 h=38
+assert_ui ordered_meter y=508 h=38
+assert_ui ordered_chips y=556 h=38
+assert_ui ordered_input y=604 h=56
+assert_within_parents
+screenshot stored_results_lab
+
+click_ui stored_chip_4
+wait 0.2
+expect_text "Selected: Travel"
+
+click_ui ordered_meter
+wait 0.2
+expect_text "Tab order and clicks follow the screen, not the source. Last clicked: ordered meter."
+key TAB
+wait 0.2
+expect_focused ordered_chips
+key TAB
+wait 0.2
+expect_focused ordered_input
+
+click_ui stored_guest_toggle
+wait 3
+expect_text "The guest chip isn't built any more."
+expect_text "Stored guest result: not live"
+screenshot stored_results_lab_retired
+click_ui stored_guest_toggle
+wait 0.3
+expect_text "Stored guest result: live"
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+resize 1280 720
+wait 0.3
