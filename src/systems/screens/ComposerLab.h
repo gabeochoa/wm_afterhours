@@ -92,7 +92,6 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
     panel(0, 124, 728, 192);
     label("1. Growing composer", 16, 130, 486, 28, 24, white);
     label(fmt::format("Submissions: {}", sends), 400, 133, 160, 26, 19, white, "cl_send_count");
-    // CaretOnReplace::End below makes typing continue the quote.
     if (control("Quote reply", 580, 128, 128, "cl_quote"))
       composer = "> Meet by the north gate at nine.\n";
     label("auto_grow + submit_on_enter / Enter sends / Shift+Enter adds a line", 16, 160, 696, 22, 17, muted);
