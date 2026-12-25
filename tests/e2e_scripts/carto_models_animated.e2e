@@ -1,0 +1,37 @@
+goto_screen animated_model_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Animated models"
+expect_text "Crossfade: 50%"
+expect_text "Clips: wave, bow"
+expect_text "Bones: 11"
+expect_text "Wave 0.7 s"
+expect_text "Bow 0.6 s"
+expect_text "Blended forearm y: 1.78"
+assert_ui animated_model_viewport w=800 h=500
+assert_within_parents
+screenshot carto_models_animated
+
+click_ui animated_model_fade_forward
+wait 0.2
+expect_text "Crossfade: 75%"
+expect_no_text "Blended forearm y: 1.78"
+click_ui animated_model_fade_forward
+wait 0.2
+expect_text "Crossfade: 100%"
+screenshot carto_models_animated_bow
+
+click_ui animated_model_fade_back
+wait 0.2
+expect_text "Crossfade: 75%"
+click_ui animated_model_reset
+wait 0.2
+expect_text "Crossfade: 50%"
+expect_text "Blended forearm y: 1.78"
+assert_within_parents
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+screenshot carto_models_animated_small
