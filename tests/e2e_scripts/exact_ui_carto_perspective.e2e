@@ -1,0 +1,47 @@
+goto_screen carto_perspective_lab
+resize 1280 720
+wait 0.5
+
+expect_text "FIELD NOTES"
+expect_text "Open journal"
+expect_text "Pose: swinging"
+assert_ui carto_persp_cover x=220 y=185 w=340 h=420
+assert_within_parents
+screenshot carto_perspective_lab
+
+click 470 531
+wait 0.3
+expect_text "Journal opened 0 times"
+
+click 370 534
+wait 0.3
+expect_text "Journal opened 1 times"
+screenshot carto_perspective_clicked
+
+click_ui carto_persp_pose_shut
+wait 0.3
+expect_text "Pose: nearly shut"
+screenshot carto_perspective_shut
+click 308 536
+wait 0.3
+expect_text "Journal opened 2 times"
+click_ui carto_persp_pose_flat
+wait 0.3
+expect_text "Pose: flat"
+click 470 531
+wait 0.3
+expect_text "Journal opened 3 times"
+
+click_ui carto_persp_pose_swing
+wait 0.2
+click 1157 444
+wait 0.3
+expect_no_ui carto_persp_bookmark
+click 1157 444
+wait 0.3
+assert_ui carto_persp_bookmark w=22
+
+resize 1024 768
+wait 0.4
+assert_within_parents
+screenshot carto_perspective_1024
