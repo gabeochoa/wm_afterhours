@@ -52,4 +52,4 @@ inline afterhours::ui::fonts::RegistryReport ensure_loaded() {
   return table.load(*fonts);
 }
 
-} // namespace text_lab_fonts
+}

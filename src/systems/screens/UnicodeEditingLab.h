@@ -47,7 +47,6 @@ struct UnicodeEditingLab : ScreenSystem<UIContext<InputAction>> {
               .with_custom_background(theme.raised_surface())
               .with_corner_radius(8 * s)
               .with_ignore_pointer_events());
-      // Dim::Text height, so the e2e can hold the line count.
       div(context, mk(frame.root.ent(), id),
           ComponentConfig{}
               .with_size({pixels(w * s), Size{Dim::Text, 0.f, 1.f}})
