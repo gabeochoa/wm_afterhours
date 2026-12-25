@@ -78,7 +78,6 @@ struct FontWeightShowcase : ScreenSystem<UIContext<InputAction>> {
       int number;
       afterhours::colors::FontWeight weight;
     };
-    // resolved_face() says what a row got; no Light face ships.
     const std::array<Row, 5> rows{{
         {"Light", 300, afterhours::colors::FontWeight::Light},
         {"Regular", 400, afterhours::colors::FontWeight::Regular},
