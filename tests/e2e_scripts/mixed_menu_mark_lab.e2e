@@ -1,0 +1,52 @@
+goto_screen mixed_menu_mark_lab
+resize 1280 720
+wait 0.4
+
+expect_text "A menu with a third answer"
+assert_ui menu_item_0 h=52
+assert_ui menu_item_6 h=52
+expect_text "Bold"
+expect_text "Italic"
+expect_text "Underline"
+expect_text "Align centre"
+assert_ui menu_mark_0 w=52 h=52
+assert_ui menu_mark_1 w=52 h=52
+expect_no_ui menu_mark_2
+assert_ui menu_mark_4 w=52 h=52
+expect_no_ui menu_mark_5
+expect_no_ui menu_mark_6
+expect_text "italic in one, underlined nowhere"
+assert_within_parents
+screenshot mixed_menu_mark_lab_a
+
+click_ui menu_item_1
+wait 0.3
+expect_no_ui menu_item_0
+expect_text "Italic throughout now, so the dash becomes a check."
+screenshot mixed_menu_mark_lab_b
+
+click_ui mixed_menu_format
+wait 0.3
+assert_ui menu_mark_1 w=52 h=52
+screenshot mixed_menu_mark_lab_c
+
+click_ui menu_item_5
+wait 0.3
+expect_text "The selection aligns centre."
+screenshot mixed_menu_mark_lab_d
+
+click_ui mixed_menu_format
+wait 0.3
+assert_ui menu_mark_5 w=52 h=52
+expect_no_ui menu_mark_4
+key ESCAPE
+wait 0.3
+expect_no_ui menu_item_0
+expect_text "The selection aligns centre."
+
+resize 1024 768
+wait 0.3
+click_ui mixed_menu_format
+wait 0.3
+expect_text "Italic"
+assert_within_parents

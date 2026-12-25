@@ -1,0 +1,55 @@
+goto_screen editor_scroll_marks_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Scrollbars that know the document"
+assert_ui editor_scroll_view x=84 y=196 w=768 h=468
+expect_text "Top line 9 of 36"
+expect_text "Across 0px"
+expect_text "13   Here the draft turns"
+expect_drawn_at rectangle x=830 y=318 w=22 h=11 tol=2 color=#b27417
+expect_drawn_at rectangle x=830 y=397 w=22 h=11 tol=2 color=#c03947
+expect_drawn_at rectangle x=830 y=352 w=22 h=11 tol=2 color=#3565c9
+expect_drawn_at rectangle x=830 y=196 w=22 h=1 tol=1 color=#ebf0f7
+expect_drawn_at rectangle x=830 y=218 w=22 h=1 tol=1 color=#19202c
+assert_within_parents
+screenshot editor_scroll_marks_lab_a
+
+click 841 631
+wait 0.3
+expect_text "Top line 11 of 36"
+expect_text "Across 0px"
+click 819 653
+wait 0.3
+expect_text "Top line 11 of 36"
+expect_text "Across 68px"
+screenshot editor_scroll_marks_lab_b
+
+mouse_move 400 400
+scroll_wheel 0 -2
+wait 0.3
+expect_text "Top line 12 of 36"
+
+mouse_down 841 420
+mouse_move 841 700
+wait 0.2
+mouse_up
+wait 0.3
+expect_text "Top line 23 of 36"
+expect_text "36   The last ferry crossed a black harbor"
+expect_drawn_at rectangle x=830 y=318 w=22 h=11 tol=2 color=#b27417
+expect_drawn_at rectangle x=830 y=352 w=22 h=11 tol=2 color=#3565c9
+screenshot editor_scroll_marks_lab_c
+
+click 841 207
+wait 0.3
+expect_text "Top line 21 of 36"
+expect_text "Across 68px"
+click 95 653
+wait 0.3
+expect_text "Across 0px"
+screenshot editor_scroll_marks_lab_d
+
+resize 1024 768
+wait 0.3
+assert_within_parents
