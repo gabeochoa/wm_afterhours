@@ -228,7 +228,7 @@ inline std::filesystem::path write_figure(const afterhours::ui::Theme &theme) {
   return path;
 }
 
-} // namespace animated_model_lab
+}
 
 struct AnimatedModelLab : ScreenSystem<UIContext<InputAction>> {
   afterhours::AnimatedModel figure;

@@ -131,4 +131,4 @@ inline void rows(ScreenFrame &frame, std::span<const std::string> values,
                {.name = std::format("{}_row_{}", prefix, i)});
 }
 
-} // namespace model_lab
+}
