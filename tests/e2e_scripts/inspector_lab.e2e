@@ -1,0 +1,60 @@
+goto_screen inspector_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Inspect a live entity"
+assert_ui inspector_scene x=68 y=140 w=784 h=384
+assert_ui inspector_panel_host x=876 y=140 w=336 h=552
+assert_ui inspector_a_0 text="Ada  -  11 rows, 2 undescribed"
+assert_ui inspector_a_1 text="18s (60%, calm)"
+assert_ui inspector_a_2 text="2 x Mojito, ready false"
+assert_ui inspector_b_0 text="nothing"
+expect_drawn circle min_count=3
+expect_drawn text text=Patience
+expect_drawn text text="2 undescribed component(s)"
+expect_drawn text text="Patience.seconds  18"
+assert_within_parents
+screenshot pharm-ui_inspector
+
+click 1040 382
+wait 0.3
+assert_ui inspector_b_0 text="seconds = 18"
+key BACKSPACE
+wait 0.3
+assert_ui inspector_b_0 text="seconds = 1"
+key ENTER
+wait 0.3
+assert_ui inspector_a_1 text="1s (3%, leaving)"
+assert_ui inspector_b_1 text="1"
+screenshot pharm-ui_inspector_edited
+
+click 1040 564
+wait 0.3
+assert_ui inspector_a_2 text="2 x Mojito, ready true"
+assert_ui inspector_b_1 text="2"
+
+click_ui inspector_undo
+wait 0.3
+assert_ui inspector_a_2 text="2 x Mojito, ready false"
+click_ui inspector_undo
+wait 0.3
+assert_ui inspector_a_1 text="18s (60%, calm)"
+click_ui inspector_redo
+wait 0.3
+assert_ui inspector_a_1 text="1s (3%, leaving)"
+click_ui inspector_undo
+wait 0.3
+assert_ui inspector_a_1 text="18s (60%, calm)"
+
+click_ui inspector_pick
+wait 0.3
+assert_ui inspector_a_0 text="Ben  -  11 rows, 1 undescribed"
+assert_ui inspector_a_1 text="7s (23%, urgent)"
+screenshot pharm-ui_inspector_ben
+
+resize 1920 1080
+wait 0.4
+assert_ui inspector_scene x=102 y=210 w=1176 h=576
+assert_within_parents
+resize 1280 720
+wait 0.3

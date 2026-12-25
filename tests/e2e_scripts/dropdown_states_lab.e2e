@@ -1,0 +1,50 @@
+goto_screen dropdown_states_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Dropdowns, empty and open"
+expect_text "Auto"
+expect_text "No options"
+assert_ui dropdown_language x=92 y=240 w=512 h=48
+assert_ui dropdown_quality x=92 y=356 w=512 h=48
+assert_ui dropdown_resolution x=676 y=240 w=512 h=48
+assert_ui dropdown_device x=676 y=356 w=512 h=48
+assert_ui dropdown_b_0 text="Auto, 0 options, index 0"
+assert_ui dropdown_b_1 text="No options, 0 options, index 0"
+assert_within_parents
+screenshot pharm-ui_dropdown_closed
+
+click_ui dropdown_language
+wait 0.4
+expect_text "Italiano"
+mouse_move 356 268
+wait 0.4
+expect_text "Italiano"
+expect_text "Nederlands"
+screenshot pharm-ui_dropdown_open
+click_ui dropdown_opt_2 under=dropdown_language
+wait 0.4
+assert_ui dropdown_a_0 text="Italiano (index 2)"
+assert_ui dropdown_c_0 text="1"
+
+click_ui dropdown_detect
+wait 0.4
+assert_ui dropdown_resolution x=676 y=240 w=512 h=48
+assert_ui dropdown_b_0 text="1920 x 1080, 3 options"
+click_ui dropdown_resolution
+wait 0.4
+expect_text "1280 x 720"
+screenshot pharm-ui_dropdown_resolution_open
+click_ui dropdown_opt_2 under=dropdown_resolution
+wait 0.4
+assert_ui dropdown_b_0 text="1280 x 720, 3 options"
+assert_ui dropdown_c_0 text="2"
+expect_text "No options"
+
+resize 1920 1080
+wait 0.4
+assert_ui dropdown_language x=138 y=360 w=768 h=72
+assert_ui dropdown_device x=1014 w=768 h=72
+assert_within_parents
+resize 1280 720
+wait 0.3
