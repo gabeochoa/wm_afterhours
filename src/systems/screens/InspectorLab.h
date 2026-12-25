@@ -34,7 +34,7 @@ struct PathCache : afterhours::BaseComponent {
   int nodes = 0;
 };
 
-} // namespace inspector_lab
+}
 
 struct InspectorLab : ScreenSystem<UIContext<InputAction>> {
   bool initialized = false;
@@ -127,7 +127,7 @@ struct InspectorLab : ScreenSystem<UIContext<InputAction>> {
     inspector.watch(customers.front(), "Order", "ready");
   }
 
-  bool pick(afterhours::EntityID wanted) { // through the ray, every time
+  bool pick(afterhours::EntityID wanted) {
     using namespace inspector_lab;
     std::vector<std::pair<afterhours::EntityID, afterhours::Vec3>> candidates;
     afterhours::Vec3 at{};
@@ -229,7 +229,7 @@ struct InspectorLab : ScreenSystem<UIContext<InputAction>> {
     const float s = frame.s;
     const Theme theme = frame.theme;
     panel.theme = theme;
-    panel.theme.background = theme.surface; // else it matches the page
+    panel.theme.background = theme.surface;
     lab::header(frame, "Inspect a live entity",
                 "Click Patience.seconds in the panel, change it, press "
                 "Enter. The customer changes with it.",

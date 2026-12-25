@@ -16,7 +16,6 @@ expect_drawn text text="Patience.seconds  18"
 assert_within_parents
 screenshot pharm-ui_inspector
 
-# Direct draw: Patience.seconds row is at y 382.
 click 1040 382
 wait 0.3
 assert_ui inspector_b_0 text="seconds = 18"
@@ -29,7 +28,6 @@ assert_ui inspector_a_1 text="1s (3%, leaving)"
 assert_ui inspector_b_1 text="1"
 screenshot pharm-ui_inspector_edited
 
-# Bool row toggles on the click.
 click 1040 564
 wait 0.3
 assert_ui inspector_a_2 text="2 x Mojito, ready true"

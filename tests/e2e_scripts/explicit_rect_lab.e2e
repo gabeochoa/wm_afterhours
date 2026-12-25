@@ -4,7 +4,6 @@ mouse_move 20 20
 wait 0.5
 
 expect_text "Explicit rects, first ring"
-# Ring first, before any click can explain it.
 expect_focused explicit_slider
 assert_ui explicit_status text="Volume 65%  -  fullscreen on  -  Deutsch  -  vsync off  -  has_interacted false"
 assert_ui explicit_slider x=92 y=208 w=512 h=48
