@@ -99,7 +99,7 @@ struct MotionCoreLab : ScreenSystem<afterhours::ui::UIContext<InputAction>> {
       t.advance(step);
     for (Track *track : {&repeating, &from_rest, &thrown, &pausable})
       track->advance(step);
-    meter.set(meter_goal); // every frame; it only retargets on a change
+    meter.set(meter_goal);
     meter.advance(step);
 
     auto theme = Theme{};
