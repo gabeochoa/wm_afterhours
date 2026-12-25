@@ -94,7 +94,6 @@ struct TextureOptionsLab : ScreenSystem<UIContext<InputAction>> {
                                    afterhours::TextureWrap::Clamp});
     apply_patch(theme, 0);
 
-    // Trilinear with no chain resolves to bilinear, not black.
     resolved = afterhours::OwnedTexture::from_rgba(
         make(16, [&](int x, int) {
           return afterhours::colors::mix(theme.primary, theme.warning, x / 15.f);
