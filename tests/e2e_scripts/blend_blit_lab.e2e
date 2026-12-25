@@ -1,0 +1,32 @@
+goto_screen blend_blit_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Blend mode on the blit"
+expect_text "AlphaPremultiply"
+expect_text "CustomSeparate"
+expect_text "Clear texels still multiply to black."
+expect_text "Blend-state changes last frame: Alpha 0 / Additive 2 / Multiplied 2 / AlphaPremultiply 2 / CustomSeparate 2 / Separate 2"
+assert_ui blend_blit_alpha x=84 y=186 w=188 h=188
+assert_ui blend_blit_separate x=860 y=454 w=188 h=188
+assert_within_parents
+screenshot blend_blit_lab
+
+click_ui blend_blit_move
+wait 0.3
+expect_text "Centre the glow"
+expect_text "Alpha 0 / Additive 2 / Multiplied 2"
+screenshot blend_blit_lab_offset
+
+focus_element blend_blit_move
+key ENTER
+wait 0.3
+expect_text "Offset the glow"
+
+resize 1024 768
+wait 0.3
+assert_ui blend_blit_alpha w=150 h=150
+expect_text "Alpha 0 / Additive 2 / Multiplied 2"
+assert_within_parents
+resize 1280 720
+wait 0.3
