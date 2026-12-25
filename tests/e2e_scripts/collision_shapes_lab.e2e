@@ -1,0 +1,48 @@
+goto_screen collision_shapes_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Collision shapes"
+expect_text "Time · 2.20s"
+expect_text "ball heights 2.15 · 0.65 · 0.50 · 1.60 m"
+expect_text "resting 4 of 4 · 4 touching pairs"
+expect_text "worst penetration 0.00000 m"
+expect_text "blue 1.27 m · yellow 1.93 m"
+expect_drawn circle_3d
+assert_ui collision_shapes_viewport x=68 y=138 w=1144 h=420
+assert_no_overflow
+assert_within_parents
+screenshot toss_rock_3d_collision_shapes_lab
+
+set_slider collision_shapes_time 0.02
+wait 0.3
+expect_text "Time · 0.00s"
+expect_text "ball heights 3.40 · 4.20 · 3.20 · 3.80 m"
+expect_text "resting 0 of 4 · 0 touching pairs"
+expect_text "nothing in reach"
+screenshot toss_rock_3d_collision_start
+
+set_slider collision_shapes_time 0.5
+wait 0.3
+expect_text "Time · 0.80s"
+expect_text "ball heights 2.20 · 1.00 · 0.61 · 1.81 m"
+expect_text "resting 0 of 4"
+set_slider collision_shapes_time 0.83
+wait 0.3
+expect_text "Time · 1.50s"
+expect_text "ball heights 2.15 · 0.69 · 0.50 · 1.60 m"
+expect_text "resting 3 of 4 · 3 touching pairs"
+expect_text "worst penetration 0.00000 m"
+screenshot toss_rock_3d_collision_settling
+assert_no_overflow
+assert_within_parents
+
+resize 1920 1080
+wait 0.3
+assert_ui collision_shapes_viewport x=102 y=207 w=1716 h=630
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Collision shapes"

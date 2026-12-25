@@ -1,0 +1,44 @@
+goto_screen ellipse_rings_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Ellipse rings"
+expect_text "4 outline calls · 24 segments each"
+expect_text "outer band 2.43 to 2.77 m on x"
+expect_text "filled patch at 2.60 by 1.83 m"
+expect_drawn ellipse_outline_3d min_count=4
+assert_ui ellipse_rings_viewport x=68 y=138 w=1144 h=420
+assert_no_overflow
+assert_within_parents
+screenshot toss_rock_3d_ellipse_rings_lab
+
+set_slider ellipse_rings_thickness 0.05
+wait 0.3
+expect_text "Band thickness · 0.12 m"
+expect_text "outer band 2.54 to 2.66 m on x"
+expect_drawn ellipse_outline_3d min_count=4
+set_slider ellipse_rings_segments 0.05
+wait 0.3
+expect_text "4 outline calls · 8 segments each"
+expect_drawn ellipse_outline_3d min_count=4
+screenshot toss_rock_3d_ellipse_coarse
+
+set_slider ellipse_rings_thickness 0.95
+wait 0.2
+set_slider ellipse_rings_segments 0.95
+wait 0.3
+expect_text "Band thickness · 0.55 m"
+expect_text "4 outline calls · 48 segments each"
+expect_drawn ellipse_outline_3d min_count=4
+assert_no_overflow
+assert_within_parents
+
+resize 1920 1080
+wait 0.3
+assert_ui ellipse_rings_viewport x=102 y=207 w=1716 h=630
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Ellipse rings"

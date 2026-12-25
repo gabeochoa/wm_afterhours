@@ -1,0 +1,39 @@
+goto_screen view_model_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "View model"
+expect_text "ScopedViewModel pass · on"
+expect_text "wall front 2.48 m · hand 4.5 to 5.4 m"
+expect_text "world fovy 56 · hand fovy 36"
+expect_text "independent_depth · true"
+expect_drawn view_model text=depth
+assert_ui view_model_viewport x=68 y=138 w=1144 h=420
+assert_no_overflow
+assert_within_parents
+screenshot toss_rock_3d_view_model_lab
+
+click_ui view_model_toggle
+wait 0.4
+expect_text "ScopedViewModel pass · off"
+expect_text "independent_depth · no pass"
+expect_not_drawn view_model
+screenshot toss_rock_3d_view_model_off
+
+click_ui view_model_toggle
+wait 0.4
+expect_text "ScopedViewModel pass · on"
+expect_text "independent_depth · true"
+expect_drawn view_model text=depth
+assert_no_overflow
+assert_within_parents
+
+resize 1920 1080
+wait 0.3
+assert_ui view_model_viewport x=102 y=207 w=1716 h=630
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "View model"

@@ -1,0 +1,50 @@
+goto_screen textured_mesh_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Textured meshes"
+expect_text "Atlas cell · flower"
+expect_text "cafe.png 404x2020 · flower at 2,810 400x400"
+expect_text "remapped UV 0.005,0.401 to 0.995,0.599"
+expect_text "remap_texcoords accepted the region before upload"
+expect_text "draw_textured_cube · 2x2 repeats"
+expect_text "draw_textured_quad_3d · floor 6x4"
+expect_drawn mesh_textured
+expect_drawn textured_cube
+expect_drawn textured_quad_3d
+assert_ui textured_mesh_viewport x=68 y=138 w=1144 h=420
+assert_no_overflow
+assert_within_parents
+screenshot toss_rock_3d_textured_mesh_lab
+
+set_slider textured_mesh_cell 0.95
+wait 0.3
+expect_text "Atlas cell · crafting"
+expect_text "cafe.png 404x2020 · crafting at 2,1618 400x400"
+expect_text "remapped UV 0.005,0.801 to 0.995,0.999"
+expect_drawn mesh_textured
+screenshot toss_rock_3d_textured_mesh_crafting
+
+set_slider textured_mesh_cell 0.05
+wait 0.2
+expect_text "Atlas cell · star_filled"
+expect_text "remapped UV 0.005,0.001 to 0.995,0.199"
+set_slider textured_mesh_repeats 0.95
+wait 0.3
+expect_text "draw_textured_cube · 4x4 repeats"
+expect_text "draw_textured_quad_3d · floor 12x8"
+expect_drawn textured_cube
+expect_drawn textured_quad_3d
+screenshot toss_rock_3d_textured_mesh_dense
+assert_no_overflow
+assert_within_parents
+
+resize 1920 1080
+wait 0.3
+assert_ui textured_mesh_viewport x=102 y=207 w=1716 h=630
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Textured meshes"
