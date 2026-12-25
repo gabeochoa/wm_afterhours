@@ -1,0 +1,50 @@
+goto_screen wfc_lab
+resize 1280 720
+wait 0.4
+mouse_move 20 20
+wait 0.2
+
+expect_text "Wave function collapse"
+expect_text "Seed · layout"
+expect_text "384 cells in 1 attempt"
+expect_text "identical, cell for cell"
+expect_text "1456 of 1456 legal"
+expect_text "2 of 2"
+expect_text "275 cells from 0,8"
+expect_text "yes, the register is reachable"
+expect_text "Water pinned beside rock: refused in 4 attempts"
+expect_text "Grass · 5.00 · 183"
+expect_text "Rock · 0.70 · 4"
+assert_ui wfc_map x=68 y=158 w=648 h=432
+assert_ui wfc_seed_panel x=752 y=138 w=480 h=146
+expect_drawn rectangle min_count=384
+assert_no_overflow
+assert_within_parents
+screenshot pharm_world_wfc_layout
+
+set_slider wfc_seed 0.67
+wait 0.3
+expect_text "Seed · pharmasea"
+expect_text "1456 of 1456 legal"
+expect_text "8 cells from 0,8"
+expect_text "Register is placed but not reachable"
+expect_text "Grass · 5.00 · 145"
+expect_text "Water · 2.00 · 85"
+screenshot pharm_world_wfc_stranded
+
+set_slider wfc_seed 0.95
+wait 0.3
+expect_text "Seed · island"
+expect_text "265 cells from 0,8"
+expect_text "Grass · 5.00 · 196"
+expect_text "yes, the register is reachable"
+assert_no_overflow
+assert_within_parents
+
+resize 1920 1080
+wait 0.3
+assert_ui wfc_map x=102 y=237 w=972 h=648
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Wave function collapse"
