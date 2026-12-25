@@ -150,7 +150,6 @@ struct CornerLab : ScreenSystem<UIContext<InputAction>> {
               .with_ignore_pointer_events()
               .with_debug_name(name));
     };
-    // 26 where the tab meets the card, 16 inside.
     tab(0, 108, CornerRadii{26, 16, 0, 0}, "Files", "corner_tab_flush", true);
     tab(116, 100, CornerRadii{16, 16, 0, 0}, "Search", "corner_tab_inner",
         false);
