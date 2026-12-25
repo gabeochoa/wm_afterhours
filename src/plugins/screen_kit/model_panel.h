@@ -134,4 +134,4 @@ inline void show_crop(ScreenFrame &frame, afterhours::Color background,
           }));
 }
 
-} // namespace model_panel
+}

@@ -114,11 +114,11 @@ struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
 
       struct Shot {
         float distance;
-        float settled; // where the copy lived before this frame
+        float settled;
         float dt;
       };
       const Shot shots[] = {{4.f, 4.f, 0.016f},
-                            {24.f, 4.f, 0.125f}, // crossing, halfway
+                            {24.f, 4.f, 0.125f},
                             {40.f, 40.f, 0.016f},
                             {120.f, 120.f, 0.016f}};
       for (int i = 0; i < 4; ++i) {
@@ -126,7 +126,6 @@ struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
         const float d = shots[i].distance;
         const Vector3Type dir{0.42f, 0.16f, 0.82f};
         const float len = std::sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
-        // Exactly d away; the lens narrows to hold the tree's screen size.
         auto camera = model_panel::camera(
             {dir.x / len * d, 1.f + dir.y / len * d, dir.z / len * d},
             {0, 1.f, 0},
