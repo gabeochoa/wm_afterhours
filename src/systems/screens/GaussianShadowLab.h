@@ -117,7 +117,6 @@ struct GaussianShadowLab : ScreenSystem<UIContext<InputAction>> {
       panel(x, 444, 275, 228, std::format("shadow_panel_{}", i));
       text(token.heading, x + 20, 460, 235, 30, 20, "", false, true);
       auto specimen = card(x + 47, 522, 180, 92, 13, token.name);
-      // Mini window states sigma: same shadow as blur 11.
       if (i == 1)
         specimen.with_gaussian_shadow_sigma(0, token.offset_y * s, 5.5f * s,
                                             shade(token.alpha));
