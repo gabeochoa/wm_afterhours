@@ -115,7 +115,7 @@ struct WpBreadcrumbOverflowLab : ScreenSystem<UIContext<InputAction>> {
             .with_font(frame.font, pixels(18 * s))
             .with_debug_name("wp_crumb_trail"),
         ">", options);
-    if (pose_dropdown) { // start open through the widget's own state
+    if (pose_dropdown) {
       pose_dropdown = false;
       auto &state = trail.ent().get<HasBreadcrumbState>();
       state.menu_open = true;
