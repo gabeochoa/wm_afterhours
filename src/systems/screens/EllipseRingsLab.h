@@ -24,7 +24,7 @@ struct EllipseRingsLab : ScreenSystem<UIContext<InputAction>> {
   struct Ring {
     float radius_x;
     float radius_z;
-    float thickness_share; // inner rings stay finer than the outer one
+    float thickness_share;
   };
   static constexpr std::array<Ring, 4> RINGS{{
       {0.70f, 0.50f, 0.55f},

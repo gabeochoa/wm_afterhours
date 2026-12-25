@@ -37,7 +37,7 @@ struct TexturedMeshLab : ScreenSystem<UIContext<InputAction>> {
   afterhours::OwnedTexture patchwork{};
   afterhours::OwnedTexture floor_tile{};
   bool loaded = false;
-  float cell_t = 0.5f;    // flower, the middle cell
+  float cell_t = 0.5f;
   float repeats_t = 1.f / 3.f;
 
   void ensure_loaded() {

@@ -33,7 +33,7 @@ struct Camera3DLab : ScreenSystem<UIContext<InputAction>> {
   struct Stop {
     const char *name;
     int follow_frames;
-    int thud_frames; // frames after the thud, still following
+    int thud_frames;
   };
   static constexpr std::array<Stop, 8> STOPS{{
       {"Rest", 0, 0},

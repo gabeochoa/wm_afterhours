@@ -24,13 +24,13 @@ struct CollisionShapesLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr afterhours::Color TRUNK = {112, 80, 56, 255};
   static constexpr afterhours::Color LEAVES = {52, 110, 72, 255};
   static constexpr std::array<afterhours::Color, 7> COLORS{{
-      {54, 108, 92, 255},   // floor
-      {190, 132, 72, 255},  // tall crate
-      {162, 106, 60, 255},  // low crate
-      {220, 62, 54, 255},   // red
-      {52, 110, 216, 255},  // blue
-      {238, 192, 62, 255},  // yellow
-      {64, 178, 104, 255},  // green
+      {54, 108, 92, 255},
+      {190, 132, 72, 255},
+      {162, 106, 60, 255},
+      {220, 62, 54, 255},
+      {52, 110, 216, 255},
+      {238, 192, 62, 255},
+      {64, 178, 104, 255},
   }};
   static constexpr std::array<const char *, 4> BALL_NAMES{{
       "red",
@@ -104,7 +104,7 @@ struct CollisionShapesLab : ScreenSystem<UIContext<InputAction>> {
         else if (auto *sphere = std::get_if<cs::Sphere>(&second))
           sphere->radius += 0.001f;
         else
-          continue; // two static boxes aren't a ball's business
+          continue;
         if (cs::contact(first, second))
           ++touching_pairs;
       }
