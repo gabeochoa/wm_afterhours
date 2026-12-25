@@ -1,0 +1,61 @@
+# Raw clicks on purpose: the question is whether hit-testing follows paint.
+goto_screen subtree_transform_lab
+resize 1280 720
+mouse_move 640 710
+wait 1.6
+
+expect_text "Subtree transforms"
+expect_text "Scale a subtree"
+expect_text "bounds 282 x 192"
+expect_text "ink 297px, box 270px"
+
+expect_drawn_at rectangle_rounded x=292 y=212 w=282 h=192 tol=2 color=#282e3c
+expect_drawn_at rectangle x=526 y=231 w=19 h=19 tol=2 color=#b27417
+expect_drawn_at rectangle_rounded x=88 y=416 w=360 h=34 tol=2 color=#321e5f
+expect_drawn_at rectangle_rounded x=797 y=214 w=276 h=217 tol=3 color=#321e5f
+expect_drawn_at rectangle_rounded x=821 y=356 w=138 h=53 tol=3 color=#8c193c
+expect_drawn_at rectangle_rounded x=94 y=536 w=270 h=82 tol=3 color=#8c193c
+screenshot subtree_transform_lab
+
+click 812 376
+wait 0.2
+expect_text "Join race 0"
+click 830 402
+wait 0.2
+expect_text "Join race 1"
+
+click 308 306
+wait 0.2
+expect_text "Save 0"
+click 385 362
+wait 0.2
+expect_text "Save 1"
+
+click 1070 577
+wait 0.2
+expect_text "Continue 0"
+click 965 577
+wait 0.2
+expect_text "Continue 1"
+
+mouse_move 640 710
+click_ui transform_sweep
+wait 1.6
+mouse_move 640 710
+wait 0.2
+expect_text "bounds 176 x 120"
+expect_drawn_at rectangle_rounded x=856 y=352 w=103 h=45 tol=3 color=#8c193c
+screenshot subtree_transform_lab_swept
+click 1070 577
+wait 0.2
+expect_text "Continue 2"
+
+click_ui transform_sweep
+wait 1.6
+mouse_move 640 710
+expect_text "bounds 282 x 192"
+assert_within_parents
+
+resize 1024 768
+wait 1.6
+assert_within_parents
