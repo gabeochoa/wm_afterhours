@@ -85,7 +85,6 @@ struct TextAreaLab : ScreenSystem<UIContext<InputAction>> {
     text(10, "Scripts can assert a multi-line field: expect_input_text composer \"hello\\nworld\".",
          660, 360, 560, 52, 17);
 
-    // Padding and inset differ; narrow glyphs expose drift.
     text(20, "Caret origin", 32, 476, 560, 30, 21);
     text(21, "Single line / 18px padding", 32, 512, 560, 24, 17);
     text(22, "Text area / 14px inset", 660, 512, 560, 24, 17);
@@ -108,7 +107,7 @@ struct TextAreaLab : ScreenSystem<UIContext<InputAction>> {
       auto &state = origin.ent().get<afterhours::text_input::HasTextAreaState>();
       state.selection_anchor = 0;
       state.cursor_position = 12;
-      state.cursor_blink_rate = 60.f; // a lab caret stays on
+      state.cursor_blink_rate = 60.f;
       context.set_focus(origin.cmp().children.front());
       origin_seeded = true;
     }
