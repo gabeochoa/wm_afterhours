@@ -44,7 +44,6 @@ struct FlipSharedLab : ScreenSystem<UIContext<InputAction>> {
                                             .lab_defaults = true});
     const float s = frame.s;
     const Theme &theme = frame.theme;
-    // A linear second, so the e2e can read a midpoint.
     const auto glide = motion::ease(1.f, motion::linear());
     const std::array<afterhours::Color, 5> tones{theme.accent, theme.primary,
                                       theme.secondary, theme.success,
