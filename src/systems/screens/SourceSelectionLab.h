@@ -175,7 +175,7 @@ struct SourceSelectionLab : ScreenSystem<UIContext<InputAction>> {
                               });
     const float s = frame.s;
     const auto &theme = frame.theme;
-    const auto well = theme.surface; // dark pane reads as redaction
+    const auto well = theme.surface;
     auto selection = afterhours::colors::mix(well, theme.selection, 0.65f);
     selection.a = 255; // translucent captures composite into dark blocks
     lab::header(frame, "imm_virtual_list.h",

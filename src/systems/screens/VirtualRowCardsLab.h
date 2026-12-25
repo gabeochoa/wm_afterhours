@@ -154,7 +154,7 @@ struct VirtualRowCardsLab : ScreenSystem<UIContext<InputAction>> {
       auto &scroll =
           deref(pair).first.template addComponentIfMissing<HasScrollView>();
       scroll.scroll_offset.y = scroll.scroll_target.y =
-          scroll.last_eased_offset.y = 5.5f * ROW_HEIGHT * s; // half a card
+          scroll.last_eased_offset.y = 5.5f * ROW_HEIGHT * s;
     }
     std::vector<VirtualRowRegion> cards;
     cards.reserve(files.size());
