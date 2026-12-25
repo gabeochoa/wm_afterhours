@@ -1,0 +1,56 @@
+goto_screen source_selection_lab
+resize 1280 720
+wait 0.5
+
+expect_text "imm_virtual_list.h"
+expect_text "Lines 15–481"
+expect_text "Start is 450 lines above this window."
+expect_text "of 1120 lines built"
+assert_ui ss_list x=68 y=140 w=764 h=512
+assert_ui ss_line_480 y=524 h=24
+assert_ui ss_highlight_480 h=24
+assert_within_parents
+screenshot floating-virtual_source_selection
+
+click_ui ss_copy
+wait 0.3
+expect_text "Copied 467 lines"
+
+mouse_down 300 248
+wait 0.2
+mouse_move 420 344
+wait 0.3
+mouse_up
+wait 0.2
+expect_text "Lines 469–473"
+expect_text "Both ends are in this window."
+
+click_ui ss_clear
+wait 0.2
+expect_text "No selection"
+expect_text "Nothing to copy."
+
+click_ui ss_select_all
+wait 0.2
+expect_text "Lines 1–1120"
+click_ui ss_copy
+wait 0.3
+expect_text "Copied 1120 lines"
+
+click_ui ss_go_start
+wait 0.3
+expect_text "#pragma once"
+expect_text "lines below this window"
+mouse_move 400 300
+scroll_wheel 0 -5
+wait 0.3
+expect_text "Lines 1–1120"
+click_ui ss_go_end
+wait 0.3
+expect_text "} // namespace afterhours"
+expect_text "Lines 1–1120"
+screenshot floating-virtual_source_selection_end
+
+resize 1024 768
+wait 0.3
+assert_within_parents
