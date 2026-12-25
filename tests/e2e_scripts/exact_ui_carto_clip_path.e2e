@@ -1,0 +1,42 @@
+goto_screen carto_clip_path_lab
+resize 1280 720
+wait 0.5
+
+expect_text "the straits, surveyed"
+expect_text "next valley"
+expect_text "Stage: half surveyed"
+assert_ui carto_clip_chart x=68 y=140 w=840 h=430
+assert_ui carto_clip_sign w=360 h=82
+assert_within_parents
+screenshot carto_clip_path_lab
+
+click_ui carto_clip_flag
+wait 0.3
+expect_text "Flags planted: 1"
+
+click 791 524
+wait 0.3
+expect_text "Journal opened 0 times"
+
+click_ui carto_clip_stage_done
+wait 0.3
+expect_text "Stage: finished"
+screenshot carto_clip_finished
+click 791 524
+wait 0.3
+expect_text "Journal opened 1 times"
+
+click_ui carto_clip_stage_pencil
+wait 0.3
+expect_text "Stage: pencil"
+screenshot carto_clip_pencil
+click 260 524
+wait 0.3
+expect_text "Flags planted: 1"
+
+click_ui carto_clip_stage_half
+wait 0.3
+resize 1024 768
+wait 0.4
+assert_within_parents
+screenshot carto_clip_1024
