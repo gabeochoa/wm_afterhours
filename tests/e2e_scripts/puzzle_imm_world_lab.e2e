@@ -1,4 +1,3 @@
-# Door covers the button from world x560: 746,412 covered, 580,412 not.
 goto_screen puzzle_imm_world_lab
 resize 1280 720
 wait 0.4

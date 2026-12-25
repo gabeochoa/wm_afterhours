@@ -113,7 +113,6 @@ struct PuzzleColourVisionLab : ScreenSystem<UIContext<InputAction>> {
       draw_board(theme);
       afterhours::end_texture_mode();
     }
-    // high_contrast() isn't constexpr, so the table leaves it blank.
     post.settings = mode == 4
                         ? afterhours::accessibility::Settings::high_contrast()
                         : MODES[static_cast<size_t>(mode)].settings;

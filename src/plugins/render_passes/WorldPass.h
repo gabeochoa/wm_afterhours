@@ -5,7 +5,7 @@
 #include <afterhours/ah.h>
 #include <afterhours/src/plugins/ui.h>
 
-// Before the screen renderer: it clears the commands WorldQueue needs.
+// Before the screen renderer, which clears these commands.
 struct WorldScreen {
   virtual ~WorldScreen() = default;
   // The screen background must stay transparent or UI covers this.

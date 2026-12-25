@@ -67,7 +67,6 @@ struct PuzzleImmWorldLab : ScreenSystem<UIContext<InputAction>>,
     auto frame = begin_screen(
         context, entity, theme_presets::neon_dark(),
         ScreenOptions{
-            // Transparent, or this buries the world pass.
             .background = {{0, 0, 0, 0}},
             .bg_name = "imm_world_bg",
             .lab_defaults = true,
