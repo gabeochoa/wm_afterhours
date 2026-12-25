@@ -62,7 +62,7 @@ struct RoundedDefaultLab : ScreenSystem<UIContext<InputAction>> {
     struct Specimen {
       const char *title;
       const char *name;
-      const char *tail; // what follows the roundness in the real call
+      const char *tail;
       const char *note;
     };
     constexpr std::array<Specimen, 3> fills{{
@@ -124,7 +124,6 @@ struct RoundedDefaultLab : ScreenSystem<UIContext<InputAction>> {
                afterhours::draw_rectangle_rounded_rotated(rect, roundness,
                                                           12, amber);
              else
-               // The angle sits after the mask, so spell the mask out.
                afterhours::draw_rectangle_rounded_rotated(
                    rect, roundness, 12, amber, std::bitset<4>().set(), 14.f);
            });

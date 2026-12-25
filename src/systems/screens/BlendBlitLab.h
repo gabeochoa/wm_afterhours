@@ -49,7 +49,7 @@ struct BlendBlitLab : ScreenSystem<UIContext<InputAction>> {
         });
     const float s = frame.s;
     ensure_glow(frame.theme);
-    // Before drawing, so the footer reports a whole finished frame.
+    // Before drawing: the footer reports a finished frame.
     const auto measured = changes;
     const auto action = lab::header(
         frame, "Blend mode on the blit",
