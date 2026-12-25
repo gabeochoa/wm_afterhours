@@ -306,4 +306,4 @@ inline afterhours::Camera3D camera(afterhours::Vector3Type position,
           afterhours::camera::PERSPECTIVE};
 }
 
-} // namespace village3d
+}
