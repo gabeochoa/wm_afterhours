@@ -8,6 +8,7 @@
 #include "preload.h"
 #include "render_backend.h"
 #include "settings.h"
+#include "time_of_day_host.h"
 #include "systems/ExampleScreenRegistry.h"
 #include "testing/ui_tree_dump.h"
 #include "testing/focus_audit.h"
@@ -36,6 +37,7 @@
 #include <afterhours/src/plugins/ui_motion.h>
 #include <afterhours/src/plugins/e2e_testing/e2e_testing.h>
 #include <afterhours/src/plugins/e2e_testing/ui_commands.h>
+#include <afterhours/src/plugins/e2e_testing/time_of_day_commands.h>
 #include <afterhours/src/plugins/modal.h>
 #include <afterhours/src/plugins/toast.h>
 #include <afterhours/src/plugins/ui/ui_collection.h>
@@ -448,6 +450,7 @@ void run_screen_demo(const std::string &screen_name, bool /* hold_on_end */,
     if (!render_backend::draw_directly_to_window) {
       systems.register_update_system(std::make_unique<afterhours::window_manager::CollectCurrentResolution>());
     }
+    install_time_of_day(systems);
     systems.register_update_system(std::make_unique<afterhours::window_manager::CollectAvailableResolutions>());
     systems.register_update_system(std::make_unique<UpdateRenderTexture>());
     afterhours::layered_input<InputLayer>::register_update_systems(systems);
@@ -734,6 +737,7 @@ int run_e2e_tests(const e2e::E2EArgs &args,
     afterhours::modal::register_update_systems<InputAction>(systems);
     afterhours::motion::register_update_systems(systems);
     afterhours::ui_motion::register_bridge<afterhours::ui::UIContext<InputAction>>();
+    install_time_of_day(systems);
     systems.register_update_system(std::make_unique<UpdateRenderTexture>());
   }
 
@@ -889,6 +893,8 @@ int run_e2e_tests(const e2e::E2EArgs &args,
 
   // Register E2E command handlers
   afterhours::testing::register_builtin_handlers(systems);
+  afterhours::testing::time_of_day_commands::register_time_of_day_commands(
+      systems);
   afterhours::testing::ui_commands::register_ui_commands<InputAction>(
       systems, [](const std::string &name, const std::string &xml) {
         std::string path = "/tmp/e2e_dump_" + name + ".xml";
