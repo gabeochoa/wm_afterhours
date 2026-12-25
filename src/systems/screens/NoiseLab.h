@@ -49,7 +49,7 @@ struct NoiseLab : ScreenSystem<UIContext<InputAction>> {
     return STOPS.back().second;
   }
 
-  void rebuild(std::uint32_t seed, int octaves) { // cached: draw must not resample
+  void rebuild(std::uint32_t seed, int octaves) {
     if (seed == built_seed && octaves == built_octaves)
       return;
     built_seed = seed;

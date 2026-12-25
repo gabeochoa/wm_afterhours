@@ -28,7 +28,7 @@ struct Juice2DLab : ScreenSystem<UIContext<InputAction>> {
     float k = 1.f;
   };
 
-  static Scene make_scene(float time, RectangleType view) { // readouts and draw re-solve
+  static Scene make_scene(float time, RectangleType view) {
     using namespace afterhours;
     Scene out;
     const float k = view.width / PANEL_W;

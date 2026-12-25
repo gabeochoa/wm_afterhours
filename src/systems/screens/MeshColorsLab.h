@@ -10,7 +10,7 @@ using namespace afterhours::ui::imm;
 
 struct MeshColorsLab : ScreenSystem<UIContext<InputAction>> {
   static constexpr std::array<int, 4> STONES{{3, 8, 12, 15}};
-  int triangles_a_stone = 0; // read off the stone mesh itself
+  int triangles_a_stone = 0;
 
   afterhours::CpuMesh hillside_cpu{};
   afterhours::CpuMesh pile_cpu{};
@@ -115,7 +115,7 @@ struct MeshColorsLab : ScreenSystem<UIContext<InputAction>> {
             centres[stone].y + v.y * 0.62f,
             centres[stone].z + v.x * std::sin(turn) + v.z * std::cos(turn)};
       };
-      for (size_t t = 0; t + 2 < cube.indices.size(); t += 3) { // expand indices
+      for (size_t t = 0; t + 2 < cube.indices.size(); t += 3) {
         std::array<Vector3Type, 3> corners{};
         for (size_t i = 0; i < 3; ++i)
           corners[i] = place(cube.vertices[cube.indices[t + i]]);

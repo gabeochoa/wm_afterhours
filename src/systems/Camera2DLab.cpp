@@ -18,7 +18,7 @@ struct Stop {
   std::optional<Vector2Type> cursor;
 };
 
-Stop make_stop(int index) { // fresh View2D each: no accumulated history
+Stop make_stop(int index) {
   const Vector2Type panel{PANEL_W, PANEL_H};
   afterhours::camera::View2D view;
   if (index == 0) {
@@ -104,7 +104,7 @@ void draw_world() {
   draw_text("cistern", 806.f, 532.f, 28.f, {52, 44, 38, 255});
 }
 
-} // namespace
+}
 
 void Camera2DLab::for_each_with(afterhours::Entity &entity,
                                 UIContext<InputAction> &context, float) {
@@ -132,7 +132,7 @@ void Camera2DLab::for_each_with(afterhours::Entity &entity,
           .with_debug_name("camera_2d_viewport")
           .with_on_draw_fg([stop](RectangleType r) {
             using namespace afterhours;
-            const float scale = r.width / PANEL_W; // only translation to panel
+            const float scale = r.width / PANEL_W;
             camera::View2D view = stop.view;
             view.zoom *= scale;
             view.offset = {r.x + stop.view.offset.x * scale,
@@ -171,7 +171,7 @@ void Camera2DLab::for_each_with(afterhours::Entity &entity,
           .with_debug_name("camera_2d_window")
           .with_on_draw_fg([state, dest](RectangleType r) {
             using namespace afterhours;
-            const float k = r.width / 640.f; // only number this screen invents
+            const float k = r.width / 640.f;
             const auto place = [&](RectangleType w) {
               return RectangleType{r.x + w.x * k, r.y + w.y * k,
                                    w.width * k, w.height * k};
@@ -179,7 +179,7 @@ void Camera2DLab::for_each_with(afterhours::Entity &entity,
             const auto content = [&](RectangleType c) {
               return place(state.content_rect_to_window(c));
             };
-            draw_rectangle(r, {18, 20, 28, 255}); // the bars
+            draw_rectangle(r, {18, 20, 28, 255});
             draw_rectangle(place(dest), {238, 196, 132, 255});
             draw_rectangle(content({0.f, 500.f, 1280.f, 220.f}),
                            {196, 140, 92, 255});

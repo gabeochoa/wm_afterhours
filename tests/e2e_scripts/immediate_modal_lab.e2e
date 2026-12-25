@@ -54,7 +54,6 @@ expect_text "Closed · row() isn't called"
 
 click_ui immediate_modal_again
 wait 0.3
-# Third choice centre from layout(): (609,472).
 click 609 472
 wait 0.3
 expect_text "Chosen · Leave it"
