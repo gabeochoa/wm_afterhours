@@ -43,7 +43,6 @@ struct ToolbarEdgeLab : ScreenSystem<UIContext<InputAction>> {
     const auto chrome = [&](float x, float y, float w, float h,
                             const char *label, float size,
                             const std::string &name) {
-      // The edge is the feedback, so the hover fill stays off.
       return frame.layout(x, y, w, h)
           .with_label(label)
           .with_font("AtkinsonMock", pixels(size * s))
