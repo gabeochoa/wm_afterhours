@@ -242,7 +242,6 @@ $(OBJ_DIR)/main/vendor_afterhours_yyjson.o: vendor/afterhours/vendor/yyjson/yyjs
 	@mkdir -p $(dir $@)
 	$(CCACHE) cc -std=c99 -g -O2 -c $< -o $@ -MD -MP -MF $(@:.o=.d) -MT $@
 
-# Rewritten only when the group changed.
 $(SCREEN_GEN_DIR)/screen_tu_%.cpp: force-screen-config
 	@mkdir -p $(dir $@)
 	@first=$$(( $* * $(SCREENS_PER_TU) )); \

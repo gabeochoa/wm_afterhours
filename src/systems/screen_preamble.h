@@ -1,6 +1,5 @@
 #pragma once
 
-// Contract screens were written against; main and every screen TU include it.
 
 #include "../game.h"
 #include "../headless_screenshots.h"
