@@ -104,4 +104,4 @@ inline void side_panel(ScreenFrame &frame, const std::string &name) {
   frame.panel(SIDE_X, CONTENT_Y, SIDE_W, VIEWPORT_H, name);
 }
 
-} // namespace model_lab
+}
