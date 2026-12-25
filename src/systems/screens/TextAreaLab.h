@@ -105,7 +105,7 @@ struct TextAreaLab : ScreenSystem<UIContext<InputAction>> {
     if (!geometry_seeded) {
       geometry_state.selection_anchor = 12;
       geometry_state.cursor_position = 22;
-      geometry_state.cursor_blink_rate = 60.f; // a lab caret stays on
+      geometry_state.cursor_blink_rate = 60.f;
       context.set_focus(built.cmp().children.front());
       geometry_seeded = true;
     }
