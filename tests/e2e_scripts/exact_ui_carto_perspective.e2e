@@ -9,7 +9,6 @@ assert_ui carto_persp_cover x=220 y=185 w=340 h=420
 assert_within_parents
 screenshot carto_perspective_lab
 
-# Layout spot: projection moves the centre to 370,534, so this must miss.
 click 470 531
 wait 0.3
 expect_text "Journal opened 0 times"
