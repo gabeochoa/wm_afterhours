@@ -1,0 +1,55 @@
+goto_screen juice_2d_lab
+resize 1280 720
+wait 0.4
+mouse_move 20 20
+wait 0.2
+
+expect_text "2D juice"
+expect_text "Clock · 1.2s"
+expect_text "ImpactSquash · 1.515 x 0.660"
+expect_text "apply() body 139x61 · feet y 370"
+expect_text "feet planted on the ground, y 370"
+expect_text "low ball · altitude 84, radius 26.6, alpha 0.258"
+expect_text "high ball · altitude 204, radius 31.8, alpha 0.127"
+expect_text "launched · shadow gone at altitude 382"
+expect_text "ball (608, -12)"
+expect_text "marker (608, 24) · 36px out"
+expect_text "direction (0.00, -1.00), the real way there"
+assert_ui juice_2d_court x=68 y=140 w=760 h=430
+expect_drawn triangle min_count=100
+assert_no_overflow
+assert_within_parents
+screenshot plant-tetr_juice_landed
+
+set_slider juice_2d_clock 0.5625
+wait 0.3
+expect_text "Clock · 0.9s"
+expect_text "ImpactSquash · 1.000 x 1.000"
+expect_text "airborne between landings"
+expect_text "ball (596, 66)"
+expect_text "on screen, so no marker at all"
+screenshot plant-tetr_juice_airborne
+
+set_slider juice_2d_clock 1.0
+wait 0.3
+expect_text "Clock · 1.6s"
+expect_text "ImpactSquash · 0.922 x 1.085"
+expect_text "ball (624, -116)"
+expect_text "marker (624, 24) · 140px out"
+assert_no_overflow
+assert_within_parents
+screenshot plant-tetr_juice_gone
+
+set_slider juice_2d_clock 0.0625
+wait 0.3
+expect_text "Clock · 0.1s"
+expect_text "ImpactSquash · 1.226 x 0.816"
+
+resize 1024 768
+wait 0.3
+assert_no_overflow
+assert_within_parents
+screenshot plant-tetr_juice_1024
+resize 1280 720
+wait 0.2
+expect_text "2D juice"

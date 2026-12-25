@@ -1,0 +1,39 @@
+goto_screen mesh_colors_lab
+resize 1280 720
+wait 0.4
+mouse_move 20 20
+wait 0.2
+
+expect_text "Vertex colours"
+expect_text "Stones left · 12"
+expect_text "Hillside · 4320 vertices, 1440 triangles, 3603 colours, no indices"
+expect_text "Pile · 4320 vertices, 1440 triangles, drawing the first 1152"
+assert_ui mesh_colors_viewport x=68 y=140 w=1144 h=420
+expect_drawn mesh min_count=2
+assert_no_overflow
+assert_within_parents
+screenshot plant-tetr_mesh_twelve
+
+set_slider mesh_colors_slider 0.05
+wait 0.3
+expect_text "Stones left · 3"
+expect_text "Pile · 4320 vertices, 1440 triangles, drawing the first 288"
+expect_drawn mesh min_count=2
+screenshot plant-tetr_mesh_three
+
+set_slider mesh_colors_slider 0.95
+wait 0.3
+expect_text "Stones left · 15"
+expect_text "Pile · 4320 vertices, 1440 triangles, drawing the first 1440"
+assert_no_overflow
+assert_within_parents
+screenshot plant-tetr_mesh_full
+
+resize 1024 768
+wait 0.3
+assert_no_overflow
+assert_within_parents
+screenshot plant-tetr_mesh_1024
+resize 1280 720
+wait 0.2
+expect_text "Vertex colours"
