@@ -238,4 +238,4 @@ inline ScreenFrame begin(afterhours::ui::UIContext<InputAction> &context,
                                     .lab_defaults = true});
 }
 
-} // namespace carto_terrain
+}
