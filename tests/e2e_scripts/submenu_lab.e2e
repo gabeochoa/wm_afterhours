@@ -1,0 +1,94 @@
+goto_screen submenu_lab
+resize 1280 720
+wait 0.4
+
+expect_text "A menu item opens the same menu again"
+expect_text "Chapter four"
+expect_text "Export"
+expect_text "Nothing chosen yet"
+assert_ui submenu_page x=116 y=140 w=820 h=472
+assert_ui menu_list x=1008 y=176 w=240
+assert_within_parents
+screenshot submenu_lab_a
+
+key DOWN
+wait 0.2
+key RIGHT
+wait 0.3
+expect_text "PDF"
+expect_text "More formats"
+assert_ui menu_submenu_1 x=772 y=219 w=240
+key DOWN
+wait 0.2
+key DOWN
+wait 0.2
+key RIGHT
+wait 0.3
+expect_text "Plain text"
+expect_text "HTML"
+expect_text "Legacy"
+assert_ui menu_submenu_2 x=536 y=304 w=240
+assert_within_parents
+key DOWN
+wait 0.2
+screenshot submenu_lab_b
+
+key ESCAPE
+wait 0.3
+expect_no_text "Plain text"
+expect_text "More formats"
+expect_text "Export"
+screenshot submenu_lab_c
+
+key RIGHT
+wait 0.3
+expect_text "HTML"
+key DOWN
+wait 0.2
+key ENTER
+wait 0.4
+expect_text "Chose HTML · path 1, 2, 1"
+expect_no_text "More formats"
+screenshot submenu_lab_d
+
+click_ui submenu_open
+wait 0.3
+expect_text "Export"
+mouse_move 1128 240
+wait 0.4
+expect_text "More formats"
+mouse_move 892 325
+wait 0.4
+expect_text "Plain text"
+assert_ui menu_submenu_2 x=536 y=304 w=240
+screenshot submenu_lab_e
+click 656 326
+wait 0.4
+expect_text "Chose Plain text · path 1, 2, 0"
+expect_no_text "More formats"
+
+click_ui submenu_open
+wait 0.3
+mouse_move 1128 240
+wait 0.4
+expect_text "More formats"
+click 300 500
+wait 0.4
+expect_no_text "More formats"
+expect_no_text "Export"
+
+right_click 300 300
+wait 0.4
+expect_text "Export"
+assert_ui menu_list x=300 w=240
+key ESCAPE
+wait 0.3
+expect_no_text "Export"
+
+resize 1024 768
+wait 0.3
+click_ui submenu_open
+wait 0.3
+expect_text "Export"
+assert_within_parents
+screenshot submenu_lab_narrow

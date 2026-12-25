@@ -1,0 +1,56 @@
+goto_screen minimap_lab
+resize 1280 720
+wait 0.4
+
+expect_text "The document, at a glance"
+expect_text "2 · The channel"
+expect_text "Lines 19 to 35 of 66"
+expect_text "Not scrubbing"
+assert_ui minimap_document x=68 y=140 w=700 h=536
+assert_ui minimap_map x=792 y=140 w=148 h=536
+assert_ui minimap_panel x=964 y=140 w=248 h=536
+assert_within_parents
+screenshot minimap_lab_a
+
+mouse_down 866 596
+wait 0.3
+expect_text "5 · Moorings"
+expect_text "Lines 48 to 65 of 66"
+expect_text "Scrubbing"
+screenshot minimap_lab_b
+
+mouse_move 866 200
+wait 0.3
+expect_text "1 · Tides"
+expect_text "Lines 1 to 17 of 66"
+screenshot minimap_lab_c
+mouse_up
+wait 0.3
+expect_text "Lines 1 to 17 of 66"
+expect_text "Not scrubbing"
+
+mouse_down 866 200
+wait 0.3
+expect_text "Lines 1 to 17 of 66"
+mouse_move 866 300
+wait 0.3
+expect_text "2 · The channel"
+expect_text "Lines 12 to 29 of 66"
+screenshot minimap_lab_d
+
+mouse_move 866 900
+wait 0.3
+expect_text "Lines 50 to 66 of 66"
+screenshot minimap_lab_e
+mouse_up
+wait 0.3
+
+click_ui minimap_top
+wait 0.3
+expect_text "Lines 1 to 17 of 66"
+assert_within_parents
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+screenshot minimap_lab_narrow
