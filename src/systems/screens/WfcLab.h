@@ -61,7 +61,7 @@ struct WfcLab : ScreenSystem<UIContext<InputAction>> {
     const char *seed = SEEDS[static_cast<size_t>(seed_i)];
     map = afterhours::wfc::solve(tileset, 24, 16, afterhours::RNGStream(seed),
                                  options());
-    same_seed_identical = // checked here, not repeated from a caption
+    same_seed_identical =
         afterhours::wfc::solve(tileset, 24, 16, afterhours::RNGStream(seed),
                                options())
             .cells == map->cells;

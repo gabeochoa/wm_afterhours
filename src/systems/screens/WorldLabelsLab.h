@@ -55,7 +55,7 @@ struct WorldLabelsLab : ScreenSystem<UIContext<InputAction>> {
       out.pads[i].config = configs[i];
     }
     const std::array<afterhours::Vector3Type, 3> people{{
-        {-4.8f, 0.f, 1.3f}, // beside the idle pad, not in it
+        {-4.8f, 0.f, 1.3f},
         PAD_AT[1],
         PAD_AT[2],
     }};
@@ -240,7 +240,7 @@ struct WorldLabelsLab : ScreenSystem<UIContext<InputAction>> {
                 figure(PAD_AT[1], {90, 200, 150, 255});
                 figure(PAD_AT[2], {240, 190, 90, 255});
               }
-              afterhours::ScopedScissor panel_clip( // floaters must not reach header
+              afterhours::ScopedScissor panel_clip(
                   static_cast<int>(r.x), static_cast<int>(r.y),
                   static_cast<int>(r.width), static_cast<int>(r.height));
               bars_drawn = 0;

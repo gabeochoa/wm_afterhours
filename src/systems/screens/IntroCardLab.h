@@ -71,7 +71,7 @@ struct IntroCardLab : ScreenSystem<UIContext<InputAction>> {
     for (int i = 0; i < card_i; ++i)
       sequence.skip();
     loading.set(sequence, percent, status);
-    sequence.update(alpha >= 1.f ? 0.4f : 0.35f * alpha); // last stop: the hold
+    sequence.update(alpha >= 1.f ? 0.4f : 0.35f * alpha);
     // Update only: in a draw closure this would unbind the frame's target.
     afterhours::RenderTarget::Scope scope(target);
     const afterhours::Color game = {235, 60, 170, 255};

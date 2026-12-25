@@ -146,7 +146,6 @@ struct Attachment3DLab : ScreenSystem<UIContext<InputAction>> {
               afterhours::ScopedScissor clip(
                   static_cast<int>(r.x), static_cast<int>(r.y),
                   static_cast<int>(r.width), static_cast<int>(r.height));
-              // TRS, not cubes: axis-aligned would hide the turn.
               const auto box = [](afterhours::Pose3D at,
                                   afterhours::Vec3 size,
                                   afterhours::Color color) {

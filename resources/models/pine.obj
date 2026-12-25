@@ -1,5 +1,3 @@
-# Tiny pine authored for the instance pass lab: a trunk box and three
-# ten-sided cones, two flat materials, no textures.
 mtllib pine.mtl
 o pine
 v -0.1100 0.0000 0.1100
