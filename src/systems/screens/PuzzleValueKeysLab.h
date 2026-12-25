@@ -18,7 +18,6 @@ struct PuzzleValueKeysLab : ScreenSystem<UIContext<InputAction>> {
 
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
-    // Layered mapping: the frame loop can't check it for collisions.
     refresh_layered_value_actions(context);
     auto frame = begin_screen(
         context, entity, theme_presets::neon_dark(),

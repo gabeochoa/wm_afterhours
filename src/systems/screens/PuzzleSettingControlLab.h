@@ -52,7 +52,6 @@ struct PuzzleSettingControlLab : ScreenSystem<UIContext<InputAction>> {
 
     static constexpr std::array<const char *, 3> LEVELS{"Easy", "Normal",
                                                         "Hard"};
-    // Only the app knows a re-clicked chip didn't move the value.
     const auto chips = [&](int &level, const std::string &prefix) {
       return [&, prefix](auto &ctx, afterhours::Entity &slot,
                          const SettingRowControl &ctl) {

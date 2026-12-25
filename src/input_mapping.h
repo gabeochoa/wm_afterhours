@@ -222,7 +222,7 @@ inline auto get_layered_mapping() {
       {InputLayer::App, get_mapping()}, {InputLayer::Terminal, std::move(terminal)}};
 }
 
-// The loop can't see a layered mapping; value-key screens call this each frame.
+// The loop can't see layered mappings; value-key screens call this.
 inline void refresh_layered_value_actions(
     afterhours::ui::UIContext<InputAction> &context) {
   const auto *mapping = afterhours::EntityHelper::get_singleton_cmp<

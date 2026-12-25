@@ -74,7 +74,6 @@ struct PuzzleMetaSlotLab : ScreenSystem<UIContext<InputAction>> {
       }
     };
     auto puzzles = panel(0, 740, "Your puzzles", "puzzle_meta_puzzles", 0);
-    // First two metas match, so e2e can pin identical placement.
     static constexpr std::array<Entry, 6> PUZZLES{{
         {"Lighthouse at dusk", "1,000 pieces", "puzzle_meta_lighthouse"},
         {"The harbour in late autumn, with every boat still in the water and "
