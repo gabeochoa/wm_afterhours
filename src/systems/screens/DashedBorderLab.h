@@ -102,7 +102,6 @@ struct DashedBorderLab : ScreenSystem<UIContext<InputAction>> {
     text(NAMES[pattern_index], 72, 376, 420, 24, 17, "dashed_pattern_value");
     text("6px, radius 48, one run", 492, 376, 292, 24, 16, "", true);
 
-    // A lone side starts its own phase.
     place(card(864, 150, 344, 84, 12, "dashed_top_only")
             .with_border_top(theme.accent, pixels(5 * s),
                              BorderDashPattern{{18 * s, 10 * s}}));
