@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../../plugins/screen_kit/lab_chrome.h"
+#include <afterhours/src/plugins/ui/text_input/text_input.h>
 #include <afterhours/src/plugins/ui/find_bar.h>
 #include <format>
 
