@@ -1,0 +1,55 @@
+goto_screen motion_core_lab
+resize 1280 720
+wait_until 4 wait_for_motion
+expect_text "Motion core"
+expect_text "out strong at 1/4 time:"
+assert_ui mc_curve_1 x=363
+assert_ui mc_scope_bar w=2
+
+click_ui mc_play
+click_ui mc_pause
+expect_text "paused"
+wait 3.5
+assert_ui mc_curve_0 x=563
+assert_ui mc_curve_1 x=563
+assert_ui mc_curve_4 x=563
+assert_ui mc_curve_7 x=563
+expect_text "3 of 3 plays"
+expect_text "after(): fired"
+expect_text "85%"
+expect_text "state: on"
+expect_text "Looping, until reduced lands them."
+assert_ui mc_stagger_2 y=210
+assert_ui mc_scope_bar w=328
+assert_ui mc_meter w=279
+screenshot motion_core_lab_played
+
+click_ui mc_pause
+wait 3.0
+assert_ui mc_pausable x=1056
+
+click_ui mc_state
+wait 1.2
+expect_text "state: off"
+click_ui mc_state
+wait 0.8
+expect_text "state: on"
+
+click_ui mc_scope_reset
+wait 0.2
+assert_ui mc_scope_bar w=2
+expect_text "active: no"
+
+click_ui mc_reduced
+expect_text "Reduced: on"
+click_ui mc_play
+wait 0.25
+assert_ui mc_curve_1 x=563
+assert_ui mc_curve_6 x=563
+screenshot motion_core_lab_reduced
+click_ui mc_reduced
+expect_text "Reduced: off"
+
+resize 1024 768
+wait 0.3
+assert_within_parents
