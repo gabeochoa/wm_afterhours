@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../../external.h"
+#include "../../input_mapping.h"
 #include "../ExampleScreenRegistry.h"
 #include <afterhours/src/plugins/modal.h>
 
