@@ -1,0 +1,38 @@
+goto_screen ross_final_rect_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Art shop"
+assert_ui ross_final_item_1 x=464 y=280 w=330 h=60
+assert_ui ross_final_item_0 x=72 y=170 w=330 h=60
+expect_text "Fan brush — layout 72, 244  ·  final 464, 280  ·  330 x 60"
+assert_within_parents
+screenshot ross_final_rect_lab_a
+
+click_ui ross_final_item_0
+wait 0.3
+expect_text "Canvas roll — layout 72, 170  ·  final 72, 170  ·  330 x 60"
+screenshot ross_final_rect_lab_b
+
+click 237 274
+wait 0.3
+expect_text "Canvas roll — layout 72, 170  ·  final 72, 170  ·  330 x 60"
+
+click 629 310
+wait 0.3
+expect_text "Fan brush — layout 72, 244  ·  final 464, 280  ·  330 x 60"
+
+focus_ui ross_final_item_2
+wait 0.2
+key ENTER
+wait 0.3
+expect_text "Titanium white — layout 72, 318  ·  final 72, 318  ·  330 x 60"
+click_ui ross_final_item_1
+wait 0.3
+
+resize 1024 768
+wait 0.4
+assert_ui ross_final_item_1 x=371 y=224 w=264 h=48
+expect_text "Fan brush — layout 58, 195  ·  final 371, 224  ·  264 x 48"
+assert_within_parents
+screenshot ross_final_rect_lab_c
