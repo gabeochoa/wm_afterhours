@@ -1,0 +1,30 @@
+goto_screen screen_audit_lab
+resize 1280 720
+wait 0.6
+disable_animations
+
+expect_text "Screen audit"
+expect_text "[OVERLAP] audit_save / audit_cancel: share 64x42px"
+expect_text "[OCCLUDED] audit_export / audit_hud: 88% under layer 5"
+expect_text "audit_archive is clean."
+expect_text "44 binds"
+expect_text "Reasons: texture 41, scissor 58"
+expect_text "5 distinct textures"
+expect_text "publish() returned"
+expect_text "ui_root was rendered: no."
+expect_text "prunes it and every widget under it"
+screenshot screen_audit_lab
+
+click_ui at_wifi
+wait 0.4
+
+click_ui audit_fix
+wait 0.5
+expect_text "No specimen issues."
+assert_layout_qa
+screenshot screen_audit_fixed
+
+resize 1024 768
+wait 0.4
+assert_within_parents
+enable_animations
