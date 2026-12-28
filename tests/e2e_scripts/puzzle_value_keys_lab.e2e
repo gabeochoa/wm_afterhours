@@ -1,0 +1,81 @@
+goto_screen puzzle_value_keys_lab
+resize 1280 720
+wait 0.4
+mouse_move 20 20
+wait 0.2
+
+expect_text "Value keys"
+expect_text "Focus: Difficulty tray"
+expect_text "Volume 5"
+assert_ui puzzle_value_tray x=68 y=140 w=460 h=440
+assert_ui puzzle_value_volume x=812 y=248 w=360 h=56
+assert_ui puzzle_value_hints x=812 y=448 w=360 h=56
+assert_within_parents
+screenshot puzzle_value_keys_lab_a
+
+key DOWN
+wait 0.2
+expect_text "Difficulty tray   ·   Broadcast"
+expect_text "Volume 5"
+key RIGHT_BRACKET
+wait 0.2
+expect_text "Focus: Difficulty tray"
+expect_text "Volume 5"
+screenshot puzzle_value_keys_lab_b
+
+key TAB
+wait 0.2
+expect_focused puzzle_value_volume
+expect_text "Focus: Volume"
+key RIGHT_BRACKET
+wait 0.2
+key RIGHT_BRACKET
+wait 0.2
+expect_text "Volume 7"
+expect_text "3 hint tokens"
+screenshot puzzle_value_keys_lab_c
+key LEFT_BRACKET
+wait 0.2
+expect_text "Volume 6"
+
+key DOWN
+wait 0.2
+expect_text "Focus: Volume arrow"
+expect_text "Volume 6"
+key TAB
+wait 0.2
+key TAB
+wait 0.2
+expect_text "Focus: Music"
+expect_text "Volume 6"
+key RIGHT_BRACKET
+wait 0.2
+expect_text "Music 66%"
+screenshot puzzle_value_keys_lab_d
+
+key DOWN
+wait 0.2
+expect_focused puzzle_value_hints
+key RIGHT_BRACKET
+wait 0.2
+expect_text "4 hint tokens"
+expect_text "Music 66%"
+screenshot puzzle_value_keys_lab_e
+key LEFT_BRACKET
+wait 0.2
+expect_text "3 hint tokens"
+
+focus_ui puzzle_value_volume
+wait 0.2
+key RIGHT
+wait 0.2
+expect_text "Volume 7"
+key LEFT
+wait 0.2
+expect_text "Volume 6"
+assert_within_parents
+
+resize 1024 768
+wait 0.3
+assert_ui puzzle_value_volume w=288 h=45
+assert_within_parents
