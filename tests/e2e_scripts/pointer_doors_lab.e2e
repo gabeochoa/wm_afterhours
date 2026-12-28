@@ -1,0 +1,70 @@
+goto_screen pointer_doors_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Pointer doors"
+expect_text "Selected: none"
+assert_ui pointer_card_0 x=88 y=190 w=320 h=148
+assert_ui pointer_cover x=958 y=188 w=234 h=112
+assert_within_parents
+screenshot pointer_doors_lab
+
+click_ui pointer_card_0
+wait 0.3
+expect_text "Selected: Atlas"
+expect_text "Card clicks: 1"
+expect_text "Open Atlas clicks: 0"
+
+click_ui pointer_open_atlas
+wait 0.3
+expect_text "Card clicks: 1"
+expect_text "Open Atlas clicks: 1"
+
+click_ui pointer_cover
+wait 0.3
+expect_text "Cover: 1"
+expect_text "Under: 0"
+click 850 243
+wait 0.3
+expect_text "Under: 1"
+
+mouse_move 1050 350
+wait 0.3
+expect_text "Inspector: veil"
+screenshot pointer_doors_inspector
+click 1050 351
+wait 0.3
+expect_text "Through: 1"
+
+mouse_down 588 264
+wait 0.3
+expect_text "Held: Beacon"
+screenshot pointer_doors_held
+mouse_up
+wait 0.2
+expect_text "Selected: Beacon"
+expect_text "Held: none"
+
+click_ui pointer_branch_anchor
+wait 0.3
+expect_text "Panel: open"
+expect_text "release/2.4"
+assert_ui pointer_branch_popover w=340 h=128
+screenshot pointer_doors_popover_open
+click_ui pointer_branch_anchor
+wait 0.4
+expect_text "Panel: closed"
+expect_no_ui pointer_branch_popover
+click_ui pointer_branch_anchor
+wait 0.3
+expect_text "Panel: open"
+click_ui pointer_branch_2
+wait 0.3
+expect_text "Current branch: fix/tab-focus"
+expect_text "Panel: closed"
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+screenshot pointer_doors_narrow
+resize 1280 720

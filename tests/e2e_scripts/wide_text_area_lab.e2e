@@ -1,0 +1,51 @@
+goto_screen wide_text_area_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Wide text area"
+expect_text "Sideways scroll: 0px"
+expect_text "Caret: byte 304"
+expect_text "Wrapped scroll: 0px"
+assert_ui wide_text_area x=88 y=196 w=760 h=132
+# No assert_within_parents: the unwrapped row is clipped by design.
+screenshot wide_text_area_lab
+
+click 110 212
+wait 0.2
+key HOME
+wait 0.2
+expect_text "Caret: byte 0"
+key END
+wait 0.2
+expect_text "Sideways scroll: 322px"
+expect_text "Caret: byte 144"
+screenshot wide_text_tail
+
+click 110 212
+wait 0.2
+expect_text "Caret: byte 43"
+screenshot wide_text_click_mapped
+
+key HOME
+wait 0.2
+expect_text "Sideways scroll: 0px"
+expect_text "Caret: byte 0"
+
+mouse_move 468 262
+scroll_wheel -10 0
+wait 0.3
+expect_text "scrolled sideways"
+expect_text "Caret: byte 0"
+screenshot wide_text_wheel
+
+key END
+wait 0.2
+expect_text "Caret: byte 144"
+expect_text "Wrapped scroll: 0px"
+expect_text "Short scroll: 0px"
+
+resize 1024 768
+wait 0.3
+assert_ui wide_text_area w=608 h=106
+screenshot wide_text_narrow
+resize 1280 720

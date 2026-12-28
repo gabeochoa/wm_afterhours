@@ -49,11 +49,22 @@
 #include <iostream>
 #include <thread>
 
-// last_action still names the key only when no scrolling view took it.
+static bool focused_slider_claims_page_keys() {
+  auto *ctx =
+      afterhours::EntityHelper::get_singleton_cmp<UIContext<InputAction>>();
+  if (!ctx)
+    return false;
+  auto focused = afterhours::ui::UICollectionHolder::getEntityForID(ctx->focus_id);
+  return focused.valid() && focused.asE().has<afterhours::ui::HasSliderState>();
+}
+
+// A scrolling view clears last_action when it takes the key, and a focused
+// slider pages its own value. Either claim beats gallery navigation.
 static bool page_key_left_for_gallery(InputAction action) {
   auto *ctx = afterhours::EntityHelper::get_singleton_cmp<
       afterhours::ui::UIContext<InputAction>>();
-  return !ctx || ctx->last_action == action;
+  return !focused_slider_claims_page_keys() &&
+         (!ctx || ctx->last_action == action);
 }
 
 // Configure UI validation for design rule enforcement
@@ -643,7 +654,7 @@ void run_screen_demo(const std::string &screen_name, bool /* hold_on_end */,
     afterhours::profiling::default_collector().end_frame();
 #endif
 
-    // After systems: a keyboard-scrolling view gets first claim on Page keys.
+    // After systems: scrolling views and sliders get first claim on Page keys.
     if (!navigator->visible && !afterhours::modal::is_active()) {
       const bool next =
           (afterhours::input::is_key_pressed(raylib::KEY_PAGE_DOWN) &&
