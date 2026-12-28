@@ -1,0 +1,46 @@
+goto_screen puzzle_imm_world_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Imm panels in the world pass"
+expect_text "Pulses sent: 0"
+assert_ui imm_world_panel x=340 y=220 w=320 h=220
+assert_ui imm_world_send x=368 y=304 w=264 h=56
+assert_within_parents
+screenshot puzzle_imm_world_lab_a
+
+click 746 412
+wait 0.3
+expect_text "Pulses sent: 0"
+
+click 580 412
+wait 0.3
+expect_text "Pulses sent: 1"
+
+click_ui imm_world_zoom_2
+wait 0.3
+screenshot puzzle_imm_world_lab_b
+click 810 419
+wait 0.3
+expect_text "Pulses sent: 1"
+click 544 419
+wait 0.3
+expect_text "Pulses sent: 2"
+
+click_ui imm_world_zoom_0
+wait 0.3
+screenshot puzzle_imm_world_lab_c
+click 598 408
+wait 0.3
+expect_text "Pulses sent: 3"
+
+click_ui imm_world_zoom_1
+wait 0.3
+resize 1920 1080
+wait 0.3
+assert_ui imm_world_panel x=340 y=220 w=320 h=220
+assert_ui imm_world_chrome w=1920 h=138
+expect_text "Pulses sent: 3"
+assert_within_parents
+resize 1280 720
+wait 0.3

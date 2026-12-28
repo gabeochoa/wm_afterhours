@@ -23,6 +23,19 @@ struct UpdateRenderTexture : afterhours::System<> {
       Settings::get().update_resolution(resolution);
       return;
     }
+    if (afterhours::graphics::is_headless() && !mainRT.owns &&
+        mainRT.rt.id != afterhours::graphics::get_render_texture().id) {
+      // Backend replaced its target; headless has no collector to notice.
+      mainRT = afterhours::RenderTarget::borrow(
+          afterhours::graphics::get_render_texture());
+      pcr->current_resolution = {afterhours::graphics::get_screen_width(),
+                                 afterhours::graphics::get_screen_height()};
+      pcr->should_refetch = false;
+      resolution = pcr->current_resolution;
+      Settings::get().update_resolution(resolution);
+      screenRT.ensure(resolution.width, resolution.height);
+      return;
+    }
     if (pcr->current_resolution == resolution) return;
     resolution = pcr->current_resolution;
     Settings::get().update_resolution(resolution);
