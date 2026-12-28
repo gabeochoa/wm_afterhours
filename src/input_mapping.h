@@ -43,6 +43,10 @@ enum class InputAction {
   // At the end, so the actions before them keep their numbers.
   ValueUp,
   ValueDown,
+  ScrollPageUp,
+  ScrollPageDown,
+  ScrollHome,
+  ScrollEnd,
 };
 
 inline int to_int(InputAction action) { return static_cast<int>(action); }
@@ -112,6 +116,11 @@ inline auto get_mapping() {
   mapping[to_int(InputAction::ToggleUILayoutDebug)] = {
       raylib::KEY_EQUAL,
   };
+
+  mapping[to_int(InputAction::ScrollPageUp)] = {raylib::KEY_PAGE_UP};
+  mapping[to_int(InputAction::ScrollPageDown)] = {raylib::KEY_PAGE_DOWN};
+  mapping[to_int(InputAction::ScrollHome)] = {raylib::KEY_HOME};
+  mapping[to_int(InputAction::ScrollEnd)] = {raylib::KEY_END};
 
   // Text editing
   mapping[to_int(InputAction::TextBackspace)] = {
