@@ -1,0 +1,31 @@
+goto_screen mesh_camera_lab
+resize 1280 720
+wait 0.8
+expect_text "Low levels, rays, and a camera"
+expect_text "2228 triangles"
+expect_text "382 triangles"
+expect_text "42 triangles"
+expect_text "passes through"
+expect_text "The low arch stops the first ray too."
+expect_text "The world moved. The overlay bar is"
+expect_text "pixels in both panels."
+assert_ui mc_level_0 w=392 h=236
+assert_ui mc_arch w=640 h=240
+assert_ui mc_camera_live w=264 h=240
+assert_within_parents
+screenshot mesh_camera_lab
+
+click_ui mc_camera_button
+wait 0.3
+expect_text "zoom 2, panned"
+expect_text "pixels in both panels."
+click_ui mc_camera_button
+wait 0.3
+expect_text "zoom 0.6"
+
+resize 1920 1080
+wait 0.3
+assert_ui mc_arch w=960 h=360
+assert_within_parents
+resize 1280 720
+wait 0.3

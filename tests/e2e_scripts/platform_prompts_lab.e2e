@@ -1,0 +1,36 @@
+goto_screen platform_prompts_lab
+resize 1280 720
+wait 0.5
+expect_text "Platform and prompts"
+expect_text "Cross / A / B"
+expect_text "ps_cross"
+expect_text "keyboard_command"
+expect_text "[Sáávéé ÿóóúúr próógrééss]"
+expect_text "16-byte budget"
+expect_text "15 bytes, cut on a codepoint"
+expect_text "0px reduced"
+expect_text "Muted contrast 2.8:1 to 4.5:1, selection alpha 110 to 255"
+expect_text "This Mac reports"
+expect_text "Reduced motion"
+assert_ui pp_prompts_panel w=760 h=200
+assert_ui pp_vignette_scene w=392 h=138
+assert_ui pp_particles_reduced w=352 h=96
+assert_within_parents
+screenshot platform_prompts_lab
+
+click_ui pp_next_button
+wait 0.3
+expect_text "Square / X / Y"
+expect_text "ps_square"
+
+click_ui pp_step_particles
+wait 0.3
+expect_text "At 1.0s"
+expect_text "0px reduced"
+
+resize 1920 1080
+wait 0.3
+assert_ui pp_prompts_panel w=1140 h=300
+assert_within_parents
+resize 1280 720
+wait 0.3
