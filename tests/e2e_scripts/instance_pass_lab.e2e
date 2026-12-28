@@ -1,0 +1,46 @@
+goto_screen instance_pass_lab
+resize 1280 720
+wait 0.4
+mouse_move 20 20
+wait 0.2
+
+expect_text "Instance pass"
+expect_text "unknown name: magenta cube"
+expect_text "6 copies · 1 group"
+expect_text "0 copies left for another pass"
+expect_text "50% of 2 registered"
+expect_text "Loaded · 2 meshes · 72 triangles"
+expect_text "Unknown · the fallback cube: true"
+expect_text "Missing file: load() errors, and WM asserts."
+assert_ui ip_viewport x=48 y=138 w=1184 h=392
+assert_ui ip_pass_panel x=48 y=546 w=430 h=150
+assert_no_overflow
+assert_within_parents
+screenshot pharm_world_instance_lazy
+
+click_ui ip_load_next
+wait 0.3
+expect_text "100% of 2 registered"
+expect_text "said true"
+expect_text "spare, loaded from the queue"
+screenshot pharm_world_instance_loaded
+
+click_ui ip_load_next
+wait 0.3
+expect_text "said false"
+
+set_slider ip_lean 0.95
+wait 0.3
+expect_text "Lean about X · 42°"
+expect_text "6 copies · 1 group"
+assert_no_overflow
+assert_within_parents
+screenshot pharm_world_instance_leaning
+
+resize 1920 1080
+wait 0.3
+assert_ui ip_viewport x=72 y=207 w=1776 h=588
+assert_within_parents
+resize 1280 720
+wait 0.3
+expect_text "Instance pass"
