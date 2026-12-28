@@ -18,12 +18,19 @@ struct ToastShowcase : ScreenSystem<UIContext<InputAction>> {
   int notifications_sent = 0;
   std::string last_notification = "None yet";
   bool sample_deleted = false;
+  struct MailStop : afterhours::BaseComponent {
+    int parcels = 0;
+  };
+  afterhours::EntityCollection game;
+  bool game_seeded = false;
+  std::string collection_readout;
 
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float) override {
     using toast = afterhours::toast;
     toast::MAX_VISIBLE = 5;
-    const auto notices = afterhours::EntityQuery().whereHasComponent<toast::Toast>().gen();
+    // Toasts live in the UI collection; the default collection holds none.
+    const auto notices = afterhours::EntityQuery(UICollectionHolder::get().collection, {.force_merge = true}).whereHasComponent<toast::Toast>().gen();
     auto theme = afterhours::ui::theme_presets::neon_dark();
     context.theme = theme;
     context.scaling_mode = ScalingMode::Proportional;
@@ -167,7 +174,32 @@ struct ToastShowcase : ScreenSystem<UIContext<InputAction>> {
       if (!notice.get<toast::Toast>().is_expired()) ++active_count;
     text(74, "Active count: " + std::to_string(active_count), 948, 411, 268, 32, 21, "toast_active");
     text(75, "Last notification", 948, 457, 268, 28, 19);
-    text(76, last_notification, 948, 483, 268, 110, 20, "toast_last");
+    text(76, last_notification, 948, 483, 268, 78, 20, "toast_last");
+    if (button(context, mk(root.ent(), 80), at(948, 574, 268, 44)
+        .with_label("Save route, game side").with_font("AtkinsonMock", pixels(19 * s))
+        .with_background(Theme::Usage::Primary).with_corner_radius(6 * s)
+        .with_debug_name("btn_game_collection"))) {
+      if (!game_seeded) {
+        game_seeded = true;
+        for (int i = 0; i < 24; ++i)
+          game.createEntity().addComponent<MailStop>().parcels = i;
+        game.merge_entity_arrays();
+      }
+      {
+        afterhours::EntityHelper::ScopedCollection scope(game);
+        style_toast(toast::send_custom(context, "Route saved - 12 parcels", theme.success, 6));
+      }
+      ++notifications_sent;
+      last_notification = "Route saved / game collection";
+      const auto toasts_in = [](afterhours::EntityCollection &coll) {
+        return afterhours::EntityQuery(coll, {.force_merge = true})
+            .whereHasComponent<afterhours::toast::Toast>().gen().size();
+      };
+      collection_readout = fmt::format("Toasts: UI {}, game {} of {} stops",
+          toasts_in(UICollectionHolder::get().collection), toasts_in(game),
+          afterhours::EntityQuery(game, {.force_merge = true}).whereHasComponent<MailStop>().gen().size());
+    }
+    text(81, collection_readout, 948, 626, 268, 42, 16, "toast_collection");
   }
 };
 

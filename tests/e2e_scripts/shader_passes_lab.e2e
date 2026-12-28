@@ -1,0 +1,56 @@
+goto_screen shader_passes_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Shader passes"
+expect_text "1. swap_rg"
+expect_text "2. unloaded"
+expect_text "unloaded on (shader failed)"
+expect_text "blur_v off"
+expect_text "swap_rg -> scale_red -> blur_h"
+expect_text "source 200,100,50"
+expect_text "result 25,200,50"
+expect_text "336 x 210, following the input"
+expect_text "a ping-pong target"
+assert_ui sp_scene_panel x=68 y=138 w=736 h=348
+assert_ui sp_result x=448 y=214 w=336 h=210
+assert_ui sp_passes_panel x=824 y=138 w=388 h=538
+assert_no_overflow
+assert_within_parents
+screenshot mail-kart_shader_passes_lab
+
+click_ui sp_reverse
+wait 0.4
+expect_text "1. blur_v"
+expect_text "5. swap_rg"
+expect_text "blur_h -> scale_red -> swap_rg"
+expect_text "result 100,50,50"
+screenshot mail-kart_shader_passes_reversed
+
+click_ui sp_toggle_blur_v
+wait 0.4
+expect_text "blur_v -> blur_h -> scale_red -> swap_rg"
+expect_text "result 100,50,50"
+
+click_ui sp_toggle_blur_v
+wait 0.2
+click_ui sp_toggle_blur_h
+wait 0.2
+click_ui sp_toggle_scale_red
+wait 0.2
+click_ui sp_toggle_swap_rg
+wait 0.4
+expect_text "(nothing ran)"
+expect_text "the input itself"
+expect_text "result 200,100,50"
+screenshot mail-kart_shader_passes_off
+
+resize 1920 1080
+wait 0.3
+assert_ui sp_scene_panel x=102 y=207 w=1104 h=522
+assert_no_overflow
+assert_within_parents
+resize 1280 720
+wait 0.3

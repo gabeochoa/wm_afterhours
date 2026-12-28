@@ -1,0 +1,42 @@
+goto_screen textured_box_lab
+resize 1280 720
+wait 0.5
+mouse_move 20 20
+wait 0.2
+
+expect_text "Textured boxes"
+expect_text "tile 18, 1, 14"
+expect_text "256 x 96 source"
+expect_drawn textured_cube text=tile=18,1,14
+expect_drawn textured_cube text=tile=5,2,1
+expect_drawn textured_cube text=tile=1,2,4
+expect_drawn textured_cube min_count=8
+expect_drawn textured_quad_3d text=tile=1,1
+assert_ui tb_viewport x=68 y=138 w=1144 h=404
+assert_no_overflow
+assert_within_parents
+screenshot mail-kart_textured_box_lab
+
+click_ui tb_tiling
+wait 0.4
+expect_text "tile 6, 1, 5"
+expect_drawn textured_cube text=tile=6,1,5
+screenshot mail-kart_textured_box_sparse
+
+click_ui tb_tiling
+wait 0.4
+expect_text "tile 1, 1, 1"
+expect_drawn textured_quad_3d text=tile=1,1
+
+click_ui tb_turn
+wait 0.4
+expect_text "58 degrees"
+expect_drawn textured_cube min_count=8
+screenshot mail-kart_textured_box_turned
+
+resize 1024 768
+wait 0.3
+assert_no_overflow
+assert_within_parents
+resize 1280 720
+wait 0.3
