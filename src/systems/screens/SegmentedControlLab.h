@@ -15,8 +15,8 @@ struct SegmentedControlLab : ScreenSystem<UIContext<InputAction>> {
   size_t two = 1;
   size_t four = 1;
   size_t five = 2;
-  size_t long_labels = 0;
-  size_t disabled = 1;
+  size_t grouped = 0;
+  size_t disabled = 0;
   size_t default_size = 0;
   int changes = 0;
 
@@ -25,7 +25,8 @@ struct SegmentedControlLab : ScreenSystem<UIContext<InputAction>> {
     two = 1;
     four = 1;
     five = 2;
-    long_labels = 0;
+    grouped = 0;
+    disabled = 0;
     default_size = 0;
     changes = 0;
   }
@@ -67,8 +68,8 @@ struct SegmentedControlLab : ScreenSystem<UIContext<InputAction>> {
         "Small", "Medium", "Large", "X-Large"};
     static constexpr std::array<std::string_view, 5> five_options{
         "Mon", "Tue", "Wed", "Thu", "Fri"};
-    static constexpr std::array<std::string_view, 3> long_options{
-        "International", "Domestic", "Everywhere"};
+    static constexpr std::array<std::string_view, 6> grouped_options{
+        "Space", "Folder", "Status", "Origin", "Node", "None"};
     static constexpr std::array<std::string_view, 3> disabled_options{
         "Auto", "Manual", "Off"};
     static constexpr std::array<std::string_view, 2> default_options{"Draft",
@@ -77,7 +78,7 @@ struct SegmentedControlLab : ScreenSystem<UIContext<InputAction>> {
     frame.text("Segmented control lab", 48, 24, 700, 42, 32,
           {.name = "segmented_title", .bold = true});
     frame.text("imm::segmented_control, with the selected index kept by the "
-         "caller. Segments share the track equally, whatever their labels say.", 48, 70, 1184, 26, 18,
+         "caller.", 48, 70, 1184, 26, 18,
           {.muted = true});
 
     frame.panel(48, 112, 720, 272, "segmented_main_panel");
@@ -124,47 +125,57 @@ struct SegmentedControlLab : ScreenSystem<UIContext<InputAction>> {
     frame.text("Focused main segment: " + focused, 824, 340, 384, 28, 18,
           {.name = "segmented_focused"});
 
-    frame.text("Option counts and states", 48, 404, 460, 30, 20, {.bold = true});
+    frame.text("Option counts and states", 48, 402, 460, 30, 20, {.bold = true});
 
-    frame.text("2 options: " + std::string(two_options[two]), 48, 438, 560, 22, 17);
+    frame.text("2 options: " + std::string(two_options[two]), 48, 430, 560, 22, 17);
     segmented_control(context, mk(frame.root.ent(), 42), two_options, two,
-                      track(48, 462, 326, 40, 17, "segmented_two"));
-    frame.text("4 options: " + std::string(four_options[four]), 48, 518, 560, 22, 17);
-    segmented_control(context, mk(frame.root.ent(), 44), four_options, four,
-                      track(48, 542, 486, 40, 17, "segmented_four"));
-    frame.text("Long labels ellipsize: " + std::string(long_options[long_labels]), 48, 598, 560, 22, 17);
-    segmented_control(context, mk(frame.root.ent(), 46), long_options,
-                      long_labels,
-                      track(48, 622, 306, 40, 17, "segmented_long"));
+                      track(48, 452, 326, 38, 17, "segmented_two"));
+    frame.text("Hugged labels: " + std::string(four_options[four]), 48, 500, 560, 22, 17);
+    segmented_control(
+        context, mk(frame.root.ent(), 44), four_options, four,
+        track(48, 522, 486, 38, 17, "segmented_four")
+            .with_size({children(), pixels(38 * s)})
+            .with_segmented_style({.selection = theme.primary,
+                                   .sizing = SegmentedSizing::Hug,
+                                   .segment_padding = 14 * s}));
+    frame.text("Wrapped in a 300px pane: " + std::string(grouped_options[grouped]), 48, 570, 560, 22, 17);
+    // Height stated is one packed line's.
+    segmented_control(
+        context, mk(frame.root.ent(), 46), grouped_options, grouped,
+        track(48, 592, 300, 36, 17, "segmented_grouped")
+            .with_segmented_style({.sizing = SegmentedSizing::Hug,
+                                   .segment_padding = 10 * s,
+                                   .wrap = true,
+                                   .line_gap = pixels(4 * s)}));
 
-    frame.text("5 options: " + std::string(five_options[five]), 672, 438, 560, 22, 17);
+    frame.text("5 options: " + std::string(five_options[five]), 672, 430, 560, 22, 17);
     segmented_control(context, mk(frame.root.ent(), 51), five_options, five,
-                      track(672, 462, 506, 40, 17, "segmented_five"));
-    frame.text("Disabled: Manual, and it won't move", 672, 518, 560, 22, 17);
-    auto disabled_config = track(672, 542, 366, 40, 17, "segmented_disabled");
-    disabled_config.with_disabled(true);
+                      track(672, 452, 506, 38, 17, "segmented_five"));
+    frame.text("Manual disabled: " + std::string(disabled_options[disabled]), 672, 500, 560, 22, 17);
     segmented_control(context, mk(frame.root.ent(), 53), disabled_options,
-                      disabled, disabled_config);
+                      disabled,
+                      track(672, 522, 366, 38, 17, "segmented_disabled")
+                          .with_segmented_style({.disabled_segments = {1}}));
 
     frame.text("Default size in a 360px slot: " +
-             std::string(default_options[default_size]), 672, 598, 560, 22, 17);
+             std::string(default_options[default_size]), 672, 570, 560, 22, 17);
     // The slot is the parent, so the control's default percent(1) width
     // means the slot rather than the whole screen. Its 40px height and 3px
     // track padding don't scale, unlike the explicit boxes above.
     auto slot = div(context, mk(frame.root.ent(), 55),
-                    frame.layout(672, 622, 360, 40)
+                    frame.layout(672, 592, 360, 40)
                         .with_debug_name("segmented_default_slot"));
     segmented_control(context, mk(slot.ent(), 0), default_options,
                       default_size,
                       ComponentConfig{}.with_debug_name("segmented_default"));
 
     frame.text("An empty option list is safe and draws nothing. A stale index "
-         "clamps to the last option, though the library logs an error.", 48, 678, 1184, 24, 16,
+         "clamps to the last option, though the library logs an error.", 48, 684, 1184, 24, 16,
           {.muted = true});
   }
 };
 
 REGISTER_EXAMPLE_SCREEN(segmented_control_lab, "System Demos",
                         "imm::segmented_control: option counts, live "
-                        "selection, keyboard, disabled",
+                        "selection, hug, wrap, disabled segment",
                         SegmentedControlLab)
