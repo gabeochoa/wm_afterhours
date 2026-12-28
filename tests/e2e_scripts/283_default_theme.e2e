@@ -44,7 +44,7 @@ screenshot default_theme_focus
 click_ui default_nav_1
 wait 0.2
 expect_text "Email notifications are on."
-click_ui toggle_track
+click_ui default_notifications_track
 wait 0.2
 expect_text "Email notifications are off."
 screenshot default_theme_notifications

@@ -28,9 +28,9 @@ assert_ui_text "Preferences" h=28
 assert_ui_text "Disabled" h=28
 
 # Toggle rows: percent(1.0) x pixels(38)
-assert_ui_text "Notifications" h=38
-assert_ui_text "Sound Effects" h=38
-assert_ui_text "Vibration" h=38
+assert_ui_text "Notifications (52x28)" h=38
+assert_ui_text "Sound Effects (38x22)" h=38
+assert_ui_text "Vibration (64x36)" h=38
 
 # Checkbox rows: percent(1.0) x pixels(38)
 assert_ui_text "Dark Mode" h=38
