@@ -1,0 +1,36 @@
+goto_screen virtual_row_cards_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Changed files"
+expect_text "200 files · 2005 diff rows"
+expect_text "src/plugins/ui/imm_virtual_list.h"
+expect_text "30 rows built · 3 cards in the window"
+assert_ui vc_list x=68 y=140 w=1144 h=512
+assert_ui vc_file_1 y=296 h=24
+assert_within_parents
+screenshot floating-virtual_row_cards
+
+mouse_move 500 300
+scroll_wheel 0 -10
+wait 0.3
+expect_text "Rows 14–36 of 2005"
+screenshot floating-virtual_row_cards_scrolled
+
+click_ui vc_middle
+wait 0.3
+expect_text "src/core/card_state.h"
+assert_ui vc_file_99 y=140 h=24
+
+click_ui vc_last
+wait 0.3
+expect_text "src/input/card_state.h"
+
+click_ui vc_top
+wait 0.3
+expect_text "src/plugins/ui/tree_view.h"
+assert_ui vc_file_0 y=140 h=24
+
+resize 1024 768
+wait 0.3
+assert_within_parents
