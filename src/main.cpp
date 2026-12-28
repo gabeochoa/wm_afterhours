@@ -8,6 +8,7 @@ backward::SignalHandling sh;
 #include "app_files.h"
 #include "argh.h"
 #include "systems/screen_preamble.h"
+#include <afterhours/src/backdrop_blur.h>
 #include <afterhours/src/rounded_clip.h>
 #include "testing/e2e_integration.h"
 #include "testing/test_macros.h"
@@ -376,6 +377,7 @@ int main(int argc, char *argv[]) {
     int result = run_e2e_tests(e2e_args, runner, cmdl["--profile"]);
     afterhours::ui::text_stroke::clear_cache();
     // Render targets go while their context is still up.
+    afterhours::clear_backdrop_blur_targets();
     afterhours::clear_rounded_clip_targets();
     mainRT.reset();
     screenRT.reset();
@@ -485,6 +487,7 @@ int main(int argc, char *argv[]) {
 
   afterhours::ui::text_stroke::clear_cache();
   // Render targets go while their context is still up.
+  afterhours::clear_backdrop_blur_targets();
   afterhours::clear_rounded_clip_targets();
   mainRT.reset();
   screenRT.reset();
