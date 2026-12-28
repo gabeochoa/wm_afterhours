@@ -1,0 +1,102 @@
+goto_screen focus_groups_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Focus groups"
+expect_text "Tab: Open, toolbar, Share"
+assert_ui focus_groups_toolbar x=238 y=192 w=740 h=68
+assert_within_parents
+screenshot focus_groups_lab
+
+focus_ui focus_groups_open
+wait 0.2
+tab
+wait 0.2
+expect_focused focus_groups_bold
+key RIGHT
+wait 0.2
+expect_focused focus_groups_italic
+key RIGHT
+wait 0.2
+expect_focused focus_groups_link
+key RIGHT
+wait 0.2
+expect_focused focus_groups_quote
+key RIGHT
+wait 0.2
+expect_focused focus_groups_comment
+key RIGHT
+wait 0.2
+expect_focused focus_groups_bold
+key LEFT
+wait 0.2
+expect_focused focus_groups_comment
+tab
+wait 0.2
+expect_focused focus_groups_share
+shift_tab
+wait 0.2
+expect_focused focus_groups_comment
+expect_text "Focus: comment"
+screenshot focus_groups_toolbar_memory
+shift_tab
+wait 0.2
+expect_focused focus_groups_open
+tab
+wait 0.2
+expect_focused focus_groups_comment
+key ENTER
+wait 0.2
+expect_text "Comment on"
+key DOWN
+wait 0.2
+expect_focused focus_groups_share
+
+focus_ui focus_groups_cover
+wait 0.2
+key DOWN
+wait 0.2
+expect_focused focus_groups_notes
+key DOWN
+wait 0.2
+expect_focused focus_groups_appendix
+key UP
+wait 0.2
+expect_focused focus_groups_notes
+tab
+wait 0.2
+expect_focused focus_groups_add_page
+shift_tab
+wait 0.2
+expect_focused focus_groups_notes
+key ENTER
+wait 0.2
+expect_text "Page: Notes"
+screenshot focus_groups_pages
+
+focus_ui focus_groups_gamma
+wait 0.2
+tab
+wait 0.2
+expect_focused focus_groups_alpha
+click_ui focus_groups_order_toggle
+wait 0.3
+expect_text "Order: Visual"
+focus_ui focus_groups_alpha
+wait 0.2
+tab
+wait 0.2
+expect_focused focus_groups_beta
+tab
+wait 0.2
+expect_focused focus_groups_gamma
+screenshot focus_groups_visual_order
+click_ui focus_groups_order_toggle
+wait 0.2
+expect_text "Order: Tree"
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+screenshot focus_groups_narrow
+resize 1280 720
