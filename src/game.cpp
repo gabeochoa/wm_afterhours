@@ -34,6 +34,7 @@
 
 #include <afterhours/src/plugins/animation.h>
 #include <afterhours/src/plugins/ui_motion.h>
+#include <afterhours/src/plugins/e2e_testing/audio_commands.h>
 #include <afterhours/src/plugins/e2e_testing/e2e_testing.h>
 #include <afterhours/src/plugins/e2e_testing/ui_commands.h>
 #include <afterhours/src/plugins/modal.h>
@@ -889,6 +890,7 @@ int run_e2e_tests(const e2e::E2EArgs &args,
 
   // Register E2E command handlers
   afterhours::testing::register_builtin_handlers(systems);
+  afterhours::testing::audio_commands::register_audio_commands(systems);
   afterhours::testing::ui_commands::register_ui_commands<InputAction>(
       systems, [](const std::string &name, const std::string &xml) {
         std::string path = "/tmp/e2e_dump_" + name + ".xml";
