@@ -91,8 +91,10 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
 
     // 1. The chat composer: grows as you type, capped at 5 rows, Enter sends.
     panel(0, 124, 728, 192);
-    label("1. Growing composer", 16, 130, 486, 28, 24, white);
-    label(fmt::format("Submissions: {}", sends), 430, 133, 170, 26, 19, white, "cl_send_count");
+    label("1. Growing composer", 16, 130, 288, 28, 24, white);
+    label(fmt::format("Submissions: {}", sends), 312, 133, 160, 26, 19, white, "cl_send_count");
+    if (control("Quote reply", 480, 128, 128, "cl_quote"))
+      composer = "> Meet by the north gate at nine.\n";
     if (control(grown ? "One row" : "Grow", 616, 128, 92, "cl_shape")) grown = !grown;
     label(grown ? "text_field + auto_grow / Enter sends / Shift+Enter adds a line"
                 : "text_field, one row / Enter sends",
@@ -108,7 +110,7 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
           afterhours::draw_rectangle_lines_ex(rect, s, border);
         }));
     auto sent = text_field(context, mk(root.ent()), composer,
-                           field_config(186, 28, "cl_composer").with_multiline(grown).with_auto_grow().with_max_lines(5).with_submit_on_enter());
+                           field_config(186, 28, "cl_composer").with_multiline(grown).with_caret_on_replace(CaretOnReplace::End).with_auto_grow().with_max_lines(5).with_submit_on_enter());
     if (sent.changed()) last_event = "changed";
     if (sent.submitted()) {
       last_submitted = composer;
