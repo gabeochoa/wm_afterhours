@@ -1,0 +1,26 @@
+goto_screen map_export_lab
+resize 1280 720
+wait 0.6
+expect_text "Map export"
+expect_text "Export 2400 x 1500"
+expect_text "thumbnail 298 x 186"
+assert_ui export_preview w=736 h=460
+assert_within_parents
+screenshot map_export_lab
+
+click_ui export_1200
+wait 0.4
+expect_text "Export 1200 x 750"
+screenshot map_export_small_sheet
+
+click_ui export_2400
+wait 0.4
+expect_text "Export 2400 x 1500"
+
+click_ui export_png
+wait_until_wall 15 expect_text "Saved valley.png"
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+screenshot map_export_small

@@ -1,0 +1,35 @@
+goto_screen village_clock_lab
+resize 1280 720
+wait 0.5
+expect_text "Village clock"
+expect_text "Village clock 19:30"
+expect_text "sunset"
+expect_text "lanterns on"
+expect_time 19:30 0.01
+assert_ui clock_viewport w=1144 h=464
+assert_within_parents
+screenshot village_clock_lab
+
+click_ui clock_noon
+wait 0.3
+expect_text "Village clock 12:00"
+expect_text "midday"
+expect_text "lanterns off"
+expect_time 12:00 0.01
+screenshot village_clock_noon
+
+set_time 22:30
+wait 0.3
+expect_text "Village clock 22:30"
+expect_text "night"
+expect_text "lanterns on"
+expect_time 22:30 0.01
+screenshot village_clock_night
+
+set_time 19:30
+wait 0.3
+expect_time 19:30 0.01
+resize 1024 768
+wait 0.3
+assert_within_parents
+screenshot village_clock_small

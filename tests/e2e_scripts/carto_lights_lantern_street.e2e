@@ -1,0 +1,27 @@
+goto_screen lantern_street_lab
+resize 1280 720
+wait 0.5
+expect_text "Lantern street"
+expect_text "14 point lights in the shader"
+expect_text "14 selected"
+expect_text "3 shader files"
+assert_ui lantern_viewport w=1144 h=464
+assert_within_parents
+screenshot lantern_street_lab
+
+click_ui lantern_four
+wait 0.3
+expect_text "4 point lights in the shader"
+screenshot lantern_street_four
+
+click_ui lantern_none
+wait 0.3
+expect_text "0 point lights in the shader"
+
+click_ui lantern_fourteen
+wait 0.3
+expect_text "14 point lights in the shader"
+resize 1024 768
+wait 0.3
+assert_within_parents
+screenshot lantern_street_small
