@@ -1,0 +1,61 @@
+goto_screen text_focus_border_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Focus keeps the field's edge"
+expect_text "Sunken"
+expect_text "Default"
+assert_ui text_focus_sunken_title x=92 y=228 w=516 h=52
+assert_ui text_focus_sunken_body x=92 y=342 w=516 h=152
+assert_ui text_focus_default_title x=672 y=228 w=516 h=52
+assert_ui text_focus_default_body x=672 y=342 w=516 h=152
+assert_ui text_focus_dotted x=92 y=598 w=400 h=52
+assert_within_parents
+
+expect_text "sunken title"
+screenshot text_focus_border_lab_a
+
+click_ui text_focus_default_title
+wait 0.3
+expect_text "default title"
+screenshot text_focus_border_lab_b
+
+click_ui text_focus_sunken_body
+wait 0.3
+expect_text "sunken paragraph"
+key END
+wait 0.2
+screenshot text_focus_border_lab_c
+
+click_ui text_focus_default_body
+wait 0.3
+expect_text "default paragraph"
+screenshot text_focus_border_lab_d
+
+click_ui text_focus_dotted
+wait 0.3
+expect_text "dotted export name"
+key END
+wait 0.2
+type "2"
+wait 0.2
+expect_input_text text_focus_dotted "harbour-notes.docx2"
+screenshot text_focus_border_lab_e
+
+click_ui text_focus_disabled
+wait 0.3
+expect_text "dotted export name"
+expect_input_text text_focus_disabled "Locked by Mara"
+
+focus_ui text_focus_sunken_title
+wait 0.2
+expect_text "sunken title"
+key TAB
+wait 0.3
+expect_text "sunken paragraph"
+assert_within_parents
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+screenshot text_focus_border_lab_narrow
