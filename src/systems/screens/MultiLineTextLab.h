@@ -60,7 +60,7 @@ struct MultiLineTextLab : ScreenSystem<UIContext<InputAction>> {
     label(2, "Text and measured bounds should agree.", 48, 60, 1184, 21);
     for (int i = 0; i < 2; ++i) {
       if (button(context, mk(entity, 3 + i), at(48 + static_cast<float>(i) * 604, 104, 580, 38)
-          .with_label(i == 0 ? "1-7 / Line breaks and wrapping" : "8 / Drag to compare heights")
+          .with_label(i == 0 ? "1-7 / Line breaks, wrapping, tight boxes" : "8 / Drag to compare heights")
           .with_font("AtkinsonMock", pixels(20 * s)).with_custom_text_color(white)
           .with_custom_background(page == i ? afterhours::Color{45, 81, 119, 255} : afterhours::Color{30, 41, 57, 255})
           .with_corner_radius(6 * s).with_debug_name("ml_page_" + std::to_string(i)))) page = i;
@@ -131,19 +131,32 @@ struct MultiLineTextLab : ScreenSystem<UIContext<InputAction>> {
             afterhours::draw_line_ex({r.x, r.y}, {r.x + r.width, r.y}, s, muted);
             afterhours::draw_line_ex({r.x, r.y + r.height}, {r.x + r.width, r.y + r.height}, s, muted);
           }));
-      label(37, "7 / Monospaced companion / DGOne", 704, 470, 528, 22);
-      div(context, mk(entity), at(704, 506, 420, 96)
-          .with_styled_label({TextSpan{"- removed line\n", {230, 90, 90, 255}},
-              TextSpan{"+ added line\n", {90, 210, 120, 255}}, TextSpan{"  context line", muted}})
-          .with_font("DGOne", pixels(18 * s)).with_alignment(TextAlignment::Left)
-          .with_custom_background(box).with_debug_name("ml_monospace"));
-      label(38, "Red: removed / Green: added / Grey: context", 704, 616, 528, 18);
-      div(context, mk(entity), at(656, 603, 12, 18).with_ignore_pointer_events()
-          .with_on_draw_fg([s, muted](RectangleType r) {
-            afterhours::draw_line_ex({r.x, r.y}, {r.x, r.y + r.height}, s, muted);
-            afterhours::draw_line_ex({r.x, r.y}, {r.x + r.width, r.y}, s, muted);
-            afterhours::draw_line_ex({r.x, r.y + r.height}, {r.x + r.width, r.y + r.height}, s, muted);
-          }));
+      label(37, "7 / Tight bubbles / 24px type", 704, 470, 528, 22);
+      const auto tight = [&](int id, float x, float w, float h,
+                             std::vector<TextSpan> spans, const char *bubble,
+                             const char *name) {
+        div(context, mk(entity, id), at(x, 506, w, h + 28)
+            .with_custom_background(box).with_corner_radius(14 * s)
+            .with_ignore_pointer_events().with_debug_name(bubble));
+        return div(context, mk(entity, id), at(x + 14, 520, w - 28, h)
+            .with_styled_label(spans)
+            .with_font("AtkinsonMock", pixels(24 * s)).with_font_size(24 * s)
+            .with_text_inset(0.f, 0.f).with_alignment(TextAlignment::Left)
+            .with_background(Theme::Usage::None).with_debug_name(name));
+      };
+      auto tight_one = tight(370, 704, 240, 18,
+          {TextSpan{"supper ", white, afterhours::colors::FontWeight::Bold},
+           TextSpan{"is ready", muted}},
+          "ml_tight_bubble_one", "ml_tight_one");
+      auto tight_two = tight(371, 968, 264, 40,
+          {TextSpan{"bring the map\n", white},
+           TextSpan{"and a warm jacket\n", muted},
+           TextSpan{"before sunset", muted}},
+          "ml_tight_bubble_two", "ml_tight_two");
+      label(38, fmt::format("18px and 40px label boxes / truncated: {} / {}",
+                            tight_one.ent().get<HasLabel>().truncated ? "yes" : "no",
+                            tight_two.ent().get<HasLabel>().truncated ? "yes" : "no"),
+            704, 590, 528, 18);
       label(39, "Dimensions scale together with the viewport. Sample text uses Atkinson.", 48, 682, 1184, 18);
       return;
     }

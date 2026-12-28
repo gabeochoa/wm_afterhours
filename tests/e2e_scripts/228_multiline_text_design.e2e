@@ -5,7 +5,13 @@ expect_text "Text and measured bounds should agree."
 expect_text "Same text, different sizing modes"
 expect_text "Auto-fit result:"
 expect_text "Fixed font size: 18.0px"
-expect_text "Monospaced companion"
+expect_text "7 / Tight bubbles / 24px type"
+expect_text "18px and 40px label boxes / truncated: yes / yes"
+expect_drawn text text="is ready"
+expect_drawn text text="and a warm jacket"
+expect_not_drawn text text="before sunset"
+assert_ui ml_tight_one w=212 h=18
+assert_ui ml_tight_two w=236 h=40
 expect_text "5 / Styled runs / 28px rows"
 assert_ui ml_styled_break w=280 h=96
 assert_ui ml_hard_autofit x=48 y=192 w=280 h=96
