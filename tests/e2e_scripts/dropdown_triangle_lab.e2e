@@ -1,0 +1,53 @@
+goto_screen dropdown_triangle_lab
+resize 1280 720
+wait 0.4
+
+expect_text "Dropdown triangles"
+expect_text "Paragraph style: Body"
+expect_text "Normal v"
+assert_ui drop_font x=88 y=226 w=520 h=44
+assert_ui drop_display x=88 y=320 w=520 h=66
+assert_ui drop_font_indicator w=15 h=44
+assert_ui drop_display_indicator w=25 h=66
+assert_ui drop_style x=672 y=226 w=520 h=54
+assert_ui drop_style_options_tray w=520 h=216
+expect_drawn triangle color=#3e2c23 min_count=4
+assert_within_parents
+screenshot dropdown_triangle_lab_a
+
+click_ui drop_style_opt_1
+wait 0.3
+expect_text "Paragraph style: Heading"
+expect_no_ui drop_style_options_tray
+screenshot dropdown_triangle_lab_b
+
+click_ui drop_font_trigger
+wait 0.3
+assert_ui drop_font_options_tray w=520
+screenshot dropdown_triangle_lab_c
+click_ui drop_font_opt_1
+wait 0.3
+expect_text "Font: Georgia"
+
+click_ui drop_list_trigger
+wait 0.3
+expect_text "Normal ^"
+screenshot dropdown_triangle_lab_d
+click_ui drop_list_opt_2
+wait 0.3
+expect_text "List: Numbered"
+expect_text "Numbered v"
+
+focus_ui drop_display_trigger
+key ENTER
+wait 0.3
+assert_ui drop_display_options_tray w=520
+key ESCAPE
+wait 0.3
+expect_no_ui drop_display_options_tray
+expect_text "display: Georgia"
+
+resize 1920 1080
+wait 0.3
+assert_ui drop_font x=132 y=339 w=780 h=66
+assert_within_parents

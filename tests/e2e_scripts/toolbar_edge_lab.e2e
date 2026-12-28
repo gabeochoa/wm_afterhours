@@ -1,0 +1,66 @@
+goto_screen toolbar_edge_lab
+resize 1280 720
+mouse_move 640 128
+wait 0.4
+
+expect_text "Toolbar edges"
+expect_text "No action yet"
+assert_ui toolbar_edge_bar x=68 y=140 w=1144 h=176
+assert_ui toolbar_edge_button_2 x=462 y=196 w=172 h=66
+assert_ui toolbar_edge_undo x=1014 y=196 w=172 h=66
+assert_ui toolbar_edge_style_0 x=88 y=396 w=512 h=58
+assert_within_parents
+
+click_ui toolbar_edge_button_1
+wait 0.3
+expect_text "Opened harbour-letter.doc"
+mouse_move 640 128
+wait 0.2
+screenshot toolbar_edge_lab_a
+
+mouse_move 548 229
+wait 0.3
+expect_drawn_at rectangle x=462 y=196 w=172 h=1 color=#fffaf2
+expect_drawn_at rectangle x=462 y=261 w=172 h=1 color=#7d6955
+screenshot toolbar_edge_lab_b
+
+mouse_down 548 229
+wait 0.3
+expect_drawn_at rectangle x=462 y=196 w=172 h=1 color=#7d6955
+expect_drawn_at rectangle x=462 y=261 w=172 h=1 color=#fffaf2
+expect_text "Opened harbour-letter.doc"
+screenshot toolbar_edge_lab_c
+
+mouse_up 548 229
+wait 0.3
+expect_text "Saved harbour-letter.doc"
+screenshot toolbar_edge_lab_d
+
+mouse_move 1100 229
+wait 0.3
+click_ui toolbar_edge_undo
+wait 0.3
+expect_text "Saved harbour-letter.doc"
+
+mouse_move 344 425
+wait 0.3
+expect_drawn_at triangle x=88 y=396 w=512 h=3 color=#7d6955
+screenshot toolbar_edge_lab_e
+mouse_down 344 425
+wait 0.3
+expect_drawn_at triangle x=88 y=396 w=512 h=3 color=#8c3232
+screenshot toolbar_edge_lab_f
+mouse_up 344 425
+wait 0.3
+expect_text "Paragraph style: Heading"
+
+focus_ui toolbar_edge_button_3
+key ENTER
+wait 0.3
+expect_text "Sent 12 pages to the printer"
+
+resize 1920 1080
+mouse_move 960 190
+wait 0.3
+assert_ui toolbar_edge_button_2 x=693 y=294 w=258 h=99
+assert_within_parents
