@@ -1,0 +1,72 @@
+goto_screen multiline_prompt_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Multiline prompt"
+expect_text "Document notes"
+expect_text "Notes stay with the document."
+assert_ui multiline_notes_panel w=620 h=444
+assert_ui multiline_notes_input h=184
+assert_within_parents
+screenshot multiline_prompt_lab_a
+
+focus_ui multiline_notes_input
+wait 0.2
+key CTRL+A
+type "Slow the second chapter down before the reveal."
+key ENTER
+wait 0.2
+type "Check the dates against the logbook."
+key ENTER
+wait 0.2
+type "The winter crossing belongs here."
+wait 0.2
+expect_input_text multiline_notes_input "Slow the second chapter down before the reveal.\nCheck the dates against the logbook.\nThe winter crossing belongs here."
+expect_text "Notes stay with the document."
+screenshot multiline_prompt_lab_b
+
+click_ui dialog_action_primary under=multiline_notes_panel
+wait 0.3
+expect_no_text "Notes stay with the document."
+expect_text "Document notes saved: 3 lines"
+expect_text "The winter crossing belongs here."
+screenshot multiline_prompt_lab_c
+
+click_ui multiline_prompt_open_note
+wait 0.3
+expect_text "A note on this paragraph."
+assert_ui multiline_note_panel w=460 h=334
+assert_ui multiline_note_input h=74
+expect_input_text multiline_note_input "Tighten the opening.\nKeep the harbour image."
+screenshot multiline_prompt_lab_d
+
+focus_ui multiline_note_input
+wait 0.2
+key CTRL+A
+type "Cut the gulls entirely."
+key ENTER
+wait 0.2
+type "Start on the logbook instead."
+wait 0.2
+expect_input_text multiline_note_input "Cut the gulls entirely.\nStart on the logbook instead."
+click_ui dialog_action_neutral under=multiline_note_panel
+wait 0.3
+expect_no_text "A note on this paragraph."
+expect_text "Paragraph note unchanged"
+expect_text "Keep the harbour image."
+
+click_ui multiline_prompt_open_note
+wait 0.3
+expect_input_text multiline_note_input "Tighten the opening.\nKeep the harbour image."
+key ESCAPE
+wait 0.3
+expect_no_text "A note on this paragraph."
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+click_ui multiline_prompt_open_notes
+wait 0.3
+expect_text "Notes stay with the document."
+assert_within_parents
+resize 1280 720
