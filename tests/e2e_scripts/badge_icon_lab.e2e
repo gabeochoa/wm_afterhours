@@ -1,0 +1,52 @@
+goto_screen badge_icon_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Badges and drawn icons"
+expect_text "Inbox \"3\"   Alerts 99+ says \"140 notifications\"   Quiet result: false"
+expect_text "99+"
+expect_text "9+"
+assert_ui badge_nav_inbox x=98 y=202 w=200 h=58
+assert_ui badge_inbox y=212 h=24
+assert_ui badge_alerts y=212 h=24
+assert_ui badge_deploys y=212 w=13 h=13
+# hidden= reads cmp.should_hide, not ShouldHide; the readout is the proof.
+assert_ui badge_flow_review h=24
+assert_ui badge_flow_handoff h=24
+expect_text "12"
+assert_ui badge_corner_card x=732 y=416 w=240 h=96
+assert_ui badge_corner_lt y=408 h=24
+assert_ui badge_corner_tb h=24
+assert_ui badge_tucked h=18
+expect_text "Send icon the callback got: 22x22px, idle"
+assert_ui icon_send x=398 y=632 w=48 h=48 accessible_name=Send
+assert_ui badge_alerts "accessible_name=140 notifications"
+assert_within_parents
+screenshot badge_icon_lab
+
+mouse_move 422 656
+wait 0.3
+expect_text "Send icon the callback got: 22x22px, hovered"
+click_ui icon_send
+wait 0.2
+expect_text "Sends: 1    Saves: 0"
+click_ui icon_save
+wait 0.2
+expect_text "Sends: 1    Saves: 1"
+
+click_ui badge_add_100
+wait 0.2
+expect_text "Inbox \"99+\"   Alerts 99+ says \"140 notifications\"   Quiet result: false"
+click_ui badge_clear
+wait 0.2
+expect_text "Inbox \"0\" hidden   Alerts 99+ says \"140 notifications\"   Quiet result: false"
+click_ui badge_add
+wait 0.2
+assert_ui badge_inbox y=212 h=24
+screenshot badge_icon_lab_after
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+resize 1280 720
+wait 0.3

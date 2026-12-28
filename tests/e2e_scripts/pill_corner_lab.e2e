@@ -1,0 +1,40 @@
+goto_screen pill_corner_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Pills, corners and auto text"
+expect_text "Pill roundness 1.00 (corner 26px on a 52px chip). Fraction 0.50 is half of that, not half way to round."
+assert_ui pill_chip x=98 y=188 w=250 h=52
+assert_ui fraction_chip x=378 y=188 w=250 h=52
+assert_ui corner_mask_0 x=98 y=350 w=116 h=72
+assert_ui corner_mask_8 x=98 y=438 w=116 h=72
+assert_ui corner_mask_15 x=1064 y=438 w=116 h=72
+expect_text "0000"
+expect_text "1111"
+expect_text "1010"
+expect_text "Mask 1000 rounds: top-left. Click any mask."
+expect_drawn text text="Aa #737373" color=#ffffff
+expect_drawn text text="Aa #777777" color=#000000
+expect_text "4.74:1  both theme colours miss"
+expect_text "4.69:1  both miss, black wins"
+assert_within_parents
+screenshot pill_corner_lab
+
+click_ui corner_mask_5
+wait 0.2
+expect_text "Mask 0101 rounds: top-right, bottom-right. Click any mask."
+click_ui corner_mask_0
+wait 0.2
+expect_text "Mask 0000 rounds: none, all sharp. Click any mask."
+
+click_ui pill_height
+wait 0.2
+assert_ui pill_chip h=64
+expect_text "Pill roundness 1.00 (corner 32px on a 64px chip). Fraction 0.50 is half of that, not half way to round."
+screenshot pill_corner_lab_tall
+
+resize 1024 768
+wait 0.3
+assert_within_parents
+resize 1280 720
+wait 0.3
