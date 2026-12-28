@@ -1,0 +1,58 @@
+goto_screen camera_2d_lab
+resize 1280 720
+wait 0.4
+mouse_move 20 20
+wait 0.2
+
+expect_text "2D camera and resolution"
+expect_text "Camera · Zoom to cursor"
+expect_text "zoom 1.500 · target (640, 360)"
+expect_text "visible_rect · (507, 280) 493x280"
+expect_text "world (867, 480) was under the cursor and is still at (540, 300)"
+expect_text "dest() · (0, 80) 640x360"
+expect_text "scale() 2.00 · window_scale() 0.50"
+expect_text "letterboxed() · yes · 80px bars top and bottom"
+expect_text "disc centre (640, 340) -> window (320, 250)"
+expect_text "try_window_to_content(320, 40) · no content there"
+assert_ui camera_2d_viewport x=68 y=140 w=740 h=420
+assert_ui camera_2d_window x=852 y=214 w=340 h=276
+expect_drawn rectangle min_count=10
+expect_drawn circle min_count=5
+assert_no_overflow
+assert_within_parents
+screenshot plant-tetr_camera_zoom
+
+set_slider camera_2d_stop_slider 0.05
+wait 0.3
+expect_text "Camera · Fit"
+expect_text "zoom 0.533 · target (640, 360)"
+expect_text "visible_rect · (-54, -34) 1387x788"
+expect_text "fit(world, panel, 18) · world x 29..711, y 18..402 on the panel"
+screenshot plant-tetr_camera_fit
+
+set_slider camera_2d_stop_slider 0.67
+wait 0.3
+expect_text "Camera · Clamped"
+expect_text "zoom 1.200 · target (972, 545)"
+expect_text "visible_rect · (663, 370) 617x350"
+expect_text "asked for (1260, 700) · view ends at x 1280, y 720, the world's own edges"
+screenshot plant-tetr_camera_clamped
+
+set_slider camera_2d_stop_slider 0.95
+wait 0.3
+expect_text "Camera · Follow"
+expect_text "zoom 1.000 · target (899, 474)"
+expect_text "visible_rect · (529, 264) 740x420"
+expect_text "60 steps of follow(player, 1/60, 1.8) · 140 world px still to close"
+assert_no_overflow
+assert_within_parents
+screenshot plant-tetr_camera_follow
+
+resize 1024 768
+wait 0.3
+assert_no_overflow
+assert_within_parents
+screenshot plant-tetr_camera_1024
+resize 1280 720
+wait 0.2
+expect_text "2D camera and resolution"
