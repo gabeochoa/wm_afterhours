@@ -125,7 +125,7 @@ struct TextEffectsLab : ScreenSystem<UIContext<InputAction>> {
                         const TextEffects &fx) {
       return div(context, mk(frame.root.ent(), id),
                  ComponentConfig{}
-                     .with_size({Size{Dim::Text}, pixels(44 * s)})
+                     .with_size({afterhours::ui::Size{Dim::Text}, pixels(44 * s)})
                      .with_absolute_position(864 * s, y * s)
                      .with_custom_background(theme.secondary)
                      .with_corner_radius(6 * s)

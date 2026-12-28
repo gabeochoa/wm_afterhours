@@ -1,0 +1,38 @@
+goto_screen image_preview_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Image preview"
+expect_text "quadrants.webp"
+expect_text "quadrants.avif"
+expect_text "quadrants.ico"
+expect_text "120 x 80"
+expect_text "64 x 64"
+expect_text "93184 of 93184 bytes reserved"
+assert_ui image_preview_0_status text="Decoded"
+assert_ui image_preview_1_status text="Decoded"
+assert_ui image_preview_2_status text="Decoded"
+assert_ui image_preview_3_status text="Budget exhausted"
+assert_ui image_preview_0_image w=224 h=149
+assert_ui image_preview_2_image w=160 h=160
+expect_no_ui image_preview_3_image
+screenshot floating_focus_text_image_preview
+
+click_ui image_preview_retry
+wait 0.3
+assert_ui image_preview_3_status text="Budget exhausted"
+expect_text "still has no room"
+
+click_ui image_preview_evict
+wait 0.3
+assert_ui image_preview_1_status text="Evicted"
+expect_text "54784 of 93184 bytes reserved"
+click_ui image_preview_retry
+wait 0.3
+assert_ui image_preview_3_status text="Decoded"
+expect_text "Fourth preview decoded"
+expect_text "93184 of 93184 bytes reserved"
+
+resize 1024 768
+wait 0.3
+assert_within_parents

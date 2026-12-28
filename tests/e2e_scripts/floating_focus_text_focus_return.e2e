@@ -1,0 +1,39 @@
+goto_screen focus_return_lab
+resize 1280 720
+wait_frames 130
+
+expect_text "Focus return"
+expect_text "Picker closed"
+expect_focused focus_search
+assert_ui focus_return_row_0 text="focused"
+assert_ui focus_return_row_1 text="focused"
+assert_ui focus_return_row_3 text="yes"
+assert_ui focus_return_row_4 text="not focused"
+screenshot floating_focus_text_focus_return
+
+key END
+type "!"
+wait 0.3
+expect_input_text focus_search "focus return!"
+
+click_ui focus_picker_from_hunk
+wait 0.4
+expect_text "Open file"
+expect_focused focus_picker_choice_0
+key ESCAPE
+wait_frames 130
+expect_no_text "Open file"
+expect_focused focus_hunk
+expect_text "focus in hunk"
+assert_ui focus_return_row_0 text="not focused"
+
+click_ui focus_picker_from_search
+wait 0.4
+click_ui focus_picker_choice_1
+wait_frames 130
+expect_focused focus_search
+assert_ui focus_return_row_4 text="not focused"
+
+resize 1024 768
+wait 0.3
+expect_text "Changed files"
