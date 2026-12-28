@@ -1,24 +1,30 @@
 goto_screen font_weight
 resize 1280 720
 wait 0.4
-expect_text "Font weight"
+expect_text "Font families"
 expect_text "Requested weight"
 expect_text "Rendered weight"
 expect_text "300 Light"
 expect_text "400 / fallback"
 expect_text "600 Semibold"
 expect_text "0123456789   ! ? : ; , . ( ) [ ]"
-expect_text "500 / 600 close-up"
-expect_text "Medium 500 / 36px"
-expect_text "Semibold 600 / 36px"
-expect_text "Mixed weights on one baseline"
-expect_text "theme.h"
-expect_text "src/ui"
+expect_text "Nearest face"
+expect_text "DG One / 600 upright"
+expect_text "700 upright / fallback"
+expect_text "Archivo / 400 italic"
+expect_text "700 italic / fallback"
+expect_text "DG One / 400 italic"
+expect_text "400 upright / fallback"
+expect_text "One sentence, three faces"
+expect_text "keep the hint quiet"
+expect_text "send()"
+expect_text "Archivo 5 faces / DG One 2 faces"
 expect_text "Bounds: off"
 assert_ui fw_root x=0 y=0 w=1280 h=720
 assert_ui fw_sample_300 x=452 y=181 w=440 h=28
 assert_ui fw_sample_700 x=452 y=437 w=440 h=28
 assert_ui fw_closeup x=926 y=138 w=286 h=356
+assert_ui fw_mixed w=1104 h=40
 assert_within_parents
 screenshot font_weight_design
 click_ui fw_guides
