@@ -233,24 +233,26 @@ struct ComposerLab : ScreenSystem<UIContext<InputAction>> {
         .with_ignore_pointer_events().with_debug_name("cl_last_submission"));
     label(fmt::format("Last event: {}", last_event), 768, 428, 360, 20, 16, muted, "cl_last_event");
 
-    // The keys the widget answers to, so the screen documents its own controls.
     panel(752, 464, 392, 240);
-    label("Keyboard and mouse", 768, 472, 360, 29, 23, white);
-#ifdef __APPLE__
-    const std::array<const char *, 8> shortcuts{
-        "Move: Option + Left/Right by word", "Up/Down: row / Home/End: row ends",
-        "Edit: Option + Backspace/Delete", "Select: Shift + move / Cmd+A all",
-        "Cmd+C/X/V: copy, cut, paste", "Cmd+Z: undo / Cmd+Shift+Z: redo",
-        "Mouse: click caret / drag selection", "Double-click word / triple-click row"};
-#else
-    const std::array<const char *, 8> shortcuts{
-        "Move: Ctrl + Left/Right by word", "Up/Down: row / Home/End: row ends",
-        "Edit: Ctrl + Backspace/Delete", "Select: Shift + move / Ctrl+A all",
-        "Ctrl+C/X/V: copy, cut, paste", "Ctrl+Z: undo / Ctrl+Shift+Z: redo",
-        "Mouse: click caret / drag selection", "Double-click word / triple-click row"};
-#endif
+    // Buttons built after the field: verbs queue, drain in its next call.
+    label("Edit menu / composer", 768, 472, 360, 29, 23, white);
+    using afterhours::text_input::EditCommand;
+    struct Verb { const char *label; EditCommand command; const char *name; };
+    const std::array<Verb, 4> verbs{{{"Select all", EditCommand::SelectAll, "cl_edit_all"},
+        {"Delete word", EditCommand::DeleteWordBack, "cl_edit_word"},
+        {"Undo", EditCommand::Undo, "cl_edit_undo"},
+        {"Redo", EditCommand::Redo, "cl_edit_redo"}}};
+    for (size_t i = 0; i < verbs.size(); ++i)
+      if (control(verbs[i].label, 768 + (i % 2) * 184.f, 508 + (i / 2) * 44.f,
+                  176, verbs[i].name))
+        afterhours::text_input::queue_edit_command(sent.ent().id, verbs[i].command);
+    label("Keyboard and mouse", 768, 606, 360, 26, 19, white);
+    const std::array<const char *, 3> shortcuts{
+        "Move by word / row / row ends",
+        "Shift extends a selection",
+        "Click the caret / drag a selection"};
     for (size_t i = 0; i < shortcuts.size(); ++i)
-      label(shortcuts[i], 768, 508 + i * 23.f, 360, 23, 17, muted);
+      label(shortcuts[i], 768, 638 + i * 22.f, 360, 22, 16, muted);
   }
 };
 
