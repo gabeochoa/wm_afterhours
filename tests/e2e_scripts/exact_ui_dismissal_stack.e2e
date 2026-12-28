@@ -1,0 +1,70 @@
+goto_screen dismissal_stack_lab
+resize 1280 720
+wait 0.5
+
+expect_text "Dismissal stack"
+expect_text "Relink repository"
+expect_text "Copy path"
+expect_text "release/12-24"
+expect_text "Open: relink dialog, file menu, branch picker"
+assert_ui dismissal_dialog x=250 y=135 w=780 h=450
+assert_ui dismissal_picker w=336 h=196
+assert_within_parents
+screenshot dismissal_stack_lab
+
+key ESCAPE
+wait 0.3
+expect_no_ui dismissal_picker
+expect_no_text "release/12-24"
+expect_text "Copy path"
+expect_text "Relink repository"
+expect_text "Open: relink dialog, file menu"
+screenshot dismissal_stack_menu_left
+
+key ESCAPE
+wait 0.3
+expect_no_text "Copy path"
+expect_text "Relink repository"
+expect_text "Open: relink dialog"
+
+key ESCAPE
+wait 0.3
+expect_no_ui dismissal_dialog
+expect_text "Open: nothing"
+expect_text "Repositories"
+screenshot dismissal_stack_closed
+
+click_ui dismissal_open_dialog
+wait 0.3
+expect_text "Open: relink dialog"
+click_ui dismissal_open_menu
+wait 0.3
+expect_text "Copy path"
+key B
+wait 0.3
+expect_text "Open: relink dialog, file menu, branch picker"
+expect_text "Copy path"
+
+# Pins today's cascade (all layers); a library fix should fail here.
+click 40 690
+wait 0.3
+expect_no_ui dismissal_picker
+expect_no_text "Copy path"
+expect_text "Open: nothing"
+
+resize 1024 768
+wait 0.3
+click_ui dismissal_open_dialog
+wait 0.3
+key B
+wait 0.3
+expect_text "release/12-24"
+assert_within_parents
+screenshot dismissal_stack_1024
+click_ui dismissal_branch_2
+wait 0.3
+expect_no_ui dismissal_picker
+expect_text "Branch: release/12-24"
+key ESCAPE
+wait 0.3
+expect_text "Open: nothing"
