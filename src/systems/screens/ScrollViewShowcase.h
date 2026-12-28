@@ -56,12 +56,13 @@ struct ScrollViewShowcase : ScreenSystem<UIContext<InputAction>> {
           .with_custom_background(theme.surface).with_border({179, 195, 210, 255}, 1)
           .with_corner_radius(12 * scale).with_debug_name(i == 0 ? "vert_section" : "horiz_section"));
     frame.text("Vertical Scroll / 20 items", 20, 177, 512, 36, 27);
-    frame.text("Mouse wheel or vertical trackpad swipe", 20, 222, 512, 31, 21, {.muted = true});
+    frame.text("Overlay bar while scrolling or pointed at", 20, 222, 512, 31, 21, {.muted = true});
     frame.text("Horizontal Scroll / 15 items", 612, 177, 512, 36, 27);
-    frame.text("Horizontal swipe or drag the bottom scrollbar", 612, 222, 512, 31, 21, {.muted = true});
+    frame.text("Always shown, for comparison", 612, 222, 512, 31, 21, {.muted = true});
     auto vertical = vstack(context, mk(frame.root.ent()), frame.layout(20, 266, 512, 300)
         .with_custom_background({233, 240, 246, 255}).with_border(theme.font_muted, 1)
         .with_overflow(Overflow::Scroll, Axis::Y).with_padding(Padding::all(pixels(6 * scale)))
+        .with_scrollbar_visibility(ScrollbarVisibility::WhileActive)
         .with_debug_name("vert_scroll"));
     auto horizontal = hstack(context, mk(frame.root.ent()), frame.layout(612, 266, 512, 110)
         .with_custom_background({233, 240, 246, 255}).with_border(theme.font_muted, 1)
@@ -77,10 +78,9 @@ struct ScrollViewShowcase : ScreenSystem<UIContext<InputAction>> {
       const auto extent = state.viewport_or_zero();
       const float maximum = x_axis ? state.content_size.x - extent.x : state.content_size.y - extent.y;
       const float offset = preset == 0 ? 0 : std::max(0.f, maximum) / 2;
-      state.scroll_offset = x_axis ? afterhours::Vector2Type{offset, 0} : afterhours::Vector2Type{0, offset};
-      state.scroll_target = state.scroll_offset;
-      state.last_eased_offset = state.scroll_offset;
-      state.clamp_scroll();
+      // scroll_to: a jump is activity the overlay reports.
+      state.scroll_to(x_axis ? afterhours::Vector2Type{offset, 0}
+                             : afterhours::Vector2Type{0, offset});
     };
     configure(vertical, false);
     configure(horizontal, true);
@@ -133,7 +133,9 @@ struct ScrollViewShowcase : ScreenSystem<UIContext<InputAction>> {
     };
     frame.text(range(vertical, vertical_items, false), 20, 579, 512, 31, 23, {.name = "scroll_vertical_range"});
     frame.text(position(vertical, false), 20, 615, 512, 28, 21, {.name = "scroll_vertical_position", .muted = true});
-    frame.text("Partial rows at the boundary are intentional.", 20, 647, 512, 22, 18, {.muted = true});
+    frame.text(fmt::format("Overlay bar: {:.0f}%  /  partial rows are intentional",
+                           scrollbar_alpha(vertical.ent().get<HasScrollView>(), theme) * 100),
+               20, 647, 512, 22, 18, {.name = "scroll_overlay_alpha", .muted = true});
     frame.text(range(horizontal, horizontal_items, true), 612, 389, 512, 31, 23, {.name = "scroll_horizontal_range"});
     frame.text(position(horizontal, true), 612, 426, 512, 29, 21, {.name = "scroll_horizontal_position", .muted = true});
     frame.text("Reading the native scrollbar", 612, 477, 512, 34, 25);
