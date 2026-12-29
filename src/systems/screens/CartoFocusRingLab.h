@@ -102,7 +102,9 @@ struct CartoFocusRingLab : ScreenSystem<UIContext<InputAction>> {
 
     auto journal = object(1, frame.theme.accent, frame.theme.control_border(),
                           1, "Opened: field journal");
-    fill(journal.ent(), 0, 0, 0, 26, 360, frame.theme.primary);
+    // Button children measure from the box now; keep the spine inside
+    // the journal instead of blending into the desk at its edge.
+    fill(journal.ent(), 0, 16, 0, 26, 360, frame.theme.primary);
     frame.text(journal.ent(), "Field journal", 48, 44, 180, 32, 23,
                {.name = "carto_ring_journal_label", .bold = true});
     frame.text(journal.ent(), "the valley, day nine", 48, 82, 180, 26, 16,

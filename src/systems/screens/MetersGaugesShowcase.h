@@ -66,17 +66,10 @@ struct MetersGaugesShowcase : ScreenSystem<UIContext<InputAction>> {
     };
     const auto meter = [&](int id, float value, afterhours::Color color, float x, float y,
                            float width, const std::string &name) {
-      auto result = progress_bar(context, mk(frame.root.ent(), id), value,
-          frame.layout(x, y, width, 18).with_corner_radius(4 * scale).with_debug_name(name), ProgressBarLabelStyle::None);
-      for (const auto track_id : result.cmp().children) {
-        auto &track = UICollectionHolder::getEntityForIDEnforce(track_id);
-        track.get<afterhours::HasColor>().set(value > 0.999f ? color : track_color);
-        for (const auto fill_id : track.get<UIComponent>().children) {
-          auto &fill = UICollectionHolder::getEntityForIDEnforce(fill_id);
-          if (!fill.has<afterhours::HasColor>()) continue;
-          fill.get<afterhours::HasColor>().set(color);
-        }
-      }
+      progress_bar(context, mk(frame.root.ent(), id), value,
+          frame.layout(x, y, width, 18).with_custom_background(color)
+              .with_border(track_color, 1.f).with_corner_radius(4 * scale)
+              .with_debug_name(name), ProgressBarLabelStyle::None);
     };
 
     // Title
