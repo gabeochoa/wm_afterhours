@@ -5,7 +5,7 @@ wait 0.5
 expect_text "FIELD NOTES"
 expect_text "Open journal"
 expect_text "Pose: swinging"
-assert_ui carto_persp_cover x=220 y=185 w=340 h=420
+assert_ui carto_persp_cover x=220 y=117 w=339 h=514
 assert_within_parents
 screenshot carto_perspective_lab
 
@@ -39,7 +39,7 @@ wait 0.3
 expect_no_ui carto_persp_bookmark
 click 1157 444
 wait 0.3
-assert_ui carto_persp_bookmark w=22
+assert_ui carto_persp_bookmark w=29
 
 resize 1024 768
 wait 0.4

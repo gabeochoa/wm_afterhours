@@ -10,6 +10,9 @@ expect_text "+ Tools"
 expect_no_text "* chart_lab"
 click_ui nav_category_System_Demos
 wait 0.2
+# The category outgrew one viewport, so the current screen needs a scroll.
+scroll_wheel_ui nav_list 0 -12
+wait 0.3
 expect_text "* chart_lab"
 click_ui nav_filter
 type "system_profile"
@@ -65,6 +68,8 @@ click_ui nav_category_System_Demos
 wait 0.2
 click_ui nav_category_System_Demos
 wait 0.2
+scroll_wheel_ui nav_list 0 -12
+wait 0.3
 click_ui nav_screen_chart_lab
 wait 0.3
 expect_text "Frame timing chart"

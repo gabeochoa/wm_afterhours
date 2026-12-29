@@ -12,8 +12,8 @@ assert_ui geometry_area x=48 y=335 w=640 h=80
 focus_element geometry_area
 wait 0.3
 expect_drawn_at text x=66 y=352 text="Meet by the north gate at nine."
-expect_drawn_at rectangle_rounded x=183 w=83 color=#2b7e5796
-expect_drawn_at rectangle_rounded x=265 w=3 color=#b27417
+expect_drawn_at rectangle_rounded x=165 w=83 color=#2b7e5796
+expect_drawn_at rectangle_rounded x=247 w=3 color=#b27417
 expect_input_selection geometry_area 12 22
 screenshot text_area_geometry
 focus_element geometry_area

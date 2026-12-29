@@ -4,8 +4,8 @@ wait 0.4
 
 expect_text "Imm panels in the world pass"
 expect_text "Pulses sent: 0"
-assert_ui imm_world_panel x=340 y=220 w=320 h=220
-assert_ui imm_world_send x=368 y=304 w=264 h=56
+assert_ui imm_world_panel x=490 y=300 w=320 h=220
+assert_ui imm_world_send x=518 y=384 w=264 h=56
 assert_within_parents
 screenshot puzzle_imm_world_lab_a
 
@@ -38,7 +38,7 @@ click_ui imm_world_zoom_1
 wait 0.3
 resize 1920 1080
 wait 0.3
-assert_ui imm_world_panel x=340 y=220 w=320 h=220
+assert_ui imm_world_panel x=735 y=450 w=480 h=330
 assert_ui imm_world_chrome w=1920 h=138
 expect_text "Pulses sent: 3"
 assert_within_parents

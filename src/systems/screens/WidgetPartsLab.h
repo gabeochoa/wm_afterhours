@@ -180,7 +180,7 @@ struct WidgetPartsLab : ScreenSystem<UIContext<InputAction>> {
 
     auto *styled_bg = find_part(music_slider.ent(), "slider_background");
     auto *labelled_bg = find_part(labelled.ent(), "slider_background");
-    auto *track = find_part(toggle.ent(), "toggle_track");
+    auto *track = find_part(toggle.ent(), "wp_toggle_music_track");
     auto *selected =
         find_part(radio.ent(), fmt::format("radio_{}", quality));
     const std::array<std::pair<std::string, std::string>, 7> parts{{

@@ -182,11 +182,13 @@ struct OutlineTreeLab : ScreenSystem<UIContext<InputAction>> {
             .with_skip_tabbing(true)
             .with_ignore_pointer_events();
       };
+      // The row holds focus, so the row carries the node's name.
+      row.get<UIComponentDebug>().set("outline_row_" + entry.id);
       auto title =
           cell({expand(), percent(1.f)}, entry.title, TextAlignment::Left,
                26.f, 18, frame.theme.font)
               .with_text_overflow(TextOverflow::Ellipsis)
-              .with_debug_name("outline_row_" + entry.id);
+              .with_debug_name("outline_title_" + entry.id);
       if (info.expandable) {
         title.with_font_weight(afterhours::colors::FontWeight::Bold);
         title.with_on_draw_fg([s, open = info.expanded,

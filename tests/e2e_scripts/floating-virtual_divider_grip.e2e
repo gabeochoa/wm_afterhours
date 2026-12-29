@@ -30,9 +30,12 @@ wait 0.3
 expect_text "Divider at 548"
 mouse_move 260 660
 wait 0.3
+expect_text "Divider at 548"
+mouse_move 260 520
+wait 0.3
 mouse_up
 wait 0.2
-expect_text "Divider at 508"
+expect_text "Divider at 516"
 screenshot floating-virtual_divider_clamp
 
 click_ui dg_history_header

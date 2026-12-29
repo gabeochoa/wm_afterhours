@@ -170,7 +170,8 @@ struct CommandPaletteLab : ScreenSystem<UIContext<InputAction>> {
                 .muted = true,
                 .alignment = TextAlignment::Right});
 
-    // The overlay measures in screen pixels, not stage scale.
+    // The overlay measures in screen pixels, so it hangs off the screen
+    // entity rather than the centred stage.
     const float unit = context.screen_height / 720.f;
     afterhours::command_picker::PaletteConfig config;
     config.panel = ComponentConfig{}
@@ -179,7 +180,7 @@ struct CommandPaletteLab : ScreenSystem<UIContext<InputAction>> {
                        .with_debug_name("palette_lab");
     config.placeholder = "Type a command";
     afterhours::command_picker::palette_overlay(
-        context, mk(frame.root.ent()), palette, palette_open, config);
+        context, mk(entity), palette, palette_open, config);
   }
 };
 

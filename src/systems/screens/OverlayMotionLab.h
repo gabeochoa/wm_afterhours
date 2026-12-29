@@ -52,8 +52,12 @@ struct OverlayMotionLab : ScreenSystem<UIContext<InputAction>> {
     using toast = afterhours::toast;
     clock += dt;
     // Query before building; later it misses toasts the buttons created.
+    // Toasts live in the UI collection, as the toast showcase reads them.
     const auto notices =
-        afterhours::EntityQuery().whereHasComponent<toast::Toast>().gen();
+        afterhours::EntityQuery(UICollectionHolder::get().collection,
+                                {.force_merge = true})
+            .whereHasComponent<toast::Toast>()
+            .gen();
     auto frame = begin_screen(
         context, entity, theme_presets::neon_dark(),
         ScreenOptions{.bg_name = "ov_bg",

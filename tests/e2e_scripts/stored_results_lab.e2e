@@ -34,7 +34,8 @@ wait 0.2
 expect_focused ordered_input
 
 click_ui stored_guest_toggle
-wait 3
+# Retirement grace is 90 frames, whatever the time scale.
+wait_frames 110
 expect_text "The guest chip isn't built any more."
 expect_text "Stored guest result: not live"
 screenshot stored_results_lab_retired
