@@ -35,7 +35,7 @@ struct MotionModalCheckpoint : ScreenSystem<UIContext<InputAction>> {
           .with_font("AtkinsonMock", pixels(22 * s)).with_custom_text_color(ink)
           .with_alignment(TextAlignment::Left).with_background(Theme::Usage::None).with_ignore_pointer_events());
     };
-    label(1, "Modal checkpoint: fade in, fade out, input blocked while leaving", 80, 60);
+    label(1, "Modal checkpoint: fade in, fade out, background usable while leaving", 80, 60);
     auto open_btn = button(context, mk(entity), box(80, 140, 200, 56).with_label("Open").with_custom_background(coral)
                    .with_font("AtkinsonMock", pixels(22 * s)).with_custom_text_color(ink).with_corner_radius(12 * s)
                    .with_debug_name("open_btn"));

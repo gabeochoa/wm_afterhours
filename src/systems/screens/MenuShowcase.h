@@ -109,14 +109,10 @@ struct MenuShowcase : ScreenSystem<UIContext<InputAction>> {
             sub_label.set_explicit_text_color({187, 211, 226, 255});
             sub_label.text_inset = Vector2Type{0, 0};
             sub.get<UIComponent>().set_desired_width(pixels(130 * scale));
-            // Absolute children are offset by the parent's left padding in
-            // compute_rect_bounds, so subtract the row's padding to land
-            // at the popup-relative x the showcase lays out from.
-            // computed_padd is last frame's value (0 on the first frame,
-            // then settles), so this is one frame off on frame one.
+            // A button's absolute children measure from its box now, so
+            // the showcase can state the popup-relative x directly.
             sub.get<UIComponent>().absolute_offset_is_size = false;
-            sub.get<UIComponent>().absolute_pos_x =
-                206 * scale - item_cmp.computed_padd[Axis::left];
+            sub.get<UIComponent>().absolute_pos_x = 206 * scale;
             if (sub.has<afterhours::HasColor>())
               sub.get<afterhours::HasColor>().set({0, 0, 0, 0});
             sub.get<UIComponentDebug>().set("menu_" + name + "_shortcut_" +

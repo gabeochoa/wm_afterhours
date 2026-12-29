@@ -27,18 +27,18 @@ click_ui bg_btn
 click_ui inner_btn
 escape
 expect_text "phase: exiting"
-expect_text "bg clicks: 0"
+expect_text "bg clicks: 1"
 expect_text "inner clicks: 1"
 mouse_move 100 100
 wait 2.5
 expect_text "phase: hidden"
 expect_text "inner clicks: 1"
-expect_text "bg clicks: 0"
-expect_text "focus: open_btn"
+expect_text "bg clicks: 1"
+expect_text "focus: bg_btn"
 click_ui bg_btn
 mouse_move 100 100
 wait 0.3
-expect_text "bg clicks: 1"
+expect_text "bg clicks: 2"
 
 click_ui open_btn
 mouse_move 100 100

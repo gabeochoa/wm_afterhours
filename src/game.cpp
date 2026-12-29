@@ -55,11 +55,14 @@ static bool focused_slider_claims_page_keys() {
   if (!ctx)
     return false;
   auto focused = afterhours::ui::UICollectionHolder::getEntityForID(ctx->focus_id);
-  return focused.valid() && focused.asE().has<afterhours::ui::HasSliderState>();
+  return focused.valid() &&
+         focused.asE().has<afterhours::ui::HasSliderState>() &&
+         focused.asE().get<afterhours::ui::HasSliderState>().full_keyboard;
 }
 
 // A scrolling view clears last_action when it takes the key, and a focused
-// slider pages its own value. Either claim beats gallery navigation.
+// slider that asked for the full keyboard pages its own value. Either
+// claim beats gallery navigation.
 static bool page_key_left_for_gallery(InputAction action) {
   auto *ctx = afterhours::EntityHelper::get_singleton_cmp<
       afterhours::ui::UIContext<InputAction>>();
