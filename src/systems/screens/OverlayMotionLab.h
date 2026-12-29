@@ -38,6 +38,13 @@ struct OverlayMotionLab : ScreenSystem<UIContext<InputAction>> {
   float pushed_scale = 1.f;
   float drawer_travel = 0.f;
   bool backdrop_left_first = false;
+  // Tooltip motion is global and opt-in. Remember what the app had, so
+  // leaving this lab doesn't leave slow tooltips on every later screen.
+  std::optional<TooltipMotion> tooltip_motion_before = tooltip_motion();
+
+  ~OverlayMotionLab() override {
+    tooltip_motion() = tooltip_motion_before;
+  }
 
   void for_each_with(afterhours::Entity &entity,
                      UIContext<InputAction> &context, float dt) override {
@@ -55,7 +62,7 @@ struct OverlayMotionLab : ScreenSystem<UIContext<InputAction>> {
                       .lab_defaults = true});
     const float s = frame.s;
 
-    // Global tooltip motion, set every frame: WM has no on-leave hook.
+    // Set every frame for the slow toggle; the destructor hands it back.
     tooltip_motion() =
         slow ? TooltipMotion{.enter_seconds = 0.55f,
                              .warm_seconds = 0.5f,

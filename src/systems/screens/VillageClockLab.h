@@ -22,6 +22,16 @@ struct VillageClockLab : ScreenSystem<UIContext<InputAction>> {
   bool built = false;
   bool opened = false;
 
+  // The clock belongs to the host and outlives the screen, so a night
+  // chosen here shouldn't colour whatever screen comes next.
+  ~VillageClockLab() override {
+    if (auto *clock =
+            afterhours::EntityHelper::get_singleton_cmp<afterhours::TimeOfDay>()) {
+      clock->paused = true;
+      clock->set_hour(19.5f);
+    }
+  }
+
   static const char *phase(float hour) {
     if (hour < 5.5f || hour >= 21.f)
       return "night";
