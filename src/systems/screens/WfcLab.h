@@ -172,8 +172,8 @@ struct WfcLab : ScreenSystem<UIContext<InputAction>> {
     for (int y = 0; y < map->height; ++y)
       for (int x = 0; x < map->width; ++x)
         for (int d = 0; d < 4; ++d) {
-          const int nx = x + afterhours::wfc::kDx[d];
-          const int ny = y + afterhours::wfc::kDy[d];
+          const int nx = x + afterhours::wfc::DX[d];
+          const int ny = y + afterhours::wfc::DY[d];
           if (nx < 0 || ny < 0 || nx >= map->width || ny >= map->height)
             continue;
           ++pairs;

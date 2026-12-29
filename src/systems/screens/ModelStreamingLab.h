@@ -26,9 +26,17 @@ struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
   }};
 
   model_lab::Viewport viewport;
+  // Its own library, as the LOD lab has. A shared queue meant visiting
+  // the instance lab first changed what this lab's opening slice loaded.
+  afterhours::ModelLibrary models;
   bool loaded = false;
   bool ready = false;
   std::string status;
+
+  ~ModelStreamingLab() override {
+    if (afterhours::graphics::is_window_ready())
+      models.unload_all();
+  }
 
   // Library keeps this shader; the lab must not unload it.
   static raylib::Shader lit_shader() {
@@ -50,13 +58,6 @@ struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
     if (loaded)
       return;
     loaded = true;
-    auto &models = afterhours::ModelLibrary::get();
-    if (models.state(ENTRIES[0].key) !=
-        afterhours::ModelLibrary::ModelState::UNKNOWN) {
-      ready = true;
-      status = "The library already holds these models.";
-      return;
-    }
     for (const auto &entry : ENTRIES)
       if (!std::filesystem::exists(model_lab::vendor_model(entry.path)))
         return;
@@ -70,7 +71,6 @@ struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
   }
 
   void render_scene(const Theme &theme) {
-    auto &models = afterhours::ModelLibrary::get();
     const auto camera = model_lab::camera({0.f, 4.6f, 12.5f}, {0.f, 1.4f, 0.f}, 45.f);
     viewport.render(camera, model_lab::sky(theme), [&] {
       afterhours::draw_plane({0.f, 0.f, -2.f}, {34.f, 20.f},
@@ -115,7 +115,6 @@ struct ModelStreamingLab : ScreenSystem<UIContext<InputAction>> {
                      UIContext<InputAction> &context, float) override {
     auto frame = model_lab::begin(context, entity, "model_streaming_bg");
     ensure_loaded();
-    auto &models = afterhours::ModelLibrary::get();
     lab::header(frame, "Model streaming",
                 "A deferred queue with budgeted slices, pins, and a "
                 "release grace you tick yourself.",
