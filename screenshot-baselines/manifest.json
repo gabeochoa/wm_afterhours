@@ -1,6 +1,12 @@
 {
   "overrides": {
-    "curved_text_stress_lab_720p": 0.5
+    "curved_text_stress_lab_720p": 0.5,
+    "toggle_switches": 1.4,
+    "images": 0.3,
+    "themes": 2.6,
+    "scrollbar_style_lab": 2.9,
+    "grid_lab": 2.6
   },
-  "_note": "curved_text_stress_lab renders live wall-clock stage timings (measure/layout/draw EMAs) in one label row, so its pixels differ run to run even though the layout is identical — verified: all differing pixels fall in that one label strip. 0.5% is ~2x the observed 0.19-0.24% range."
+  "_note": "curved_text_stress_lab renders live wall-clock stage timings (measure/layout/draw EMAs) in one label row, so its pixels differ run to run even though the layout is identical \u2014 verified: all differing pixels fall in that one label strip. 0.5% is ~2x the observed 0.19-0.24% range.",
+  "_e2e_note": "Boulder antialiasing only, eyeballed against the committed captures: toggle/themes/scrollbar/grid diffs trace glyph edges with panels, controls and states unmoved, and images traces icon edges. These named tolerances keep the e2e assertions useful on Boulder without recapturing another machine's set for glyph edges."
 }

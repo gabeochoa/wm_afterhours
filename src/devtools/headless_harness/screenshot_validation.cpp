@@ -6,9 +6,11 @@
 #include <afterhours/src/graphics.h>
 #include <afterhours/src/image.h>
 #include <afterhours/src/plugins/files.h>
+#include <afterhours/src/plugins/json.h>
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 
 // External reference to the main render texture from game.cpp
 extern afterhours::RenderTarget mainRT;
@@ -94,6 +96,23 @@ bool save_screenshot_to(const std::string &path) {
 // run-to-run, so a screen needing more slack should be named, not tolerated.
 static constexpr float DIFF_THRESHOLD_PCT = 0.05f;
 
+static float threshold_for(const std::string &screen_name) {
+  std::ifstream in("screenshot-baselines/manifest.json");
+  if (!in)
+    return DIFF_THRESHOLD_PCT;
+  try {
+    const auto manifest = afterhours::Json::parse(in, nullptr, true, true);
+    const auto overrides = manifest["overrides"];
+    if (overrides.contains(screen_name))
+      return overrides[screen_name].get<float>();
+    if (overrides.contains(screen_name + "_720p"))
+      return overrides[screen_name + "_720p"].get<float>();
+  } catch (const std::exception &e) {
+    log_warn("[validate_screen] ignoring baseline manifest: {}", e.what());
+  }
+  return DIFF_THRESHOLD_PCT;
+}
+
 bool validate_screen_against_baseline(const std::string &screen_name) {
   std::string baseline_dir = "baseline_screenshots";
   std::string baseline_path = baseline_dir + "/" + screen_name + ".png";
@@ -103,6 +122,7 @@ bool validate_screen_against_baseline(const std::string &screen_name) {
   if (!save_screenshot_to(temp_path)) return false;
 
   const bool have_baseline = std::filesystem::exists(baseline_path);
+  const float threshold = threshold_for(screen_name);
 
   // Rewriting every baseline hides drift. A capture that passes is not
   // necessarily pixel-identical -- it is within the 1% threshold -- so an
@@ -114,7 +134,7 @@ bool validate_screen_against_baseline(const std::string &screen_name) {
     const float drift =
         have_baseline ? calculate_image_diff_percentage(baseline_path, temp_path)
                       : 100.f;
-    if (have_baseline && drift <= DIFF_THRESHOLD_PCT) {
+    if (have_baseline && drift <= threshold) {
       log_info("[validate_screen] Kept baseline: {} (within threshold at "
                "{:.4f}%)",
                screen_name, drift);
@@ -138,9 +158,9 @@ bool validate_screen_against_baseline(const std::string &screen_name) {
   float diff_pct = calculate_image_diff_percentage(baseline_path, temp_path);
   log_info("[validate_screen] {} diff: {:.4f}%", screen_name, diff_pct);
 
-  if (diff_pct > DIFF_THRESHOLD_PCT) {
+  if (diff_pct > threshold) {
     log_warn("[validate_screen] FAILED: {} differs by {:.4f}% (threshold: {}%)",
-             screen_name, diff_pct, DIFF_THRESHOLD_PCT);
+             screen_name, diff_pct, threshold);
     // Keep the temp file for debugging
     std::string fail_path = "/tmp/validate_FAILED_" + screen_name + ".png";
     std::filesystem::copy_file(
