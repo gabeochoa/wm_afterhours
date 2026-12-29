@@ -182,7 +182,7 @@ struct SpriteTextureLab : ScreenSystem<UIContext<InputAction>> {
         {Align::InnerLeft, "InnerLeft"},
         {Align::Center, "Center"},
         {Align::InnerRight, "InnerRight"},
-        {Align::Left, "Left (beside the box)"}};
+        {Align::Left, "Left (alias of InnerLeft)"}};
     for (size_t i = 0; i < 4; ++i) {
       const float y = 190 + static_cast<float>(i) * 78;
       const auto placed = position_texture(

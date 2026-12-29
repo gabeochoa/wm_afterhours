@@ -10,7 +10,7 @@ assert_ui sprite_asked_1 h=86
 expect_text "96px ink"
 expect_text "InnerLeft - texture ends at 48px"
 expect_text "InnerRight - texture ends at 260px"
-expect_text "Left (beside the box) - texture ends at 0px"
+expect_text "Left (alias of InnerLeft) - texture ends at 48px"
 assert_ui texture_align_0 x=898 w=260 h=48
 expect_text "Neighbor 15px at 0.55 opacity, current 24px. Role: Warrior"
 assert_within_parents
