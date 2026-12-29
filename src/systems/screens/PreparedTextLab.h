@@ -195,6 +195,13 @@ struct PreparedTextLab : ScreenSystem<UIContext<InputAction>> {
       drawn += line.drawn ? 1 : 0;
     canvas(101, 344, 412, 84, true,
            [fonts, dropped, s](RectangleType r) {
+             // draw_prepared_text clips nothing, so the screen owns the
+             // 44px box it names below. The shaved third line keeps the
+             // sliver that fits instead of painting whole.
+             afterhours::ScopedScissor clip(
+                 static_cast<int>(r.x + 16 * s),
+                 static_cast<int>(r.y + 16 * s),
+                 static_cast<int>(380 * s), static_cast<int>(44 * s));
              draw_prepared_text(*fonts, dropped, {r.x + 16 * s, r.y + 16 * s});
            },
            "prep_dropped");
