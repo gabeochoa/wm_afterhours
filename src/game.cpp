@@ -49,6 +49,37 @@
 #include <iostream>
 #include <thread>
 
+static void retire_old_screen_ui() {
+  const auto retire = [](const auto &entities) {
+    for (const auto &e : entities) {
+      if (!e || !e->template has<afterhours::ui::UIComponent>())
+        continue;
+      e->template get<afterhours::ui::UIComponent>().was_rendered_to_screen = false;
+      // The old screen isn't drawn any more, so its repeating tracks
+      // shouldn't keep an on-demand host awake or move the next screen.
+      if (e->template has<afterhours::motion::HasTracks>()) {
+        auto &tracks = e->template get<afterhours::motion::HasTracks>();
+        tracks.floats.clear();
+        tracks.vec2s.clear();
+        tracks.rects.clear();
+        tracks.colors.clear();
+        tracks.timers.clear();
+      }
+    }
+  };
+  if (auto &root = afterhours::motion::root_entity();
+      root.has<afterhours::motion::HasTracks>()) {
+    auto &tracks = root.get<afterhours::motion::HasTracks>();
+    tracks.floats.clear();
+    tracks.vec2s.clear();
+    tracks.rects.clear();
+    tracks.colors.clear();
+    tracks.timers.clear();
+  }
+  retire(afterhours::EntityHelper::get_entities());
+  retire(afterhours::ui::UICollectionHolder::get().collection.get_entities());
+}
+
 static bool focused_slider_claims_page_keys() {
   auto *ctx =
       afterhours::EntityHelper::get_singleton_cmp<UIContext<InputAction>>();
@@ -526,21 +557,7 @@ void run_screen_demo(const std::string &screen_name, bool /* hold_on_end */,
     }
 
     // Mark all UI entities as not rendered to prevent input handling
-    for (const auto &e : afterhours::EntityHelper::get_entities()) {
-      if (!e)
-        continue;
-      if (e->has<afterhours::ui::UIComponent>()) {
-        e->get<afterhours::ui::UIComponent>().was_rendered_to_screen = false;
-      }
-    }
-    for (const auto &e :
-         afterhours::ui::UICollectionHolder::get().collection.get_entities()) {
-      if (!e)
-        continue;
-      if (e->has<afterhours::ui::UIComponent>()) {
-        e->get<afterhours::ui::UIComponent>().was_rendered_to_screen = false;
-      }
-    }
+    retire_old_screen_ui();
 
     std::string new_screen_name = screen_names[index];
     current_screen_system =
@@ -810,21 +827,7 @@ int run_e2e_tests(const e2e::E2EArgs &args,
       restore_ui_styling_defaults();
     }
 
-    for (const auto &e : afterhours::EntityHelper::get_entities()) {
-      if (!e)
-        continue;
-      if (e->has<afterhours::ui::UIComponent>()) {
-        e->get<afterhours::ui::UIComponent>().was_rendered_to_screen = false;
-      }
-    }
-    for (const auto &e :
-         afterhours::ui::UICollectionHolder::get().collection.get_entities()) {
-      if (!e)
-        continue;
-      if (e->has<afterhours::ui::UIComponent>()) {
-        e->get<afterhours::ui::UIComponent>().was_rendered_to_screen = false;
-      }
-    }
+    retire_old_screen_ui();
 
     std::string new_screen_name = screen_names[index];
     current_screen_system =
