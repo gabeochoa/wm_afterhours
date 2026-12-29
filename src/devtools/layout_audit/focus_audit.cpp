@@ -20,6 +20,19 @@ using Json = afterhours::Json;
 
 Json rect_json(RectangleType r) { return {r.x, r.y, r.width, r.height}; }
 
+// What paints, through the library's own clamp. A shaped widget has no
+// one radius, so this replaces the scalar rather than sitting beside a
+// number the corner radii superseded.
+void describe_shape(Json &data, RectangleType rect, const CornerShape &shape) {
+  const auto radii = clamp_corner_radii(rect, shape.radii);
+  data["corner_radii"] = {{"tl", radii.tl},
+                          {"tr", radii.tr},
+                          {"br", radii.br},
+                          {"bl", radii.bl}};
+  data["corner_curve"] =
+      shape.curve == CornerCurve::Continuous ? "Continuous" : "Circular";
+}
+
 RectangleType rotated_bounds(RectangleType rect, float degrees) {
   const float radians = degrees * 3.14159265358979323846f / 180.f;
   const float width = std::abs(std::cos(radians)) * rect.width +
@@ -64,9 +77,12 @@ Json describe(Entity &entity, UIContext<InputAction> &context) {
     data["rotation"] = entity.get<HasUIModifiers>().rotation;
   if (entity.has<HasRoundedCorners>()) {
     const auto &corners = entity.get<HasRoundedCorners>();
-    data["radius"] =
-        resolve_roundness(corners.radius_px, corners.roundness, rect) *
-        std::min(rect.width, rect.height) * .5f;
+    if (const auto shape = resolve_corner_shape(corners, rect))
+      describe_shape(data, rect, *shape);
+    else
+      data["radius"] =
+          resolve_roundness(corners.radius_px, corners.roundness, rect) *
+          std::min(rect.width, rect.height) * .5f;
   }
   return data;
 }
@@ -183,9 +199,13 @@ afterhours::Json snapshot(bool include_elements) {
                        ring->expanded(ring->thickness + 1.f), rotation))},
         {"rotation", rotation},
         {"color", {ring->color.r, ring->color.g, ring->color.b, ring->color.a}},
-        {"radius",
-         ring->roundness * std::min(ring->rect.width, ring->rect.height) * .5f},
         {"corners", ring->corners.to_string()}};
+    auto ring_data = data["ring"];
+    if (ring->shape)
+      describe_shape(ring_data, ring->rect, *ring->shape);
+    else
+      ring_data["radius"] =
+          ring->roundness * std::min(ring->rect.width, ring->rect.height) * .5f;
   }
   if (EntityHelper::has_singleton<modal::ModalRoot>()) {
     for (auto id :

@@ -346,9 +346,12 @@ std::vector<std::string> collect_layout_problems(int vw, int vh) {
       const auto &rc = parent.get<afterhours::ui::HasRoundedCorners>();
       const float radius =
           rc.roundness * 0.5f * std::min(pr.width, pr.height);
-      // roundness 1.0 says circle, which is meant to scale. Mirrors the
-      // library's ValidateCornerRadiusScale.
-      if (!rc.radius_px.has_value() && rc.get().any() && rc.roundness < 0.95f &&
+      // roundness 1.0 says circle, which is meant to scale, and explicit
+      // pixel radii are what the caller asked for. Mirrors the library's
+      // ValidateCornerRadiusScale exactly, corner_radii included; a
+      // continuous curve over a fraction still warns, as it should.
+      if (!rc.radius_px.has_value() && !rc.corner_radii.has_value() &&
+          rc.get().any() && rc.roundness < 0.95f &&
           radius > 24.f)
         problems.push_back(fmt::format("{} has a {:.0f}px corner radius",
                                        name_of(parent), radius));

@@ -96,10 +96,23 @@ inline afterhours::Json build(afterhours::Entity &entity,
     const HasRoundedCorners &rc = entity.get<HasRoundedCorners>();
     node["roundness"] = rc.roundness;
     if (rc.radius_px) node["corner_radius"] = *rc.radius_px;
-    // bitset order is imm::CornerPosition: TL, TR, BL, BR.
+    // The library mask runs 3 TL, 2 TR, 1 BL, 0 BR. This array keeps its
+    // own TL, TR, BL, BR order, which the old indices quietly reversed.
     node["corners"] = afterhours::Json::array(
-        {bool(rc.rounded_corners[0]), bool(rc.rounded_corners[1]),
-         bool(rc.rounded_corners[2]), bool(rc.rounded_corners[3])});
+        {bool(rc.rounded_corners[3]), bool(rc.rounded_corners[2]),
+         bool(rc.rounded_corners[1]), bool(rc.rounded_corners[0])});
+    node["corner_curve"] =
+        std::string(magic_enum::enum_name(rc.corner_curve));
+    // What paints, not what was declared: resolve_corner_shape masks the
+    // radii and derives them for a continuous curve that named none, and
+    // clamp_corner_radii applies the CSS side rule the outline uses.
+    if (const auto shape = resolve_corner_shape(rc, cmp.rect())) {
+      const auto radii = afterhours::clamp_corner_radii(cmp.rect(), shape->radii);
+      node["corner_radii"] = {{"tl", radii.tl},
+                              {"tr", radii.tr},
+                              {"br", radii.br},
+                              {"bl", radii.bl}};
+    }
   }
 
   // Only a node with a fill actually shows its corners on screen.
