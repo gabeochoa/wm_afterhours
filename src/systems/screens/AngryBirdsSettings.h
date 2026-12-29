@@ -680,7 +680,7 @@ struct AngryBirdsSettingsScreen : ScreenSystem<UIContext<InputAction>> {
             ComponentConfig{}
                 .with_size(ComponentSize{pixels(74.f * s), pixels(74.f * s)})
                 .with_absolute_position(pixels(1051.f * s), pixels(105.f * s))
-                .with_overlay(2).with_roundness(1.f)
+                .with_overlay(2).with_pill()
                 .with_background(Theme::Usage::None)
                 .with_click_activation(ClickActivationMode::Release)
                 .with_accessible_name("Close settings")

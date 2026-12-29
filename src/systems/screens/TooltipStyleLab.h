@@ -14,13 +14,12 @@ struct TooltipStyleLab : ScreenSystem<UIContext<InputAction>> {
                      UIContext<InputAction> &context, float) override {
     auto theme = theme_presets::neon_dark();
     if (theme_style) {
-      // Foreground stays unset: the library judges it against the box.
+      // Text stays unset: the library judges it against the box.
       theme.tooltip_style = TooltipStyle{
+          .corner_radius = 0.f,
           .background =
               afterhours::colors::mix(theme.warning, theme.font, 0.68f),
-          .foreground = std::nullopt,
           .border = theme.darkfont,
-          .corner_radius = 0.f,
       };
     }
     auto frame = begin_screen(
@@ -84,10 +83,8 @@ struct TooltipStyleLab : ScreenSystem<UIContext<InputAction>> {
                608, 198, 512, 54, 17, {.muted = true});
     trigger("Track changes", 608, 262, 200, "tooltip_style_track",
              "Record every edit to the ledger",
-             TooltipStyle{.background = std::nullopt,
-                          .foreground = std::nullopt,
-                          .border = frame.theme.accent,
-                          .corner_radius = 16.f * s});
+             TooltipStyle{.corner_radius = 16.f * s,
+                          .border = frame.theme.accent});
     trigger("Comment", 824, 262, 160, "tooltip_style_comment",
              "Leave a note for the harbour master");
 

@@ -420,7 +420,7 @@ struct AIMChatDemo : ScreenSystem<UIContext<InputAction>> {
         }));
     label(c, p, 11, buddy.name, 71, 69, 235, 18, 14, selected == 3 ? ink : afterhours::Color{201, 0, 0, 255}, "", true);
     label(c, p, 12, selected == 3 ? "Local chat room" : buddy.blocked ? "Blocked" : "Available", 82, 93, 186, 15, 11, ink, "aim_buddy_status");
-    div(c, mk(p, 13), box(72, 97, 7, 7).with_custom_background(buddy.blocked ? afterhours::Color{160, 160, 160, 255} : afterhours::Color{0, 140, 0, 255}).with_roundness(1));
+    div(c, mk(p, 13), box(72, 97, 7, 7).with_custom_background(buddy.blocked ? afterhours::Color{160, 160, 160, 255} : afterhours::Color{0, 140, 0, 255}).with_pill());
     if (selected != 3) label(c, p, 14, fmt::format("Warning level: {}%", buddy.warning), 300, 80, w - 315, 16, 11, {75, 75, 75, 255}, "aim_warning_level", false, 0, TextAlignment::Right);
     auto history = vstack(c, mk(p), box(12, 121, w - 24, h - 336)
         .with_custom_background(white).with_padding(Padding{.top = pixels(9 * scale), .left = pixels(8 * scale),

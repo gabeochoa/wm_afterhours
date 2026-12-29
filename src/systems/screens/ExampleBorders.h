@@ -51,7 +51,7 @@ struct ExampleBordersScreen : ScreenSystem<UIContext<InputAction>> {
     };
     const auto fraction = [](ComponentConfig config, float value, std::bitset<4> corners = std::bitset<4>(15)) {
       config.corner_radius.reset();
-      return config.with_roundness(value).with_rounded_corners(corners);
+      return config.with_roundness_fraction(value).with_rounded_corners(corners);
     };
     // Background - covers entire screen
     auto canvas = div(context, mk(entity), ComponentConfig{}

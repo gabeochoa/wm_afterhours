@@ -212,7 +212,7 @@ struct TransitionsLab : ScreenSystem<UIContext<InputAction>>, TransitionsState {
       Theme t = Theme::create().with_palette({.background = {24, 22, 30, 255}, .surface = {52, 48, 62, 255}, .primary = {80, 120, 220, 255},
                                               .secondary = {66, 60, 76, 255}, .accent = {255, 115, 105, 255}, .error = {255, 110, 120, 255},
                                               .font = {236, 232, 240, 255}, .darkfont = {24, 22, 30, 255}, .font_muted = {160, 152, 170, 255}})
-                    .with_roundness(0.12f);
+                    .with_roundness_fraction(0.12f);
       afterhours::ui::theme_presets::add_default_language_fonts(t);
       apply_wm_defaults(t);
       return t;

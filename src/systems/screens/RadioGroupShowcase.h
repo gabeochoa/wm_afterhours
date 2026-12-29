@@ -82,7 +82,7 @@ ElementResult custom_radio_group(
                         .with_background(Theme::Usage::Background)
                         .with_border(ring_color, effective_border)
                         .with_rounded_corners(RoundedCorners().all_round())
-                        .with_roundness(1.0f)
+                        .with_pill()
                         .with_margin(Margin{.right = pixels(16 * scale)})
                         .with_skip_tabbing(true)
                         .with_ignore_pointer_events().with_debug_name(fmt::format("{}_ring_{}", config.debug_name, i)));
@@ -96,7 +96,7 @@ ElementResult custom_radio_group(
               .with_absolute_position(offset, offset)
               .with_custom_background(afterhours::colors::lighten(ctx.theme.accent, 0.25f))
               .with_rounded_corners(RoundedCorners().all_round())
-              .with_roundness(1.0f)
+              .with_pill()
               .with_skip_tabbing(true)
               .with_ignore_pointer_events().with_debug_name(fmt::format("{}_dot_{}", config.debug_name, i)));
     }

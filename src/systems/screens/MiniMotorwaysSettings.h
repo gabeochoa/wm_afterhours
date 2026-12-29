@@ -302,7 +302,7 @@ struct MiniMotorwaysSettingsScreen : ScreenSystem<UIContext<InputAction>> {
       if (button(context, mk(root.ent(), id + 1),
                  box(scale, 877, center_y - 32.5f, 65, 65)
           .with_click_activation(ClickActivationMode::Release)
-          .with_roundness(1.f)
+          .with_pill()
           .with_on_draw_fg([value, ink, canvas](RectangleType r) {
             draw_toggle(r, value, ink, canvas);
           }).with_debug_name(debug_name))) {

@@ -34,7 +34,7 @@ inline void notification_badge(
           .with_translate(x, y)
           .with_custom_background(bg_color)
           .with_rounded_corners(std::bitset<4>(0b1111))
-          .with_roundness(1.0f) // Fully circular
+          .with_pill() // Fully circular
           .with_debug_name("badge_bg"));
 
   // Badge text
@@ -77,7 +77,7 @@ inline void icon_button_with_badge(
              .with_custom_text_color(icon_text_color)
              .with_alignment(TextAlignment::Center)
              .with_rounded_corners(std::bitset<4>(0b1111))
-             .with_roundness(0.2f)
+             .with_roundness_fraction(0.2f)
              .with_debug_name("icon_btn"));
 
   // Label below

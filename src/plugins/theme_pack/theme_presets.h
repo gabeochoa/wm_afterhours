@@ -52,7 +52,7 @@ inline Theme cozy_kraft() {
                     .darkfont = {245, 240, 230, 255}, // cream
                     .font_muted = {100, 85, 72, 255}, // medium brown (4.6:1)
                 })
-                .with_roundness(0.12f);
+                .with_roundness_fraction(0.12f);
   // Frozen results of Theme's fallback math (theme.h) for this palette:
   // raised = mix(surface, auto_text, 0.06), border_muted = mix(..., 0.16),
   // border = ensure_contrast(mix(..., 0.40), surface, 3:1). Pinning them here

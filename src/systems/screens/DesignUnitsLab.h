@@ -193,7 +193,7 @@ struct DesignUnitsLab : ScreenSystem<UIContext<InputAction>> {
         box(688, 546, 220, 34)
             .with_custom_background(
                 afterhours::colors::lighten(theme.primary, 0.35f))
-            .with_roundness(loaded_none.roundness),
+            .with_roundness_fraction(loaded_none.roundness),
          "theme_none_pill");
     text(std::format("corner_radius: {} · roundness {:.2f} · border {}",
                      loaded_none.corner_radius ? "set" : "none",

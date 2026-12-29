@@ -413,7 +413,7 @@ struct SecureTunnelMockup : ScreenSystem<UIContext<InputAction>> {
     div(context, mk(root.ent(), 32), box(scale, 93, 66, 7, 7)
         .with_custom_background(link == Link::Up ? afterhours::Color{48, 160, 116, 255}
                                                  : afterhours::Color{199, 102, 84, 255})
-        .with_roundness(1).with_ignore_pointer_events());
+        .with_pill().with_ignore_pointer_events());
     text(33, state_word(link), 107, 62, 240, 16, 12, muted, TextAlignment::Left,
          "tn_state");
     text(34, hero_title(), 93, 84, 306, 60, 25, ink, TextAlignment::Left,
