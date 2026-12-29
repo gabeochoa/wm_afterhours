@@ -184,7 +184,7 @@ struct BadgeIconLab : ScreenSystem<UIContext<InputAction>> {
     badge(context, mk(tucked_host.ent()), 7,
           ComponentConfig{}.with_debug_name("badge_tucked"),
           {.overlap = -6.f});
-    frame.text("Unpadded it straddles; button padding pulls it inside.",
+    frame.text("It straddles the corner, whether the host is padded or not.",
                608, 516, 512, 26, 16, {.muted = true});
 
     lab::section(frame, {0, 564, 1144, 140}, "Icons the button draws",

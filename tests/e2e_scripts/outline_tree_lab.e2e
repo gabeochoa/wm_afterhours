@@ -65,6 +65,8 @@ screenshot outline_tree_lab_c
 mouse_up
 wait 0.3
 expect_text "Moved Scene 3: Low tide to Chapter 2: Winter (reparent)."
+assert_ui outline_cursor text="Scene 3: Low tide"
+expect_focused outline_row_scene_3
 assert_ui outline_row_scene_4 y=307
 assert_ui outline_row_scene_5 y=379
 assert_ui outline_row_scene_3 y=415

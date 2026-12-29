@@ -45,11 +45,18 @@ wait 0.3
 expect_text "Open: relink dialog, file menu, branch picker"
 expect_text "Copy path"
 
-# Pins today's cascade (all layers); a library fix should fail here.
+# One outside click takes one layer, the same as Escape.
 click 40 690
 wait 0.3
 expect_no_ui dismissal_picker
+expect_text "Copy path"
+expect_text "Open: relink dialog, file menu"
+click 40 690
+wait 0.3
 expect_no_text "Copy path"
+expect_text "Open: relink dialog"
+click 40 690
+wait 0.3
 expect_text "Open: nothing"
 
 resize 1024 768

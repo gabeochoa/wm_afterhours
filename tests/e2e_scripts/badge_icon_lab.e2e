@@ -7,9 +7,9 @@ expect_text "Inbox \"3\"   Alerts 99+ says \"140 notifications\"   Quiet result:
 expect_text "99+"
 expect_text "9+"
 assert_ui badge_nav_inbox x=98 y=202 w=200 h=58
-assert_ui badge_inbox y=212 h=24
-assert_ui badge_alerts y=212 h=24
-assert_ui badge_deploys y=212 w=13 h=13
+assert_ui badge_inbox y=196 h=24
+assert_ui badge_alerts y=196 h=24
+assert_ui badge_deploys y=196 w=13 h=13
 # hidden= reads cmp.should_hide, not ShouldHide; the readout is the proof.
 assert_ui badge_flow_review h=24
 assert_ui badge_flow_handoff h=24
@@ -42,7 +42,7 @@ wait 0.2
 expect_text "Inbox \"0\" hidden   Alerts 99+ says \"140 notifications\"   Quiet result: false"
 click_ui badge_add
 wait 0.2
-assert_ui badge_inbox y=212 h=24
+assert_ui badge_inbox y=196 h=24
 screenshot badge_icon_lab_after
 
 resize 1024 768
